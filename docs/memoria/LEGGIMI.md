@@ -29,6 +29,10 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - l'exoframe pesante del proprietario (sagoma tenuta, nucleo di redstone acceso, vedi `regole.md`);
   - la 4b, che aspetta risposte del proprietario (numeri e ricette, vignetta, rinforzato, messaggi della stazione);
   - l'esito delle checklist PC della 3c-1 e seguenti, che si aspetta ancora.
+- **La memoria stessa**: un workflow (run `wf_3e93b4f4-d30`) la sta completando dai riassunti, dai registri e dall'archivio. Scrive in `<scratchpad>/memoria-bozza/`: indice, regole, procedure, trappole e il nuovo `mappa.md`. Al ritorno:
+  1. confrontare la bozza con questi file;
+  2. applicare quello che regge;
+  3. controllo dei nomi, commit, push.
 - **Limite settimanale**: 0,31 alle 23:00 UTC del 3/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
