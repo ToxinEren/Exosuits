@@ -38,9 +38,10 @@
 #
 # Controlli sugli scatti (arm_measure.sh) e sul log del client. "luci" conta i pixel rosso lampada (la cella e le spie),
 # "chiari" quelli con la luminosita' oltre 40/255; le luci si contano nella scena, SCENE_RECT (sopra la barra degli
-# oggetti e l'HUD della tuta), i chiari nella visiera dell'elmo integro vista di fronte, VISOR_RECT. Nella scatola,
-# senza le luci, la tuta in terza persona non ha pixel ne' rossi ne' chiari; i chiari si contano solo in terza persona,
-# perche' in prima persona e' chiaro anche il mirino (design M4 par. 16).
+# oggetti e l'HUD della tuta), tranne in prima, che le conta in tutto lo scatto meno l'HUD della tuta, HUD_RECT; i
+# chiari nella visiera dell'elmo integro vista di fronte, VISOR_RECT. Nella scatola, senza le luci, la tuta in terza
+# persona non ha pixel ne' rossi ne' chiari; i chiari si contano solo in terza persona, perche' in prima persona e'
+# chiaro anche il mirino (design M4 par. 16).
 #   giorno        luci di luce-retro almeno LUCI_RETRO_MIN: la tuta si disegna. Vista da dietro la tuta integra conta
 #                 di giorno quanto al buio con le luci accese, con e senza lo strato: e' il riferimento del controllo
 #                 luci (il telaio nudo, invece, di giorno conta di piu': qualche suo colore e' rosso lampada)
@@ -56,9 +57,13 @@
 #                 buio-fronte-nudo almeno NUDO_MIN: le luci del telaio. I chiari della visiera sono il texel del
 #                 riflesso del vetro (circa rgb 54,84,90), mentre il resto del vetro (circa 14,26,31) resta sotto i
 #                 40/255: il controllo della visiera si regge su quel riflesso
-#   prima         luci di buio-prima 0: il disegno del braccio solo, in prima persona, non accende altre ossa (la cella
-#                 della schiena o le spie del petto davanti alla telecamera). La spia dell'avambraccio resta fuori
-#                 dall'inquadratura (design M4 par. 16): il controllo e' solo per assenza
+#   prima         luci di buio-prima in tutto lo scatto meno quelle in HUD_RECT, 0: nessun rosso lampada sullo schermo
+#                 fuori dall'HUD della tuta, cioe' nessuna luce fuori posto in prima persona, anche nelle righe sotto
+#                 SCENE_RECT, di fianco all'HUD e sopra la barra degli oggetti. Nella posa di riposo la cella della
+#                 schiena e le spie del petto, se la passata delle luci le accendesse, cadrebbero sotto il bordo dello
+#                 schermo, e la spia dell'avambraccio resta fuori dall'inquadratura (design M4 par. 16): il controllo
+#                 e' solo per assenza, e le pose che muovono il braccio sono nella checklist
+#                 (docs/test-in-gioco/m4d-grafica.md)
 #   ricarica      una riga sola con "Reloaded resource packs" in client.log (F3+T e' arrivato al gioco, una volta); luci
 #                 di ricarica-retro almeno LUCI_RETRO_MIN e lontane da quelle di buio-retro al piu' un ventesimo di
 #                 queste; chiari di ricarica-fronte nella visiera almeno OSSA_MIN: dopo una ricarica delle risorse le
@@ -106,9 +111,12 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # I riquadri negli scatti, a 960x540 con la scala 2: la scena, sopra la barra degli oggetti e l'HUD della tuta, dove si
-# contano le luci; la visiera dell'elmo integro, vista di fronte, dove si contano i chiari.
+# contano le luci; la visiera dell'elmo integro, vista di fronte, dove si contano i chiari; l'HUD della tuta con la mano
+# destra, lo stesso riquadro di HUD_RIGHT di arm_measure.sh, che prima toglie dalle luci di tutto lo scatto (misurate
+# 32 luci in buio-prima, nel riquadro 4x8+142+486, la cella dell'HUD, con e senza lo strato).
 SCENE_RECT=960x440+0+0
 VISOR_RECT=80x12+440+266
+HUD_RECT=176x70+4+466
 # Ciascuna soglia e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
 # 1.21.1-neoforge nella seconda prova del design M4 par. 16, con lo strato delle luci (fra parentesi; lo stesso su
 # 1.20.1-forge, dove non e' detto altro).
@@ -200,7 +208,8 @@ close() {
 }
 
 checks() {
-    local day dark front broken visor bare_visor bare first reloads reload reload_visor frame night good got want
+    local day dark front broken visor bare_visor bare first first_hud reloads reload reload_visor frame night
+    local good got want
 
     day=$(lamps luce-retro)
     good=1
@@ -235,11 +244,16 @@ checks() {
     want+=" nudo >= $NUDO_MIN in $SCENE_RECT (le luci del telaio)"
     verdict ossa "$good" "$got" "$want"
 
-    first=$(lamps buio-prima)
+    # prima guarda tutto lo scatto, non solo la scena: le luci di buio-prima meno quelle dell'HUD della tuta
+    first=$(take_measure luci "$out/buio-prima.png")
+    first_hud=$(take_measure luci "$out/buio-prima.png" "$HUD_RECT")
     good=1
-    [ "$(val "$first" luci)" -eq 0 ] && good=0
-    verdict prima "$good" "buio-prima $first" \
-        "luci = 0 in $SCENE_RECT: il disegno del braccio solo non accende altre ossa"
+    [ "$(val "$first" luci)" -ge 0 ] && [ "$(val "$first_hud" luci)" -ge 0 ] \
+        && [ $(($(val "$first" luci) - $(val "$first_hud" luci))) -eq 0 ] && good=0
+    got="buio-prima $first; HUD di buio-prima $first_hud"
+    want="luci di tutto lo scatto - luci in $HUD_RECT = 0:"
+    want+=" nessun rosso lampada sullo schermo fuori dall'HUD della tuta"
+    verdict prima "$good" "$got" "$want"
 
     # le righe del log del client che F3+T scrive in chat: il numero, oppure una misura non riuscita (log mancante)
     reloads=$(grep -c -F 'Reloaded resource packs' "$out/client.log" 2>/dev/null)
