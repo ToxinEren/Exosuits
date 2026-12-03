@@ -23,6 +23,7 @@ Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la pi�
   - Coordina il lavoro dal PC del proprietario.
   - Le checklist per il PC (`docs/test-in-gioco/`) sono per lui e per il proprietario.
 - **Memoria** (3/12): "scriviti dei file MD così non scordi le cose e le conoscenze acquisite, nuova regola". Questa cartella.
+- **Compattazione** (3/12): il proprietario ha portato la compattazione automatica a 1M token ("keep all"). Le compattazioni saranno più rare, ma la memoria resta la regola.
 
 ## Licenza, dati, repo
 
