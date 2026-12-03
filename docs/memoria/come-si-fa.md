@@ -5,10 +5,10 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 ## Sonda del limite settimanale
 
 1. Con lo strumento remoto `send_message` si manda "ok" alla sessione sonda `session_018Fcbc1oFbWHGMWWvo3nVsZ`. Il proprietario la conosce come la chat "sonda uso".
-2. Si legge l'ultimo evento con `list_events(session_id=<quella>, kinds=["rate_limit_event"], limit=30)`:
+2. Si legge l'ultimo evento con `list_events(session_id=<quella>, kinds=["rate_limit_event"], limit=100)`:
    - `unifiedWindows.seven_day.utilization` è l'uso (0,30 = 30%);
    - `resetsAt` è l'azzeramento in secondi epoch (1796918400 = 10/12 alle 16:00 UTC).
-3. Subito dopo l'invio l'evento nuovo può non esserci ancora. Si rilegge dopo un'altra azione.
+3. Con `kinds` il filtro si applica dopo aver letto la pagina, quindi serve `limit=100`: con 12 o 30 la pagina può non avere eventi. Subito dopo l'invio l'evento nuovo può non esserci ancora; si rilegge dopo un'altra azione.
 4. Quando sondare: prima di ogni nuovo implementatore e prima di un workflow grande. Il valore va scritto nel registro.
 
 ## Una parte, dall'inizio alla fine
