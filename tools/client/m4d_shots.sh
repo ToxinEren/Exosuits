@@ -81,8 +81,8 @@
 # vista; un pacchetto di risorse che ridipinge la tuta. Sono nella checklist per il PC della parte,
 # docs/test-in-gioco/m4d-grafica.md.
 #
-# Dura circa quattro minuti a cache calde: misurati 243 s su 1.21.1-neoforge, di cui 231 s l'esecuzione di
-# client_shot.sh e una decina di secondi i controlli.
+# Dura circa quattro minuti a cache calde: misurati da 236 a 249 s sulle quattro varianti, di cui da 222 a 235 s
+# l'esecuzione di client_shot.sh e una decina di secondi i controlli.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh e' uscito con 0 e
@@ -117,22 +117,24 @@ u=${EXO_SHOT_USER:-Exo}
 SCENE_RECT=960x440+0+0
 VISOR_RECT=80x12+440+266
 HUD_RECT=176x70+4+466
-# Ciascuna soglia e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge nella seconda prova del design M4 par. 16, con lo strato delle luci (fra parentesi; lo stesso su
-# 1.20.1-forge, dove non e' detto altro).
+# Ciascuna soglia e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato da questa
+# sequenza su 1.21.1-neoforge, con lo strato delle luci (fra parentesi; lo stesso sulle altre tre varianti, dove non e'
+# detto altro, e nella seconda prova del design M4 par. 16).
 # Le luci della tuta integra da dietro: giorno, luci, ricarica e notte (misurati 2771 di giorno, al buio e dopo F3+T,
-# nel riquadro 152x125+404+310).
+# nel riquadro 152x125+404+310; di notte 2745, nel riquadro 153x125+403+310, anche su 1.21.1-fabric, e 2756 sulle due
+# varianti 1.20.1, nel riquadro 152x125+404+310: le stesse luci, salvo qualche decina di pixel ai bordi).
 LUCI_RETRO_MIN=1380
 # Le luci della tuta integra di fronte, al buio: fronte (misurati 209, nel riquadro 22x24+556+349; con i pezzi rotti
 # 160, nel riquadro 24x28+571+363).
 LUCI_FRONTE_MIN=100
-# Le luci del telaio nudo di fronte, al buio: ossa (misurati 449; 452 su 1.20.1-forge, e da 445 a 452 fra una corsa e
-# l'altra: la soglia ha margine).
+# Le luci del telaio nudo di fronte, al buio: ossa (misurati 450; 451 su 1.20.1-forge, 449 su 1.20.1-fabric, 446 su
+# 1.21.1-fabric, da 445 a 452 nella prova: le spie degli avambracci cambiano posto di qualche pixel da una corsa
+# all'altra, e la soglia ha margine).
 NUDO_MIN=220
 # Le luci del telaio piazzato, a 6 blocchi, al buio: telaio (misurati 72, nel riquadro 12x14+524+273).
 TELAIO_MIN=30
-# I pixel chiari della visiera accesa, di fronte, al buio: ossa e ricarica (misurati 30, il riflesso del vetro, prima e
-# dopo F3+T; 0 senza l'elmo).
+# I pixel chiari della visiera accesa, di fronte, al buio: ossa e ricarica (misurati 30, il riflesso del vetro, nel
+# riquadro 6x5+462+270, prima e dopo F3+T; 0 senza l'elmo).
 OSSA_MIN=10
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12

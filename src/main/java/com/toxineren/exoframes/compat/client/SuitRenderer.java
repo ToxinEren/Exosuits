@@ -20,10 +20,11 @@ import net.minecraft.world.entity.Entity;
  */
 public interface SuitRenderer {
     /**
-     * Disegna la tuta in una sola passata nella posa data: le ossa di primo livello seguono le parti di {@code base}
-     * (rotazioni e posizioni, accovacciamento, cavalcatura), ma la visibilita' delle ossa dipende solo da
-     * {@code view}, non dai flag {@code visible} delle parti di {@code base}. Eventuali scale o spostamenti della
-     * tuta rispetto al giocatore li applica il chiamante su {@code pose}.
+     * Disegna la tuta nella posa data, con cella, spie e vetro della visiera accesi anche al buio (design M4 §16): le
+     * ossa di primo livello seguono le parti di {@code base} (rotazioni e posizioni, accovacciamento, cavalcatura), ma
+     * la visibilita' delle ossa dipende solo da {@code view}, non dai flag {@code visible} delle parti di {@code base},
+     * e vale anche per le luci: un osso nascosto non si accende. Eventuali scale o spostamenti della tuta rispetto al
+     * giocatore li applica il chiamante su {@code pose}.
      *
      * @param entity l'entita' che porta la tuta (il giocatore o il telaio piazzato), non un animabile di GeckoLib;
      *     GeckoLib la usa solo come {@code Entity} (identita', bagliore), senza conversioni

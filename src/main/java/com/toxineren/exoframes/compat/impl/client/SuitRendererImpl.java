@@ -1,7 +1,9 @@
 package com.toxineren.exoframes.compat.impl.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.toxineren.exoframes.RedstoneExoframes;
+import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.client.SuitBoneRules;
 import com.toxineren.exoframes.compat.client.SuitRenderer;
 import com.toxineren.exoframes.compat.client.SuitView;
@@ -16,11 +18,18 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 //? if >=1.21 {
 import software.bernie.geckolib.renderer.specialty.DyeableGeoArmorRenderer;
 import software.bernie.geckolib.util.Color;
@@ -35,8 +44,10 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * layer armatura vanilla (ricognizione M3, §3). Il renderer copia dal modello umanoide di base la posa delle sei
  * ossa di primo livello; la visibilita' e i colori delle ossa li decide la {@link SuitView} del disegno in corso.
  * <p>
- * Comportamento: una sola passata con una sola texture. Visibilita' e colori delle ossa li decide
- * {@link SuitBoneRules}, qui solo applicati: ossa di primo livello e del telaio sempre visibili, del pezzo di ogni
+ * Comportamento: due passate sullo stesso modello in posa. La prima disegna la tuta con l'atlante; la seconda,
+ * {@link GlowLayer}, la ridisegna con la maschera luminosa a luce piena, cosi' cella, spie e vetro della visiera
+ * restano accesi anche al buio (design M4 §16). Visibilita' e colori delle ossa li decide {@link SuitBoneRules}, qui
+ * solo applicati, e valgono per le due passate: ossa di primo livello e del telaio sempre visibili, del pezzo di ogni
  * slot solo le tre dello stato dato, decalcomanie nascoste; {@code _p1} e {@code _p2} con i colori del pezzo,
  * {@code _n} bianca. Un osso che la geometria non ha si salta, e il suo nome va nel log una volta sola per sessione.
  * {@link #renderArm} passa dallo stesso disegno con la regola di un braccio solo
@@ -45,11 +56,14 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * <p>
  * Differenze chiuse: il package di {@code DyeableGeoArmorRenderer} e di {@code Color} ({@code renderer} e
  * {@code core.object} in GeckoLib 4.8, {@code renderer.specialty} e {@code util} in 4.9); {@code prepForRender} a 4
- * argomenti in 4.8 e a 10 in 4.9 (dove quella a 4 e' deprecata). I colori passano da {@code getColorForBone}, che ha
- * la stessa firma nelle due versioni, quindi i ganci con il colore a quattro float o intero non si toccano.
+ * argomenti in 4.8 e a 10 in 4.9 (dove quella a 4 e' deprecata); gli argomenti del colore di {@code reRender}, che
+ * la passata delle luci chiama, quattro float in 4.8 e un intero in 4.9. I colori delle ossa passano da
+ * {@code getColorForBone}, che ha la stessa firma nelle due versioni, quindi gli altri ganci con il colore a quattro
+ * float o intero non si toccano.
  */
 public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelItem> implements SuitRenderer {
     private static final SuitView BARE = new SuitView(Map.of());
+    private static final ResourceLocation GLOW_TEXTURE = Ids.of("textures/entity/exoframe_glowmask.png");
 
     private final ItemStack stack;
     private final Set<String> reportedMissing = new HashSet<>();
@@ -58,6 +72,8 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
 
     public SuitRendererImpl() {
         super(new SuitModel());
+        // resta l'ultimo strato: uno strato nuovo va aggiunto prima di questa riga (vedi GlowLayer)
+        addRenderLayer(new GlowLayer(this));
         this.stack = new ItemStack(ModItems.SUIT_MODEL.get());
     }
 
@@ -142,6 +158,51 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
             bone.get().setHidden(!visible);
         } else if (reportedMissing.add(name)) {
             missing.add(name);
+        }
+    }
+
+    /**
+     * La passata delle luci (design M4 §16): ridisegna la tuta appena disegnata con la maschera luminosa, a luce
+     * piena, con il tipo di disegno e il colore che il renderer da' alla tuta (come {@code defaultRender}: se la
+     * passata della tuta cambia, questa la segue). Funziona perche' i texel accesi della maschera hanno i colori
+     * dell'atlante e una trasparenza solo 0 o 255, e il tipo della tuta da' la stessa profondita': dove la maschera e'
+     * accesa la passata ridisegna sopra la tuta gli stessi colori a luce piena, altrove non disegna nulla. Regge se il
+     * lotto delle luci arriva alla scheda dopo quello della tuta e con lo stesso stato: il gioco base disegna la tuta
+     * quando si chiede il buffer delle luci, e {@code endBatch} disegna subito le luci. E' l'ultimo strato: dopo la sua
+     * richiesta il buffer della tuta non si usa piu', quindi uno strato nuovo va aggiunto prima e chiede il suo
+     * buffer. Mai {@code AutoGlowingGeoLayer} ne' {@code AutoGlowingTexture}, nemmeno in futuro: la maschera ha il
+     * nome che {@code AutoGlowingTexture} cerca, e il suo ritaglio riporterebbe le luci spente dopo una ricarica delle
+     * risorse (design M4 §16). Un'eccezione di questa passata arriva, come una del disegno della tuta, ai chiamanti del
+     * renderer ({@code SuitDraw}, {@code FirstPersonArm}), che la scrivono una volta nel log
+     * ({@code Suit rendering failed}).
+     */
+    private static final class GlowLayer extends GeoRenderLayer<SuitModelItem> {
+        GlowLayer(GeoRenderer<SuitModelItem> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, SuitModelItem animatable, BakedGeoModel bakedModel,
+                RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick,
+                int packedLight, int packedOverlay) {
+            if (renderType == null) {
+                return; // GeckoLib non ha disegnato la tuta: niente luci
+            }
+            RenderType glow = getRenderer().getRenderType(animatable, GLOW_TEXTURE, bufferSource, partialTick);
+            Color color = getRenderer().getRenderColor(animatable, partialTick, packedLight);
+            //? if >=1.21 {
+            getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, glow, bufferSource.getBuffer(glow),
+                    partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color.argbInt());
+            //?} else {
+            /*getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, glow,
+                    bufferSource.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    color.getRedFloat(), color.getGreenFloat(), color.getBlueFloat(), color.getAlphaFloat());
+            *///?}
+            // il lotto delle luci subito, dietro quello della tuta; con il contorno dell'effetto minecraft:glowing il
+            // buffer e' un OutlineBufferSource, e resta l'ordine del gioco base
+            if (bufferSource instanceof MultiBufferSource.BufferSource batch) {
+                batch.endBatch(glow);
+            }
         }
     }
 }

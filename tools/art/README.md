@@ -33,9 +33,20 @@ File generati (uguali sulle quattro varianti):
 - `geo/exoframe.geo.json`: geometria Bedrock `format_version` 1.12.0, identificatore `geometry.exoframe`;
 - `textures/entity/exoframe.png`: atlante 512x512, PNG senza metadati (solo IHDR, IDAT, IEND);
 - `textures/entity/exoframe_glowmask.png`: maschera luminosa, stessa forma dell'atlante: i texel accesi dei
-  materiali luminosi (`cell`, `lamp`, `glass`; negli stati 2 e 3 alcuni sono spenti) e trasparente il resto, per lo strato luminoso di GeckoLib
-  (`AutoGlowingGeoLayer`, che cerca `<texture>_glowmask.png`);
+  materiali luminosi (`cell`, `lamp`, `glass`; negli stati 2 e 3 alcuni sono spenti), con i colori dell'atlante e
+  trasparenza 255, e trasparente (0) il resto. La usa lo strato delle luci della mod (`GlowLayer` in
+  `SuitRendererImpl`, design M4 par. 16), che ridisegna la tuta con la maschera, a luce piena e alla stessa
+  profondita': dove la maschera e' accesa ricopre la tuta con gli stessi colori, altrove non disegna nulla. Non e'
+  per gli strati di GeckoLib, anche se ha il nome che cercano (`<texture>_glowmask.png`): la mod non li usa.
+  `GlowMaskTest` prova le tre proprieta' su cui lo strato conta (la grandezza dell'atlante, trasparenza 0 o 255, i
+  colori dell'atlante nei texel accesi);
 - `animations/exoframe.animation.json`: `{"format_version": "1.8.0", "animations": {}}`.
+
+Chi ridipinge la tuta (per esempio un pacchetto di risorse con un altro `exoframe.png`) porta anche la sua maschera,
+`exoframe_glowmask.png`: della stessa grandezza del suo atlante, con i texel accesi copiati dal suo atlante e
+trasparenza solo 0 o 255. Senza, sopra la tuta nuova restano le luci della mod, con i colori e nei posti del suo
+atlante; una maschera illeggibile diventa la texture mancante, a scacchi, su tutta la tuta (design M4 par. 16; i
+limiti delle luci sono in `docs/compat.md`, sezione `SuitRenderer`).
 
 Stesso input, stessi byte: semi ricavati dai nomi delle scatole, nessuna data, ordine stabile di ossa, scatole e
 rettangoli, JSON con chiavi in ordine fisso e numeri interi quando possibile, PNG compresse con lo zlib di Python
