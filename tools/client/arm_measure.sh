@@ -22,12 +22,20 @@
 #       magenta=<N> riquadro=<LxA+X+Y>
 #       I pixel color magenta dello scatto (del solo rettangolo, se dato) e il riquadro che li contiene, nelle
 #       coordinate dello scatto intero.
+#   bash tools/client/arm_measure.sh luci <scatto.png> [<LxA+X+Y>]
+#       luci=<N> riquadro=<LxA+X+Y>
+#       I pixel "rosso lampada" dello scatto (del solo rettangolo, se dato), le luci della tuta (design M4 par. 16),
+#       e il riquadro che li contiene, nelle coordinate dello scatto intero.
+#   bash tools/client/arm_measure.sh chiari <scatto.png> [<LxA+X+Y>]
+#       chiari=<N> riquadro=<LxA+X+Y>
+#       I pixel chiari dello scatto (del solo rettangolo, se dato) e il riquadro che li contiene, nelle coordinate
+#       dello scatto intero.
 #   bash tools/client/arm_measure.sh uguali <a.png> <b.png> <senza.png>
 #       sagoma=<N> uguali=<N>
 #       Dei pixel in cui a differisce da senza (la sagoma di a), quanti sono uguali in a e in b.
 #   bash tools/client/arm_measure.sh --selftest
 #       OK arm_measure
-#       Costruisce quattro immagini di prova e controlla quindici uscite note.
+#       Costruisce cinque immagini di prova e controlla venti uscite note.
 #
 # Senza pixel il riquadro e' 0x0+0+0. I rettangoli si scrivono LxA+X+Y (larghezza, altezza, angolo in alto a sinistra)
 # e devono stare dentro lo scatto.
@@ -40,6 +48,12 @@
 # pezzi resta di quella tinta sotto ogni luce, e cielo, erba, barra degli oggetti, HUD, acciaio e ottone del telaio
 # non lo sono. Nell'interfaccia sono magenta anche il titolo dell'avviso delle ricette, i nomi degli oggetti di
 # rarita' epica e il viola scuro dei testi: gli scatti da misurare si fanno senza avvisi sullo schermo.
+# Un pixel e' "rosso lampada" se, con i canali fra 0 e 1, r > 0,2, g < 0,45 r e b < 0,45 r: il rosso della cella e
+# delle spie della tuta, anche scuro; il magenta dei pezzi dipinti (FF00FF) non lo e', e nemmeno cielo, erba e pietra.
+# Di giorno lo e' anche qualche colore del telaio: la tuta integra vista da dietro ne conta quanti al buio con le luci
+# accese, il telaio nudo di piu'. Un pixel e' "chiaro" se 0,299 r + 0,587 g + 0,114 b > 40/255: nella scatola di
+# pietra chiusa, senza luce, la tuta in terza persona non ne ha se le sue luci sono spente; in prima persona lo e'
+# anche il mirino (design M4 par. 16).
 #
 # Gli scatti sono quelli di client_shot.sh, 960x540. Uscite: 0 con una riga su stdout; 1 una misura non riuscita
 # (convert) o un'uscita del selftest diversa dall'attesa; 2 uso sbagliato (anche una mano che non e' destra o sinistra,
@@ -64,6 +78,8 @@ usage() {
     echo "     bash tools/client/arm_measure.sh differenza <a.png> <b.png> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh colore <scatto.png> <RRGGBB> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh magenta <scatto.png> [<LxA+X+Y>]" >&2
+    echo "     bash tools/client/arm_measure.sh luci <scatto.png> [<LxA+X+Y>]" >&2
+    echo "     bash tools/client/arm_measure.sh chiari <scatto.png> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh uguali <a.png> <b.png> <senza.png>" >&2
     echo "     bash tools/client/arm_measure.sh --selftest" >&2
 }
@@ -111,6 +127,18 @@ diff_mask() { # a b maschera
 magenta_mask() { # scatto maschera
     convert "$1" -alpha off -fx '(r>0.2 && b>0.2 && g<0.45*r && g<0.45*b) ? 1 : 0' -colorspace Gray -threshold 50% \
         "$2" 2>"$tmp/convert.err" || fail "ricerca del magenta in '$1' non riuscita: $(why)"
+}
+
+# Maschera dei pixel "rosso lampada" di uno scatto.
+lamp_mask() { # scatto maschera
+    convert "$1" -alpha off -fx '(r>0.2 && g<0.45*r && b<0.45*r) ? 1 : 0' -colorspace Gray -threshold 50% \
+        "$2" 2>"$tmp/convert.err" || fail "ricerca del rosso lampada in '$1' non riuscita: $(why)"
+}
+
+# Maschera dei pixel chiari di uno scatto.
+bright_mask() { # scatto maschera
+    convert "$1" -alpha off -fx '(0.299*r + 0.587*g + 0.114*b > 40/255) ? 1 : 0' -colorspace Gray -threshold 50% \
+        "$2" 2>"$tmp/convert.err" || fail "ricerca dei pixel chiari in '$1' non riuscita: $(why)"
 }
 
 # Maschera dei pixel di uno scatto del colore dato (RRGGBB, gia' controllato): ogni canale ne dista al piu' DIFF.
@@ -206,6 +234,26 @@ measure_magenta() { # scatto [rettangolo]
     echo "magenta=$n riquadro=$box"
 }
 
+measure_luci() { # scatto [rettangolo]
+    local n box
+    check_shot "$1"
+    [ "$#" -lt 2 ] || check_rect "$2"
+    lamp_mask "$1" "$tmp/luci.png"
+    n=$(count "$tmp/luci.png" "${@:2}") || exit 1
+    box=$(bbox "$tmp/luci.png" "$n" "${@:2}") || exit 1
+    echo "luci=$n riquadro=$box"
+}
+
+measure_chiari() { # scatto [rettangolo]
+    local n box
+    check_shot "$1"
+    [ "$#" -lt 2 ] || check_rect "$2"
+    bright_mask "$1" "$tmp/chiari.png"
+    n=$(count "$tmp/chiari.png" "${@:2}") || exit 1
+    box=$(bbox "$tmp/chiari.png" "$n" "${@:2}") || exit 1
+    echo "chiari=$n riquadro=$box"
+}
+
 measure_uguali() { # a b senza
     local n same
     check_shot "$1"
@@ -231,6 +279,9 @@ selftest() {
             -fill 'rgb(90,140,71)' -draw 'rectangle 10,470 109,499' \
             -fill 'rgb(120,190,230)' -draw 'rectangle 470,250 479,259' "$d/dentro.png" \
         && convert "$d/con.png" -fill 'rgb(60,60,70)' -draw 'rectangle 700,400 799,539' "$d/altro.png" \
+        && convert -size "${W}x${H}" 'xc:rgb(10,10,12)' -fill 'rgb(220,40,30)' -draw 'rectangle 100,100 139,119' \
+            -fill 'rgb(90,10,10)' -draw 'rectangle 200,100 229,109' \
+            -fill 'rgb(120,220,230)' -draw 'rectangle 300,100 319,109' "$d/buio.png" \
         || fail "selftest: immagini di prova non costruite"
     expect() { # atteso argomenti...
         local want=$1 got
@@ -257,6 +308,14 @@ selftest() {
     expect "magenta=28000 riquadro=200x140+700+400" magenta "$d/con.png"
     expect "magenta=0 riquadro=0x0+0+0" magenta "$d/con.png" 480x540+0+0
     expect "magenta=5000 riquadro=100x50+750+420" magenta "$d/con.png" 100x50+750+420
+    # rosso lampada anche il rosso scuro (luminosita' 33,9 su 255), non l'azzurro chiaro; in con il magenta e il grigio
+    # non lo sono
+    expect "luci=1100 riquadro=130x20+100+100" luci "$d/buio.png"
+    expect "luci=300 riquadro=30x10+200+100" luci "$d/buio.png" 100x30+150+95
+    expect "luci=0 riquadro=0x0+0+0" luci "$d/con.png"
+    # chiari il rosso lampada chiaro e l'azzurro, non il rosso scuro ne' il fondo
+    expect "chiari=1000 riquadro=220x20+100+100" chiari "$d/buio.png"
+    expect "chiari=200 riquadro=20x10+300+100" chiari "$d/buio.png" 100x100+250+50
     expect "sagoma=29500 uguali=15500" uguali "$d/con.png" "$d/altro.png" "$d/senza.png"
     expect "pixel=29500 riquadro=210x170+690+370" differenza "$d/con.png" "$d/senza.png"
     expect "pixel=5000 riquadro=100x50+750+420" differenza "$d/con.png" "$d/senza.png" 100x50+750+420
@@ -286,6 +345,12 @@ case "${1:-}" in
     magenta)
         [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage; fatal "magenta vuole uno scatto e, se serve, un rettangolo"; }
         measure_magenta "${@:2}" ;;
+    luci)
+        [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage; fatal "luci vuole uno scatto e, se serve, un rettangolo"; }
+        measure_luci "${@:2}" ;;
+    chiari)
+        [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage; fatal "chiari vuole uno scatto e, se serve, un rettangolo"; }
+        measure_chiari "${@:2}" ;;
     uguali)
         [ "$#" -eq 4 ] || { usage; fatal "uguali vuole tre scatti: <a.png> <b.png> <senza.png>"; }
         measure_uguali "$2" "$3" "$4" ;;
@@ -294,5 +359,5 @@ case "${1:-}" in
         selftest ;;
     *)
         usage
-        fatal "misura sconosciuta '${1:-}' (sagoma, differenza, colore, magenta, uguali, --selftest)" ;;
+        fatal "misura sconosciuta '${1:-}' (sagoma, differenza, colore, magenta, luci, chiari, uguali, --selftest)" ;;
 esac

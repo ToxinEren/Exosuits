@@ -108,7 +108,7 @@ if [ "${1:-}" = --selftest ]; then
     trap 'rm -rf "$tmp"' EXIT
     good=("@punta 0 0" "@punta 959 539" "@clic 10 20" "@clic 10 20 destro" "@clic 10 20 maiuscole"
         "@clic 10 20 sinistro maiuscole" "@trascina 1 2 3 4" "@click destro" "@tieni v 1" "@tieni h 1" "@tieni j 1"
-        "@tieni t 0.2" "@scatto a" "@attendi 0.5")
+        "@tieni t 0.2" "@tieni F5 0.2" "@tieni F3+t 0.3" "@scatto a" "@attendi 0.5")
     bad=("@punta 960 0" "@punta 0 540" "@punta -1 0" "@punta 1" "@punta a b" "@clic 10" "@clic 10 20 medio"
         "@clic 10 20 maiuscole destro" "@trascina 1 2 3" "@trascina 1 2 3 999" "@scatto a b")
     failed=0
