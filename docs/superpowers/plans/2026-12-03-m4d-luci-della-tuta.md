@@ -35,7 +35,7 @@
 
 ## Review Focus
 
-1. **Un osso nascosto che si accende.** La passata delle luci deve vedere solo le ossa del disegno in corso: il braccio solo in prima persona (non la cella della schiena o le spie del petto davanti alla camera), il telaio nudo senza visiera né feritoie dell'elmo, un pezzo rotto con le sue spie spente, uno slot vuoto senza nulla. Task 1 e 2: i controlli `ossa`, `stati` e `prima` di `m4d_shots.sh`; Task 3: il passo della checklist con la mappa in mano, al buio.
+1. **Un osso nascosto che si accende.** La passata delle luci deve vedere solo le ossa del disegno in corso: il braccio solo in prima persona (non la cella della schiena o le spie del petto davanti alla camera), il telaio nudo senza visiera né feritoie dell'elmo, un pezzo rotto con le sue spie spente, uno slot vuoto senza nulla. Task 1 e 2: i controlli `ossa` e `stati` di `m4d_shots.sh`, e `prima` per una luce fuori posto sullo schermo in prima persona (nella posa di riposo la cella della schiena e le spie del petto cadrebbero fuori dall'inquadratura, decisione 7); Task 3: il passo 7 della checklist (il braccio al buio, a mano vuota, colpendo l'aria e con la mappa a due mani).
 2. **Altre mod di grafica e molti telai nella scena.** Con le mod che un giocatore ha spesso (Sodium o Embeddium, ImmediatelyFast, Entity Texture Features, OptiFine su 1.20.1-forge, Iris od Oculus con gli shader spenti) e con venti telai in vista, le luci di ogni tuta restano accese e i fotogrammi non crollano: il lotto delle luci deve arrivare alla scheda subito dopo quello della tuta e con lo stesso stato, e la tuta si disegna due volte. Task 2: l'`endBatch` dello strato e il suo Javadoc; Task 3: i passi della checklist con venti telai e con le mod del proprietario (nel cloud non ci sono).
 3. **Una ricarica delle risorse a gioco avviato** (F3+T, un pacchetto di risorse aggiunto o tolto), con la tuta addosso e un telaio piazzato: le luci restano accese, nessun errore nel log; un pacchetto che ridipinge la tuta senza la sua maschera ha un comportamento scritto. Task 1 e 2: il controllo `ricarica`; Task 2: la regola per chi ridipinge la tuta in `compat.md` e `tools/art/README.md`; Task 3: il passo della checklist con un pacchetto di risorse cambiato.
 4. **Nebbia ed effetti:** sott'acqua, cecità, l'effetto Oscurità, il bordo della distanza di disegno: le luci spariscono nella nebbia con il resto della tuta, senza buchi né luci sospese; con Oscurità si abbassano con il mondo (accettato, decisione 6 del §16). Task 3: i passi della checklist (nel cloud non si misura).
@@ -66,7 +66,7 @@ Pixel "rosso lampada" (`luci`) nel riquadro della scena `960x440+0+0` (sopra la 
 | `luce-retro` | di giorno, da dietro, tuta integra | 2771 / 2771 (`152x125+404+310`) | — |
 | `buio-retro` | nella scatola chiusa, da dietro | 2771 / 2771 (`152x125+404+310`) | — |
 | `buio-fronte` | nella scatola, di fronte | 209 / 209 (`22x24+556+349`) | 30 / 30 |
-| `buio-prima` | nella scatola, in prima persona | 0 / 0 | — |
+| `buio-prima` | nella scatola, in prima persona | 0 / 0 (in tutto lo scatto 32 su n21, con e senza lo strato: la cella dell'HUD della tuta, `4x8+142+486`) | — |
 | `buio-fronte-rotto` | stato 3, di fronte | 160 / 160 (`24x28+571+363`) | 0 / 0 |
 | `buio-fronte-nudo` | telaio nudo, di fronte | 449 / 452 (fra le corse 445-452) | 0 / 0 |
 | `ricarica-retro`, `ricarica-fronte` | dopo F3+T | 2771 e 209, come prima | 30 / 30 |
@@ -101,7 +101,7 @@ Un'esecuzione di `client_shot.sh` in creativa, con i passi della seconda prova d
 6. **notte:** `fill -6 -60 -6 6 -54 6 minecraft:air` (pareti e tetto via, il pavimento resta), `time set midnight`, `tp Exo 0.5 -60 -1.5 180 15` (rivolto a nord, con l'inclinazione di partenza di `client_shot.sh`: il telaio piazzato resta alle spalle della telecamera da dietro), `@attendi 2`, `@tieni w 0.8` e di nuovo lo stesso `tp` (dopo una giravolta da fermo il corpo resta girato fino a una cinquantina di gradi rispetto alla testa: il gioco base lo raddrizza solo camminando o colpendo), `@attendi 4`; `F`, `@attendi 4`, `@scatto notte-retro` (la tuta dritta, di schiena); `F`, `F`, `@attendi 1`.
 7. **fine:** `time set noon`, `tp Exo 0.5 -60 -3.5 0 0`, `@attendi 4` (i tre scatti finali di `client_shot.sh` partono dalla prima persona, di giorno; quattro blocchi a nord del punto di partenza, perché la telecamera di fronte, a quattro blocchi dal giocatore, non finisca dentro il telaio piazzato in 0,5 −60 4,5).
 
-I controlli (`SCENE_RECT` = `960x440+0+0`, `VISOR_RECT` = `80x12+440+266`), nell'ordine:
+I controlli (`SCENE_RECT` = `960x440+0+0`, `VISOR_RECT` = `80x12+440+266`, `HUD_RECT` = `176x70+4+466`, l'HUD della tuta con la mano destra, come `HUD_RIGHT` di `arm_measure.sh`), nell'ordine:
 
 | controllo | misure | atteso | su `main` |
 |---|---|---|---|
@@ -110,7 +110,7 @@ I controlli (`SCENE_RECT` = `960x440+0+0`, `VISOR_RECT` = `80x12+440+266`), nell
 | `fronte` | `luci` di `buio-fronte` in `SCENE_RECT` | ≥ `LUCI_FRONTE_MIN` | KO |
 | `stati` | `luci` di `buio-fronte-rotto` e di `buio-fronte` in `SCENE_RECT` | 0 < rotto < integro: nello stato 3 alcune spie sono spente | KO |
 | `ossa` | `chiari` di `buio-fronte` e di `buio-fronte-nudo` in `VISOR_RECT`; `luci` di `buio-fronte-nudo` in `SCENE_RECT` | integro ≥ `OSSA_MIN`, nudo = 0 (senza elmo nessuna visiera accesa); luci del nudo ≥ `NUDO_MIN` (le luci del telaio) | KO |
-| `prima` | `luci` di `buio-prima` in `SCENE_RECT` | = 0: il disegno del braccio solo non accende altre ossa (la spia dell'avambraccio resta fuori dall'inquadratura, §16) | ok |
+| `prima` | `luci` di `buio-prima` in tutto lo scatto e in `HUD_RECT` | tutto lo scatto meno `HUD_RECT` = 0: nessun rosso lampada sullo schermo fuori dall'HUD della tuta (decisione 7) | ok |
 | `ricarica` | righe con `Reloaded resource packs` in `client.log`; `luci` di `ricarica-retro` e di `buio-retro` in `SCENE_RECT`; `chiari` di `ricarica-fronte` in `VISOR_RECT` | una riga; ricarica ≥ `LUCI_RETRO_MIN` e \|ricarica − buio\| ≤ buio / 20; chiari ≥ `OSSA_MIN` | KO |
 | `telaio` | `luci` di `buio-telaio` in `SCENE_RECT` | ≥ `TELAIO_MIN` | KO |
 | `notte` | `luci` di `notte-retro` in `SCENE_RECT` | ≥ `LUCI_RETRO_MIN` | KO |
@@ -129,7 +129,7 @@ Righe `ok <nome>: …` / `KO <nome>: … (atteso …)` da `verdict` di `measure_
 - Modify: `tools/client/README.md` (le righe d'uso di `m4d_shots.sh` e delle due misure; il paragrafo di `m4d_shots.sh`, nella forma di quello di `m4a_shots.sh`; `measure_lib.sh` e i tasti del selftest)
 
 **Interfaces:**
-- Produces: `bash tools/client/arm_measure.sh luci|chiari <scatto.png> [<LxA+X+Y>]` con le righe di "Le due misure nuove"; `EXO_ACCEPT_EULA=true bash tools/client/m4d_shots.sh <variante> <cartella>` con i nove controlli della tabella e `M4D_SOLO_CONTROLLI=1`; in testa allo script `SCENE_RECT`, `VISOR_RECT` e le cinque soglie con il valore della prova accanto, che il Task 2 rimisura.
+- Produces: `bash tools/client/arm_measure.sh luci|chiari <scatto.png> [<LxA+X+Y>]` con le righe di "Le due misure nuove"; `EXO_ACCEPT_EULA=true bash tools/client/m4d_shots.sh <variante> <cartella>` con i nove controlli della tabella e `M4D_SOLO_CONTROLLI=1`; in testa allo script `SCENE_RECT`, `VISOR_RECT`, `HUD_RECT` e le cinque soglie con il valore della prova accanto, che il Task 2 rimisura.
 
 - [ ] **Step 1: le cinque uscite nuove nel selftest.** In `selftest()` di `arm_measure.sh` la costruzione di `buio.png` e le cinque righe `expect` della tabella.
 - [ ] **Step 2: il selftest fallisce.** Run: `bash tools/client/arm_measure.sh --selftest` — Expected: uscita 1, con `misura sconosciuta 'luci'` fra le uscite trovate.
@@ -218,7 +218,7 @@ git commit -m "docs: checklist della parte 4d (m4d-grafica.md): le luci della tu
 4. **La maschera tiene il nome `exoframe_glowmask.png`**, anche se nessuno la cerca più per nome: cambiarlo toccherebbe generatore, `check_art.sh` e documenti per nulla.
 5. **`m4d_shots.sh` usa i nomi degli scatti della prova**, così i suoi controlli si provano senza client sulle cartelle della prova, con e senza lo strato (Task 1, Step 6), prima di provarli sul client vero.
 6. **La notte è nuova rispetto alla prova:** la luce piena satura la tabella delle luci alla luce dei blocchi 15, a qualunque ora, quindi di notte all'aperto il conto è quello del buio; prova le luci fuori dalla scatola, con un cielo vero. Se il Task 2 misura altro, il numero va nel rapporto. Il passo con `@tieni w` serve perché la tuta sia di schiena come negli altri scatti da dietro: senza, nel client vero su `main` la tuta di notte era girata di 45-50 gradi.
-7. **`prima` controlla il braccio in prima persona solo per assenza** (nessun rosso lampada sullo schermo): la spia dell'avambraccio non entra nell'inquadratura (§16), quindi la presenza delle luci in quel disegno la guarda la checklist (passo 7, in pose che alzano l'avambraccio). Se non si vede in nessuna posa, saltare lo strato nel disegno del braccio risparmierebbe una passata: è una scelta del proprietario, non di questa parte.
+7. **`prima` controlla il braccio in prima persona solo per assenza** (nessun rosso lampada sullo schermo fuori dall'HUD della tuta: tutto lo scatto meno `HUD_RECT`, perché sotto `SCENE_RECT` restano righe, di fianco all'HUD e sopra la barra degli oggetti, dove una luce fuori posto non si vedrebbe). La spia dell'avambraccio non entra nell'inquadratura (§16), e nella posa di riposo nemmeno la cella della schiena e le spie del petto, se la passata le accendesse: una proiezione dei vertici, tarata sulle sagome del braccio misurate, le mette sotto il bordo dello schermo. Quindi la presenza delle luci in quel disegno, e le ossa nascoste nelle pose che muovono il braccio, le guarda la checklist (passo 7, in pose che alzano l'avambraccio). Se non si vede in nessuna posa, saltare lo strato nel disegno del braccio risparmierebbe una passata: è una scelta del proprietario, non di questa parte.
 8. **`GlowMaskTest` sta in `art/`**, accanto a `ExoframeGeometryTest`, e non nomina lo strato: la regola 4 vieta `compat.impl` fuori da `compat/`, e il percorso della maschera è un contratto fra il generatore e lo strato, provato dal client vero.
 9. **Sei scatti di riferimento per variante**, di 1.20.1-forge e 1.21.1-neoforge come nelle parti di prima: quelli che la checklist confronta.
 10. **Le domande 12 e 13 restano aperte** con il valore di oggi; la checklist le porta al proprietario con i passi che le mostrano.
