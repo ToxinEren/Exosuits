@@ -28,9 +28,13 @@
 #                 l'inclinazione 8: il telaio a 6 blocchi, nella scatola, in prima persona: buio-telaio
 #   6. notte      "fill -6 -60 -6 6 -54 6 minecraft:air" toglie pareti e tetto (il pavimento resta), "time set
 #                 midnight"; il giocatore in 0,5 -60 -1,5 rivolto a nord, con l'inclinazione di partenza di
-#                 client_shot.sh (15): il telaio piazzato resta alle spalle della telecamera da dietro: notte-retro
-#   7. fine       "time set noon" e tp in 0,5 -60 0,5 rivolto a sud: i tre scatti finali di client_shot.sh partono dalla
-#                 prima persona, di giorno
+#                 client_shot.sh (15): il telaio piazzato resta alle spalle della telecamera da dietro. Dopo la
+#                 giravolta, da fermo, il corpo resta girato fino a una cinquantina di gradi rispetto alla testa: un
+#                 passo avanti ("@tieni w 0.8") e lo stesso tp lo raddrizzano, come all'avvio di client_shot.sh, e la
+#                 tuta e' di schiena come negli altri scatti da dietro: notte-retro
+#   7. fine       "time set noon" e tp in 0,5 -60 -3,5 rivolto a sud, quattro blocchi a nord della partenza: la
+#                 telecamera di fronte, a quattro blocchi dal giocatore, non finisce dentro il telaio piazzato in
+#                 0,5 -60 4,5. I tre scatti finali di client_shot.sh partono dalla prima persona, di giorno
 #
 # Controlli sugli scatti (arm_measure.sh) e sul log del client. "luci" conta i pixel rosso lampada (la cella e le spie),
 # "chiari" quelli con la luminosita' oltre 40/255; le luci si contano nella scena, SCENE_RECT (sopra la barra degli
@@ -72,7 +76,7 @@
 # vista; un pacchetto di risorse che ridipinge la tuta. Sono nella checklist per il PC della parte,
 # docs/test-in-gioco/m4d-grafica.md.
 #
-# Dura circa quattro minuti a cache calde: misurati 241 s su 1.21.1-neoforge, di cui 229 s l'esecuzione di
+# Dura circa quattro minuti a cache calde: misurati 243 s su 1.21.1-neoforge, di cui 231 s l'esecuzione di
 # client_shot.sh e una decina di secondi i controlli.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
@@ -149,11 +153,14 @@ steps=(
     # 5. telaio: piazzato con il fronte a nord e guardato da 6 blocchi, nella scatola, in prima persona
     "tp $u 0.5 -60 4.5 180 0" "execute as $u run exoframe debug place rottame" "tp $u 0.5 -60 -1.5 0 8"
     "@attendi 4" "@scatto buio-telaio"
-    # 6. notte: pareti e tetto via, mezzanotte; rivolto a nord, il telaio alle spalle della telecamera da dietro
-    "fill -6 -60 -6 6 -54 6 minecraft:air" "time set midnight" "tp $u 0.5 -60 -1.5 180 15" "@attendi 4"
+    # 6. notte: pareti e tetto via, mezzanotte; rivolto a nord, il telaio alle spalle della telecamera da dietro; un
+    # passo avanti e lo stesso tp raddrizzano il corpo dopo la giravolta
+    "fill -6 -60 -6 6 -54 6 minecraft:air" "time set midnight" "tp $u 0.5 -60 -1.5 180 15" "@attendi 2"
+    "@tieni w 0.8" "tp $u 0.5 -60 -1.5 180 15" "@attendi 4"
     "$F" "@attendi 4" "@scatto notte-retro" "$F" "$F" "@attendi 1"
-    # 7. fine: di giorno e in prima persona, per i tre scatti di client_shot.sh
-    "time set noon" "tp $u 0.5 -60 0.5 0 0" "@attendi 4"
+    # 7. fine: di giorno e in prima persona, per i tre scatti di client_shot.sh, con la telecamera di fronte fuori dal
+    # telaio piazzato
+    "time set noon" "tp $u 0.5 -60 -3.5 0 0" "@attendi 4"
 )
 shots=(luce-retro luce-fronte luce-fronte-rotto luce-fronte-nudo buio-retro buio-fronte buio-prima buio-fronte-rotto
     buio-fronte-nudo ricarica-retro ricarica-fronte buio-telaio notte-retro)
