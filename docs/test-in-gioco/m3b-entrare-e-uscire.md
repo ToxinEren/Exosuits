@@ -32,6 +32,7 @@ Per Jarvis, sul PC Windows del proprietario, con i quattro jar di produzione di 
 > | Attacco torso del telaio | `item.redstone_exoframes.exoframe_torso` | Exoframe Torso Mount |
 > | Attacco gambe del telaio | `item.redstone_exoframes.exoframe_legs` | Exoframe Leg Mount |
 > | Attacco stivali del telaio | `item.redstone_exoframes.exoframe_boots` | Exoframe Boot Mount |
+> | Eliminato il telaio che indossavi, con i suoi pezzi e la sua cella; l'armatura stivata ti è tornata | `commands.redstone_exoframes.debug.wear.removed` | Deleted the exoframe you were wearing, with its pieces and its cell; your stowed armor is back |
 > | Questo telaio non è tuo | `commands.redstone_exoframes.not_owner` | This exoframe is not yours |
 > | Non indossi un telaio e non ne stai guardando uno | `commands.redstone_exoframes.no_frame` | You are not wearing an exoframe and not looking at one |
 > | Telaio sbloccato: chiunque può usarlo | `commands.redstone_exoframes.unlock.done` | Exoframe unlocked: anyone can use it |
