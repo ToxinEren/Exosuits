@@ -37,6 +37,8 @@ Ogni voce dice cosa succede e come si evita.
 
 ## Processo
 
+- **"Adesso comincio" e poi niente**: il 4/12 ho chiuso il messaggio di fine parte con "adesso comincio la 4b" senza lanciare nulla, e per quattro ore non è successo niente; il proprietario: "non vedo che stai facendo nulla". Prima si lancia il lavoro (un agente, un comando in background), poi si scrive che è partito.
+- **Il limite sale anche da fermi**: lo usano anche le altre sessioni dell'account (dal 4/12 06:42 alle 10:27 è passato da 0,51 a 0,56 senza agenti miei). Si sonda prima di ogni lancio, anche dopo una pausa.
 - **Minor nel giro di correzione**: non ci vanno (fix-loop.md). Una volta avevo scritto nel registro "da piegare nel prossimo giro", ed era sbagliato. I Minor restano nel registro per la revisione finale. Si può piegarne uno nel task dopo, se quel task riscrive comunque la stessa riga.
 - **Revisori pre-giudicati**: mai scrivere a un revisore "non segnalare X" o "al massimo Minor". Un problema discutibile si decide dopo, con un ruling.
 - **Verifiche divise** (un confutatore smentisce, l'altro conferma):

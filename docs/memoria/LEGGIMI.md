@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (4/12, 06:58 UTC)
+## Dove siamo (4/12, 10:30 UTC)
 
 - Ramo `m4-stazione`, sul server: è il ramo di tutta la M4. `main` è a `dcbd1f4` (avanti veloce della 4d luci, 4/12 alle 06:48 UTC). I commit della memoria venuti dopo stanno solo sul ramo, finché la parte dopo non arriva su `main`.
 - **Ultima parte chiusa: M4 "4d luci"**, lo strato luminoso della tuta: cella, spie e vetro della visiera accesi al buio.
@@ -24,8 +24,9 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - I widget della 4b sono già cotti nello sfondo della schermata, nello stile A approvato (`mappa.md`, "Rinvii già scritti").
   - La 4b è grande: si divide in pezzi secondo il limite rimasto, ognuno con piano, revisione e unione propri (`regole.md`).
   - Si comincia da `come-si-fa.md`, "Una parte, dall'inizio alla fine".
+  - **Cominciata il 4/12 alle 10:28 UTC**: la ricognizione del codice per il primo pezzo, "4b-1 Riparare" (risposte della stazione nella schermata, chiavi della riparazione, riparare alla stazione, kit da campo). Il secondo pezzo, "4b-2 Verniciare", avrà tavolozza, verniciatura, preset, riga dei costi e anteprima dei colori. Un agente in sola lettura; prompt in `.superpowers/sdd/m4b-preparazione/`; rapporto in `docs/superpowers/specs/ricognizioni/2026-12-04-m4b1-codice.md`, da committare.
 - **Aspettano il proprietario**: gli esiti delle checklist PC (da M1 non ne è arrivato nessuno; la nuova è `m4d-grafica.md`) e le risposte aperte (`mappa.md`).
-- **Limite settimanale**: 0,51 alle 06:42 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
+- **Limite settimanale**: 0,56 alle 10:27 UTC del 4/12 (da fermi è salito di 0,05 in quattro ore: altri usi dell'account), azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
 
