@@ -934,3 +934,13 @@ I controlli, con i riquadri a 960x540 della formula di R§6; le soglie le misura
 - **Il kit puntato su un letto dentro la tuta** può non partire, perché `SuitRestrictions` rifiuta il clic sui letti a chi indossa la tuta (R§2.5): accettato; la checklist lo guarda.
 - **Le domande 1, 2 e 14 del proprietario** restano aperte: si va con i valori "intanto" di §9.
 - **Una differenza di versione**: dopo `Item.use`, in creativa, `ServerPlayerGameMode.useItem` di 1.20.1 rimette alla pila il conteggio e il danno di prima, quello di 1.21.1 no [javap]. L'`use` del kit guarda quindi da sé `instabuild` prima di consumare, come `FrameFitting` montando (`FrameFitting.java:86`): altrimenti in creativa i kit sparirebbero solo su 1.21.1. Il resto è uguale: `addCooldown`, `isOnCooldown`, `getDescriptionId` e `containerTick` [javap]; `getUseDuration`, che cambia firma, non serve (l'uso è istantaneo), e niente va in `compat/impl/` né in `platform/`.
+
+### 19.7 Solo inglese (decisione del proprietario, 4 dicembre 2026)
+
+Il proprietario: "la mod deve essere in inglese non in italiano, le diciture tutte in inglese devono essere"; alla domanda a scelte, "Solo inglese per tutti" per le scritte del gioco e "Restano in italiano" per i documenti.
+
+- **La mod non ha più la traduzione italiana**: si toglie `lang/it_it.json`. Ogni giocatore, anche con Minecraft in italiano, legge le scritte della mod in inglese (nomi degli oggetti, schermata della stazione, HUD, messaggi, comandi); le scritte del gioco base restano nella lingua del giocatore.
+- **Le chiavi non cambiano**: i testi inglesi di §5.16, §19.3 e degli altri paragrafi restano quelli di `en_us.json`; dove questo design dà un testo italiano e uno inglese, vale solo l'inglese. Le misure in pixel che contano sono quelle dei testi inglesi (§19.3).
+- **Le prove**: i controlli fra le due lingue di `LangFilesTest` (stesse chiavi, stessi segnaposto) non hanno più l'altra lingua e si tolgono; restano quelli sul file inglese (nessuna chiave ripetuta, nessun valore vuoto). Le prove in mondo che leggono i file di lingua leggono solo `en_us.json`.
+- **I documenti restano in italiano**: design, piani, checklist per il PC e README. Una checklist cita le scritte della mod in inglese, come le vede il giocatore; le checklist già scritte ricevono una nota in testa (regola delle checklist: i passi non si rinumerano).
+- **Dove entra**: nella 4b-1, come Task 9, eseguito subito dopo il Task 1; dal Task 2 in poi i task aggiungono le loro chiavi solo a `en_us.json`.

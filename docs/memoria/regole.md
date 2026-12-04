@@ -36,6 +36,10 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
   - Le ore che scrive lui sono in ora italiana (UTC+1 d'inverno). È dedotto: "riprendi il 19 alle 17" (18/11) cadeva sull'azzeramento delle 16:00 UTC.
   - Che il limite si azzeri ogni giovedì alle 16:00 UTC è dedotto dalle date viste (19/11, 26/11, 3/12; la sonda dà il 10/12).
 
+- **Lingua della mod** (4/12, poi chiarita con due domande a scelte, risposte prima delle 15:40 UTC): "la mod deve essere in inglese non in italiano, le diciture tutte in inglese devono essere".
+  - Scelta: "Solo inglese per tutti". Si toglie la traduzione italiana (`it_it.json`): anche con Minecraft in italiano le scritte della mod sono in inglese.
+  - I documenti (design, piani, checklist per il PC, README) restano in italiano ("Restano in italiano"); citano le scritte inglesi della mod.
+
 ## Licenza, dati, repo
 
 - **Licenza** (13/11): "si va bene 'tutti i diritti riservati', non ho scadenze".
