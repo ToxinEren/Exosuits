@@ -235,7 +235,7 @@ class StationViewTest {
         assertThrows(IllegalArgumentException.class, () -> StationView.ReplyArg.translatable(tooLong));
         assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, MISSING, List.of(
                 StationView.ReplyArg.plain("1"), StationView.ReplyArg.plain("2"), StationView.ReplyArg.plain("3"))));
-        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, "message.è", none));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, "message.\u00e8", none));
         assertThrows(NullPointerException.class, () -> new StationView.Reply(1, null, none));
         assertThrows(NullPointerException.class, () -> new StationView.Reply(1, MISSING, null));
         assertThrows(NullPointerException.class, () -> StationView.ReplyArg.plain(null));
@@ -250,7 +250,7 @@ class StationViewTest {
         assertTrue(StationView.fits(""));
         assertTrue(StationView.fits(" ~"));
         assertFalse(StationView.fits(tooLong));
-        assertFalse(StationView.fits("è"));
+        assertFalse(StationView.fits("\u00e8"));
         assertFalse(StationView.fits("two\nlines"));
         assertFalse(StationView.fits(null));
     }
