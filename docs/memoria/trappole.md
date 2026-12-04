@@ -9,15 +9,31 @@ Ogni voce dice cosa succede e come si evita.
   - Attenzione: nei parametri degli strumenti la sequenza barra rovescia, u e quattro cifre esadecimali diventa il carattere. Per scriverla come testo in un file la si costruisce con `chr(92)` in Python.
   - Il blocco `meta` dev'essere un letterale puro.
   - Niente `Date.now()`, `Math.random()` o `new Date()` senza argomenti.
+  - Conviene una costante (`WARN`) con l'escape, interpolata nel testo.
 - **Riavvio del contenitore**: i lavori in background (workflow e agenti) si fermano senza risultato e senza ripresa automatica. I file su disco restano: repo, cartella del registro, blocco appunti, il promemoria fuori dal repo in `/home/user`.
   - I risultati già arrivati di un workflow si recuperano dal suo `journal.jsonl` (righe `type: result`, con `agentId` e `result`), nella cartella `subagents/workflows/<run>/` della sessione.
-  - Il resto si rilancia.
+  - Il resto si rilancia con lo stesso prompt e lo stesso pacchetto, chiedendo all'agente di scrivere presto il suo file. I riavvii sono frequenti (`LEGGIMI.md`).
 - **Workflow lenti su questa macchina**: con 4 CPU il tetto è 2 agenti alla volta (min(16, CPU-2)), quindi un workflow di 9 agenti dura ore. Conviene tenerli corti, o usare agenti singoli in parallelo.
+  - Il proprietario va avvisato prima: il 13/11 ha chiesto due volte perché fosse tutto fermo.
+  - Un workflow può restare più di dieci minuti senza scrivere nel diario: un'attesa che scade non vuol dire che è fermo.
 - **Ultracode spento** (lo dice un messaggio di sistema): niente strumento Workflow senza una richiesta del proprietario. Si lavora con agenti singoli (Agent), con i prompt lunghi scritti in un file che l'agente legge.
 - **Cartella corrente**: dopo molti comandi la shell torna a `/home/user`. Conviene usare percorsi assoluti o `cd /home/user/exosuits &&` in testa.
 - **Edit dopo la compattazione**: un file letto prima della compattazione va riletto prima di modificarlo, altrimenti lo strumento rifiuta.
 - **Uscite lunghe**: il file di uscita di un agente in background non si legge, perché riempie il contesto. Si aspetta la notifica.
+  - Un piano di circa 400 righe supera una lettura: si legge a pezzi, con offset e limit.
 - **Notifiche dei workflow**: il risultato arriva in un file `.output` (JSON). Si legge con uno script Python che stampa solo le parti utili.
+- **Comandi**: un comando in primo piano si ferma a 10 minuti, e lo `sleep` in primo piano è bloccato.
+  - Un agente che lancia un comando lungo in background e chiude il turno per aspettarlo torna BLOCKED senza esserlo. Così anche un agente di workflow che chiude un turno senza chiamare strumenti.
+- **Il limite**:
+  - È dell'account: lo consumano anche le altre sessioni del proprietario, quindi l'uso può salire senza lavoro nostro.
+  - C'è anche la finestra di cinque ore: il 18/11 tre agenti del modello grande in parallelo l'hanno finita in meno di 40 minuti ("You've hit your 5-hour limit"). Un agente alla volta, `five_hour` letto prima di ogni lancio e tenuto sotto 0,9; dopo il 429 si aspetta e si riprende lo stesso agente con SendMessage.
+  - `list_events` sulla propria sessione dà "elevated_session_untrusted_device": non si riprova. `get_session` senza id dà lo stato del limite e `resetsAt`, non la percentuale (dai riassunti del 15/11).
+  - Da un agente di workflow il `send_message` alla sonda può essere rifiutato ("Unsanctioned Communication"): la sonda la legge chi coordina.
+- **Advisor**: può andare in timeout; si continua senza.
+- **Agenti**:
+  - Se l'ambiente rifiuta a un agente la scrittura del suo rapporto, il rapporto arriva nel messaggio finale e lo mette su file chi coordina.
+  - L'errore "oauth_org_not_allowed" (18/11, dai riassunti) lo risolve il proprietario; poi ogni agente si riprende con SendMessage al suo id.
+- **Promemoria scaduti**: pulendoli non si toccano i task programmati del proprietario (il 15/11 sono rimasti i suoi due ricorrenti).
 
 ## Processo
 
@@ -27,6 +43,19 @@ Ogni voce dice cosa succede e come si evita.
   - Si pesano le prove: una misura o una proiezione tarata vale più di un caso sintetico.
   - Se il problema tocca il testo del piano, decide chi coordina con un ruling, prima di correggere.
 - **Implementatore e hook di stop**: mentre un implementatore lavora, l'hook vede i suoi file non committati. Non vanno committati da chi coordina.
+- **Ciò che un implementatore dice di vedere negli scatti** si verifica con un confronto delle immagini: nella 4c uno aveva descritto male dove stava l'icona dell'effetto.
+- **Una variante per versione non basta**: nella 4c ciò che valeva su 1.21.1-neoforge era falso su 1.21.1-fabric (ruling R20). Le attese si misurano sulle quattro varianti, o si scrivono come dedotte.
+- **Messaggi di correzione**: sempre `file:riga`, e mai escludere intere categorie di file (nella 4c un commento di `m4c_shots.sh` è rimasto vecchio).
+- **Commenti che citano il piano**: nella 4c gli implementatori avevano scritto "(Decisione N del piano)". La regola di citare solo il design va in ogni brief.
+- **Parole del proprietario sull'aspetto**: si prendono alla lettera. "Migliorare i piedi" era stato preso come "ispirarsi" (li voleva identici) e la tuta era stata stretta per i muri (non voleva). Nel dubbio, un'anteprima.
+  - Per un pezzo "identico" a un riferimento una passata a parole non basta: servono un progetto a griglia in pixel del modello, passate sulle misure e un confronto affiancato, davanti e dietro, da mandargli (3a, Task 14).
+- **Il testo di ri-revisione della skill** chiede un controllo della firma che qui non funziona (`%G?` dà N): nel messaggio al revisore lo si sostituisce col conto di `gpgsig`.
+- **Geometria**: le prove si fanno sulla tuta finale. Nella 3a il task delle mani fu provato su un telaio vecchio e l'oggetto in mano finì fuori posto.
+- **Orari del registro**: scritti a stima scivolano (nella 4d grafica, due ore prima dei messaggi veri del proprietario). L'ora si prende da `date -u` o da `gh run list`.
+- **Checklist PC**:
+  - Le etichette italiane scritte a memoria sono uscite sbagliate (3d, 4a-1): si prendono dal file della lingua (`come-si-fa.md`).
+  - Passi impossibili: con una schermata aperta F3 non funziona e la chat non si apre; in rete locale con "Comandi: Sì" tutti sono operatori, quindi per un secondo giocatore non operatore serve "Comandi: No".
+  - Il client vero del cloud gira nell'ambiente di sviluppo: i jar di produzione e una GPU vera si provano solo sul PC.
 
 ## Client vero e misure
 
@@ -37,6 +66,14 @@ Ogni voce dice cosa succede e come si evita.
   - Il mirino ha circa 260 pixel chiari, quindi `chiari` si misura solo in terza persona.
   - L'HUD della tuta ha 32 pixel rosso lampada: la cella, in `4x8+142+486` dentro `176x70+4+466`. `prima` li toglie.
 - **Spia dell'avambraccio**: nella posa di riposo in prima persona resta sotto il bordo dello schermo. La si guarda solo nella checklist PC (mappa a due mani, colpo a mano vuota).
+- **La tuta alza la telecamera** (occhi ×1,65): uno scatto con la tuta e uno senza non si confrontano (ruling R11 della 4c).
+- **Combinazioni con F3** (F3+T): non partono con una schermata aperta; prima la si chiude.
+- **`/effect give … true`** nasconde anche l'icona dell'effetto: per vederla negli scatti si usa senza `true`.
+- **Variabili `EXO_SHOT_*` ereditate** dalla shell cambiano una sequenza senza dirlo: ogni sequenza fa `unset` di quelle che non usa. `m4d_shots.sh` non toglie ancora `EXO_SHOT_MAIN_HAND` (Minor rimandato della 4d).
+- **Lo scatto `stazione-colori-suoi`** non lo fa `m4a_shots.sh` ma una corsa a parte di `client_shot.sh`: un confronto in ciclo con tutti gli scatti di riferimento della 4a fallisce lì, ed è innocuo.
+- **Log dei test in mondo**: la coda mostra una variante sola. Si contano le quattro righe OK (lo script di unione della 3c-2 aveva risposto "NO" per questo).
+- **Mondo vecchio di sviluppo**: al primo avvio del server dedicato Forge può dare "Object did not get ID it asked for"; non è della mod. Per questo prima di ogni avvio si toglie `versions/<v>/run/world`.
+- **Server pacifico**: un villico sparisce subito; per una figura accanto alla tuta, un supporto per armature.
 
 ## GeckoLib e disegno
 
@@ -45,9 +82,25 @@ Ogni voce dice cosa succede e come si evita.
   - chiama `endBatch` solo con un `MultiBufferSource.BufferSource`.
   Vedi design M4 §16.
 - **Errori di disegno**: un errore dentro un disegno della tuta lo prendono `SuitDraw` e `FirstPersonArm`. Lo scrivono una volta sola nel log, "Suit rendering failed…".
+- **Stonecutter**: un ramo spento sta dentro `/* … */`, quindi al suo interno mai un Javadoc `/** … */`: il primo `*/` chiude il blocco.
+- **`check_sources.sh`** (regole 7 e 8): anche un commento o un test che nomina `net.minecraft.client` o `com.mojang.blaze3d` fuori dai quattro pacchetti client e dagli entrypoint client di `platform/` lo fa fallire.
+- **Mixin nuovi**: il design M3 §3 li ammette solo dove nessun evento basta. Ognuno va nel design, in `docs/compat.md` ("Mixin") e nelle liste del controllo (e2) di `tools/check_jars.sh`, altrimenti quel controllo fallisce.
+- **Giocatore finto dei test in mondo**: `isCreative()` è sempre vero, ma su 1.20.1-forge non ha instabuild. `GameTests.operatorPlayer` segue la modalità di gioco. Ogni test imposta da sé la modalità che gli serve (`docs/compat.md`, voce GameTests).
 
 ## Rete, build, git
 
-- **Mirror Gradle**: uno script init Gradle globale è rifiutato dal classificatore. Non si aggira. Con un 429 da Maven si aspetta.
+- **Mirror Gradle**: uno script init Gradle globale è rifiutato dal classificatore. Non si aggira.
+  - Con un 429 da Maven Central `--offline` non basta, perché Loom scarica comunque i mapping del client. Si aspetta con un Monitor che interroga Maven Central finché risponde 200, poi si rilancia.
 - **Push**: "This repository moved" è innocuo. Il riferimento `origin/<ramo>` non si aggiorna da solo (vedi `come-si-fa.md`, Git).
+  - `git -c push.negotiate=true push` una volta ha stampato "Everything up-to-date" senza pushare niente, e il piano M1 lo prescrive ancora: refspec esplicita e `ls-remote`.
 - **Memoria**: una sola build o un solo client alla volta. Fra un client e una build, `./gradlew --stop` se la memoria non basta.
+- **`git rev-parse --short` con due revisioni** fallisce ("Needed a single revision") e interrompe la catena: una alla volta.
+- **`gh run watch`** una volta è uscito con 1: si usa `gh run view <id> --json status,conclusion`.
+- **Main locale vecchio**: può restare indietro di più parti (nella 3c e nella 3d era a `2e35aa6`). La base della revisione finale e dell'avanti veloce si prende da `origin/main` allineato o da `git ls-remote origin main`; dopo ogni avanti veloce si allinea anche il main locale.
+- **Ramo d'archivio locale vecchio**: `archivio/m3c-fascicoli` in locale può restare indietro rispetto al server. Era a `7f93415` mentre il server era a `478b590`, col fascicolo della 4a-2; riallineato il 4/12.
+  - Si legge da `origin/archivio/m3c-fascicoli`, o prima si aggiorna il ramo locale: `git fetch -q origin archivio/m3c-fascicoli:refs/remotes/origin/archivio/m3c-fascicoli`, poi `git branch -f archivio/m3c-fascicoli origin/archivio/m3c-fascicoli`.
+  - Causa probabile (dedotta): l'archivio fatto in un worktree staccato aggiorna solo il server.
+- **Agenti in un worktree**: partono da `origin/main`, e senza refspec `git fetch origin main` non lo crea ("Failed to resolve base branch origin/main"). Prima `git fetch origin "+refs/heads/main:refs/remotes/origin/main"`.
+- **Commit non firmati**: 53 dei primi 75 commit di `main`, fino a `dc7f507` (13/11), non hanno firma e GitHub li mostra "Unverified". Riscriverli è stato negato dal classificatore ("Git Destructive"): restano così finché il proprietario non lo chiede.
+- **Nomi nella storia**: alcuni messaggi di commit del 13/11 hanno il nome del proprietario e non si riscrivono. Il controllo dei nomi si fa sui file che si scrivono, non su `git log`.
+- **Pulizia dell'archivio**: la prima dei fascicoli della 3c e della 4a-1 aveva tolto solo il nome di battesimo del proprietario (corretta con `f5e5e77`): si cerca ogni forma del suo nome. Dopo i sed si rilegge attorno alle righe cambiate (era rimasto un backtick).

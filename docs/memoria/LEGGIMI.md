@@ -4,13 +4,13 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 
 ## Quando leggerla, quando scriverla
 
-- **Dopo ogni compattazione** o a ogni ripresa del lavoro, prima di agire: questo file, poi `regole.md`. `come-si-fa.md` e `trappole.md` quando servono.
+- **Dopo ogni compattazione** o a ogni ripresa del lavoro, prima di agire: questo file, poi `regole.md`. `come-si-fa.md`, `trappole.md` e `mappa.md` quando servono.
 - **Scrivere subito**, non alla fine: dopo ogni decisione o risposta del proprietario, ogni ruling, ogni trappola trovata, ogni fine task o parte. La compattazione arriva senza preavviso.
 - **Solo ciò che non sta altrove.** Design, piani, README degli strumenti e registri hanno già il loro posto: qui si rimanda a loro.
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (4/12, 02:00 UTC)
+## Dove siamo (4/12, 01:12 UTC)
 
 - Ramo `m4-stazione`, sul server. `main` è a `3133512`.
 - **Parte in corso: M4, 4d "il resto"**, lo strato luminoso della tuta (cella, spie e vetro della visiera accesi al buio).
@@ -19,7 +19,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Registro: `.superpowers/sdd/2026-12-03-m4d-luci-della-tuta/progress.md`. È ignorato da git; nella cartella ci sono anche incarichi, rapporti e pacchetti di revisione. Fa fede il registro: l'id dell'implementatore in corso è lì.
 - **Task 1** (misure `luci`/`chiari`, sequenza `tools/client/m4d_shots.sh`): chiuso. Commit `a4021d4`, `04b88de` e `ca0cdf3`; revisione pulita dopo un giro di correzione.
 - **Task 2** (lo strato `GlowLayer`, `GlowMaskTest`, soglie, scatti di riferimento): chiuso. Commit `36625d2` e `f3edbd2`; revisione pulita dopo un giro (una frase di `docs/compat.md`).
-- **Task 3** (le sei sequenze di prima con lo strato, l'anteprima uguale al pixel, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`): implementatore partito alle 01:57 UTC del 4/12, BASE `f3edbd2`. Sono 24 corse del client: ci vorranno ore.
+- **Task 3** (le sei sequenze di prima con lo strato, l'anteprima uguale al pixel, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`): implementatore partito alle 01:07 UTC del 4/12, BASE `f3edbd2`. Sono 24 corse del client: ci vorranno ore.
 - **Poi**:
   1. La revisione del Task 3.
   2. La revisione finale di tutto il ramo, con i Minor del registro da smistare (righe "minor (deferred)").
@@ -27,23 +27,52 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Dopo la 4d**:
   - lo spike della 4e;
   - l'exoframe pesante del proprietario (sagoma tenuta, nucleo di redstone acceso, vedi `regole.md`);
-  - la 4b, che aspetta risposte del proprietario (numeri e ricette, vignetta, rinforzato, messaggi della stazione);
+  - la 4b, che ha i valori "intanto" del design M4 §9; le risposte ancora aperte del proprietario (numeri e ricette, vignetta, rinforzato, messaggi della stazione) sono in `mappa.md`;
   - l'esito delle checklist PC della 3c-1 e seguenti, che si aspetta ancora.
-- **La memoria stessa** si sta completando dalle fonti in `<scratchpad>/memoria-fonti/`:
-  - i fatti dei riassunti 1-23 sono già estratti (`fatti-*.json`);
-  - un agente sta leggendo i registri e l'archivio (`fatti-registri.json`).
-  - Poi: un agente che unisce tutto in `<scratchpad>/memoria-bozza/` (con il nuovo `mappa.md`), la prova a freddo, il confronto con questi file, controllo dei nomi, commit.
-- **Limite settimanale**: 0,40 alle 00:13 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
+  - L'ordine fra 4e, 4b ed exoframe pesante è da decidere a fine 4d (`mappa.md`, "Che cosa aspetta il proprietario").
+- **Limite settimanale**: 0,43 alle 01:07 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
 
 - `regole.md`: le regole e le scelte del proprietario, con la data, e le regole di lavoro che ne vengono.
-- `come-si-fa.md`: le procedure (sonda del limite, flusso di una parte, revisioni, git, client vero, controlli).
+- `come-si-fa.md`: le procedure (sonda del limite, flusso di una parte, esecuzione e revisioni, fine di una parte, git, build e client vero, checklist PC, agenti e workflow).
 - `trappole.md`: gli errori già fatti o visti, con il rimedio.
+- `mappa.md`: dove stanno le cose (documenti, strumenti, rami, archivio, ciò che sta fuori dal repo), la storia delle parti e che cosa aspetta il proprietario.
 
 ## Se il contenitore è nuovo
 
-Il repo si clona da capo e la cartella `.superpowers/` non c'è più.
+### Dopo un riavvio (stesso contenitore)
 
-- Lo stato si ricostruisce da `git log` dei rami e dal ramo `archivio/m3c-fascicoli`, che ha i registri delle parti chiuse in `docs/archivio/<parte>-esecuzione/`.
-- Il registro della parte in corso va ricreato dai commit: le righe "Task N: complete" si deducono dai messaggi.
+- Resta il disco: il checkout con i suoi rami, `.superpowers/sdd/` (registro, incarichi, rapporti), il blocco appunti, le cache di Gradle e Loom, il promemoria fuori dal repo in `/home/user`.
+- Muoiono agenti, workflow, comandi in background e il demone Gradle. Non riprendono da soli.
+- Che fare:
+  1. Leggere questa cartella e il registro della parte in corso: dice chi era al lavoro e su che cosa.
+  2. Confrontare `git log` del ramo con `git ls-remote origin <ramo>`: un commit fatto ma non pushato si controlla e si pusha.
+  3. Rilanciare gli agenti fermati con gli stessi prompt, che stanno nella cartella del registro, chiedendo di scrivere presto il loro file.
+  4. I risultati già pronti di un workflow interrotto si recuperano dal suo `journal.jsonl` (`trappole.md`).
+- Un riavvio della macchina durante una pausa (pochi minuti di uptime) è lo stesso caso, non un contenitore nuovo.
+
+### In un contenitore nuovo (repo clonato da capo)
+
+- Si perdono:
+  - `.superpowers/` (registro, incarichi, rapporti e pacchetti di revisione della parte in corso);
+  - il blocco appunti: note di direzione, carte di M1-3b, script di verifica, immagini di riferimento, lo zip dell'exoframe pesante (`mappa.md`, "Fuori dal repo");
+  - gli script e i diari dei workflow, i caricamenti della sessione, le cache di Gradle e Loom;
+  - il promemoria fuori dal repo, con la legenda dei nomi neutri.
+- Restano: il repo e i rami sul server, il ramo `archivio/m3c-fascicoli` (fascicoli dalla 3c in poi), la chat sonda (`come-si-fa.md`).
+- **Il clone parte da `main`**, ma questa cartella e il piano in corso stanno sul ramo della parte finché non arriva l'avanti veloce (oggi `m4-stazione`).
+  - `git ls-remote origin` mostra i rami; si prende quello più avanti di `main`: `git fetch -q origin <ramo>:refs/remotes/origin/<ramo>`, poi `git checkout -b <ramo> origin/<ramo>`. Funziona anche senza la refspec di fetch.
+- Il promemoria va riscritto: leggere questa cartella dopo ogni compattazione, sul ramo della parte in corso (nominarlo), e la legenda. Senza legenda: il modello grande è quello della sessione (`regole.md`, Modelli).
+- Lo zip dell'exoframe pesante va chiesto di nuovo al proprietario.
+
+### Ricostruire il registro della parte in corso
+
+1. Si lavora sul ramo della parte (sopra). `origin/main` si allinea con `git fetch -q origin main:refs/remotes/origin/main`.
+2. La parte in corso: `git log --format='%h %ad %s' --date=iso origin/main..HEAD` e il piano più recente in `docs/superpowers/plans/` del ramo. "Dove siamo" dice a che task si era.
+3. La cartella: `sdd-workspace <piano>` (`come-si-fa.md`). `progress.md` lo scrive chi coordina: la prima riga `# SDD ledger — plan: <piano>`, la seconda il rimando a questa memoria.
+4. Dai messaggi dei commit si separano quelli dei task da quelli di chi coordina (`docs:` su piano, design e memoria).
+   - Una riga `Task N: complete (commits <base7>..<head7>, review clean)` solo per i task che "Dove siamo" dà chiusi.
+   - Un task consegnato ma senza revisione chiusa si rifà dalla revisione.
+5. `contesto-comune.md` si rigenera dal piano (il piano senza le sezioni dei task).
+6. I ruling e i Minor rimandati della parte in corso sono persi. Ne restano la sostanza nel design (per la M4 §16 e §17) e le correzioni del piano. Lo si scrive nel registro; la revisione finale ritrova i Minor.
+7. Le parti chiuse: `git ls-tree -r --name-only origin/archivio/m3c-fascicoli -- docs/archivio` e `git show origin/archivio/m3c-fascicoli:docs/archivio/<parte>-esecuzione/progress.md`.

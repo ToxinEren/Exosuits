@@ -2,6 +2,8 @@
 
 Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la più recente. Le voci superate stanno in fondo, solo per capire la storia. Le parole del proprietario sono tra virgolette, con i nomi di modelli e di terzi tolti.
 
+"(dai riassunti)": la frase non è fra i suoi messaggi verbatim, viene dai riassunti della sessione.
+
 ## Come lavorare
 
 - **Autonomia** (12/11 e seguenti): l'assistente costruisce la mod da solo nel cloud. "riprendi" vuol dire continuare da dove si era.
@@ -10,65 +12,108 @@ Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la pi�
   - Ci si ferma vicino a 0,80, a un confine di task.
   - Nessun nuovo implementatore sopra circa 0,75.
   - Conta solo il limite generale dei sette giorni (15/11: "Intendevo solo quello generale"). La sonda è in `come-si-fa.md`.
-- **Vicino al limite** (15/11): mettere in pausa i workflow perché non falliscano, e avvisare il proprietario.
-- **Modelli** (17/11): "vai con [il modello grande]".
-  - Implementatori, revisori e agenti dei workflow usano il modello grande.
-  - Il modello grande è oggi anche quello della sessione.
+  - Lo legge l'assistente da sé (15/11): "lo puoi controllare tu come fa la sessione cloud di [un altro progetto]".
+  - Vale anche dopo ogni azzeramento: è la lettura che l'assistente ha detto al proprietario il 3/12, non parole sue.
+- **Vicino al limite** (15/11): mettere in pausa i workflow perché non falliscano, e avvisare il proprietario. Allora aveva anche un azzeramento da applicare lui ("metto il reset [del modello direttore] che ho").
+- **Modelli** (15/11 e 17/11): implementatori, revisori e agenti dei workflow usano il modello grande.
+  - 15/11: "quando lanci i workflow usa agenti con [il modello grande]"; 17/11: "vai con [il modello grande]". Del 15/11 vale ancora la parte sugli agenti; quella sulla sessione è superata (in fondo).
+  - Il modello grande è oggi anche quello della sessione. La sessione la cambia solo il proprietario, con /model.
 - **Workflow**:
   - Con ultracode attivo si usano per i lavori sostanziali.
   - Per le richieste banali no (17/11): "addirittura un workflow per farmi scaricare un file".
+  - Con ultracode spento, niente Workflow senza una sua richiesta (`trappole.md`).
 - **EULA** (13/11): "ti do il consenso al eula". Le corse del server di prova nel cloud usano `EXO_ACCEPT_EULA=true`.
-- **Permessi**: "consenti tutto tu per me va bene".
-- **L'assistente sul PC** (12/11): "collegati con lui dato che gestisce tutto".
-  - Coordina il lavoro dal PC del proprietario.
+- **Permessi**: "consenti tutto tu per me va bene" (dai riassunti, data non trovata).
+- **L'assistente sul PC** (12/11): "vedi la chat di [l'assistente sul PC] ne ho già parlato con lui, collegati con lui dato che gestisce tutto".
+  - La mod nasce da una chat del proprietario con lui. Coordina il lavoro dal PC del proprietario.
   - Le checklist per il PC (`docs/test-in-gioco/`) sono per lui e per il proprietario.
+- **Vedere i risultati**: il proprietario vuole vedere e scaricare ciò che si fa.
+  - 13/11: "fammi vedere il confronto dei piedi quando hai finito"; 16/11: "qualche video e qualche immagine"; 17/11: "fammi scaricare il modello del exosuits sia quello vuoto che quello corazzato".
 - **Memoria** (3/12): "scriviti dei file MD così non scordi le cose e le conoscenze acquisite, nuova regola". Questa cartella.
 - **Compattazione** (3/12): il proprietario ha portato la compattazione automatica a 1M token ("keep all"). Le compattazioni saranno più rare, ma la memoria resta la regola.
+- **Ore**: qui e nei registri tutto in UTC, anche le ore dei messaggi del proprietario.
+  - Le ore che scrive lui sono in ora italiana (UTC+1 d'inverno). È dedotto: "riprendi il 19 alle 17" (18/11) cadeva sull'azzeramento delle 16:00 UTC.
+  - Che il limite si azzeri ogni giovedì alle 16:00 UTC è dedotto dalle date viste (19/11, 26/11, 3/12; la sonda dà il 10/12).
 
 ## Licenza, dati, repo
 
-- **Licenza** (13/11): "tutti i diritti riservati", nessuna scadenza. Il repo resta privato.
-- **Dati personali**: "l'importante è che non ci siano dati personali sul jar pubblicato su curseforge".
-  - Il controllo (g) di `tools/check_jars.sh` lo verifica.
+- **Licenza** (13/11): "si va bene 'tutti i diritti riservati', non ho scadenze".
+- **Repo privato** (12/11, dai riassunti): non si rende pubblico.
+- **Dati personali**: "l'importante è che non ci siano dati personali sul jar pubblicato su curseforge" (dai riassunti, data non trovata).
+  - Il controllo (g) di `tools/check_jars.sh` lo verifica, con `tools/check_jar_privacy.py`.
   - Nei documenti si scrive "il proprietario" e "l'assistente sul PC", mai nomi o indirizzi.
   - L'indirizzo email del proprietario non va mai a servizi esterni.
+- **La mod precedente** (12/11 e 13/11, dai riassunti): "usa la repository di github di [la mod precedente] per la base"; "il codice [della mod precedente] è tutto mio".
+  - Se ne riusano codice e idee secondo l'audit in `docs/audit/`, con l'attribuzione. Lo scheletro M1 è scritto da zero.
 - **Asset**:
-  - Niente asset della mod precedente nel repo; del suo codice si può riusare qualcosa, con l'attribuzione.
-  - Le immagini di riferimento del proprietario e i fogli di terzi non entrano mai nel repo.
-  - Lo stesso vale per la cartella `strumenti/originali/` dello zip dell'exoframe pesante.
+  - Niente asset della mod precedente nel repo, nemmeno nella storia: alcuni sono di terzi.
+  - Le immagini di riferimento del proprietario e i fogli di terzi non entrano mai nel repo, e nemmeno ciò che ne deriva (ritagli, confronti affiancati, progetti a griglia).
+  - Lo stesso vale per la cartella `strumenti/originali/` dello zip dell'exoframe pesante, per le sue tavole di terzi e per le anteprime che le contengono.
+  - Da ogni file committato si tolgono i nomi del servizio esterno di modelli 3D, di altre mod e dell'editore di terzi.
+  - Una tecnica di un'altra mod (gli smussi dell'elmo del pacchetto pesante): l'idea si usa, il codice si scrive da zero.
+  - Le texture del gioco base che servono ai generatori di anteprime restano nel blocco appunti: nel repo entra solo il generatore.
 
 ## La mod: arte e design
 
+- **Arte** (13/11): "la farai tu [...], si nel alpha". La fa l'assistente con i generatori Python di `tools/art/`; le decalcomanie entrano nell'alpha.
+- **Forma** (13/11; le sue parole e le quattro passate sono nel design M3 §4.7):
+  - telaio "più dettagliato e metallico", scheletro della tuta "più grande del player tipo mecha";
+  - la tuta ha una testa sua, e il pilota sta sollevato dalle gambe della tuta;
+  - mai snellirla: "l'allungamento /supporto oltre alle gambe dev esserci anche per le braccia e il petto";
+  - aspetto approvato: il Rottame della quarta passata.
 - **Grandezza** (13/11): la tuta è alta almeno 3 blocchi.
-- **Piedi** (13/11): "devono essere identici" a quelli dell'immagine di riferimento del proprietario, solo i piedi. Il nucleo di redstone del modello resta.
+- **Riferimento** (13/11): il concept dell'armatura di un film, fronte e retro, "rendilo più simile a questa immagine"; poi la stessa immagine "per le proporzioni del player dentro l'armatura".
+- **Piedi e schiena** (13/11): "usa l'immagine di riferimento che ti ho mandato per migliorare i piedi e la schiena della exosuit (ovviamente lascia il modello del redstone core)".
+  - Alle 17:52, solo i piedi: "non mi interessa se sono troppo simili devono essere identici solo quelli". Vale per la gamba dal ginocchio in giù (design M3 §4.7).
+  - La schiena è solo migliorata. Il nucleo di redstone del modello resta.
 - **Anti-obiettivo**: nessuna forma riconoscibile di opere di terzi (design §2).
   - Eccezione del proprietario (27/11): l'exoframe pesante (militare, in più rispetto a quelle del design) resta com'è, con la sagoma del suo modello.
+  - Scelta fatta sapendo il rischio: l'opzione consigliata era ridisegnarla, perché un'armatura di terzi riconoscibile può far togliere la mod da CurseForge.
   - Va aggiunto il nucleo di redstone che manca, acceso sulla schiena: "Tienila com'è ma aggiungi il redstone core che manca (controlla mi ricordo così)".
+  - Inteso come la cella della schiena accesa di rosso: `CELLA_ROSSA = True` in `strumenti/genera.py` dello zip, oggi False. Un nucleo sul petto solo se lo chiede.
 - **Prima persona** (17/11): "In prima persona, dentro la tuta, si vede il braccio della tuta."
 - **Stazione e HUD** (27/11):
   - Direzione A, "Officina".
   - Stazione senza slot: materiali e tinte dall'inventario, pezzi montati col cursore.
-  - Un telaio sbloccato che un altro raccoglie e ripiazza resta del proprietario.
-  - HUD in basso, nell'angolo opposto alla mano principale.
-  - Barra dell'energia verde, rosso, grigio. L'HUD quasi tutto verde quando tutto è a posto va bene.
+  - Un telaio sbloccato che un altro raccoglie e ripiazza resta del proprietario. Se lo raccoglie il proprietario, chi lo posa ne diventa il nuovo proprietario.
+  - HUD in basso, nell'angolo opposto alla mano principale; cambia lato se cambia la mano.
+  - Barra dell'energia verde, rossa sotto il 10%, grigia a zero. L'HUD quasi tutto verde quando tutto è a posto va bene.
   - Le anteprime nello stile A vanno nel gioco.
   - Si tengono il bordo di rame più visibile e la cornice d'acciaio smussata dell'HUD.
+- **Domande aperte**: ognuna ha un valore "intanto" che il lavoro segue. Elenco e posti in `mappa.md`.
 
 ## Git e repo (regole di lavoro)
 
 - **Commit**:
   - Li firma l'ambiente. Mai `-c commit.gpgsign=false`, mai `--no-verify`, mai un'identità impostata a mano.
-  - In fondo al messaggio, le due righe di attribuzione che indica il promemoria di sistema.
+  - In fondo al messaggio, le due righe di attribuzione che indica il promemoria di sistema. Quelle degli implementatori possono nominare un altro modello: si lasciano.
+  - Messaggio in italiano, con le aree davanti ("tools, client: …"). Quelli dell'archivio cominciano con "archivio:".
+  - Un documento già committato (design, piano, memoria) si corregge con un commit nuovo, mai con amend.
+  - Le bozze di design e di piano si committano e si pushano subito: l'hook di stop segnala i file non tracciati.
 - **Storia**: mai force-push, mai riscriverla. Nessuna pull request se non chiesta.
 - **Nomi vietati**: nessun nome di modelli o di fornitori di IA nei documenti e nel codice, nemmeno nei nomi dei file. Fanno eccezione le righe di attribuzione dei commit. Negli archivi i modelli diventano "modello grande" e "modello intermedio", e i percorsi del blocco appunti `<scratchpad>`.
-- **Commenti del codice**: Javadoc e commenti in italiano, con apostrofi ASCII. Identificatori, eccezioni e log in inglese. Si cita il design ("design M4 §16"), mai piano, task, registro, revisione o ruling.
+  - I documenti storici in `docs/superpowers/` e la storia di git non si ripuliscono (ruling P24 e P27 della 4a-1, R23 della 4c): una pulizia o un cambio di nome dei file lo decide il proprietario.
+- **Commenti del codice**: Javadoc e commenti in italiano, con apostrofi ASCII. Identificatori, eccezioni e log in inglese. Si cita il design ("design M4 §16"), mai piano, task, registro, revisione o ruling. La regola va scritta in ogni incarico.
 - **Spike**: le modifiche usa-e-getta non si committano mai.
 - **Hook di stop**:
   - Le modifiche dell'assistente si committano e si pushano.
   - I file a metà di un implementatore no: il suo task lo committa lui.
-  - Il push dei commit degli implementatori lo fa chi coordina.
-- **Una sola build** Gradle o un solo client vero alla volta (4 core, 15 GB).
+  - Il push dei commit degli implementatori lo fa chi coordina, appena li ha controllati, prima della revisione.
+- **Una cosa pesante alla volta**: una build Gradle, un client vero o un server dedicato (4 core, 15 GB).
+- **Un solo scrittore per checkout**: un lavoro in parallelo va in un clone a parte nel blocco appunti, e chi coordina lo porta con un cherry-pick firmato. I revisori in sola lettura possono girare in parallelo.
 - **Rete**: il rifiuto di uno script init Gradle globale (mirror) non si aggira. Con un 429 da Maven si aspetta o si chiede.
+
+## Processo (regole di lavoro)
+
+- **Avanti veloce di `main`** a fine parte: è la regola del design M3 §4.6, scritto su delega del proprietario: una parte si unisce a `main` quando build, test, test in mondo e server dedicato sono verdi nel cloud, e le prove sul PC vanno in parallelo. Lo fa chi coordina, senza chiedere, da M1; il proprietario non ha mai obiettato. La "delega permanente" del registro della 4c non ha un suo messaggio dietro.
+- **Nessuna parte aspetta il PC o una risposta**: si va avanti col valore "intanto" scritto nel design (M3 §8, M4 §9) e nella checklist. Ciò che trova il PC diventa il primo task della parte dopo (design M3 §4.6, M4 §6).
+  - Eccezione (19/11): la grafica entra nel gioco solo dopo una risposta esplicita del proprietario alle anteprime. Il silenzio non vale come sì. Le anteprime si committano in `docs/superpowers/specs/anteprime/<data>-<parte>/`.
+- **Ordine dentro una milestone** (19/11): prima ciò che non dipende dal gusto del proprietario; la grafica dopo la sua risposta; per ultimo ciò che non si sa ancora fare, dietro uno spike.
+- **Parte troppo grande per il limite rimasto**: si divide in pezzi, ognuno con piano, revisione e unione propri (3c-1 e 3c-2, 4a-1 e 4a-2).
+- **Risposta ambigua** del proprietario: si chiarisce subito con una domanda a scelte, prima di agire (27/11, il "va bene così" sull'exoframe pesante).
+- **Modelli, nota di lavoro** (non regola del proprietario): dalla 4a-1 chi coordina ha usato a volte il modello intermedio per piccole ri-revisioni mirate e ondate di soli documenti. Dal 3/12 tutto gira sul modello grande. Nel dubbio, il grande.
+- **Fatti trovati in esecuzione** che devono restare: nel design, come "Riporti della parte …" (M3 §10-11, M4 §13-15 e §17), perché `.superpowers/` non è in git.
+- **Il contesto di chi coordina**: ogni turno lo rilegge tutto. Si raggruppano le chiamate indipendenti, niente attese a vuoto; letture e scritture pesanti vanno agli agenti, e di un agente si legge il riassunto, non la trascrizione.
 
 ## Cosa non scrivere in questa cartella
 
@@ -81,5 +126,5 @@ grep -rniE "$(echo 'pynhqr|bchf|fbaarg|unvxh|snoyr|naguebcvp|bcranv|pbqrk|tcg-|z
 ## Voci superate (non valgono più)
 
 - 15/11: agenti dei workflow col modello grande, la sessione con il modello "direttore". Poi 16/11: tutto col "direttore" "per ora". Sostituite dal 17/11.
-- Limiti: 50% (15/11), 70% del modello "direttore" (16/11), 95% con ripresa giovedì alle 18 (17/11), 50% (18/11), ripresa il 19 alle 17 (18/11). Sostituiti dall'80% del 27/11.
+- Limiti: 99% del modello "direttore", con l'avviso e i workflow in pausa (15/11, 14:23), 50% (15/11), 70% del modello "direttore" (16/11), 95% con ripresa giovedì alle 18 (17/11), 50% (18/11), ripresa il 19 alle 17 (18/11). Sostituiti dall'80% del 27/11.
 - 13/11, ispirazione "dalle armature potenziate di un videogioco e dall'armatura di un film": poi diventata l'anti-obiettivo del design §2, con la sola eccezione dell'exoframe pesante.
