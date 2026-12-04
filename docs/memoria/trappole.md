@@ -78,6 +78,7 @@ Ogni voce dice cosa succede e come si evita.
   - Nel cloud (i client di sviluppo di Loom) il nome del logger c'è: `[Redstone Exoframes/]` su Forge e NeoForge, `(Redstone Exoframes)` su Fabric. Lì si cerca `exoframe`, come fa `tools/check_log.py`.
   - Sul PC no, per Fabric: il launcher dà al gioco la sua configurazione del log (`client-1.12.xml`, dal file della versione), che scrive `[ora] [thread/LIVELLO]: messaggio` senza il logger. Forge e NeoForge usano la loro e il nome c'è.
   - Quindi le checklist PC chiedono tutte le righe `ERROR` e `WARN` (`Select-String` con `'/ERROR\]','/WARN\]'`) e nominano quelle note e innocue, non "quelle che nominano la mod". Dalla revisione del Task 3 della 4d luci.
+- **Test in mondo che salta da solo nella CI**: `hopperBelowTakesOnlyAFullCell` (`ChargerGameTests`) può fallire su una variante perché nella sua area cadono oggetti che nessun test crea (due "Big Dripleaf", CI del 4/12 su un commit della sola memoria; lo stesso codice era verde prima e in locale). Si rilancia la CI (`gh run rerun <id> --failed`) e si guarda il commit dopo. La correzione (contare solo celle e polvere, non ogni oggetto a terra) va a una parte che tocca quei test.
 - **Nebbia e luci**: nelle viste ai bordi della nebbia le spie, a luce piena, restano visibili come un puntino scuro un attimo dopo il corpo della tuta o del telaio; con la cecità la camera in terza persona sta dentro i 5 blocchi della nebbia, quindi tuta e luci si scuriscono ma non spariscono. Il conto `luci` (rosso sopra 0,2) non vede le spie velate.
 
 ## GeckoLib e disegno
