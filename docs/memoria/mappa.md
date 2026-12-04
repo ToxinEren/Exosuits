@@ -114,7 +114,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - 1 riparazione del Rottame, 2 ricetta del kit, 3 costo della verniciatura, 4 costo di un preset, 7 ricetta della stazione;
   - 5 effetto di rinforzato, 6 secondo colore delle gambe, 10 vignetta, 12 vetro della visiera acceso, 13 luci senza energia.
   - La 12 e la 13 sono in fondo alla checklist `m4d-grafica.md`. Se risponde diversamente, la 12 è una riga (`GLOWING` in `tools/art/paint.py`); la 13 tocca `GlowLayer` e chiede l'energia nella vista della tuta, un lavoro a parte.
-- **Dove la stazione mostra i suoi messaggi**: oggi la schermata aperta copre la barra delle azioni. La domanda è in `m4a-stazione.md` §7 (passi 16 e 19); la correzione è il primo task della 4b (design M4 §15).
+- **Dove la stazione mostra i suoi messaggi**: fatto nel Task 1 della 4b-1 (sul ramo, non ancora su `main`): nella riga dei costi della schermata per circa 3 s. È la domanda 14 di §9 (design M4 §19.3): il valore "intanto" è la riga dei costi; le alternative per il proprietario sono la chat e la riga del titolo.
 - **Le risposte per la 4b** (numeri e ricette 1-4 e 6-7, vignetta 10, rinforzato 5, i messaggi della stazione) sono elencate anche nel compito #36 dell'elenco dei compiti della sessione, che un contenitore nuovo perde. Intanto la 4b ha i valori di §9.
 - **Domande più vecchie**: design M3 §8 (punti 3-12) e in fondo alle checklist (`m3b` §7, `m3c` §22, `m3d` §5, `m4a1` §6, `m4a` §7, `m4c` §6).
   - Fra queste il clic destro tenuto sul caricatore (domanda 13 di `m3c-giocarci.md`, passo 113): nessuna correzione finché non risponde.
