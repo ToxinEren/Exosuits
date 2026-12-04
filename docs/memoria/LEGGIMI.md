@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (4/12, 00:10 UTC)
+## Dove siamo (4/12, 00:25 UTC)
 
 - Ramo `m4-stazione`, sul server. `main` è a `3133512`.
 - **Parte in corso: M4, 4d "il resto"**, lo strato luminoso della tuta (cella, spie e vetro della visiera accesi al buio).
@@ -21,7 +21,9 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Task 2** (lo strato `GlowLayer` in `SuitRendererImpl`, `GlowMaskTest`, soglie misurate, scatti di riferimento): consegnato in `36625d2`.
   - Nove controlli ok sulle quattro varianti.
   - Tre osservazioni: notte 2745/2756, sotto i 2771 della scatola; telaio nudo 446-451; uno strato GeckoLib di un'altra mod aggiunto dopo il nostro fallirebbe.
-  - Revisione in corso: workflow `wf_0de11477-84e`, pacchetto `review-da5148d..36625d2-task2.diff` nella cartella del registro.
+  - Revisione: il riavvio del contenitore (00:12) ha fermato il workflow. È ripartita con due agenti singoli, A (spec e qualità) e B (disegno, misure, scatti).
+    - I prompt sono `task-2-reviewer-{A,B}-prompt.md`, i rapporti saranno `task-2-review-{A,B}.md`, nella cartella del registro.
+    - Poi due confutatori per ogni problema serio.
 - **Poi**:
   1. Task 3: le sei sequenze di prima, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`.
   2. La revisione finale di tutto il ramo, con i Minor del registro da smistare.
@@ -31,11 +33,11 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - l'exoframe pesante del proprietario (sagoma tenuta, nucleo di redstone acceso, vedi `regole.md`);
   - la 4b, che aspetta risposte del proprietario (numeri e ricette, vignetta, rinforzato, messaggi della stazione);
   - l'esito delle checklist PC della 3c-1 e seguenti, che si aspetta ancora.
-- **La memoria stessa**: un workflow (run `wf_3e93b4f4-d30`) la sta completando dai riassunti, dai registri e dall'archivio. Scrive in `<scratchpad>/memoria-bozza/`: indice, regole, procedure, trappole e il nuovo `mappa.md`. Al ritorno:
-  1. confrontare la bozza con questi file;
-  2. applicare quello che regge;
-  3. controllo dei nomi, commit, push.
-- **Limite settimanale**: 0,31 alle 23:00 UTC del 3/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
+- **La memoria stessa** si sta completando dalle fonti in `<scratchpad>/memoria-fonti/`:
+  - i fatti dei riassunti 1-23 sono già estratti (`fatti-*.json`);
+  - un agente sta leggendo i registri e l'archivio (`fatti-registri.json`).
+  - Poi: un agente che unisce tutto in `<scratchpad>/memoria-bozza/` (con il nuovo `mappa.md`), la prova a freddo, il confronto con questi file, controllo dei nomi, commit.
+- **Limite settimanale**: 0,40 alle 00:13 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
 

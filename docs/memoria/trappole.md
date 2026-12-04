@@ -8,6 +8,11 @@ Ogni voce dice cosa succede e come si evita.
   - Uno script con un carattere come ⚠️ (U+FE0F) scritto letterale viene rifiutato. Si scrive con l'escape: `'⚠️'`.
   - Il blocco `meta` dev'essere un letterale puro.
   - Niente `Date.now()`, `Math.random()` o `new Date()` senza argomenti.
+- **Riavvio del contenitore**: i lavori in background (workflow e agenti) si fermano senza risultato e senza ripresa automatica. I file su disco restano: repo, cartella del registro, blocco appunti, `/home/user/CLAUDE.md`.
+  - I risultati già arrivati di un workflow si recuperano dal suo `journal.jsonl` (righe `type: result`, con `agentId` e `result`), nella cartella `subagents/workflows/<run>/` della sessione.
+  - Il resto si rilancia.
+- **Workflow lenti su questa macchina**: con 4 CPU il tetto è 2 agenti alla volta (min(16, CPU-2)), quindi un workflow di 9 agenti dura ore. Conviene tenerli corti, o usare agenti singoli in parallelo.
+- **Ultracode spento** (lo dice un messaggio di sistema): niente strumento Workflow senza una richiesta del proprietario. Si lavora con agenti singoli (Agent), con i prompt lunghi scritti in un file che l'agente legge.
 - **Cartella corrente**: dopo molti comandi la shell torna a `/home/user`. Conviene usare percorsi assoluti o `cd /home/user/exosuits &&` in testa.
 - **Edit dopo la compattazione**: un file letto prima della compattazione va riletto prima di modificarlo, altrimenti lo strumento rifiuta.
 - **Uscite lunghe**: il file di uscita di un agente in background non si legge, perché riempie il contesto. Si aspetta la notifica.
