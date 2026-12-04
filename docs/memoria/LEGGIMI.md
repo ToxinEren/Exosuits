@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (4/12, 00:25 UTC)
+## Dove siamo (4/12, 02:00 UTC)
 
 - Ramo `m4-stazione`, sul server. `main` è a `3133512`.
 - **Parte in corso: M4, 4d "il resto"**, lo strato luminoso della tuta (cella, spie e vetro della visiera accesi al buio).
@@ -18,15 +18,11 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Design: `docs/superpowers/specs/2026-11-19-m4-stazione-design.md`, §16 (decisioni dello strato) e §17 (riporti).
   - Registro: `.superpowers/sdd/2026-12-03-m4d-luci-della-tuta/progress.md`. È ignorato da git; nella cartella ci sono anche incarichi, rapporti e pacchetti di revisione. Fa fede il registro: l'id dell'implementatore in corso è lì.
 - **Task 1** (misure `luci`/`chiari`, sequenza `tools/client/m4d_shots.sh`): chiuso. Commit `a4021d4`, `04b88de` e `ca0cdf3`; revisione pulita dopo un giro di correzione.
-- **Task 2** (lo strato `GlowLayer` in `SuitRendererImpl`, `GlowMaskTest`, soglie misurate, scatti di riferimento): consegnato in `36625d2`.
-  - Nove controlli ok sulle quattro varianti.
-  - Tre osservazioni: notte 2745/2756, sotto i 2771 della scatola; telaio nudo 446-451; uno strato GeckoLib di un'altra mod aggiunto dopo il nostro fallirebbe.
-  - Revisione: il riavvio del contenitore (00:12) ha fermato il workflow. È ripartita con due agenti singoli, A (spec e qualità) e B (disegno, misure, scatti).
-    - I prompt sono `task-2-reviewer-{A,B}-prompt.md`, i rapporti saranno `task-2-review-{A,B}.md`, nella cartella del registro.
-    - Poi due confutatori per ogni problema serio.
+- **Task 2** (lo strato `GlowLayer`, `GlowMaskTest`, soglie, scatti di riferimento): chiuso. Commit `36625d2` e `f3edbd2`; revisione pulita dopo un giro (una frase di `docs/compat.md`).
+- **Task 3** (le sei sequenze di prima con lo strato, l'anteprima uguale al pixel, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`): implementatore partito alle 01:57 UTC del 4/12, BASE `f3edbd2`. Sono 24 corse del client: ci vorranno ore.
 - **Poi**:
-  1. Task 3: le sei sequenze di prima, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`.
-  2. La revisione finale di tutto il ramo, con i Minor del registro da smistare.
+  1. La revisione del Task 3.
+  2. La revisione finale di tutto il ramo, con i Minor del registro da smistare (righe "minor (deferred)").
   3. L'avanti veloce di `main` e l'archivio dei fascicoli.
 - **Dopo la 4d**:
   - lo spike della 4e;
