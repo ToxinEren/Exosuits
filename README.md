@@ -60,7 +60,7 @@ Jar prodotti: `redstone-exoframes-fabric-0.1.0+mc1.20.1.jar`, `redstone-exoframe
 - Checklist in gioco per il PC: `docs/test-in-gioco/m1-setup.md` (milestone 1), `m2b-compat.md` (milestone 2b), `m3a-vedere-il-telaio.md` (parte 3a, con gli scatti di riferimento in `m3a-screenshot/`), `m3b-entrare-e-uscire.md` (parte 3b, con gli scatti di riferimento in `m3b-screenshot/`); `m3c-giocarci.md` (parte 3c, completa: i passi 1-75 sono quelli della parte 3c-1, dal 76 ricette e caricatore; con gli scatti di riferimento dal client vero in `m3c-screenshot/`); `m3d-braccio.md` (parte 3d, il braccio della tuta in prima persona, con gli scatti di riferimento dal client vero in `m3d-screenshot/`); `m4a-stazione.md` (parte 4a intera, la stazione di manutenzione, con gli scatti di riferimento dal client vero in `m4a-screenshot/`; quella della sola parte 4a-1, `m4a1-banco.md`, con i suoi scatti in `m4a1-screenshot/`, resta come storia); `m4c-hud.md` (parte 4c, l'HUD della tuta, con gli scatti di riferimento dal client vero in `m4c-screenshot/`); `m4d-grafica.md` (parte 4d, le luci della tuta, con gli scatti di riferimento dal client vero in `m4d-screenshot/`)
 - Grafica della tuta: `docs/arte/README.md`
 - Design: `docs/superpowers/specs/`
-- Piani di implementazione (M1, M2a, M2b, M3a, M3b, M3c-1, M3c-2, M3d, M4a-1, M4c, M4a-2): `docs/superpowers/plans/`
+- Piani di implementazione (M1, M2a, M2b, M3a, M3b, M3c-1, M3c-2, M3d, M4a-1, M4c, M4a-2, M4d): `docs/superpowers/plans/`
 - Audit del codice di partenza: `docs/audit/mjolnir-armor-audit.md`
 - Interfacce di compatibilità tra versioni e loader: `docs/compat.md`
 - Strumenti (controlli, test, grafica, client senza schermo): `tools/README.md`
