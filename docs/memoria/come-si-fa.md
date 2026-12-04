@@ -160,9 +160,9 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 - Ogni passo va provato o ragionato: per ogni passo e ogni attesa si nomina la riga di codice che lo rende vero (design M4 §15, "Per i prossimi piani"). Scritta la checklist, un verificatore la controlla passo per passo sul codice.
 - Ciò che il cloud non può provare (il clic tenuto premuto, un'esplosione vera, i jar di produzione, una GPU vera) diventa un passo esplicito, che dice che nel client non è stato visto.
 - Una vista promessa da un punto (che cosa si vede dopo un `/tp`, in terza persona, con un effetto, da spettatore) si prova nel client vero del cloud con una sequenza usa-e-getta prima di scriverla: calcolata a mente sbaglia (la tuta copre ciò che sta dietro di lei sull'asse della camera, la nebbia della cecità finisce a 5 blocchi e la camera in terza persona sta a 4). Dalla revisione del Task 3 della 4d luci.
-- Le parole italiane si prendono dal file della lingua, mai a memoria:
+- Le parole del gioco si prendono dal file della lingua, mai a memoria:
   - del gioco base: `/root/.gradle/caches/fabric-loom/assets/objects/9a/9a07b41ffeda89590e902b023c1f9dc0ceceed84`, cioè `minecraft/lang/it_it.json` negli indici `assets/indexes/1.20.1-5.json` e `1.21.1-17.json` (stesso hash il 4/12; con un'altra Loom indici e hash cambiano). Si legge con `python3 -I` e json;
-  - della mod: `src/main/resources/assets/redstone_exoframes/lang/it_it.json`.
+  - della mod: non ci sono più. Dal 4/12 la mod è solo in inglese (`regole.md`, design M4 §19.7): una checklist cita le scritte della mod come stanno in `src/main/resources/assets/redstone_exoframes/lang/en_us.json`, e solo quelle del gioco base in italiano.
   - Le ricerche nel log prendono solo le righe della mod.
 - Quando una parte cambia un passo di una checklist già scritta: una nota in testa a quella checklist con i passi che cambiano. I passi non si rinumerano.
 - Se una checklist cambia nome, al vecchio percorso resta un file di poche righe che rimanda alla nuova (`m3c1-consumare.md` → `m3c-giocarci.md`).
