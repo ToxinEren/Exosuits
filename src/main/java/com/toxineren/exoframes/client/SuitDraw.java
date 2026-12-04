@@ -14,7 +14,9 @@ import net.minecraft.world.entity.Entity;
  * ({@link ExoframeEntityRenderer}): la conversione dal riassunto visivo alla {@link SuitView} ({@link #view}) e il
  * disegno in scala {@link SuitScale#S} attorno ai piedi ({@link #draw}), cosi' i due sono lo stesso oggetto sullo
  * schermo (design §4.2 B). Nessuno dei due lancia: un errore si scrive nel log una volta per caricamento dei renderer
- * delle entita' ({@link #resetFailureLog}) e il fotogramma prosegue senza la tuta.
+ * delle entita' ({@link #resetFailureLog}) e il fotogramma prosegue senza la tuta o con una tuta incompleta: un errore
+ * che arriva dopo il disegno della tuta, per esempio nella passata delle luci (design M4 §16), la lascia sullo schermo
+ * senza cio' che doveva seguire.
  */
 public final class SuitDraw {
     /**
@@ -73,7 +75,8 @@ public final class SuitDraw {
             local.translate(0f, -FEET_Y, 0f);
             ClientCompat.suitRenderer().render(entity, base, local, buffers, packedLight, partialTick, view);
         } catch (RuntimeException | LinkageError e) {
-            // Un'eccezione dal disegno di un'entita' farebbe chiudere il client: si salta la tuta e si avvisa.
+            // Un'eccezione dal disegno di un'entita' farebbe chiudere il client: si salta il resto del disegno della
+            // tuta e si avvisa.
             logFailureOnce(e);
         }
     }
@@ -82,8 +85,8 @@ public final class SuitDraw {
     static void logFailureOnce(Throwable e) {
         if (!failureLogged) {
             failureLogged = true;
-            RedstoneExoframes.LOGGER.error("Suit rendering failed with {}; the suit is not drawn (logged once until "
-                    + "the entity renderers are reloaded)", e.getClass().getName(), e);
+            RedstoneExoframes.LOGGER.error("Suit rendering failed with {}; the suit may be missing or incomplete "
+                    + "(logged once until the entity renderers are reloaded)", e.getClass().getName(), e);
         }
     }
 

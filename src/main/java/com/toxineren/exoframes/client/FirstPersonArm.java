@@ -183,8 +183,9 @@ public final class FirstPersonArm {
      * la tuta disegna al suo posto il braccio della tuta di quel lato e restituisce true: il chiamante interrompe il
      * metodo di base, che non disegna ne' il braccio ne' la manica. Altrimenti restituisce false e il gioco disegna il
      * suo braccio. Non lancia: {@code RuntimeException} e {@code LinkageError} vanno nel log una volta per caricamento
-     * dei renderer ({@link SuitDraw#logFailureOnce}), il gioco disegna il suo braccio e {@code pose} resta com'era.
-     * {@code partialTick} e' 0: {@code renderHand} non ne ha uno e la tuta non ha animazioni.
+     * dei renderer ({@link SuitDraw#logFailureOnce}), il gioco disegna il suo braccio (se l'errore arriva dopo il
+     * disegno del braccio della tuta, per esempio nella passata delle luci, si vedono i due) e {@code pose} resta
+     * com'era. {@code partialTick} e' 0: {@code renderHand} non ne ha uno e la tuta non ha animazioni.
      */
     public static boolean onHandPrepared(AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
             ModelPart arm, PoseStack pose, MultiBufferSource buffers, int packedLight) {

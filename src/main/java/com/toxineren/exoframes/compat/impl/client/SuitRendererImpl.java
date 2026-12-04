@@ -174,7 +174,7 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
      * nome che {@code AutoGlowingTexture} cerca, e il suo ritaglio riporterebbe le luci spente dopo una ricarica delle
      * risorse (design M4 §16). Un'eccezione di questa passata arriva, come una del disegno della tuta, ai chiamanti del
      * renderer ({@code SuitDraw}, {@code FirstPersonArm}), che la scrivono una volta nel log
-     * ({@code Suit rendering failed}).
+     * ({@code Suit rendering failed}); la tuta resta, senza le luci o con una parte di esse.
      */
     private static final class GlowLayer extends GeoRenderLayer<SuitModelItem> {
         GlowLayer(GeoRenderer<SuitModelItem> renderer) {

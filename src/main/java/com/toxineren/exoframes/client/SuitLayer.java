@@ -21,7 +21,8 @@ import net.minecraft.world.item.ItemStack;
  * segnaposto {@link ModItems#EXOFRAME_TORSO} nello slot del petto) e il segnaposto ha un riassunto visivo leggibile,
  * costruisce la {@link SuitView} ({@link SuitDraw#view}) e la disegna con {@link SuitDraw#draw}, annullando il
  * sollevamento del pilota. In ogni altro caso non disegna nulla, e non lancia mai: un errore si scrive nel log una
- * volta per caricamento dei renderer (vedi {@link SuitDraw}) e il fotogramma prosegue senza la tuta.
+ * volta per caricamento dei renderer (vedi {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una tuta
+ * incompleta.
  * <p>
  * Il riassunto si decodifica una volta per stack, non a ogni fotogramma (vedi {@link #view(Player)}).
  */
