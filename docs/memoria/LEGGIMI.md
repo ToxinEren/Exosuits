@@ -10,28 +10,22 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (4/12, 05:47 UTC)
+## Dove siamo (4/12, 06:58 UTC)
 
-- Ramo `m4-stazione`, sul server. `main` è a `3133512`.
-- **Parte in corso: M4, "4d luci"** (la terza unità della 4d, dopo "4d stazione" e "4d grafica"), lo strato luminoso della tuta (cella, spie e vetro della visiera accesi al buio).
+- Ramo `m4-stazione`, sul server: è il ramo di tutta la M4. `main` è a `dcbd1f4` (avanti veloce della 4d luci, 4/12 alle 06:48 UTC). I commit della memoria venuti dopo stanno solo sul ramo, finché la parte dopo non arriva su `main`.
+- **Ultima parte chiusa: M4 "4d luci"**, lo strato luminoso della tuta: cella, spie e vetro della visiera accesi al buio.
+  - Con lei è finita la 4d.
+  - Fascicoli: ramo `archivio/m3c-fascicoli`, cartella `docs/archivio/m4d-luci-esecuzione/` (`9c5ff39`).
+  - Riporti nel design M4 §18.
+  - La cartella del registro è cancellata; una copia sta nel blocco appunti (`registro-4d-luci-copia`).
 - **Ultracode spento** dal riavvio delle 00:12 UTC del 4/12: revisioni e lavori con agenti singoli, i prompt in un file (`come-si-fa.md`).
-  - Piano: `docs/superpowers/plans/2026-12-03-m4d-luci-della-tuta.md`.
-  - Design: `docs/superpowers/specs/2026-11-19-m4-stazione-design.md`, §16 (decisioni dello strato) e §17 (riporti).
-  - Registro: `.superpowers/sdd/2026-12-03-m4d-luci-della-tuta/progress.md`. È ignorato da git; nella cartella ci sono anche incarichi, rapporti e pacchetti di revisione. Fa fede il registro: l'id dell'implementatore in corso è lì.
-- **Task 1** (misure `luci`/`chiari`, sequenza `tools/client/m4d_shots.sh`): chiuso. BASE `093c6cd`; commit `a4021d4`, `04b88de` e `ca0cdf3`; revisione pulita dopo un giro di correzione.
-- **Task 2** (lo strato `GlowLayer`, `GlowMaskTest`, soglie, scatti di riferimento): chiuso. BASE `da5148d`; commit `36625d2` e `f3edbd2`; revisione pulita dopo un giro (una frase di `docs/compat.md`).
-- **Task 3** (le sei sequenze di prima con lo strato, l'anteprima uguale al pixel, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`): chiuso. BASE `f3edbd2`; commit `2dc8d54`, `2e310af`, `f31eb9d`, `ef5b001` e `70f7104`; revisione pulita dopo tre giri di correzione (le viste dei passi 8, 10 e 11 provate nel client vero; tutte le righe ERROR e WARN del log, perché sul PC il log di Fabric non ha il nome del logger).
-- **Revisione finale** di tutto il ramo (05:10-05:43 UTC, rapporto `final-review.md`): "With fixes". Lo strato è giusto in ogni disegno; da sistemare gli indici del progetto (`README.md`, `tools/README.md`), una riga della checklist sulla Luminescenza, cinque Minor da correggere prima dell'unione e nove righe della checklist (ruling P25). Gli altri Minor vanno nel design, §18, scritto da chi coordina (bozza nel blocco appunti, `design-18.md`), da committare dopo l'ondata e da far guardare alla ri-revisione.
-- **Ondata di correzioni** dalle 05:44 UTC: un agente nuovo, istruzioni `final-fix-brief.md`, FIX_BASE `a59f764`, rapporto `final-fix-report.md`; prima una corsa usa-e-getta del client vero (la Luminescenza, il solo ramo dello strato mai provato).
-- **Poi**:
-  1. Il §18 del design, poi la ri-revisione mirata dell'ondata e del §18.
-  2. La verifica di chi coordina sull'HEAD esatto, la CI verde, poi l'avanti veloce di `main` e l'archivio dei fascicoli (`come-si-fa.md`, "Fine di una parte").
-- **Dopo la 4d luci** (l'ordine si decide a fine parte; non è una sequenza):
-  - la 4e, le animazioni (design M4 §6): prima uno spike da buttare, fuori dal "fatta quando" della M4;
-  - l'exoframe pesante del proprietario (sagoma tenuta, nucleo di redstone acceso, vedi `regole.md`): viene dopo la M4, quindi dopo la 4b;
-  - la 4b, che ha i valori "intanto" del design M4 §9; le risposte ancora aperte del proprietario (numeri e ricette, vignetta, rinforzato, messaggi della stazione) sono in `mappa.md`;
-  - gli esiti delle checklist PC: da M1 non ne è arrivato nessuno (`mappa.md`).
-- **Limite settimanale**: 0,50 alle 05:44 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
+- **Prossima parte: la 4b**, "Riparare e verniciare" (design M4 §6, riga 4b; valori "intanto" in §9). L'ordine viene dalla regola del 19/11 (`regole.md`): la 4e richiede uno spike, quindi va dopo; l'exoframe pesante viene dopo la M4.
+  - Primo task della 4b: le risposte della stazione coperte dalla sua schermata (design M4 §15).
+  - I widget della 4b sono già cotti nello sfondo della schermata, nello stile A approvato (`mappa.md`, "Rinvii già scritti").
+  - La 4b è grande: si divide in pezzi secondo il limite rimasto, ognuno con piano, revisione e unione propri (`regole.md`).
+  - Si comincia da `come-si-fa.md`, "Una parte, dall'inizio alla fine".
+- **Aspettano il proprietario**: gli esiti delle checklist PC (da M1 non ne è arrivato nessuno; la nuova è `m4d-grafica.md`) e le risposte aperte (`mappa.md`).
+- **Limite settimanale**: 0,51 alle 06:42 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
 

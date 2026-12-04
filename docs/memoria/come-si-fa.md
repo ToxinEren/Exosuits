@@ -108,7 +108,8 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - Dopo le sostituzioni con sed si rilegge attorno alle righe cambiate; poi il grep dei nomi vietati.
    - Commit "archivio: fascicoli dell'esecuzione della parte <x> (<nome>)", `git push origin HEAD:refs/heads/archivio/m3c-fascicoli`, `git worktree remove`, e il ramo locale allineato (`trappole.md`).
    - Poi si cancella la cartella del registro, tenendone una copia nel blocco appunti.
-   - Per la 4d luci la cartella sarà `m4d-luci-esecuzione` (`m4d-esecuzione` e `m4d-grafica-esecuzione` sono già prese).
+   - Il nome della cartella non deve esserci già (`git ls-tree --name-only origin/archivio/m3c-fascicoli docs/archivio/`): per la 4b `m4b-esecuzione`, o `m4b1-` e `m4b2-` se si divide.
+   - Prima del commit `git diff --cached --check`: le righe vuote in fondo ai brief e gli spazi prima di un tab nelle tracce di log citate lo fanno fallire; si tolgono, e il `&&` della riga del commit non deve far passare oltre un controllo fallito.
 7. **Messaggio al proprietario**, in italiano:
    - che cosa fa ora il gioco, il commit su `main`, come è stato verificato, la checklist da provare sul PC;
    - tutte le decisioni prese: le righe Ruling, ognuna col costo se sbagliata, anche quelle sulle voci non verificabili. Si raccolgono prima di cancellare la cartella;

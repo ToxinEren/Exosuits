@@ -15,7 +15,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - generale, `2026-11-12-redstone-exoframes-design.md`: §7 decisioni del 12/11, §8 milestone, §10 domande;
   - M3, `2026-11-13-m3-telaio-design.md`: §4.6 divisione del lavoro, §4.7 la tuta più grande e le parole del proprietario sull'arte, §7 scelte da mostrare, §8 domande aperte, §10-11 riporti di 3a e 3b, §12 decisioni della 3c, §13 il braccio della 3d;
   - M4, `2026-11-19-m4-stazione-design.md`: §6 le parti e i "fatta quando", §8 scelte da mostrare, §9 domande (1-13, col valore "intanto"), §10 rischi, §11 tracciabilità (RP-xx), §13-15 riporti di 4a-1, 4c e 4a-2;
-    - §16 lo strato luminoso e §17 i riporti della grafica 4d, solo sul ramo. §16 decisione 5: se una sequenza fallisce su una variante, la parte si ferma e decide chi coordina; nessun task toglie lo strato da solo;
+    - §16 lo strato luminoso, §17 i riporti della grafica 4d, §18 i riporti delle luci della 4d (per M5, per le sequenze, per le checklist di prima, il filo rosso sotto la visiera). §16 decisione 5: se una sequenza fallisce su una variante, la parte si ferma e decide chi coordina; nessun task toglie lo strato da solo;
   - il documento di gioco del 4/11, fonte dei requisiti della M4 (stazione, riparazione e kit, verniciatura, preset, HUD, tasti): il file che finisce in `-doc-2026-11-04-redstone-exoframes.md`. Il suo nome contiene un nome vietato: qui si descrive, non si scrive.
 - Ricognizioni, in `docs/superpowers/specs/ricognizioni/`: M3 GeckoLib e agganci dei loader, M3 GameTest (con patch e script della struttura vuota), 3b grandezza reale (con patch), 3c movimento e dati (con patch), M4 requisiti, codice e piattaforma.
 - Anteprime per il proprietario, in `docs/superpowers/specs/anteprime/`:
@@ -26,13 +26,13 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - Piani, in `docs/superpowers/plans/`, uno per parte (`.md`):
   - `2026-11-13-m1-setup`, `-m2a-core`, `-m2b-compat`, `-m3a-vedere-il-telaio`, `-m3b-entrare-e-uscire`, più `2026-11-13-m3-note-dalla-revisione-m2b`;
   - `2026-11-15-m3c1-consumare`, `2026-11-16-m3c2-ricaricare`, `2026-11-17-m3d-braccio-prima-persona`;
-  - `2026-11-19-m4a1-il-banco`, `2026-11-20-m4c-hud`, `2026-11-27-m4a2-il-banco-al-lavoro`, `2026-12-03-m4d-luci-della-tuta` (solo sul ramo).
+  - `2026-11-19-m4a1-il-banco`, `2026-11-20-m4c-hud`, `2026-11-27-m4a2-il-banco-al-lavoro`, `2026-12-03-m4d-luci-della-tuta`.
   - Forma: titolo "Milestone N, parte X — <nome>: piano di implementazione"; Goal, Architecture, Tech Stack, Spec; Global Constraints (con i conti JUnit e GameTest), Review Focus, "Nomi, numeri e testi comuni" (con i fatti del gioco letti con javap), i task, e in fondo "Decisioni del piano" (così negli ultimi due piani). Si copia l'ultimo.
 - Checklist PC, in `docs/test-in-gioco/<parte>.md`, con gli scatti di riferimento in `<parte>-screenshot/`:
   - `m1-setup.md`, `m2b-compat.md`, `m3a-vedere-il-telaio.md`, `m3b-entrare-e-uscire.md`;
   - `m3c-giocarci.md` (tutta la 3c, 113 passi; `m3c1-consumare.md` rimanda lì), `m3d-braccio.md`;
   - `m4a1-banco.md` (resta come storia), `m4a-stazione.md` (tutta la 4a), `m4c-hud.md`;
-  - `m4d-grafica.md` la scrive il Task 3 della 4d; i suoi scatti sono già in `m4d-screenshot/` (solo sul ramo).
+  - `m4d-grafica.md`, le luci della 4d, con i suoi scatti in `m4d-screenshot/`. Chiede tutte le righe ERROR e WARN del log (`trappole.md`).
 - `docs/compat.md`: le cuciture fra versioni e loader (voci DEC-nn), i mixin, le cuciture client, i GameTest, i limiti noti e i rinvii.
 - `docs/audit/`: un solo file, l'audit della mod precedente (cosa riusare, con l'attribuzione). Anche il suo nome contiene un nome vietato.
 - `docs/memoria/`: questa cartella, solo sul ramo fino all'avanti veloce (un clone nuovo parte da `main`: `LEGGIMI.md`, "Se il contenitore è nuovo").
@@ -41,7 +41,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 - `tools/README.md`: i controlli `check_sources.sh`, `check_jars.sh` (con `check_jar_privacy.py`), `check_data.sh`, `check_art.sh`, `check_log.py`, e `run_gametests.sh`.
 - `tools/client/README.md`: `client_shot.sh` e i suoi passi, le sequenze, le misure (`arm_measure.sh`, `measure_lib.sh`), le variabili `EXO_SHOT_*`, i messaggi innocui, quanto dura.
-  - Sequenze: `m3a`, `m3b`, `m3c`, `m3c_rules`, `m3c2`, `m3d`, `m4a` (la stazione; fino alla 4a-2 si chiamava `m4a1_shots.sh`), `m4c` (l'HUD), `m4d` (le luci, solo sul ramo).
+  - Sequenze: `m3a`, `m3b`, `m3c`, `m3c_rules`, `m3c2`, `m3d`, `m4a` (la stazione; fino alla 4a-2 si chiamava `m4a1_shots.sh`), `m4c` (l'HUD), `m4d` (le luci).
 - `tools/art/README.md`: i generatori.
   - La tuta: `build.py` e `paint.py` (`GLOWING`: spie, vetro, cella).
   - La stazione: `station.py` con `bench.py`; le direzioni in `station_designs/`, la scelta è `officina`.
@@ -69,7 +69,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 - Non si unisce mai a `main`. Si legge dal server (`trappole.md`). Cartelle in `docs/archivio/`:
   - `m3c-fascicoli/`: il lavoro di direzione della 3c (`stato-del-codice.md`, sei fascicoli di fatti in `verifica/`, quattro esami in `esame/`, `direzione-decisioni.md`), in inglese;
-  - `m3c1-esecuzione/`, `m3c2-esecuzione/`, `m3d-esecuzione/`, `m4a1-esecuzione/`, `m4c-esecuzione/`, `m4d-esecuzione/` (la stazione), `m4d-grafica-esecuzione/` (schermata, HUD, vignetta), `m4a2-esecuzione/`.
+  - `m3c1-esecuzione/`, `m3c2-esecuzione/`, `m3d-esecuzione/`, `m4a1-esecuzione/`, `m4c-esecuzione/`, `m4d-esecuzione/` (la stazione), `m4d-grafica-esecuzione/` (schermata, HUD, vignetta), `m4a2-esecuzione/`, `m4d-luci-esecuzione/` (le luci della tuta).
 - In ogni fascicolo: `LEGGIMI.md`, `progress.md` (righe Ruling e "minor (deferred)"), brief, rapporti e revisioni dei task, i file `final-*`.
 - Di M1, M2, 3a e 3b sul ramo non c'è niente: le loro carte stanno solo nel blocco appunti (`<scratchpad>/m1-sdd-archive`, `m2a-sdd-archive`, `m2b-sdd-archive`, `m3a-archivio/`, `m3b-archivio/`, `m3a-decisioni.md`, `m3b-decisioni.md`).
 
@@ -104,7 +104,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 | 4d la stazione A, "Officina" | `e90e46d` | 27/11 | `m4d-esecuzione` (`9993cad`) |
 | 4d schermata, HUD e vignetta | `f5b3ac8` | 27/11 | `m4d-grafica-esecuzione` (`7f93415`) |
 | 4a-2 il banco al lavoro | `3133512` | 27/11 | `m4a2-esecuzione` (`478b590`) |
-| 4d le luci della tuta | in corso | | |
+| 4d le luci della tuta | `dcbd1f4` | 4/12 | `m4d-luci-esecuzione` (`9c5ff39`) |
 
 - La data è quella dell'arrivo su `main` (reflog di `main` e di `origin/main`); il commit della 3b è del 14/11. Il lavoro di direzione della 3c è in `m3c-fascicoli` (`44bd1e7`, 15/11).
 
@@ -113,7 +113,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - **Domande del design M4 §9**, ognuna col valore "intanto" che il lavoro segue. Le 8, 9 e 11 hanno avuto risposta il 27/11. Aperte:
   - 1 riparazione del Rottame, 2 ricetta del kit, 3 costo della verniciatura, 4 costo di un preset, 7 ricetta della stazione;
   - 5 effetto di rinforzato, 6 secondo colore delle gambe, 10 vignetta, 12 vetro della visiera acceso, 13 luci senza energia.
-  - La 12 e la 13 vanno al proprietario nella checklist `m4d-grafica.md` (Task 3 della 4d). Se risponde diversamente, la 12 è una riga (`GLOWING` in `tools/art/paint.py`); la 13 tocca `GlowLayer` e chiede l'energia nella vista della tuta, un lavoro a parte.
+  - La 12 e la 13 sono in fondo alla checklist `m4d-grafica.md`. Se risponde diversamente, la 12 è una riga (`GLOWING` in `tools/art/paint.py`); la 13 tocca `GlowLayer` e chiede l'energia nella vista della tuta, un lavoro a parte.
 - **Dove la stazione mostra i suoi messaggi**: oggi la schermata aperta copre la barra delle azioni. La domanda è in `m4a-stazione.md` §7 (passi 16 e 19); la correzione è il primo task della 4b (design M4 §15).
 - **Le risposte per la 4b** (numeri e ricette 1-4 e 6-7, vignetta 10, rinforzato 5, i messaggi della stazione) sono elencate anche nel compito #36 dell'elenco dei compiti della sessione, che un contenitore nuovo perde. Intanto la 4b ha i valori di §9.
 - **Domande più vecchie**: design M3 §8 (punti 3-12) e in fondo alle checklist (`m3b` §7, `m3c` §22, `m3d` §5, `m4a1` §6, `m4a` §7, `m4c` §6).
@@ -125,7 +125,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - **Domande della 3a** (13/11): se i piedi vanno bene, l'oscillazione degli arti, il colore secondario delle gambe, l'ingombro 0,8, i tubi di scarico, i vecchi commit non firmati (consigliato di lasciarli). Nelle fonti nessuna risposta.
 - **Exoframe pesante**: prima l'aggiunta al design (scala, pilota nel torso, ingombro, telecamera, braccio in prima persona; le note del pacchetto sono nel suo `docs/`), poi le anteprime con la cella della schiena accesa, poi il piano. Viene dopo la M4, come detto al proprietario il 27/11 (ruling G3 della 4d grafica).
   - Prima di pubblicarla: alcuni pezzi vengono da un servizio esterno di modelli 3D, e col suo piano gratuito potrebbe servire citare la fonte (da verificare).
-- **L'ordine dopo la 4d** fra lo spike della 4e, la 4b e l'exoframe pesante: (da decidere a fine 4d).
+- **L'ordine dopo la 4d**, deciso a fine 4d con la regola del 19/11 (`regole.md`): prima la 4b; poi la 4e, dietro il suo spike; l'exoframe pesante dopo la M4. Il proprietario può cambiarlo.
 - **Soglia dei fotogrammi** (design M4 §16, decisione 6): se la checklist della 4d trova, con venti telai, un calo di almeno un quinto rispetto ai jar della parte prima, il filtro dei cubi diventa il primo task della parte dopo.
 
 ## Rinvii già scritti
