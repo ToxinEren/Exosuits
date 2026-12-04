@@ -132,4 +132,4 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 - Design M4 §17 (solo sul ramo): le facce della giuntura della stazione senza cullface (`tools/art/bench.py`, a M5 o alla prima parte che cambia quel generatore), `m4c_shots.sh` che cita il piano, `findInRepository` doppio fra `GuiMapTest` e `SuitScaleTest`.
 - Solo nell'archivio (`m4d-grafica-esecuzione/anteprime-report.md`, "Concerns" punto 2): quando la 4b disegnerà la tavolozza, il magenta `C74EBD` e il viola `8932B8` conteranno come magenta per `arm_measure.sh`. Il controllo `anteprima` di `m4a_shots.sh` andrà ristretto, o lo scatto dovrà evitarli.
-- Per la 4b: l'icona del kit è già generata da `gui.py` ma entra col kit (`check_art.sh`, `--kit`); i widget della 4b sono cotti nello sfondo e stanno in `GuiMapTest.BACKGROUND_ONLY`.
+- Per la 4b: l'icona del kit è già generata da `gui.py` (con `--kit`), ma `check_art.sh` oggi non passa `--kit`: lo aggiunge la 4b-1 (design M4 §19). Nello sfondo sono cotti solo i sei riquadri di `GuiMapTest.BACKGROUND_ONLY`; il riquadro del materiale, "Ripara" e "Tutto" li disegna il codice.
