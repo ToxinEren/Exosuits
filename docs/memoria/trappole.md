@@ -74,7 +74,10 @@ Ogni voce dice cosa succede e come si evita.
 - **Log dei test in mondo**: la coda mostra una variante sola. Si contano le quattro righe OK (lo script di unione della 3c-2 aveva risposto "NO" per questo).
 - **Mondo vecchio di sviluppo**: al primo avvio del server dedicato Forge può dare "Object did not get ID it asked for"; non è della mod. Per questo prima di ogni avvio si toglie `versions/<v>/run/world`.
 - **Server pacifico**: un villico sparisce subito; per una figura accanto alla tuta, un supporto per armature.
-- **Le righe della mod nel log** si cercano con `exoframe`, come fa `tools/check_log.py`: il logger si chiama "Redstone Exoframes" (`[Redstone Exoframes/]` su Forge e NeoForge, `(Redstone Exoframes)` su Fabric) e i messaggi non hanno l'id, quindi una ricerca di `redstone_exoframes` non le trova. Vale anche per le checklist PC.
+- **Le righe della mod nel log**: il logger si chiama "Redstone Exoframes" e i messaggi non hanno l'id, quindi una ricerca di `redstone_exoframes` non le trova.
+  - Nel cloud (i client di sviluppo di Loom) il nome del logger c'è: `[Redstone Exoframes/]` su Forge e NeoForge, `(Redstone Exoframes)` su Fabric. Lì si cerca `exoframe`, come fa `tools/check_log.py`.
+  - Sul PC no, per Fabric: il launcher dà al gioco la sua configurazione del log (`client-1.12.xml`, dal file della versione), che scrive `[ora] [thread/LIVELLO]: messaggio` senza il logger. Forge e NeoForge usano la loro e il nome c'è.
+  - Quindi le checklist PC chiedono tutte le righe `ERROR` e `WARN` (`Select-String` con `'/ERROR\]','/WARN\]'`) e nominano quelle note e innocue, non "quelle che nominano la mod". Dalla revisione del Task 3 della 4d luci.
 - **Nebbia e luci**: nelle viste ai bordi della nebbia le spie, a luce piena, restano visibili come un puntino scuro un attimo dopo il corpo della tuta o del telaio; con la cecità la camera in terza persona sta dentro i 5 blocchi della nebbia, quindi tuta e luci si scuriscono ma non spariscono. Il conto `luci` (rosso sopra 0,2) non vede le spie velate.
 
 ## GeckoLib e disegno
