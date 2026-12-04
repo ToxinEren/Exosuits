@@ -72,6 +72,7 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
   - Scelta fatta sapendo il rischio: l'opzione consigliata era ridisegnarla, perché un'armatura di terzi riconoscibile può far togliere la mod da CurseForge.
   - Va aggiunto il nucleo di redstone che manca, acceso sulla schiena: "Tienila com'è ma aggiungi il redstone core che manca (controlla mi ricordo così)".
   - Inteso come la cella della schiena accesa di rosso: `CELLA_ROSSA = True` in `strumenti/genera.py` dello zip, oggi False. Un nucleo sul petto solo se lo chiede.
+  - **Quando** (4/12, 11:54 UTC, risposta a una domanda a scelte): "Tieni l'ordine". Prima la 4b-1 e la 4b-2, poi la 4e, poi l'exoframe pesante dopo la M4. L'alternativa scartata era anticiparla, con design e anteprime subito.
 - **Prima persona** (17/11): "In prima persona, dentro la tuta, si vede il braccio della tuta."
 - **Stazione e HUD** (27/11):
   - Direzione A, "Officina".

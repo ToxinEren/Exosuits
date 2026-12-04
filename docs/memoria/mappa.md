@@ -125,7 +125,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - **Domande della 3a** (13/11): se i piedi vanno bene, l'oscillazione degli arti, il colore secondario delle gambe, l'ingombro 0,8, i tubi di scarico, i vecchi commit non firmati (consigliato di lasciarli). Nelle fonti nessuna risposta.
 - **Exoframe pesante**: prima l'aggiunta al design (scala, pilota nel torso, ingombro, telecamera, braccio in prima persona; le note del pacchetto sono nel suo `docs/`), poi le anteprime con la cella della schiena accesa, poi il piano. Viene dopo la M4, come detto al proprietario il 27/11 (ruling G3 della 4d grafica).
   - Prima di pubblicarla: alcuni pezzi vengono da un servizio esterno di modelli 3D, e col suo piano gratuito potrebbe servire citare la fonte (da verificare).
-- **L'ordine dopo la 4d**, deciso a fine 4d con la regola del 19/11 (`regole.md`): prima la 4b; poi la 4e, dietro il suo spike; l'exoframe pesante dopo la M4. Il proprietario può cambiarlo.
+- **L'ordine dopo la 4d**, deciso a fine 4d con la regola del 19/11 (`regole.md`): prima la 4b; poi la 4e, dietro il suo spike; l'exoframe pesante dopo la M4. Confermato dal proprietario il 4/12 alle 11:54 UTC ("Tieni l'ordine", `regole.md`).
 - **Soglia dei fotogrammi** (design M4 §16, decisione 6): se la checklist della 4d trova, con venti telai, un calo di almeno un quinto rispetto ai jar della parte prima, il filtro dei cubi diventa il primo task della parte dopo.
 
 ## Rinvii già scritti
