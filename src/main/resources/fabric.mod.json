@@ -3,7 +3,7 @@
   "id": "redstone_exoframes",
   "version": "${version}",
   "name": "Redstone Exoframes",
-  "description": "Power armor originale: telaio, celle di redstone, moduli e stazione di manutenzione.",
+  "description": "Original power armor: an exoframe, redstone cells, modules and a maintenance station.",
   "authors": ["ToxinEren"],
   "license": "All Rights Reserved",
   "icon": "icon.png",

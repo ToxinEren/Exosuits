@@ -94,7 +94,7 @@ public final class ChargerGameTests {
 
     /**
      * Le chiavi dei testi del caricatore che il codice tiene in costanti: stato nella barra delle azioni e righe del
-     * suggerimento. {@code everyItemAndBlockHasANameInBothLanguages} le cerca nel file di lingua.
+     * suggerimento. {@code everyItemAndBlockHasAnEnglishName} le cerca nel file di lingua.
      */
     private static final List<String> CHARGER_TEXT_KEYS = Stream.concat(STATUS_KEYS.stream(),
             ChargerItem.TOOLTIP_KEYS.stream()).toList();
@@ -126,8 +126,7 @@ public final class ChargerGameTests {
         add(tests, "chargerEntitySavesAndLoads", ChargerGameTests::chargerEntitySavesAndLoads);
         add(tests, "chargerBreaksCleanly", ChargerGameTests::chargerBreaksCleanly);
         add(tests, "chargerTooltipTeachesTheControls", ChargerGameTests::chargerTooltipTeachesTheControls);
-        add(tests, "everyItemAndBlockHasANameInBothLanguages",
-                ChargerGameTests::everyItemAndBlockHasANameInBothLanguages);
+        add(tests, "everyItemAndBlockHasAnEnglishName", ChargerGameTests::everyItemAndBlockHasAnEnglishName);
         add(tests, "chargerChargesTwoAndAHalfRePerTick", ChargerGameTests::chargerChargesTwoAndAHalfRePerTick);
         add(tests, "chargerStopsWhenFullOrOutOfRedstone", ChargerGameTests::chargerStopsWhenFullOrOutOfRedstone);
         add(tests, "litTogglesTwiceWithoutLosingTheCell", ChargerGameTests::litTogglesTwiceWithoutLosingTheCell);
@@ -289,14 +288,15 @@ public final class ChargerGameTests {
     }
 
     /**
-     * Ogni oggetto, blocco e tipo di entita' della mod ha il suo nome nel file di lingua, letto dal jar; e cosi' le
-     * chiavi dei testi che il codice tiene in costanti: quelle del caricatore ({@link #CHARGER_TEXT_KEYS}), quelle
-     * dell'oggetto telaio ({@link ExoframeItem#TEXT_KEYS}: il suggerimento e il messaggio dell'oggetto che non si
-     * posa), quelle della stazione ({@link StationTexts#KEYS}, le righe del suggerimento del suo oggetto, i messaggi
-     * del blocco e del menu) e il titolo della sua schermata. Una costante scritta diversa dalla chiave del file
-     * mostrerebbe in gioco la chiave nuda, e nessun altro test lo vedrebbe.
+     * Ogni oggetto, blocco e tipo di entita' della mod ha il suo nome nel file di lingua inglese, l'unico della mod
+     * (design M4 §19.7), letto dal jar; e cosi' le chiavi dei testi che il codice tiene in costanti: quelle del
+     * caricatore ({@link #CHARGER_TEXT_KEYS}), quelle dell'oggetto telaio ({@link ExoframeItem#TEXT_KEYS}: il
+     * suggerimento e il messaggio dell'oggetto che non si posa), quelle della stazione ({@link StationTexts#KEYS}, le
+     * righe del suggerimento del suo oggetto, i messaggi del blocco e del menu) e il titolo della sua schermata. Una
+     * costante scritta diversa dalla chiave del file mostrerebbe in gioco la chiave nuda, e nessun altro test lo
+     * vedrebbe.
      */
-    private static void everyItemAndBlockHasANameInBothLanguages(GameTestHelper helper) {
+    private static void everyItemAndBlockHasAnEnglishName(GameTestHelper helper) {
         List<String> items = new ArrayList<>();
         List<String> blocks = new ArrayList<>();
         List<String> entities = new ArrayList<>();
