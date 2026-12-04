@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (4/12, 03:10 UTC)
+## Dove siamo (4/12, 03:51 UTC)
 
 - Ramo `m4-stazione`, sul server. `main` è a `3133512`.
 - **Parte in corso: M4, "4d luci"** (la terza unità della 4d, dopo "4d stazione" e "4d grafica"), lo strato luminoso della tuta (cella, spie e vetro della visiera accesi al buio).
@@ -20,7 +20,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Registro: `.superpowers/sdd/2026-12-03-m4d-luci-della-tuta/progress.md`. È ignorato da git; nella cartella ci sono anche incarichi, rapporti e pacchetti di revisione. Fa fede il registro: l'id dell'implementatore in corso è lì.
 - **Task 1** (misure `luci`/`chiari`, sequenza `tools/client/m4d_shots.sh`): chiuso. BASE `093c6cd`; commit `a4021d4`, `04b88de` e `ca0cdf3`; revisione pulita dopo un giro di correzione.
 - **Task 2** (lo strato `GlowLayer`, `GlowMaskTest`, soglie, scatti di riferimento): chiuso. BASE `da5148d`; commit `36625d2` e `f3edbd2`; revisione pulita dopo un giro (una frase di `docs/compat.md`).
-- **Task 3** (le sei sequenze di prima con lo strato, l'anteprima uguale al pixel, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`): consegnato alle 03:06 UTC, tutto verde. BASE `f3edbd2`; commit `2dc8d54` e `2e310af`, sul server. In revisione dalle 03:09 UTC: due revisori in background (spec e checklist; fatti e prove), i loro id nel registro.
+- **Task 3** (le sei sequenze di prima con lo strato, l'anteprima uguale al pixel, il server dedicato, la checklist PC `docs/test-in-gioco/m4d-grafica.md`): consegnato alle 03:06 UTC, tutto verde. BASE `f3edbd2`; commit `2dc8d54` e `2e310af`, sul server. Revisione: sei problemi Important nella checklist e in `tools/client/README.md:215`, i Minor rimandati alla revisione finale. Giro di correzione 1 dalle 03:50 UTC allo stesso implementatore (FIX_BASE `2e310af`, istruzioni `task-3-fix1.md`); tre dei sei (le viste dei passi 8, 10 e 11) li prova prima nel client vero (ruling P22).
 - **Poi**:
   1. Chiudere la revisione del Task 3 (confutatori per i problemi seri, giro di correzione se serve).
   2. La revisione finale di tutto il ramo, con i Minor del registro da smistare (righe "minor (deferred)").
@@ -30,7 +30,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - l'exoframe pesante del proprietario (sagoma tenuta, nucleo di redstone acceso, vedi `regole.md`): viene dopo la M4, quindi dopo la 4b;
   - la 4b, che ha i valori "intanto" del design M4 §9; le risposte ancora aperte del proprietario (numeri e ricette, vignetta, rinforzato, messaggi della stazione) sono in `mappa.md`;
   - gli esiti delle checklist PC: da M1 non ne è arrivato nessuno (`mappa.md`).
-- **Limite settimanale**: 0,47 alle 03:07 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
+- **Limite settimanale**: 0,48 alle 03:49 UTC del 4/12, azzeramento il 10/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
 

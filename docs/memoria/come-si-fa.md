@@ -82,7 +82,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - `Task N: implementer id <id> (resume it for fix rounds 1-3)`, subito dopo il lancio
   - `Task N: implementer returned <stato> <ora> UTC (commit <sha7>, …)` e `Task N: review dispatched/returned …`
   - `Budget probe: <valore> at <hh:mm> UTC` (l'ora del `created_at` dell'evento)
-  - L'ora si scrive dopo il fatto, presa da `date -u` o da `gh run list`.
+  - L'ora si scrive dopo il fatto, presa da `date -u` o da `gh run list`. Il ritorno di un agente: `date -u` appena arriva la notifica, oppure l'ora del lancio più il `duration_ms` della notifica; mai a stima.
 - **Note per i task dopo**: si scrivono subito nel registro e si copiano nell'incarico quando quel task parte.
 - **Unità senza piano** (anteprime, un'integrazione di un solo task): la cartella si crea a mano, `.superpowers/sdd/<unità>/` con `progress.md` e il brief. La revisione del task vale anche come revisione finale. A `review-package` si passa un piano esistente e l'OUTFILE nella cartella dell'unità.
 
@@ -158,6 +158,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 - Sezioni: "Cosa c'è da vedere", "Cosa non c'è ancora (non è un errore)", "Già verificato nella sessione cloud", passi numerati con le caselle, "Cosa riportare", "Domande per il proprietario". Modello: l'ultima in `docs/test-in-gioco/`.
 - Ogni passo va provato o ragionato: per ogni passo e ogni attesa si nomina la riga di codice che lo rende vero (design M4 §15, "Per i prossimi piani"). Scritta la checklist, un verificatore la controlla passo per passo sul codice.
 - Ciò che il cloud non può provare (il clic tenuto premuto, un'esplosione vera, i jar di produzione, una GPU vera) diventa un passo esplicito, che dice che nel client non è stato visto.
+- Una vista promessa da un punto (che cosa si vede dopo un `/tp`, in terza persona, con un effetto, da spettatore) si prova nel client vero del cloud con una sequenza usa-e-getta prima di scriverla: calcolata a mente sbaglia (la tuta copre ciò che sta dietro di lei sull'asse della camera, la nebbia della cecità finisce a 5 blocchi e la camera in terza persona sta a 4). Dalla revisione del Task 3 della 4d luci.
 - Le parole italiane si prendono dal file della lingua, mai a memoria:
   - del gioco base: `/root/.gradle/caches/fabric-loom/assets/objects/9a/9a07b41ffeda89590e902b023c1f9dc0ceceed84`, cioè `minecraft/lang/it_it.json` negli indici `assets/indexes/1.20.1-5.json` e `1.21.1-17.json` (stesso hash il 4/12; con un'altra Loom indici e hash cambiano). Si legge con `python3 -I` e json;
   - della mod: `src/main/resources/assets/redstone_exoframes/lang/it_it.json`.
