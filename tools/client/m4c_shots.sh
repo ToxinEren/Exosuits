@@ -7,7 +7,7 @@
 #   EXO_ACCEPT_EULA=true bash tools/client/m4c_shots.sh <variante> <cartella>
 #
 # Il giocatore resta in creativa in 0,5 -60 0,5 rivolto a sud con l'inclinazione 15. La tuta la veste e la cambia
-# "exoframe debug wear rottame <stato>", sei pezzi Rottame tutti nello stesso stato (0 integro, 1 danneggiato, 2
+# "exoframe debug wear rottame <state>", sei pezzi Rottame tutti nello stesso stato (0 integro, 1 danneggiato, 2
 # critico, 3 rotto) con una cella carica (10 000 RE); "exoframe debug energy <RE>" porta la carica a quel valore, e lo
 # stato dell'energia del server arriva subito al client. H, il tasto che nasconde l'HUD, sta al suo predefinito; J e'
 # il tasto della vignetta, che la mod lascia senza tasto e che client_shot.sh assegna con la riga

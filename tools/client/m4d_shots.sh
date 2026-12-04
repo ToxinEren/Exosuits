@@ -7,7 +7,7 @@
 #   EXO_ACCEPT_EULA=true bash tools/client/m4d_shots.sh <variante> <cartella>
 #
 # Il giocatore resta in creativa e parte in 0,5 -60 0,5 rivolto a sud. La tuta la veste e la cambia "exoframe debug
-# wear rottame <stato>" (sei pezzi Rottame tutti nello stesso stato, 0 integro, 3 rotto, con una cella carica) o
+# wear rottame <state>" (sei pezzi Rottame tutti nello stesso stato, 0 integro, 3 rotto, con una cella carica) o
 # "exoframe debug wear nudo" (il telaio senza pezzi); F5 ("@tieni F5 0.2") porta la telecamera dalla prima persona a
 # da dietro, poi di fronte, poi di nuovo alla prima persona, dove ogni fase la lascia. Gli scatti hanno i nomi di quelli
 # della seconda prova del design M4 par. 16, piu' la notte, che la prova non ha: i controlli si provano anche senza
@@ -140,7 +140,7 @@ OSSA_MIN=10
 FIRST_WAIT=12
 
 # --- passi ----------------------------------------------------------------------------------------------------------
-W="execute as $u run exoframe debug wear" # seguito da "rottame <stato>" o da "nudo"
+W="execute as $u run exoframe debug wear" # seguito da "rottame <state>" o da "nudo"
 F="@tieni F5 0.2"                         # la telecamera: prima persona, da dietro, di fronte, di nuovo prima persona
 
 steps=(

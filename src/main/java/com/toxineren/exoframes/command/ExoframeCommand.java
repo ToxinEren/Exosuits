@@ -72,7 +72,7 @@ import net.minecraft.world.item.ItemStack;
  * registro ({@link DebugWear}), e lo veste con i segnaposto:
  * <ul>
  * <li>{@code /exoframe debug wear nudo}: telaio senza pezzi;</li>
- * <li>{@code /exoframe debug wear rottame [stato 0..3] [primario RRGGBB] [secondario RRGGBB]}: sei pezzi
+ * <li>{@code /exoframe debug wear rottame [state 0..3] [primary RRGGBB] [secondary RRGGBB]}: sei pezzi
  * {@link Tier#SCRAP} nella condizione data (0 intatto, 1 danneggiato, 2 critico, 3 rotto; 0 se omessa) e con i
  * colori dati in esadecimale senza {@code #} (non dipinti se omessi);</li>
  * <li>{@code /exoframe debug wear via}: elimina il telaio che il giocatore indossa, comunque ci sia entrato (anche uno
@@ -119,11 +119,11 @@ public final class ExoframeCommand {
     private static final String NOT_OWNER = COMMANDS + "not_owner";
     /** Il livello di permesso degli operatori: rami {@code debug} e {@code remove}, telai altrui o senza padrone. */
     private static final int OPERATOR_LEVEL = 2;
-    private static final String STATE = "stato";
-    private static final String PRIMARY = "primario";
-    private static final String SECONDARY = "secondario";
+    private static final String STATE = "state";
+    private static final String PRIMARY = "primary";
+    private static final String SECONDARY = "secondary";
     private static final String ENERGY = "re";
-    private static final String VALUE = "valore";
+    private static final String VALUE = "value";
     private static final Pattern HEX_COLOR = Pattern.compile("[0-9A-Fa-f]{6}");
     private static final DynamicCommandExceptionType INVALID_COLOR = new DynamicCommandExceptionType(
             value -> Component.translatable(LANG + "invalid_color", value));
@@ -168,7 +168,7 @@ public final class ExoframeCommand {
                                                 BoolArgumentType.getBool(context, VALUE)))))));
     }
 
-    /** {@code rottame [stato] [primario] [secondario]}: ogni argomento opzionale e' ammesso solo dopo i precedenti. */
+    /** {@code rottame [state] [primary] [secondary]}: ogni argomento opzionale e' ammesso solo dopo i precedenti. */
     private static LiteralArgumentBuilder<CommandSourceStack> scrapBranch() {
         return Commands.literal("rottame")
                 .executes(context -> wearScrap(context, 0, null, null))
@@ -314,7 +314,7 @@ public final class ExoframeCommand {
     }
 
     /**
-     * {@code debug reinforced <valore>}: segna come rinforzato, o no, il telaio indossato o guardato ({@link Target}),
+     * {@code debug reinforced <value>}: segna come rinforzato, o no, il telaio indossato o guardato ({@link Target}),
      * come {@link #setUnlocked} ma senza il controllo del proprietario: il ramo {@code debug} e' degli operatori.
      * Scrive il valore com'e', anche se il telaio lo ha gia'. 1 e il valore scritto; 0 e un errore senza telaio; 0
      * senza messaggio se il registro rifiuta il cambio.

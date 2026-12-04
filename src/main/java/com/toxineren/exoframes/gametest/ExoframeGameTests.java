@@ -378,7 +378,7 @@ public final class ExoframeGameTests {
     }
 
     /**
-     * Il comando {@code /exoframe debug wear rottame 2 <primario> <secondario>}: un record indossato con sei pezzi
+     * Il comando {@code /exoframe debug wear rottame 2 <primary> <secondary>}: un record indossato con sei pezzi
      * SCRAP CRITICAL con i colori dati, e lo stesso riassunto sul torso. Prima un colore malformato fa fallire il
      * comando senza cambiare nulla (nessun record). Alla fine {@code via} toglie il record.
      */
