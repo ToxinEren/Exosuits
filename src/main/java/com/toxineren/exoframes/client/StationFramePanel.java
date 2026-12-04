@@ -199,7 +199,7 @@ final class StationFramePanel {
         return Math.min(cell.stored(), cell.capacity());
     }
 
-    /** Il nome della condizione, nella lingua del giocatore. */
+    /** Il nome della condizione, il testo della sua chiave (la mod ha solo l'inglese, design M4 §19.7). */
     static MutableComponent conditionName(PieceCondition condition) {
         return Component.translatable(StationTexts.CONDITION_PREFIX + condition.name().toLowerCase(Locale.ROOT));
     }

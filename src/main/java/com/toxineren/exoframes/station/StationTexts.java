@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Le chiavi dei testi della stazione di manutenzione che il codice tiene in costanti (design M4 §5.16): quelle della
  * schermata e quelle delle risposte dei pulsanti, che la schermata scrive nella riga dei costi (design M4 §19.3).
- * Stanno nel codice comune perche' il test in mondo dei testi le cerchi nei due file di lingua ({@link #KEYS}) senza
+ * Stanno nel codice comune perche' il test in mondo dei testi le cerchi nel file di lingua ({@link #KEYS}) senza
  * nominare il codice del client.
  */
 public final class StationTexts {

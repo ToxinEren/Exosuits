@@ -58,7 +58,7 @@ public final class ExoframeItem extends CompatItem {
     private static final String TOOLTIP_REINFORCED = "tooltip." + RedstoneExoframes.MOD_ID + ".exoframe.reinforced";
 
     /**
-     * Tutte le chiavi dei testi dell'oggetto, che i due file di lingua devono avere: le quattro righe grigie del
+     * Tutte le chiavi dei testi dell'oggetto, che il file di lingua deve avere: le quattro righe grigie del
      * suggerimento, le due delle bandierine e {@link #FULL}.
      */
     public static final List<String> TEXT_KEYS = Stream.concat(TOOLTIP_KEYS.stream(),

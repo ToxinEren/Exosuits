@@ -94,7 +94,7 @@ public final class ChargerGameTests {
 
     /**
      * Le chiavi dei testi del caricatore che il codice tiene in costanti: stato nella barra delle azioni e righe del
-     * suggerimento. {@code everyItemAndBlockHasANameInBothLanguages} le cerca nei due file di lingua.
+     * suggerimento. {@code everyItemAndBlockHasANameInBothLanguages} le cerca nel file di lingua.
      */
     private static final List<String> CHARGER_TEXT_KEYS = Stream.concat(STATUS_KEYS.stream(),
             ChargerItem.TOOLTIP_KEYS.stream()).toList();
@@ -111,8 +111,8 @@ public final class ChargerGameTests {
     private static final List<String> CHARGER_NAMES_ON_DISK = List.of("has_cell", "cell_energy", "redstone",
             "reserve", "carry_milli");
 
-    /** I due file di lingua della mod, come risorse del jar. */
-    private static final List<String> LANG_FILES = List.of("en_us.json", "it_it.json");
+    /** I file di lingua della mod, come risorse del jar: solo l'inglese (design M4 §19.7). */
+    private static final List<String> LANG_FILES = List.of("en_us.json");
 
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public ChargerGameTests() {
@@ -289,7 +289,7 @@ public final class ChargerGameTests {
     }
 
     /**
-     * Ogni oggetto, blocco e tipo di entita' della mod ha il suo nome nei due file di lingua, letti dal jar; e cosi' le
+     * Ogni oggetto, blocco e tipo di entita' della mod ha il suo nome nel file di lingua, letto dal jar; e cosi' le
      * chiavi dei testi che il codice tiene in costanti: quelle del caricatore ({@link #CHARGER_TEXT_KEYS}), quelle
      * dell'oggetto telaio ({@link ExoframeItem#TEXT_KEYS}: il suggerimento e il messaggio dell'oggetto che non si
      * posa), quelle della stazione ({@link StationTexts#KEYS}, le righe del suggerimento del suo oggetto, i messaggi

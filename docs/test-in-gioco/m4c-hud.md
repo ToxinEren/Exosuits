@@ -10,6 +10,35 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 
 > **Con i jar di dopo la grafica dell'interfaccia della parte 4d** (quelli del branch `m4-stazione` o di `main` dopo l'unione) i passi restano come sono, e vale quanto segue. L'HUD e la vignetta hanno la grafica definitiva nello stile A, "Officina", quello della stazione, approvata dal proprietario il 27 novembre 2026 (come in `docs/superpowers/specs/anteprime/2026-11-27-m4d-grafica/hud-destra-1-energia-piena.png` e `vignetta.png`): la frase "La grafica dell'HUD è provvisoria" qui sopra non vale più. Posto, misure e colori della legenda non cambiano. La piastra resta scura e traslucida, ora con un bordo di rame a rilievo e un rivetto di bronzo in ogni angolo (il bordo è più deciso di prima: uno dei due cambi rispetto al design che il proprietario ha accettato); i pezzi della sagoma hanno gli stessi colori, con l'elmo che ha gli angoli in alto smussati e il torso che si stringe in vita; l'avviso è il triangolo nel colore dell'energia con il punto esclamativo scuro; l'icona della cella di scorta è una piccola cella di rame con la carica rossa, più scura quando le celle di scorta sono zero ("×0"); la barra sta in un canale d'acciaio incassato con tre tacche ai quarti, che il riempimento copre (l'altro cambio accettato). La vignetta scurisce gli angoli dall'acciaio del bordo verso il verde scuro del vetro dell'elmo, con due riflessi chiari del vetro, in diagonale, nei due angoli in alto. Gli scatti di riferimento in `m4c-screenshot/` hanno gli stessi nomi e sono rifatti con la grafica nuova. Da guardare, e da annotare con uno screenshot su ogni variante: i bordi della piastra e dei pezzi netti, senza pixel sfocati o spostati, alla scala dell'interfaccia 2 e alle altre (Opzioni... → Grafica... → Scala, Options... → Video Settings... → GUI Scale: 1, 3, 4 e automatica); il mondo che si vede attraverso la piastra, come prima; i riflessi della vignetta più chiari del cielo, non righe scure, e nessun bordo netto dove ogni angolo della vignetta finisce verso il centro dello schermo; di notte e in una grotta la vignetta resta discreta.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> La frase qui sopra "I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento" vale ora solo per le scritte del gioco base: per quelle della mod, in ogni lingua del gioco, vale il testo inglese fra parentesi, o quello della tabella se è diverso.
+>
+> La percentuale dell'HUD è scritta senza lo spazio in ogni lingua del gioco: dove la checklist dice "99 %", "9 %", "0 %", "50 %" o "100 %", sullo schermo c'è "99%", "9%", "0%", "50%" o "100%", come dice già "Cosa c'è da vedere" per il gioco in inglese.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Nascondi l'HUD della tuta | `key.redstone_exoframes.hide_hud` | Hide exoframe HUD |
+> | 99 % | `hud.redstone_exoframes.percent` | %s%% |
+> | HUD della tuta nascosto: H per mostrarlo | `message.redstone_exoframes.hud_hidden` | Exoframe HUD hidden: %s to show it |
+> | HUD della tuta visibile | `message.redstone_exoframes.hud_shown` | Exoframe HUD shown |
+> | Vignetta del casco | `key.redstone_exoframes.vignette` | Helmet vignette |
+> | Vignetta del casco accesa | `message.redstone_exoframes.vignette_on` | Helmet vignette on |
+> | Vignetta del casco spenta | `message.redstone_exoframes.vignette_off` | Helmet vignette off |
+> | Tieni premuto V per uscire dal telaio, R per cambiare cella; H nasconde l'HUD | `message.redstone_exoframes.keys_hint` | Hold %s to leave the exoframe, %s to swap cells; %s hides the HUD |
+> | Indossi il telaio di rottame | `commands.redstone_exoframes.debug.wear.scrap` | Wearing the scrap exoframe |
+> | Indossi il telaio nudo | `commands.redstone_exoframes.debug.wear.bare` | Wearing the bare exoframe |
+> | Energia bassa: niente scatto | `message.redstone_exoframes.energy_low` | Energy low: no sprinting |
+> | Energia esaurita: la tuta si muove appena | `message.redstone_exoframes.energy_empty` | Energy empty: the exoframe barely moves |
+> | Pezzo in stato critico: Torso | `message.redstone_exoframes.piece_critical` | Critical piece: %s |
+> | Pezzo fuori uso: Torso | `message.redstone_exoframes.piece_broken` | Broken piece: %s |
+> | Elmo | `piece.redstone_exoframes.helmet` | Helmet |
+> | Eliminato il telaio che indossavi, con i suoi pezzi e la sua cella; l'armatura stivata ti è tornata | `commands.redstone_exoframes.debug.wear.removed` | Deleted the exoframe you were wearing, with its pieces and its cell; your stowed armor is back |
+> | Telaio | `item.redstone_exoframes.exoframe` | Exoframe |
+> | Elmo Rottame | `item.redstone_exoframes.scrap_helmet` | Scrap Helmet |
+> | Esci dal telaio | `key.redstone_exoframes.exit` | Leave the exoframe |
+> | Cambia cella | `key.redstone_exoframes.cell_swap` | Swap the cell |
+
 ## Cosa c'è da vedere
 
 Dalla parte 4c chi indossa la tuta vede, al posto della riga dell'energia in alto a sinistra della parte 3c, l'**HUD della tuta**:

@@ -21,6 +21,69 @@ Questa è la checklist completa della parte 3c. Nasce da quella della parte 3c-1
 
 > **Con i jar di dopo la grafica dell'interfaccia della parte 4d** (quelli del branch `m4-stazione` o di `main` dopo l'unione) i passi restano come sono, e vale quanto segue. L'HUD e la vignetta della nota qui sopra hanno la grafica definitiva nello stile A, "Officina" (la nota in testa a `m4c-hud.md` dice che cosa guardare): posto, contenuto e colori della legenda non cambiano. La piastra ha un bordo di rame a rilievo con un rivetto di bronzo in ogni angolo; nella sagoma l'elmo ha gli angoli in alto smussati e il torso si stringe in vita; l'avviso dei passi 24 e 26 è il triangolo nel colore dell'energia con il punto esclamativo scuro; accanto a "×N" c'è una piccola cella di rame, più scura con "×0"; la barra sta in un canale d'acciaio con tre tacche ai quarti; la vignetta scurisce gli angoli dall'acciaio verso il verde scuro del vetro dell'elmo, con due riflessi chiari nei due angoli in alto. Gli scatti `m3c-screenshot/*riga-energia*.png` hanno gli stessi nomi e sono rifatti con la grafica nuova, al posto di quelli dei jar della parte 4c.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> Passo 76: nella casella "Cerca..." del ricettario scrivi le parole inglesi del passo, `scrap`, `exoframe`, `cell` e `charger`, anche con il gioco in italiano: i nomi degli oggetti della mod sono inglesi, e `rottame`, `telaio`, `cella` e `caricatore` non trovano le loro ricette. Lo stesso vale più avanti nel passo, in "o cercale per nome": i nomi sono quelli inglesi della tabella.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Caricatore di celle | `block.redstone_exoframes.charger` | Cell Charger |
+> | Tieni premuto V per uscire dal telaio, R per cambiare cella; H nasconde l'HUD | `message.redstone_exoframes.keys_hint` | Hold %s to leave the exoframe, %s to swap cells; %s hides the HUD |
+> | 79 % | `hud.redstone_exoframes.percent` | %s%% |
+> | Energia: nessuna cella | `hud.redstone_exoframes.no_cell` | No cell |
+> | Telaio | `item.redstone_exoframes.exoframe` | Exoframe |
+> | Elmo Rottame | `item.redstone_exoframes.scrap_helmet` | Scrap Helmet |
+> | Torso Rottame | `item.redstone_exoframes.scrap_torso` | Scrap Torso |
+> | Braccio Rottame | `item.redstone_exoframes.scrap_arm` | Scrap Arm |
+> | Gamba Rottame | `item.redstone_exoframes.scrap_leg` | Scrap Leg |
+> | Cella di redstone | `item.redstone_exoframes.redstone_cell` | Redstone Cell |
+> | Tieni premuto V per uscire dal telaio, R per cambiare cella | `message.redstone_exoframes.keys_hint` | Hold %s to leave the exoframe, %s to swap cells; %s hides the HUD |
+> | Energia bassa: niente scatto | `message.redstone_exoframes.energy_low` | Energy low: no sprinting |
+> | Energia esaurita: la tuta si muove appena | `message.redstone_exoframes.energy_empty` | Energy empty: the exoframe barely moves |
+> | Pezzo in stato critico: Torso | `message.redstone_exoframes.piece_critical` | Critical piece: %s |
+> | Pezzo fuori uso: Torso | `message.redstone_exoframes.piece_broken` | Broken piece: %s |
+> | Esci prima dall'esoscheletro | `message.redstone_exoframes.leave_frame_first` | Leave the exoframe first |
+> | L'esoscheletro affonda: esci camminando, oppure tieni premuto il tasto di uscita per lasciarlo | `message.redstone_exoframes.water_hint` | The exoframe sinks: walk out, or hold the exit key to leave it |
+> | Tieni premuto per cambiare cella… N% | `message.redstone_exoframes.cell_swap_hold` | Hold to swap the cell… %s%% |
+> | Nessuna cella nell'inventario ha più energia | `message.redstone_exoframes.no_better_cell` | No cell in your inventory holds more energy |
+> | Qui c'è già un altro telaio: spostati prima di uscire | `message.redstone_exoframes.frame_taken` | Another exoframe stands where yours would be left: move first |
+> | Il telaio ha bisogno di una cella carica (le celle si caricano nel caricatore) | `message.redstone_exoframes.no_cell` | The exoframe needs a charged cell (charge cells in a charger) |
+> | Caricatore: nessuna cella | `message.redstone_exoframes.charger.no_cell` | Charger: no cell |
+> | Caricatore: cella piena | `message.redstone_exoframes.charger.full` | Charger: cell full |
+> | Caricatore: niente redstone | `message.redstone_exoframes.charger.no_redstone` | Charger: no redstone |
+> | Caricatore: in carica N % | `message.redstone_exoframes.charger.charging` | Charger: charging %s%% |
+> | Elmo | `piece.redstone_exoframes.helmet` | Helmet |
+> | Braccio sinistro | `piece.redstone_exoframes.left_arm` | Left arm |
+> | Braccio destro | `piece.redstone_exoframes.right_arm` | Right arm |
+> | Gamba sinistra | `piece.redstone_exoframes.left_leg` | Left leg |
+> | Gamba destra | `piece.redstone_exoframes.right_leg` | Right leg |
+> | Cella: 9980 / 10000 RE (normale) | `commands.redstone_exoframes.debug.energy.show` | Cell: %s / %s RE (%s) |
+> | normale | `energy.redstone_exoframes.normal` | normal |
+> | bassa | `energy.redstone_exoframes.low` | low |
+> | esaurita | `energy.redstone_exoframes.empty` | empty |
+> | Carica della cella portata a 999 RE | `commands.redstone_exoframes.debug.energy.set` | Cell charge set to %s RE |
+> | Non indossi un telaio | `commands.redstone_exoframes.debug.energy.not_wearing` | You are not wearing an exoframe |
+> | Il telaio che indossi non ha una cella | `commands.redstone_exoframes.debug.energy.no_cell` | The exoframe you are wearing has no cell |
+> | Esci dal telaio | `key.redstone_exoframes.exit` | Leave the exoframe |
+> | Cambia cella | `key.redstone_exoframes.cell_swap` | Swap the cell |
+> | Durata N / 180 | `tooltip.redstone_exoframes.piece.durability` | Durability %s / %s |
+> | Nuovo | `tooltip.redstone_exoframes.piece.new` | New |
+> | Indossi il telaio di rottame | `commands.redstone_exoframes.debug.wear.scrap` | Wearing the scrap exoframe |
+> | Eliminato il telaio che indossavi, con i suoi pezzi e la sua cella; l'armatura stivata ti è tornata | `commands.redstone_exoframes.debug.wear.removed` | Deleted the exoframe you were wearing, with its pieces and its cell; your stowed armor is back |
+> | Clic destro su un blocco per piazzarlo | `tooltip.redstone_exoframes.exoframe.place` | Right-click a block to place it |
+> | Clic destro con pezzi e una cella carica per montarli | `tooltip.redstone_exoframes.exoframe.mount` | Right-click it with pieces and a charged cell to mount them |
+> | Clic destro a mano vuota per entrare | `tooltip.redstone_exoframes.exoframe.enter` | Right-click it with an empty hand to get in |
+> | Accovacciato, clic destro a mano vuota per togliere le cose | `tooltip.redstone_exoframes.exoframe.unmount` | Sneak and right-click with an empty hand to take things off |
+> | Vuota: caricala in un caricatore | `tooltip.redstone_exoframes.cell.empty` | Empty: charge it in a charger |
+> | Quello slot è già occupato | `message.redstone_exoframes.slot_taken` | That slot is already taken |
+> | Carica le celle di redstone con la polvere di redstone | `tooltip.redstone_exoframes.charger.what` | Charges redstone cells with redstone dust |
+> | Clic destro con una cella per inserirla o scambiarla, a mano vuota per prenderla | `tooltip.redstone_exoframes.charger.cell` | Right-click with a cell to put it in or swap it, with an empty hand to take it |
+> | Clic destro con polvere di redstone per alimentarlo | `tooltip.redstone_exoframes.charger.dust` | Right-click with redstone dust to fuel it |
+> | Accovacciato, clic destro a mani vuote per leggerne lo stato | `tooltip.redstone_exoframes.charger.status` | Sneak and right-click with empty hands to read its state |
+> | Tramogge: celle dall'alto, polvere dai lati, celle piene da sotto | `tooltip.redstone_exoframes.charger.hoppers` | Hoppers: cells in from above, dust from the sides, full cells out below |
+>
+> Non sono in tabella le scritte della riga dell'energia della parte 3c ("Energia 7420 / 10000 RE (74 %)" e le altre) e della sua seconda riga, il pezzo messo peggio ("Torso in stato critico", "Torso fuori uso"), che la mod non ha più: dalla parte 4c al loro posto c'è l'HUD, come dice la nota della parte 4c qui sopra.
+
 ## Cosa c'è da vedere
 
 Dalla parte 3b il telaio si piazza, si arma a mano, ci si entra e se ne esce (checklist `m3b-entrare-e-uscire.md`). Dalla parte 3c la tuta **consuma** e **si consuma**, e in sopravvivenza **si fabbrica** e **si ricarica**:

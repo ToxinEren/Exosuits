@@ -16,6 +16,46 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 
 > **Con i jar di dopo l'unione della parte 4a-2** (quelli del branch `m4-stazione` o di `main` dopo l'unione) il pulsante di prova non c'è più: il passo 14 non si fa, e le righe che lo nominano (in "Cosa c'è da vedere", in "Cosa non c'è ancora", ai passi 10, 11, 16, 17 e 20, in "Già verificato" e nella nota qui sopra) non valgono. La schermata ha in più il lucchetto, in alto a destra, il pulsante "Tutti", a destra della cella, e la freccia che smonta, in fondo alla prima riga dell'intestazione. Un clic su un posto lo sceglie, e dalla schermata si montano e smontano pezzi e cella e si blocca il telaio: in "Cosa non c'è ancora" le voci sulle azioni della stazione e sulle icone dei posti vuoti non valgono più (un posto vuoto ha il fantasma del suo tipo, e l'intestazione di un posto vuoto dice il nome e sotto "Vuoto", al posto di "Elmo: vuoto"). La checklist della 4a intera, con i passi di questa e quelli della parte 4a-2, è `docs/test-in-gioco/m4a-stazione.md`: con questi jar si segue quella, e questa resta come storia della parte 4a-1.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> La frase qui sopra "I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento" vale ora solo per le scritte del gioco base: per quelle della mod, in ogni lingua del gioco, vale il testo inglese fra parentesi, o quello della tabella se è diverso.
+>
+> Passo 3: nel campo di ricerca del libro delle ricette scrivi `station` anche con il gioco in italiano: il nome della stazione è inglese, e `stazione` non trova la sua ricetta.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Stazione di manutenzione | `block.redstone_exoframes.station`, `container.redstone_exoframes.station` | Maintenance Station |
+> | Caricatore di celle | `block.redstone_exoframes.charger` | Cell Charger |
+> | Tutti | `gui.redstone_exoframes.station.all` | All |
+> | Vuoto | `gui.redstone_exoframes.station.empty` | Empty |
+> | Elmo: vuoto | `gui.redstone_exoframes.station.empty_slot` | %s: empty |
+> | Il telaio va sopra la stazione o entro 2 blocchi | `tooltip.redstone_exoframes.station.where` | The exoframe goes on the station or within 2 blocks |
+> | Clic destro per aprirla | `tooltip.redstone_exoframes.station.open` | Right-click to open |
+> | Telaio | `item.redstone_exoframes.exoframe` | Exoframe |
+> | Nessun telaio vicino: piazzalo sulla stazione o entro 2 blocchi | `message.redstone_exoframes.station.no_frame` | No exoframe nearby: place one on the station or within %s blocks |
+> | Questo telaio è bloccato dal suo proprietario | `message.redstone_exoframes.locked` | This exoframe is locked by its owner |
+> | Elmo Rottame | `item.redstone_exoframes.scrap_helmet` | Scrap Helmet |
+> | Integro | `gui.redstone_exoframes.condition.intact` | Intact |
+> | Torso Rottame | `item.redstone_exoframes.scrap_torso` | Scrap Torso |
+> | Durata 180 / 180 | `tooltip.redstone_exoframes.piece.durability` | Durability %s / %s |
+> | Cella | `gui.redstone_exoframes.station.cell` | Cell |
+> | Trascina per girare | `gui.redstone_exoframes.station.rotate` | Drag to rotate |
+> | Il telaio non è più disponibile alla stazione | `message.redstone_exoframes.station.frame_gone` | The exoframe is no longer available at the station |
+> | Braccio Rottame | `item.redstone_exoframes.scrap_arm` | Scrap Arm |
+> | Cella di redstone | `item.redstone_exoframes.redstone_cell` | Redstone Cell |
+> | Telaio rimosso; il contenuto è a terra | `commands.redstone_exoframes.remove.done` | Exoframe removed; its contents are on the ground |
+> | Hai piazzato un telaio di rottame | `commands.redstone_exoframes.debug.place.scrap` | Placed a scrap exoframe |
+> | Elmo | `piece.redstone_exoframes.helmet` | Helmet |
+> | Braccio destro | `piece.redstone_exoframes.right_arm` | Right arm |
+> | Braccio sinistro | `piece.redstone_exoframes.left_arm` | Left arm |
+> | Gamba destra | `piece.redstone_exoframes.right_leg` | Right leg |
+> | Gamba sinistra | `piece.redstone_exoframes.left_leg` | Left leg |
+> | Gamba Rottame | `item.redstone_exoframes.scrap_leg` | Scrap Leg |
+> | Telaio sbloccato: chiunque può usarlo | `commands.redstone_exoframes.unlock.done` | Exoframe unlocked: anyone can use it |
+> | Telaio bloccato: può usarlo solo il proprietario | `commands.redstone_exoframes.lock.done` | Exoframe locked: only its owner can use it |
+>
+> Non è in tabella il suggerimento del pulsante di prova ("Pulsante di prova 102: N pressioni confermate dal server"), che la mod non ha più: dalla parte 4a-2 il pulsante non c'è, come dice la nota della parte 4a-2 qui sopra.
+
 ## Cosa c'è da vedere
 
 Dalla parte 4a-1 c'è la **stazione di manutenzione**, il banco dove nelle parti successive si ripareranno e dipingeranno i telai:

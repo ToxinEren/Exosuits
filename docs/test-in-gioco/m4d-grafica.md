@@ -6,6 +6,21 @@ Per capire quali jar hai: con quelli nuovi, al buio la cella sulla schiena della
 
 I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> La frase qui sopra "I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento" vale ora solo per le scritte del gioco base: per quelle della mod, in ogni lingua del gioco, vale il testo inglese fra parentesi, o quello della tabella se è diverso.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Hai piazzato un telaio di rottame | `commands.redstone_exoframes.debug.place.scrap` | Placed a scrap exoframe |
+> | Indossi il telaio di rottame | `commands.redstone_exoframes.debug.wear.scrap` | Wearing the scrap exoframe |
+> | Indossi il telaio nudo | `commands.redstone_exoframes.debug.wear.bare` | Wearing the bare exoframe |
+> | Carica della cella portata a 0 RE | `commands.redstone_exoframes.debug.energy.set` | Cell charge set to %s RE |
+> | Hai piazzato un telaio nudo | `commands.redstone_exoframes.debug.place.bare` | Placed a bare exoframe |
+> | Eliminato il telaio che indossavi, con i suoi pezzi e la sua cella; l'armatura stivata ti è tornata | `commands.redstone_exoframes.debug.wear.removed` | Deleted the exoframe you were wearing, with its pieces and its cell; your stowed armor is back |
+> | Stazione di manutenzione | `block.redstone_exoframes.station` | Maintenance Station |
+> | Sei già dentro un telaio | `message.redstone_exoframes.already_inside` | You are already inside an exoframe |
+
 ## Cosa c'è da vedere
 
 Dalla parte 4d la tuta ha le **luci accese**: la cella di redstone, le spie e il vetro della visiera si vedono accesi anche al buio e di notte, con i colori che hanno di giorno. La mod disegna la tuta due volte: la seconda volta solo cella, spie e vetro, a luce piena, sopra la prima.

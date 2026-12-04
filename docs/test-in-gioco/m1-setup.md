@@ -8,6 +8,12 @@ Contenuto da verificare in ogni variante:
 - tab creativa "Redstone Exoframes" con la "Cella di redstone" (en: Redstone Cell), id `redstone_exoframes:redstone_cell`, texture segnaposto 16x16;
 - all'avvio il log contiene la riga `Redstone Exoframes init (redstone_exoframes)`.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7); le scritte del gioco base restano nella lingua del gioco. I passi restano come sono, e vale quanto segue. Sezione 3.1: nella tab "Redstone Exoframes" il nome della cella e' "Redstone Cell" anche con la lingua del gioco su italiano (non "Cella di redstone"), e passando la lingua su inglese resta "Redstone Cell". La scritta della mod che questa checklist cita in italiano, con il testo inglese che il gioco mostra, dal file della lingua della mod, `en_us.json`:
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Cella di redstone | `item.redstone_exoframes.redstone_cell` | Redstone Cell |
+
 ## 0. Procurarsi i jar
 
 Scegli UNA delle due strade. Alla fine devono esserci quattro file:

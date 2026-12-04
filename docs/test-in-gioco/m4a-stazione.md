@@ -8,6 +8,63 @@ Per capire quali jar hai: con quelli nuovi, nella schermata della stazione di ma
 
 I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> La frase qui sopra "I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento" vale ora solo per le scritte del gioco base: per quelle della mod, in ogni lingua del gioco, vale il testo inglese fra parentesi, o quello della tabella se è diverso.
+>
+> Passo 3: nel campo di ricerca del libro delle ricette scrivi `station` anche con il gioco in italiano: il nome della stazione è inglese, e `stazione` non trova la sua ricetta.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Tutti | `gui.redstone_exoframes.station.all` | All |
+> | Il telaio va sopra la stazione o entro 2 blocchi | `tooltip.redstone_exoframes.station.where` | The exoframe goes on the station or within 2 blocks |
+> | Clic destro per aprirla | `tooltip.redstone_exoframes.station.open` | Right-click to open |
+> | Telaio | `item.redstone_exoframes.exoframe` | Exoframe |
+> | Nessun telaio vicino: piazzalo sulla stazione o entro 2 blocchi | `message.redstone_exoframes.station.no_frame` | No exoframe nearby: place one on the station or within %s blocks |
+> | Questo telaio è bloccato dal suo proprietario | `message.redstone_exoframes.locked` | This exoframe is locked by its owner |
+> | Stazione di manutenzione | `block.redstone_exoframes.station`, `container.redstone_exoframes.station` | Maintenance Station |
+> | Elmo Rottame | `item.redstone_exoframes.scrap_helmet` | Scrap Helmet |
+> | Integro | `gui.redstone_exoframes.condition.intact` | Intact |
+> | Cella | `gui.redstone_exoframes.station.cell` | Cell |
+> | Vuoto | `gui.redstone_exoframes.station.empty` | Empty |
+> | Tutti i pezzi | `gui.redstone_exoframes.station.all_pieces` | All pieces |
+> | Custodisce un'armatura | `gui.redstone_exoframes.station.holds_armor` | Holds armour |
+> | Torso Rottame | `item.redstone_exoframes.scrap_torso` | Scrap Torso |
+> | Durata 180 / 180 | `tooltip.redstone_exoframes.piece.durability` | Durability %s / %s |
+> | Torso: vuoto | `gui.redstone_exoframes.station.empty_slot` | %s: empty |
+> | Trascina per girare | `gui.redstone_exoframes.station.rotate` | Drag to rotate |
+> | Smonta (va nell'inventario) | `gui.redstone_exoframes.station.unmount` | Unmount (goes to your inventory) |
+> | Bloccato: solo il proprietario | `gui.redstone_exoframes.station.locked` | Locked: owner only |
+> | Sbloccato: chiunque può usarlo | `gui.redstone_exoframes.station.unlocked` | Unlocked: anyone can use it |
+> | Solo il proprietario può cambiarlo | `gui.redstone_exoframes.station.owner_only` | Only the owner can change this |
+> | Su questo server tutti possono usare ogni telaio | `gui.redstone_exoframes.station.everyone` | On this server everyone can use every exoframe |
+> | Rinforzato | `gui.redstone_exoframes.station.reinforced`, `tooltip.redstone_exoframes.exoframe.reinforced` | Reinforced |
+> | Si ritira a mano, accovacciati | `gui.redstone_exoframes.station.holds_armor_how` | Take it out by hand, crouching |
+> | Quello slot è già occupato | `message.redstone_exoframes.slot_taken` | That slot is already taken |
+> | Telaio sbloccato: chiunque può usarlo | `message.redstone_exoframes.station.unlock.done`, `commands.redstone_exoframes.unlock.done` | Exoframe unlocked: anyone can use it |
+> | Telaio bloccato: può usarlo solo il proprietario | `message.redstone_exoframes.station.lock.done`, `commands.redstone_exoframes.lock.done` | Exoframe locked: only its owner can use it |
+> | La stazione non è riuscita a cambiare il telaio (vedi il log del server) | `message.redstone_exoframes.station.failed` | Change failed: see the server log |
+> | Sbloccato | `tooltip.redstone_exoframes.exoframe.unlocked` | Unlocked |
+> | Questo telaio porta pezzi o una cella: si posa solo vuoto | `message.redstone_exoframes.frame_item_full` | This exoframe carries pieces or a cell: only an empty one can be placed |
+> | Il telaio non è più disponibile alla stazione | `message.redstone_exoframes.station.frame_gone` | The exoframe is no longer available at the station |
+> | Braccio Rottame | `item.redstone_exoframes.scrap_arm` | Scrap Arm |
+> | Cella di redstone | `item.redstone_exoframes.redstone_cell` | Redstone Cell |
+> | Telaio rimosso; il contenuto è a terra | `commands.redstone_exoframes.remove.done` | Exoframe removed; its contents are on the ground |
+> | Hai piazzato un telaio di rottame | `commands.redstone_exoframes.debug.place.scrap` | Placed a scrap exoframe |
+> | Elmo | `piece.redstone_exoframes.helmet` | Helmet |
+> | Braccio destro | `piece.redstone_exoframes.right_arm` | Right arm |
+> | Braccio sinistro | `piece.redstone_exoframes.left_arm` | Left arm |
+> | Gamba destra | `piece.redstone_exoframes.right_leg` | Right leg |
+> | Gamba sinistra | `piece.redstone_exoframes.left_leg` | Left leg |
+> | Gamba Rottame | `item.redstone_exoframes.scrap_leg` | Scrap Leg |
+> | Vuota: caricala in un caricatore | `tooltip.redstone_exoframes.cell.empty` | Empty: charge it in a charger |
+> | Rinforzato: true | `commands.redstone_exoframes.debug.reinforced.done` | Reinforced: %s |
+> | Clic destro su un blocco per piazzarlo | `tooltip.redstone_exoframes.exoframe.place` | Right-click a block to place it |
+> | Clic destro con pezzi e una cella carica per montarli | `tooltip.redstone_exoframes.exoframe.mount` | Right-click it with pieces and a charged cell to mount them |
+> | Clic destro a mano vuota per entrare | `tooltip.redstone_exoframes.exoframe.enter` | Right-click it with an empty hand to get in |
+> | Accovacciato, clic destro a mano vuota per togliere le cose | `tooltip.redstone_exoframes.exoframe.unmount` | Sneak and right-click with an empty hand to take things off |
+> | Questo telaio non è tuo | `commands.redstone_exoframes.not_owner` | This exoframe is not yours |
+
 ## Cosa c'è da vedere
 
 Dalla parte 4a c'è la **stazione di manutenzione**, il banco dove si montano e si smontano i pezzi e la cella di un telaio piazzato e se ne cambia il lucchetto (e dove nella parte 4b si ripareranno e dipingeranno i telai):

@@ -10,6 +10,20 @@ Per capire quali jar hai: con quelli nuovi, indossata la tuta, in prima persona 
 
 > **Con i jar di dopo la grafica dell'interfaccia della parte 4d** (quelli del branch `m4-stazione` o di `main` dopo l'unione) i passi restano come sono, e vale quanto segue. L'HUD e la vignetta della nota qui sopra hanno la grafica definitiva nello stile A, "Officina" (la nota in testa a `m4c-hud.md` dice che cosa guardare): posto, misure e colori della legenda non cambiano, e il braccio della tuta resta fuori dal gruppo dell'HUD. Al passo 3 i quattro angoli si scuriscono dall'acciaio verso il verde scuro del vetro dell'elmo, con due riflessi chiari nei due angoli in alto, e la piastra dell'HUD ha un bordo di rame a rilievo. Gli scatti di riferimento in `m3d-screenshot/` hanno gli stessi nomi e sono rifatti con la grafica nuova, al posto di quelli dei jar della parte 4c.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Braccio Rottame | `item.redstone_exoframes.scrap_arm` | Scrap Arm |
+> | Indossi il telaio di rottame | `commands.redstone_exoframes.debug.wear.scrap` | Wearing the scrap exoframe |
+> | Indossi il telaio nudo | `commands.redstone_exoframes.debug.wear.bare` | Wearing the bare exoframe |
+> | Hai piazzato un telaio di rottame | `commands.redstone_exoframes.debug.place.scrap` | Placed a scrap exoframe |
+> | Telaio | `item.redstone_exoframes.exoframe` | Exoframe |
+> | Cella di redstone | `item.redstone_exoframes.redstone_cell` | Redstone Cell |
+> | Eliminato il telaio che indossavi… | `commands.redstone_exoframes.debug.wear.removed` | Deleted the exoframe you were wearing, with its pieces and its cell; your stowed armor is back |
+>
+> Non è in tabella "in stato critico" della seconda riga gialla del passo 7, che la mod non ha più: dalla parte 4c al suo posto c'è l'HUD, come dice la nota della parte 4c qui sopra.
+
 ## Cosa c'è da vedere
 
 Dalla parte 3d chi indossa la tuta vede in prima persona **il braccio della tuta** al posto del proprio:

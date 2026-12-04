@@ -6,6 +6,40 @@ Per Jarvis, sul PC Windows del proprietario, con i quattro jar di produzione di 
 
 > **Con i jar di dopo l'unione della parte 4c** (quelli del branch `m4-stazione` o di `main` dopo l'unione) i passi restano come sono, e vale quanto segue. La riga dell'energia in alto a sinistra di cui parla la nota della parte 3c-1 non c'è più, e con lei la seconda riga del pezzo messo peggio: al suo posto, con la tuta addosso, c'è l'HUD della tuta in basso, nell'angolo opposto alla mano principale (in basso a sinistra per chi usa la destra), con la percentuale della carica, la barra, le celle di scorta e, con l'elmo, la sagoma dei pezzi e la vignetta scura negli angoli dello schermo; H lo nasconde e lo mostra. La riga dei tasti al primo ingresso in un telaio nomina anche H: "Tieni premuto V per uscire dal telaio, R per cambiare cella; H nasconde l'HUD". Negli screenshot di riferimento l'HUD non c'è, e non è un errore. L'HUD si prova con la checklist `docs/test-in-gioco/m4c-hud.md`.
 
+> **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
+>
+> | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
+> |---|---|---|
+> | Quello slot è già occupato | `message.redstone_exoframes.slot_taken` | That slot is already taken |
+> | Il telaio ha bisogno di una cella carica (le celle si caricano nel caricatore) | `message.redstone_exoframes.no_cell` | The exoframe needs a charged cell (charge cells in a charger) |
+> | Esci prima dall'esoscheletro | `message.redstone_exoframes.leave_frame_first` | Leave the exoframe first |
+> | Tieni premuto V per uscire dal telaio, R per cambiare cella | `message.redstone_exoframes.keys_hint` | Hold %s to leave the exoframe, %s to swap cells; %s hides the HUD |
+> | Tieni premuto V per uscire dal telaio, R per cambiare cella; H nasconde l'HUD | `message.redstone_exoframes.keys_hint` | Hold %s to leave the exoframe, %s to swap cells; %s hides the HUD |
+> | Telaio | `item.redstone_exoframes.exoframe` | Exoframe |
+> | Cella di redstone | `item.redstone_exoframes.redstone_cell` | Redstone Cell |
+> | Tieni premuto per uscire dal telaio… N% | `message.redstone_exoframes.exit_hold` | Hold to leave the exoframe… %s%% |
+> | Sotto di te non c'era suolo: il telaio è stato lasciato in X Y Z (dimensione) | `message.redstone_exoframes.frame_elsewhere` | There was no ground below you: your exoframe was left at %s %s %s (%s) |
+> | Il suolo sotto di te era fuori dal bordo del mondo: il telaio è stato lasciato in X Y Z (dimensione) | `message.redstone_exoframes.frame_elsewhere_border` | The ground below you was outside the world border: your exoframe was left at %s %s %s (%s) |
+> | Qui non c'è abbastanza spazio per il telaio | `message.redstone_exoframes.no_room` | There is not enough room for the exoframe here |
+> | Questo telaio è bloccato dal suo proprietario | `message.redstone_exoframes.locked` | This exoframe is locked by its owner |
+> | Al telaio serve una cella carica | `message.redstone_exoframes.no_cell` | The exoframe needs a charged cell (charge cells in a charger) |
+> | Sei già dentro un telaio | `message.redstone_exoframes.already_inside` | You are already inside an exoframe |
+> | Questo telaio contiene ancora un'armatura: prima tirala fuori (accovacciato e clic destro) | `message.redstone_exoframes.holds_armor` | This exoframe still holds armor: take it out first (sneak and right-click) |
+> | Esci dal telaio | `key.redstone_exoframes.exit` | Leave the exoframe |
+> | Elmo Rottame | `item.redstone_exoframes.scrap_helmet` | Scrap Helmet |
+> | Braccio Rottame | `item.redstone_exoframes.scrap_arm` | Scrap Arm |
+> | Attacco elmo del telaio | `item.redstone_exoframes.exoframe_helmet` | Exoframe Helmet Mount |
+> | Attacco torso del telaio | `item.redstone_exoframes.exoframe_torso` | Exoframe Torso Mount |
+> | Attacco gambe del telaio | `item.redstone_exoframes.exoframe_legs` | Exoframe Leg Mount |
+> | Attacco stivali del telaio | `item.redstone_exoframes.exoframe_boots` | Exoframe Boot Mount |
+> | Questo telaio non è tuo | `commands.redstone_exoframes.not_owner` | This exoframe is not yours |
+> | Non indossi un telaio e non ne stai guardando uno | `commands.redstone_exoframes.no_frame` | You are not wearing an exoframe and not looking at one |
+> | Telaio sbloccato: chiunque può usarlo | `commands.redstone_exoframes.unlock.done` | Exoframe unlocked: anyone can use it |
+> | Telaio bloccato: può usarlo solo il proprietario | `commands.redstone_exoframes.lock.done` | Exoframe locked: only its owner can use it |
+> | Telaio rimosso; il contenuto è a terra | `commands.redstone_exoframes.remove.done` | Exoframe removed; its contents are on the ground |
+>
+> Non sono in tabella le scritte della riga dell'energia della parte 3c ("Energia N / 10000 RE (P %)"), che la mod non ha più: dalla parte 4c al suo posto c'è l'HUD, come dice la nota della parte 4c qui sopra.
+
 ## Cosa c'è da vedere
 
 Dalla parte 3a la tuta si poteva solo "indossare" con un comando di prova. Da questa parte il telaio esiste nel mondo:

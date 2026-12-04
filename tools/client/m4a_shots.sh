@@ -157,9 +157,9 @@
 # creativa), la cella, gli altri rifiuti (senza risposta), il registro che rifiuta la scrittura e la sua risposta, la
 # risposta del lucchetto che blocca, due giocatori sullo stesso telaio, il lucchetto di chi non puo' cambiarlo,
 # l'operatore, la schermata di un altro che si chiude quando il telaio si blocca e il rinforzo del telaio indossato (li
-# provano i test in mondo di StationActionGameTests); le risposte in italiano, con le lettere accentate, e con altre
-# grandezze dell'interfaccia, e una risposta che non deve tornare cambiando la finestra (le guarda la checklist della
-# parte 4b-1, design M4 §19.5); la raccolta del telaio e la sua posa di nuovo (test in mondo); i colori e i testi del
+# provano i test in mondo di StationActionGameTests); le risposte con altre grandezze dell'interfaccia e una risposta
+# che non deve tornare cambiando la finestra (le guarda la checklist della parte 4b-1, design M4 §19.5); la raccolta
+# del telaio e la sua posa di nuovo (test in mondo); i colori e i testi del
 # pannello del telaio e dei suggerimenti, che si guardano negli scatti e non si misurano, e i suggerimenti del lucchetto
 # e dello scudo; pezzi danneggiati, critici o rotti (il comando di debug monta sei pezzi intatti); lo spostamento rapido
 # nell'altro verso e con la barra piena (li prova il test in mondo quickMoveSwapsInventoryAndHotbar); la schermata con
