@@ -1,17 +1,17 @@
 # Come si fa
 
-Procedure provate in questo progetto. Per i dettagli di build, controlli e client vero fanno fede i README in `tools/` e i Global Constraints del piano in corso. `<scratchpad>` è il blocco appunti della sessione: non sopravvive a un contenitore nuovo.
+Procedure provate in questo progetto. Per i dettagli di build, controlli e client vero fanno fede i README in `tools/` e i Global Constraints del piano in corso. `<scratchpad>` è il blocco appunti della sessione (il percorso è nel prompt di sistema): non sopravvive a un contenitore nuovo. Quello di una sessione di prima, nello stesso contenitore, sta nella stessa cartella dei blocchi appunti, sotto il suo id.
 
 ## Sonda del limite settimanale
 
-1. Con lo strumento remoto `send_message` si manda "ok" alla chat sonda `session_018Fcbc1oFbWHGMWWvo3nVsZ` (titolo "sonda uso 2", poi "sonda uso 3"). Se il proprietario chiede che cos'è, una riga: serve a leggere il limite.
+1. Con lo strumento remoto `send_message` si manda "ok" alla chat sonda `session_018Fcbc1oFbWHGMWWvo3nVsZ` (titolo "sonda uso 3"; "sonda uso 2" era una sonda di prima, non più usata). Se il proprietario chiede che cos'è, una riga: serve a leggere il limite.
 2. Si legge l'ultimo evento con `list_events(session_id=<quella>, kinds=["rate_limit_event"], limit=100)`:
    - `unifiedWindows.seven_day.utilization` è l'uso (0,30 = 30%);
    - `resetsAt` è l'azzeramento in secondi epoch (1796918400 = 10/12 alle 16:00 UTC);
    - `five_hour.utilization`, quando c'è, è la finestra di cinque ore (`trappole.md`).
 3. Con `kinds` il filtro si applica dopo aver letto la pagina, quindi serve `limit=100`: con 12 o 30 la pagina può non avere eventi. Subito dopo l'invio l'evento nuovo può non esserci ancora; si rilegge dopo un'altra azione.
-   - Un evento nuovo esce al massimo ogni 5 minuti circa: prima si legge, e se l'ultimo ha al massimo 6 minuti si usa quello.
-4. Quando sondare: prima di ogni nuovo implementatore e prima di un workflow grande. Il valore va scritto nel registro (`Budget probe: 0.31 at 23:00 UTC.`). Ogni "ok" dopo una pausa costa: mai a raffica.
+   - Un evento nuovo esce al massimo ogni 5 minuti circa: prima si legge, e se l'ultimo ha al massimo 6 minuti si usa quello. L'ora dell'evento è il suo `created_at`, in UTC; il 4/12 gli eventi mostrano solo `seven_day`.
+4. Quando sondare: prima di ogni nuovo implementatore, di un workflow e di un gruppo di agenti lanciati insieme. Il valore va scritto nel registro (`Budget probe: 0.31 at 23:00 UTC.`). Ogni "ok" dopo una pausa costa: mai a raffica.
 5. Una parte costa circa 0,25-0,30 del limite (stime del 27/11 e del 3/12).
 6. Una sonda archiviata, anche da altri, non risponde: `unarchive_session`, oppure una nuova con `create_session` e un prompt minimo; poi si aggiorna l'id qui.
 
@@ -53,18 +53,18 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - lascia veri i documenti: le righe che descrivono il comportamento vecchio si correggono nello stesso task, anche fuori dai suoi file (ruling P16 e P18 della 4a-1);
   - a un passo del brief che non può funzionare come scritto dà la correzione più piccola che ne tiene l'intento, scritta nel rapporto sotto "Scostamenti dal brief".
   - Mentre lavora, una correzione che tocca i suoi file gli arriva con SendMessage al suo id: la riceve in coda.
-- **Alla consegna**, prima del push: firma (`gpgsig` = 1), identità dell'ambiente, le due righe di attribuzione, albero pulito, PNG con i soli chunk IHDR, IDAT e IEND, nessun nome vietato né dato personale nelle righe aggiunte. Poi il push, subito.
+- **Alla consegna**, prima del push: firma (`gpgsig` = 1), identità dell'ambiente, le due righe di attribuzione, albero pulito, PNG senza chunk di testo e di data (`tEXt`, `iTXt`, `zTXt`, `eXIf`, `tIME`), nessun nome vietato né dato personale nelle righe aggiunte. Poi il push, subito.
 - **Rapporto non DONE** (`handling-reports.md`): le preoccupazioni di correttezza si correggono prima della revisione, dallo stesso implementatore (SendMessage al suo id) e con un ruling. Le osservazioni vanno al revisore.
 - **Task a cancello** nel client vero: se un controllo fallisce, l'implementatore si ferma e committa con "client: <cosa> NON passata su <varianti>: in attesa di una decisione". Chi coordina guarda le prove e decide con un ruling.
 - **Revisione di un task**:
   - Due lenti indipendenti, per esempio spec e qualità, e misure e rischi.
-  - Poi due confutatori per ogni problema Critical o Important.
+  - Poi due confutatori per ogni problema Critical o Important. Eccezione: un problema di documentazione che chi coordina può confermare da sé confrontando due testi si conferma senza confutatori, scrivendolo nel registro (4d luci, Task 2, B1).
   - Ogni revisore riceve brief, rapporto, pacchetto, i Global Constraints copiati alla lettera e i ruling che lo riguardano. Sola lettura, niente sotto-agenti, niente suite rifatte.
   - Il pacchetto si costruisce solo sui file del task (`-- tools/` o i percorsi del task), senza i commit di documenti di chi coordina. `review-package` non prende percorsi: lo si fa a mano con le sue tre parti, `git log --oneline`, `git diff --stat` e `git diff -U10` su `BASE..HEAD -- <percorsi>`.
   - Con il Workflow spento le lenti sono agenti singoli in background, con il prompt in un file (`task-N-reviewer-A-prompt.md`, `-B-`).
 - **Smistamento** (fix-loop.md):
   - I Minor vanno nel registro come `Task N: minor (deferred): …` e non entrano nel giro di correzione. Li smista la revisione finale.
-  - Un problema in conflitto col testo del piano lo decide chi coordina, con un ruling nel registro prima di agire. Si corregge il piano per i task ancora da fare e si rigenera `contesto-comune.md` (così dalla 4d, ruling P17 e P18; nella 4c il piano non si toccava). Il testo di un task già eseguito non si ritocca.
+  - Un problema in conflitto col testo del piano lo decide chi coordina, con un ruling nel registro prima di agire. Si corregge il piano per i task ancora da fare e si rigenera `contesto-comune.md` (così dalla 4d luci, ruling P17 e P18; nella 4c il piano non si toccava). Il testo di un task già eseguito non si ritocca.
   - Il design si corregge subito: è il riferimento dei revisori.
   - Ogni voce "non si può verificare dal diff" si chiude da sé o entra nel giro.
 - **Giro di correzione**:
@@ -79,6 +79,9 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - `Task N: minor (deferred): <una riga>`
   - `Task N: fix round R/5 (<X> addressed, <Y> open — …; commits a..b)`
   - `Task N: complete (commits <base7>..<head7>, review clean)`
+  - `Task N: implementer id <id> (resume it for fix rounds 1-3)`, subito dopo il lancio
+  - `Task N: implementer returned <stato> <ora> UTC (commit <sha7>, …)` e `Task N: review dispatched/returned …`
+  - `Budget probe: <valore> at <hh:mm> UTC` (l'ora del `created_at` dell'evento)
   - L'ora si scrive dopo il fatto, presa da `date -u` o da `gh run list`.
 - **Note per i task dopo**: si scrivono subito nel registro e si copiano nell'incarico quando quel task parte.
 - **Unità senza piano** (anteprime, un'integrazione di un solo task): la cartella si crea a mano, `.superpowers/sdd/<unità>/` con `progress.md` e il brief. La revisione del task vale anche come revisione finale. A `review-package` si passa un piano esistente e l'OUTFILE nella cartella dell'unità.
@@ -105,7 +108,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - Dopo le sostituzioni con sed si rilegge attorno alle righe cambiate; poi il grep dei nomi vietati.
    - Commit "archivio: fascicoli dell'esecuzione della parte <x> (<nome>)", `git push origin HEAD:refs/heads/archivio/m3c-fascicoli`, `git worktree remove`, e il ramo locale allineato (`trappole.md`).
    - Poi si cancella la cartella del registro, tenendone una copia nel blocco appunti.
-   - Per le luci della 4d serve un nome diverso da `m4d-esecuzione` e `m4d-grafica-esecuzione`, già presi.
+   - Per la 4d luci la cartella sarà `m4d-luci-esecuzione` (`m4d-esecuzione` e `m4d-grafica-esecuzione` sono già prese).
 7. **Messaggio al proprietario**, in italiano:
    - che cosa fa ora il gioco, il commit su `main`, come è stato verificato, la checklist da provare sul PC;
    - tutte le decisioni prese: le righe Ruling, ognuna col costo se sbagliata, anche quelle sulle voci non verificabili. Si raccolgono prima di cancellare la cartella;
@@ -174,8 +177,8 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - Uno fermato (riavvio, TaskStop) si riprende con `resumeFromRunId` (da verificare): la cache è per prompt e opzioni.
   - Il risultato arriva in un file `.output`, un JSON con `summary`, `agentCount`, `logs` e `result`: il valore dello script sta sotto `result` (dai riassunti del 16/11).
   - Gli agenti di un workflow non ricevono notifiche: nei loro prompt, "mai fermarsi ad aspettare, chiamare strumenti fino alla fine".
-- **Messaggi all'assistente sul PC**: `send_message` alla sua sessione, con l'approvazione di fiducia del proprietario (data il 12/11). Col PC spento i messaggi restano in coda e le risposte possono non arrivare (dai riassunti del 12/11, da verificare).
-- **Arrivati al limite**, a un confine di task: fermare workflow e agenti (TaskStop, si riprendono dopo), commit e push del lavoro finito, lo stato scritto in questa cartella, poi il messaggio al proprietario.
+- **Messaggi all'assistente sul PC**: `send_message` alla sua sessione, con l'approvazione di fiducia del proprietario (data il 12/11). Il suo id non è scritto qui: si cerca con `list_sessions` (da verificare). Col PC spento i messaggi restano in coda e le risposte possono non arrivare (dai riassunti del 12/11, da verificare).
+- **Arrivati al limite**, a un confine di task: fermare workflow e agenti (TaskStop; dopo, un agente si riprende con SendMessage al suo id, un workflow si rilancia), commit e push del lavoro finito, lo stato scritto in questa cartella, poi il messaggio al proprietario.
 
 ## Parlare col proprietario
 

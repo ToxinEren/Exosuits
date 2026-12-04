@@ -12,7 +12,7 @@ Ogni voce dice cosa succede e come si evita.
   - Conviene una costante (`WARN`) con l'escape, interpolata nel testo.
 - **Riavvio del contenitore**: i lavori in background (workflow e agenti) si fermano senza risultato e senza ripresa automatica. I file su disco restano: repo, cartella del registro, blocco appunti, il promemoria fuori dal repo in `/home/user`.
   - I risultati già arrivati di un workflow si recuperano dal suo `journal.jsonl` (righe `type: result`, con `agentId` e `result`), nella cartella `subagents/workflows/<run>/` della sessione.
-  - Il resto si rilancia con lo stesso prompt e lo stesso pacchetto, chiedendo all'agente di scrivere presto il suo file. I riavvii sono frequenti (`LEGGIMI.md`).
+  - Il resto si rilancia con lo stesso prompt e lo stesso pacchetto, chiedendo all'agente di scrivere presto il suo file. I riavvii sono già capitati più volte (riassunti del 15/11; 4/12 alle 00:12).
 - **Workflow lenti su questa macchina**: con 4 CPU il tetto è 2 agenti alla volta (min(16, CPU-2)), quindi un workflow di 9 agenti dura ore. Conviene tenerli corti, o usare agenti singoli in parallelo.
   - Il proprietario va avvisato prima: il 13/11 ha chiesto due volte perché fosse tutto fermo.
   - Un workflow può restare più di dieci minuti senza scrivere nel diario: un'attesa che scade non vuol dire che è fermo.
@@ -26,7 +26,7 @@ Ogni voce dice cosa succede e come si evita.
   - Un agente che lancia un comando lungo in background e chiude il turno per aspettarlo torna BLOCKED senza esserlo. Così anche un agente di workflow che chiude un turno senza chiamare strumenti.
 - **Il limite**:
   - È dell'account: lo consumano anche le altre sessioni del proprietario, quindi l'uso può salire senza lavoro nostro.
-  - C'è anche la finestra di cinque ore: il 18/11 tre agenti del modello grande in parallelo l'hanno finita in meno di 40 minuti ("You've hit your 5-hour limit"). Un agente alla volta, `five_hour` letto prima di ogni lancio e tenuto sotto 0,9; dopo il 429 si aspetta e si riprende lo stesso agente con SendMessage.
+  - C'è anche la finestra di cinque ore: il 18/11 tre agenti del modello grande in parallelo l'hanno finita in meno di 40 minuti ("You've hit your 5-hour limit"). Da allora: due agenti del modello grande insieme sono la norma (i revisori del 3-4/12 sono andati bene), tre o più solo dopo una sonda; se un evento mostra `five_hour`, lo si tiene sotto 0,9. Dopo il 429 si aspetta e si riprende lo stesso agente con SendMessage.
   - `list_events` sulla propria sessione dà "elevated_session_untrusted_device": non si riprova. `get_session` senza id dà lo stato del limite e `resetsAt`, non la percentuale (dai riassunti del 15/11).
   - Da un agente di workflow il `send_message` alla sonda può essere rifiutato ("Unsanctioned Communication"): la sonda la legge chi coordina.
 - **Advisor**: può andare in timeout; si continua senza.

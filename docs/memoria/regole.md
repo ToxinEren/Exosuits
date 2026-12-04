@@ -1,6 +1,6 @@
 # Regole e scelte del proprietario
 
-Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la più recente. Le voci superate stanno in fondo, solo per capire la storia. Le parole del proprietario sono tra virgolette, con i nomi di modelli e di terzi tolti.
+Le voci che vengono da un messaggio del proprietario hanno la data di quel messaggio (2026, ora UTC), quando la si conosce; le regole di lavoro no. Dove due voci si contraddicono vale la più recente. Le voci superate stanno in fondo, solo per capire la storia. Le parole del proprietario sono tra virgolette, con i nomi di modelli e di terzi tolti.
 
 "(dai riassunti)": la frase non è fra i suoi messaggi verbatim, viene dai riassunti della sessione.
 
@@ -11,7 +11,8 @@ Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la pi�
 - **Limite settimanale** (27/11): "ti dò il limite fino al 80% procedi".
   - Ci si ferma vicino a 0,80, a un confine di task.
   - Nessun nuovo implementatore sopra circa 0,75.
-  - Conta solo il limite generale dei sette giorni (15/11: "Intendevo solo quello generale"). La sonda è in `come-si-fa.md`.
+  - La sua percentuale è quella del limite generale dei sette giorni, non di un modello (15/11: "Intendevo solo quello generale"). La sonda è in `come-si-fa.md`.
+  - La finestra di cinque ore, quando gli eventi la mostrano, ferma comunque il lavoro se si riempie (`trappole.md`, Il limite).
   - Lo legge l'assistente da sé (15/11): "lo puoi controllare tu come fa la sessione cloud di [un altro progetto]".
   - Vale anche dopo ogni azzeramento: è la lettura che l'assistente ha detto al proprietario il 3/12, non parole sue.
 - **Vicino al limite** (15/11): mettere in pausa i workflow perché non falliscano, e avvisare il proprietario. Allora aveva anche un azzeramento da applicare lui ("metto il reset [del modello direttore] che ho").
@@ -23,7 +24,7 @@ Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la pi�
   - Per le richieste banali no (17/11): "addirittura un workflow per farmi scaricare un file".
   - Con ultracode spento, niente Workflow senza una sua richiesta (`trappole.md`).
 - **EULA** (13/11): "ti do il consenso al eula". Le corse del server di prova nel cloud usano `EXO_ACCEPT_EULA=true`.
-- **Permessi**: "consenti tutto tu per me va bene" (dai riassunti, data non trovata).
+- **Permessi**: "consenti tutto tu per me va bene" (dai riassunti, data non trovata). Vale per i permessi degli strumenti in questa sessione; non tocca le regole su storia di git e force-push, né ciò che il classificatore nega.
 - **L'assistente sul PC** (12/11): "vedi la chat di [l'assistente sul PC] ne ho già parlato con lui, collegati con lui dato che gestisce tutto".
   - La mod nasce da una chat del proprietario con lui. Coordina il lavoro dal PC del proprietario.
   - Le checklist per il PC (`docs/test-in-gioco/`) sono per lui e per il proprietario.
@@ -31,7 +32,7 @@ Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la pi�
   - 13/11: "fammi vedere il confronto dei piedi quando hai finito"; 16/11: "qualche video e qualche immagine"; 17/11: "fammi scaricare il modello del exosuits sia quello vuoto che quello corazzato".
 - **Memoria** (3/12): "scriviti dei file MD così non scordi le cose e le conoscenze acquisite, nuova regola". Questa cartella.
 - **Compattazione** (3/12): il proprietario ha portato la compattazione automatica a 1M token ("keep all"). Le compattazioni saranno più rare, ma la memoria resta la regola.
-- **Ore**: qui e nei registri tutto in UTC, anche le ore dei messaggi del proprietario.
+- **Ore**: qui e nei registri tutto in UTC, anche le ore dei messaggi del proprietario. Ogni ora scritta si prende da `date -u` (o da `gh run list`) dopo il fatto, mai a stima: la notte del 3-4/12 le ore scritte a mano erano avanti di quasi un'ora.
   - Le ore che scrive lui sono in ora italiana (UTC+1 d'inverno). È dedotto: "riprendi il 19 alle 17" (18/11) cadeva sull'azzeramento delle 16:00 UTC.
   - Che il limite si azzeri ogni giovedì alle 16:00 UTC è dedotto dalle date viste (19/11, 26/11, 3/12; la sonda dà il 10/12).
 
@@ -66,7 +67,7 @@ Ogni voce ha la data (2026, ora UTC). Dove due voci si contraddicono vale la pi�
 - **Piedi e schiena** (13/11): "usa l'immagine di riferimento che ti ho mandato per migliorare i piedi e la schiena della exosuit (ovviamente lascia il modello del redstone core)".
   - Alle 17:52, solo i piedi: "non mi interessa se sono troppo simili devono essere identici solo quelli". Vale per la gamba dal ginocchio in giù (design M3 §4.7).
   - La schiena è solo migliorata. Il nucleo di redstone del modello resta.
-- **Anti-obiettivo**: nessuna forma riconoscibile di opere di terzi (design §2).
+- **Anti-obiettivo**: nessuna forma riconoscibile di opere di terzi (design generale §2).
   - Eccezione del proprietario (27/11): l'exoframe pesante (militare, in più rispetto a quelle del design) resta com'è, con la sagoma del suo modello.
   - Scelta fatta sapendo il rischio: l'opzione consigliata era ridisegnarla, perché un'armatura di terzi riconoscibile può far togliere la mod da CurseForge.
   - Va aggiunto il nucleo di redstone che manca, acceso sulla schiena: "Tienila com'è ma aggiungi il redstone core che manca (controlla mi ricordo così)".
@@ -125,6 +126,6 @@ grep -rniE "$(echo 'pynhqr|bchf|fbaarg|unvxh|snoyr|naguebcvp|bcranv|pbqrk|tcg-|z
 
 ## Voci superate (non valgono più)
 
-- 15/11: agenti dei workflow col modello grande, la sessione con il modello "direttore". Poi 16/11: tutto col "direttore" "per ora". Sostituite dal 17/11.
+- 15/11: la sessione con il modello "direttore" (la parte sugli agenti col modello grande vale ancora). Poi 16/11: tutto col "direttore" "per ora". Sostituite dal 17/11.
 - Limiti: 99% del modello "direttore", con l'avviso e i workflow in pausa (15/11, 14:23), 50% (15/11), 70% del modello "direttore" (16/11), 95% con ripresa giovedì alle 18 (17/11), 50% (18/11), ripresa il 19 alle 17 (18/11). Sostituiti dall'80% del 27/11.
-- 13/11, ispirazione "dalle armature potenziate di un videogioco e dall'armatura di un film": poi diventata l'anti-obiettivo del design §2, con la sola eccezione dell'exoframe pesante.
+- 13/11, ispirazione "dalle armature potenziate di un videogioco e dall'armatura di un film": poi diventata l'anti-obiettivo del design generale §2, con la sola eccezione dell'exoframe pesante.

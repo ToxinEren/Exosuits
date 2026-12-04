@@ -27,7 +27,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `2026-11-13-m1-setup`, `-m2a-core`, `-m2b-compat`, `-m3a-vedere-il-telaio`, `-m3b-entrare-e-uscire`, più `2026-11-13-m3-note-dalla-revisione-m2b`;
   - `2026-11-15-m3c1-consumare`, `2026-11-16-m3c2-ricaricare`, `2026-11-17-m3d-braccio-prima-persona`;
   - `2026-11-19-m4a1-il-banco`, `2026-11-20-m4c-hud`, `2026-11-27-m4a2-il-banco-al-lavoro`, `2026-12-03-m4d-luci-della-tuta` (solo sul ramo).
-  - Forma: titolo "Milestone N, parte X — <nome>: piano di implementazione"; Goal, Architecture, Tech Stack, Spec; Global Constraints (con i conti JUnit e GameTest), Review Focus, "Nomi, numeri e testi comuni" (con i fatti del gioco letti con javap), le decisioni del piano, i task. Si copia l'ultimo.
+  - Forma: titolo "Milestone N, parte X — <nome>: piano di implementazione"; Goal, Architecture, Tech Stack, Spec; Global Constraints (con i conti JUnit e GameTest), Review Focus, "Nomi, numeri e testi comuni" (con i fatti del gioco letti con javap), i task, e in fondo "Decisioni del piano" (così negli ultimi due piani). Si copia l'ultimo.
 - Checklist PC, in `docs/test-in-gioco/<parte>.md`, con gli scatti di riferimento in `<parte>-screenshot/`:
   - `m1-setup.md`, `m2b-compat.md`, `m3a-vedere-il-telaio.md`, `m3b-entrare-e-uscire.md`;
   - `m3c-giocarci.md` (tutta la 3c, 113 passi; `m3c1-consumare.md` rimanda lì), `m3d-braccio.md`;
@@ -63,7 +63,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 ## Rami
 
 - Sul server: `main`, `m4-stazione` (la M4 in corso, nato il 18/11 da `b82a8da`), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
-- In locale manca `m3-telaio`. C'è un ramo `worktree-agent-…` a `9660c87`, residuo di uno spike del 13/11: non si usa.
+- In locale manca `m3-telaio`. C'è un ramo `worktree-agent-…` a `9660c87`, residuo di uno spike del 13/11, e tre riferimenti `refs/t11/m3-telaio`, `refs/t12/…`, `refs/t13/…` della 3a: non si usano.
 
 ## Ramo d'archivio `archivio/m3c-fascicoli`
 
@@ -85,7 +85,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `<scratchpad>/client-spike/`, `art-spike-2/`, `server-smoke/`: le prove dei primi giorni.
 - Lo zip originale dell'exoframe pesante sta fra i caricamenti della sessione: `find / -name '*exoframe-pesante.zip' 2>/dev/null`.
 - Il clone della mod precedente, in sola lettura, sta in `/home/user/` accanto al repo.
-- Il promemoria fuori dal repo, in `/home/user`, con la legenda dei nomi neutri.
+- Il promemoria fuori dal repo, in `/home/user`, con la legenda dei nomi neutri: il file di istruzioni che l'ambiente carica da solo da quella cartella. Il suo nome standard contiene il nome del fornitore, quindi qui non si scrive.
 
 ## Storia delle parti
 
