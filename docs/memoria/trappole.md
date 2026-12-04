@@ -5,7 +5,8 @@ Ogni voce dice cosa succede e come si evita.
 ## Strumenti dell'assistente
 
 - **Script dei workflow**:
-  - Uno script con un carattere come ⚠️ (U+FE0F) scritto letterale viene rifiutato. Si scrive con l'escape: `'⚠️'`.
+  - Uno script con un carattere come ⚠️ (U+FE0F) scritto letterale viene rifiutato. Si scrive con l'escape: `'\u26A0\uFE0F'`.
+  - Attenzione: nei parametri degli strumenti la sequenza barra rovescia, u e quattro cifre esadecimali diventa il carattere. Per scriverla come testo in un file la si costruisce con `chr(92)` in Python.
   - Il blocco `meta` dev'essere un letterale puro.
   - Niente `Date.now()`, `Math.random()` o `new Date()` senza argomenti.
 - **Riavvio del contenitore**: i lavori in background (workflow e agenti) si fermano senza risultato e senza ripresa automatica. I file su disco restano: repo, cartella del registro, blocco appunti, il promemoria fuori dal repo in `/home/user`.
