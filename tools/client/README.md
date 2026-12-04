@@ -96,7 +96,7 @@ Tutti i passi si controllano prima di avviare qualunque cosa: un passo sconosciu
 | acqua profonda 1 | Spazio tenuto 2 s nel canale: non si muove (entro 0,1); poi W 1,5 s verso est: esce dalla sponda alta 1 con il gradino, Y −60, entro 1,2 da 28 −60 0,5 (misurati X 27,70-27,97; senza gradino resterebbe a Y −61, X 24,70) |
 | corrente | 3 s nell'acqua che scorre: non si sposta (entro 0,05) |
 | scalino | W 1,5 s: sale lo scalino alto 1 senza saltare, Y −59, entro 1,5 da −4,5 −59 6,8 (misurati Z 5,76-5,88; senza gradino resterebbe a Y −60, a più di 3,9) |
-| corsa | `Ctrl+W` 2 s a 999 RE (sotto il 10 %): niente scatto, fra 6 e 8,2 blocchi (misurati 7,04-7,22); a 5 000 RE lo scatto c'è, oltre 8,6 (misurati 9,38) |
+| corsa | `Ctrl+W` 2 s a 999 RE (sotto il 10 %): niente scatto, fra 6 e 8,2 blocchi (misurati 7,04-7,22); a 5 000 RE lo scatto c'è, oltre 8,6 (misurati 9,15-9,38) |
 | HUD dell'energia | carica letta con `/exoframe debug energy` prima e dopo 5 s di cammino: dopo minore di prima; scatti `hud-energia` (verde), `hud-energia-bassa` (500 RE, rosso: sotto il 10 %), `hud-energia-esaurita` (0 RE, grigio), con l'HUD della tuta in basso, nell'angolo opposto alla mano principale |
 | barre | una cella da 5 000 RE e un elmo Rottame a 90/180 con `give`, inventario aperto: scatto `barre-inventario` (la cella con la barra rossa a metà, l'elmo con la barra di durata gialla a metà) |
 | cambio cella | carica a 1 000 RE, `R` tenuto 3 s: scatto `cambio-cella-tenuto` a 1 s (l'avanzamento sulla barra delle azioni); poi la cella installata ha fra 4 900 e 5 000 RE (quella da 5 000, meno il consumo da fermi) e nell'inventario c'è una cella sola (la vecchia, tornata al posto della nuova); scatto `cambio-cella-fatto` |
