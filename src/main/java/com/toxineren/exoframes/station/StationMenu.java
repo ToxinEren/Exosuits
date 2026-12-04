@@ -12,6 +12,7 @@ import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.core.station.TickGate;
 import com.toxineren.exoframes.frame.FramePermissions;
 import dev.architectury.registry.menu.MenuRegistry;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -53,7 +54,10 @@ import net.minecraft.world.item.ItemStack;
  * <p>
  * La vista del telaio per chi ha aperto il menu ({@link #view}, una {@link StationView}) arriva al client nei dati
  * extra e, quando cambia, con il pacchetto {@code station_view}: la manda {@link #broadcastChanges}, al piu' una volta
- * per tick, e sul client {@link StationNet#apply} la mette nel menu aperto con quel numero.
+ * per tick, e sul client {@link StationNet#apply} la mette nel menu aperto con quel numero. Con la vista viaggia
+ * l'ultima risposta di un pulsante (design M4 §19.3): la tiene il menu del server, con il suo numero, che sale di uno a
+ * ogni risposta ({@link #reply(String, StationView.ReplyArg...)}); all'apertura non ce n'e', quindi una riapertura non
+ * rimostra nulla.
  */
 public final class StationMenu extends AbstractContainerMenu {
     /** La chiave del titolo della schermata. */
@@ -112,6 +116,13 @@ public final class StationMenu extends AbstractContainerMenu {
     private boolean viewFailureLogged;
     /** Vero dopo che il telaio ha smesso di essere disponibile: il messaggio e' stato detto e il menu non vale piu'. */
     private boolean frameGone;
+    /**
+     * L'ultima risposta di un pulsante, sul server (design M4 §19.3): vuota all'apertura e nel menu del client, che la
+     * legge dalla vista.
+     */
+    private Optional<StationView.Reply> reply = Optional.empty();
+    /** Il numero dell'ultima risposta: 0 all'apertura, piu' uno a ogni risposta. */
+    private int replySerial;
 
     /**
      * Il menu del client, la fabbrica del tipo: legge subito l'apertura dai dati extra e non tiene il buffer (su Fabric
@@ -181,19 +192,21 @@ public final class StationMenu extends AbstractContainerMenu {
      */
     public static StationOpening opening(ServerPlayer player, BlockPos main, PlacedFrame frame) {
         return new StationOpening(main, frame.frameId(),
-                viewFor(player, frame, StationView.initialSelection(frame.state())));
+                viewFor(player, frame, StationView.initialSelection(frame.state()), Optional.empty()));
     }
 
     /**
-     * La vista del telaio piazzato per il giocatore, con la scelta data: se puo' cambiarne il blocco
+     * La vista del telaio piazzato per il giocatore, con la scelta e la risposta date: se puo' cambiarne il blocco
      * ({@link FramePermissions#canToggleLock}), la regola {@code server.ownerOnlyFrames} della config del server, se il
-     * telaio custodisce un'armatura e se il giocatore non paga (la capacita' {@code instabuild}).
+     * telaio custodisce un'armatura e se il giocatore non paga (la capacita' {@code instabuild}). L'apertura la chiede
+     * senza risposta, {@link #broadcastChanges} con l'ultima del menu.
      */
-    private static StationView viewFor(ServerPlayer player, PlacedFrame frame, int selection) {
+    private static StationView viewFor(ServerPlayer player, PlacedFrame frame, int selection,
+            Optional<StationView.Reply> reply) {
         FrameState state = frame.state();
         return StationView.of(state, FramePermissions.canToggleLock(player, state),
                 RedstoneExoframes.config().server.ownerOnlyFrames, selection, frame.hasStowed(),
-                player.getAbilities().instabuild);
+                player.getAbilities().instabuild).withReply(reply);
     }
 
     /** La posizione della meta' principale della stazione. */
@@ -245,6 +258,28 @@ public final class StationMenu extends AbstractContainerMenu {
      */
     public int selection() {
         return selection;
+    }
+
+    /**
+     * L'ultima risposta di un pulsante di questo menu (design M4 §19.3), che la vista mandata dopo porta al client:
+     * vuota all'apertura, e sempre nel menu del client, dove la schermata la legge dalla vista. Per i test e la
+     * diagnosi.
+     */
+    public Optional<StationView.Reply> reply() {
+        return reply;
+    }
+
+    /**
+     * Una risposta nuova, sul server ({@link StationActions#press}): il numero sale di uno, il primo e' 1, e la
+     * risposta lo prende; parte con la vista dopo ({@link #broadcastChanges}), entro un tick, anche se dice la stessa
+     * cosa della precedente.
+     *
+     * @throws IllegalArgumentException se la chiave o un argomento non stanno in una risposta, o gli argomenti sono
+     *                                  troppi ({@link StationView.Reply})
+     */
+    void reply(String key, StationView.ReplyArg... args) {
+        reply = Optional.of(new StationView.Reply(replySerial + 1, key, List.of(args)));
+        replySerial++;
     }
 
     /**
@@ -335,13 +370,13 @@ public final class StationMenu extends AbstractContainerMenu {
     /**
      * Il gioco lo chiama solo sul server, a ogni tick del giocatore e dopo ogni pulsante accettato. Prima il gioco base
      * manda al client cio' che e' cambiato nei dati del menu; poi, sul server, la vista del telaio (design §5.5 e
-     * §5.13): rifatta dal record per chi ha aperto il menu, con la scelta del menu, va al client con il pacchetto
-     * {@code station_view} se e' diversa dall'ultima mandata (l'uguaglianza dei record) e se in questo tick non se n'e'
-     * mandata un'altra; altrimenti aspetta il tick dopo. Cosi' ogni cambio del telaio, da qualunque parte venga (un
-     * altro giocatore, un comando, un danno), arriva al client entro un tick, senza che nessuno lo annunci, e al piu'
-     * una volta per tick per menu. Senza record non manda nulla: il telaio non c'e' piu' e {@link #stillValid} chiude
-     * il menu. Se il contatore dei tick del server torna indietro, il limite riparte. Un'eccezione scrive una riga
-     * ERROR alla prima volta per menu, e il menu prosegue.
+     * §5.13): rifatta dal record per chi ha aperto il menu, con la scelta e l'ultima risposta del menu, va al client
+     * con il pacchetto {@code station_view} se e' diversa dall'ultima mandata (l'uguaglianza dei record) e se in questo
+     * tick non se n'e' mandata un'altra; altrimenti aspetta il tick dopo. Cosi' ogni cambio del telaio, da qualunque
+     * parte venga (un altro giocatore, un comando, un danno), e ogni risposta nuova arrivano al client entro un tick,
+     * senza che nessuno li annunci, e al piu' una volta per tick per menu. Senza record non manda nulla: il telaio non
+     * c'e' piu' e {@link #stillValid} chiude il menu. Se il contatore dei tick del server torna indietro, il limite
+     * riparte. Un'eccezione scrive una riga ERROR alla prima volta per menu, e il menu prosegue.
      */
     @Override
     public void broadcastChanges() {
@@ -371,7 +406,7 @@ public final class StationMenu extends AbstractContainerMenu {
         if (frame.isEmpty()) {
             return;
         }
-        StationView current = viewFor(player, frame.get(), selection);
+        StationView current = viewFor(player, frame.get(), selection, reply);
         if (current.equals(lastSentView)) {
             return;
         }

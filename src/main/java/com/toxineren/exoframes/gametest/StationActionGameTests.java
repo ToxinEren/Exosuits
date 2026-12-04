@@ -56,9 +56,10 @@ import net.minecraft.world.phys.Vec3;
  * in creativa; i rifiuti, senza cambi e senza suoni; una scrittura per tick per menu; il record e il permesso riletti a
  * ogni azione; il registro che rifiuta la scrittura; un pezzo di un livello senza oggetto; il lucchetto, del
  * proprietario e di un operatore, che chiude la schermata di chi non puo' piu' usare il telaio; il ramo
- * {@code /exoframe debug reinforced} sul telaio guardato e su quello indossato. Montare e smontare passano da
- * {@link FrameFitting}, la regola delle mani; il lucchetto dalla regola di {@code /exoframe lock|unlock}
- * ({@code FramePermissions.canToggleLock}).
+ * {@code /exoframe debug reinforced} sul telaio guardato e su quello indossato; le risposte della stazione (design M4
+ * §19.3), che stanno nel menu e viaggiano nella vista, mai sulla barra delle azioni, con un numero nuovo anche per la
+ * stessa risposta e nessuna alla riapertura. Montare e smontare passano da {@link FrameFitting}, la regola delle mani;
+ * il lucchetto dalla regola di {@code /exoframe lock|unlock} ({@code FramePermissions.canToggleLock}).
  * <p>
  * Come in {@link StationMenuGameTests}: la stazione, posata da {@code placeStation} con il fronte a nord, ha la meta'
  * principale in {@link #MAIN}; il giocatore A, in sopravvivenza, sta due blocchi a sud ({@link #STAND}) rivolto a nord,
@@ -97,6 +98,8 @@ public final class StationActionGameTests {
         add(tests, "emptiedSelectionStaysAndDoesNothing", StationActionGameTests::emptiedSelectionStaysAndDoesNothing);
         add(tests, "mountTakesOnePieceFromTheCursor", StationActionGameTests::mountTakesOnePieceFromTheCursor);
         add(tests, "mountRefusesTakenSlotsAndWrongItems", StationActionGameTests::mountRefusesTakenSlotsAndWrongItems);
+        add(tests, "sameReplyGetsANewSerialAndReopeningHasNone",
+                StationActionGameTests::sameReplyGetsANewSerialAndReopeningHasNone);
         add(tests, "unmountGivesThePieceBack", StationActionGameTests::unmountGivesThePieceBack);
         add(tests, "unmountWithAFullInventoryDropsAtTheFeet",
                 StationActionGameTests::unmountWithAFullInventoryDropsAtTheFeet);
@@ -213,11 +216,12 @@ public final class StationActionGameTests {
     }
 
     /**
-     * Montare rifiuta lo slot occupato e cio' che non e' del posto (design §5.6 e §5.7), un tentativo per tick sul
-     * telaio di A con il solo elmo: un elmo sul posto dell'elmo (il messaggio dello slot occupato, il cursore uguale);
-     * un braccio sul posto dell'elmo (nessun messaggio); tre lingotti di ferro, il cursore vuoto, una cella sul posto
-     * del torso; un torso sul posto della cella. Ogni volta {@code REFUSED}; in tutto nessun suono, e il record ha
-     * sempre il solo elmo e nessuna cella.
+     * Montare rifiuta lo slot occupato e cio' che non e' del posto (design §5.6, §5.7 e M4 §19.3), un tentativo per
+     * tick sul telaio di A con il solo elmo: un elmo sul posto dell'elmo (la risposta dello slot occupato, numero 1,
+     * nel menu e nessun messaggio sulla barra delle azioni, il cursore uguale); un braccio sul posto dell'elmo (nessun
+     * messaggio); tre lingotti di ferro, il cursore vuoto, una cella sul posto del torso; un torso sul posto della
+     * cella. Ogni volta {@code REFUSED}, e solo il primo ha una risposta; in tutto nessun suono, e il record ha sempre
+     * il solo elmo e nessuna cella.
      */
     private static void mountRefusesTakenSlotsAndWrongItems(GameTestHelper helper) {
         Bench bench = new Bench(helper);
@@ -227,8 +231,9 @@ public final class StationActionGameTests {
             ItemStack helmet = new ItemStack(ModItems.SCRAP_HELMET.get());
             menu.setCarried(helmet.copy());
             assertPress(helper, menu, bench.a, 8, Outcome.REFUSED);
-            helper.assertTrue(messages(bench.a, FrameInteractions.SLOT_TAKEN) == 1,
+            helper.assertTrue(messages(bench.a, FrameInteractions.SLOT_TAKEN) == 0,
                     "messages for the taken slot: " + messages(bench.a, FrameInteractions.SLOT_TAKEN));
+            helper.assertTrue(menu.reply().equals(Optional.of(slotTaken(1))), "the reply is " + menu.reply());
             helper.assertTrue(ItemStack.matches(helmet, menu.getCarried()), "the cursor holds " + menu.getCarried());
             assertOnlyTheHelmet(helper, frame, "a helmet on the helmet place");
             int modMessages = modMessages(bench.a);
@@ -261,6 +266,47 @@ public final class StationActionGameTests {
                 assertPress(h, menu, bench.a, 14, Outcome.REFUSED);
                 assertOnlyTheHelmet(h, frame, "a torso on the cell place");
                 bench.assertSounds(List.of(), "after six refused mounts");
+                h.assertTrue(menu.reply().equals(Optional.of(slotTaken(1))),
+                        "after the refusals without a reply the reply is " + menu.reply());
+            });
+        });
+    }
+
+    /**
+     * La stessa risposta riparte con un numero nuovo, e una riapertura non ne porta (design M4 §19.3): sul telaio di A
+     * con l'elmo, con un elmo sul cursore, il pulsante 8 da' {@code REFUSED} e la risposta dello slot occupato, numero
+     * 1. Al tick dopo l'ultima vista mandata la porta, la prima mandata, e un altro 8 da' la stessa risposta con il
+     * numero 2. Due tick dopo l'ultima vista mandata ha il numero 2, ed e' la seconda: la vista e' ripartita anche se
+     * la risposta dice la stessa cosa. Svuotato il cursore e chiuso il menu, A riapre la stazione: la vista e il menu
+     * nuovi non hanno risposte. Sulla barra delle azioni nessun messaggio dello slot occupato.
+     */
+    private static void sameReplyGetsANewSerialAndReopeningHasNone(GameTestHelper helper) {
+        Bench bench = new Bench(helper);
+        bench.run(() -> {
+            bench.frame(withPieces(bench.a, PieceSlot.HELMET));
+            StationMenu menu = bench.open(bench.a);
+            menu.setCarried(new ItemStack(ModItems.SCRAP_HELMET.get()));
+            assertPress(helper, menu, bench.a, 8, Outcome.REFUSED);
+            helper.assertTrue(menu.reply().equals(Optional.of(slotTaken(1))), "the first reply is " + menu.reply());
+            bench.then(1, h -> {
+                StationView sent = menu.lastSentView();
+                h.assertTrue(sent.reply().equals(Optional.of(slotTaken(1))) && menu.viewsSent() == 1, "a tick later "
+                        + menu.viewsSent() + " views were sent, the last with the reply " + sent.reply());
+                assertPress(h, menu, bench.a, 8, Outcome.REFUSED);
+                h.assertTrue(menu.reply().equals(Optional.of(slotTaken(2))), "the second reply is " + menu.reply());
+            });
+            bench.last(3, h -> {
+                StationView sent = menu.lastSentView();
+                h.assertTrue(sent.reply().equals(Optional.of(slotTaken(2))) && menu.viewsSent() == 2, "two ticks after "
+                        + "the same reply " + menu.viewsSent() + " views were sent, the last with the reply "
+                        + sent.reply());
+                menu.setCarried(ItemStack.EMPTY);
+                bench.a.closeContainer();
+                StationMenu reopened = bench.open(bench.a);
+                h.assertTrue(reopened.view().reply().isEmpty() && reopened.reply().isEmpty(), "the station opened "
+                        + "again has the reply " + reopened.view().reply() + " in its view and " + reopened.reply());
+                h.assertTrue(messages(bench.a, FrameInteractions.SLOT_TAKEN) == 0,
+                        "messages for the taken slot: " + messages(bench.a, FrameInteractions.SLOT_TAKEN));
             });
         });
     }
@@ -461,11 +507,14 @@ public final class StationActionGameTests {
     }
 
     /**
-     * Il registro che rifiuta la scrittura non prende nulla e lo dice (design §5.6 e §5.18): sul telaio di A con
-     * l'elmo, con la scrittura rifiutata, lo smontaggio dell'elmo da' {@code FAILED}, il messaggio della stazione che
-     * non e' riuscita, nulla nell'inventario, e il record ha ancora l'elmo; al tick dopo il montaggio del torso del
-     * cursore, con la scrittura rifiutata, da' {@code FAILED} e il torso resta sul cursore. In tutto nessun suono. La
-     * scrittura rifiutata si apre e si chiude nello stesso corpo sincrono: i test girano insieme sullo stesso registro.
+     * Il registro che rifiuta la scrittura non prende nulla e lo dice (design §5.6, §5.18 e M4 §19.3): sul telaio di A
+     * con l'elmo, bloccato, con la scrittura rifiutata, lo smontaggio dell'elmo da' {@code FAILED}, la risposta della
+     * stazione che non e' riuscita, numero 1, nulla nell'inventario, e il record ha ancora l'elmo; al tick dopo il
+     * montaggio del torso del cursore, con la scrittura rifiutata, da' {@code FAILED}, la stessa risposta con il numero
+     * 2, e il torso resta sul cursore; al tick dopo ancora il lucchetto, con la scrittura rifiutata, da' {@code FAILED}
+     * e la risposta numero 3, e il telaio resta bloccato. In tutto nessun suono e nessun messaggio sulla barra delle
+     * azioni. La scrittura rifiutata si apre e si chiude nello stesso corpo sincrono: i test girano insieme sullo
+     * stesso registro.
      */
     private static void refusedWriteTakesNothingAndSaysSo(GameTestHelper helper) {
         Bench bench = new Bench(helper);
@@ -478,22 +527,37 @@ public final class StationActionGameTests {
                 unmount = StationActions.press(menu, bench.a, 16);
             }
             helper.assertTrue(unmount == Outcome.FAILED, "the unmount with the write refused gave " + unmount);
-            helper.assertTrue(messages(bench.a, StationTexts.FAILED) == 1,
+            helper.assertTrue(messages(bench.a, StationTexts.FAILED) == 0,
                     "messages of the failed change: " + messages(bench.a, StationTexts.FAILED));
+            helper.assertTrue(menu.reply().equals(Optional.of(failed(1))), "the reply is " + menu.reply());
             helper.assertTrue(bench.a.getInventory().isEmpty(), "the refused unmount gave something");
             helper.assertTrue(recordState(helper, frame).pieces().containsKey(PieceSlot.HELMET),
                     "the record lost the helmet");
-            bench.last(1, h -> {
+            bench.then(1, h -> {
                 menu.setCarried(new ItemStack(ModItems.SCRAP_TORSO.get()));
                 Outcome mount;
                 try (GameTests.Refusal refusal = Compat.gameTests().refusePlacedUpdates(server)) {
                     mount = StationActions.press(menu, bench.a, 9);
                 }
                 h.assertTrue(mount == Outcome.FAILED, "the mount with the write refused gave " + mount);
+                h.assertTrue(menu.reply().equals(Optional.of(failed(2))), "the reply is " + menu.reply());
                 h.assertTrue(menu.getCarried().is(ModItems.SCRAP_TORSO.get()) && menu.getCarried().getCount() == 1,
                         "the cursor holds " + menu.getCarried() + " after the refused mount");
                 h.assertTrue(!recordState(h, frame).pieces().containsKey(PieceSlot.TORSO), "the record has the torso");
                 bench.assertSounds(List.of(), "after two refused writes");
+            });
+            bench.last(2, h -> {
+                menu.setCarried(ItemStack.EMPTY);
+                Outcome lock;
+                try (GameTests.Refusal refusal = Compat.gameTests().refusePlacedUpdates(server)) {
+                    lock = StationActions.press(menu, bench.a, 26);
+                }
+                h.assertTrue(lock == Outcome.FAILED, "the lock with the write refused gave " + lock);
+                h.assertTrue(menu.reply().equals(Optional.of(failed(3))), "the reply is " + menu.reply());
+                h.assertTrue(!recordState(h, frame).unlocked(), "the refused write unlocked the frame");
+                bench.assertSounds(List.of(), "after three refused writes");
+                h.assertTrue(messages(bench.a, StationTexts.FAILED) == 0,
+                        "messages of the failed change: " + messages(bench.a, StationTexts.FAILED));
             });
         });
     }
@@ -522,11 +586,12 @@ public final class StationActionGameTests {
     }
 
     /**
-     * Il proprietario sblocca e blocca dalla stazione (design §5.11 e §5.17): sul telaio di A, bloccato, il pulsante 26
-     * lo sblocca, A ha sulla barra delle azioni il messaggio di {@code /exoframe unlock} e suona lo sblocco; al tick
-     * dopo lo stesso pulsante lo blocca, con il messaggio di {@code /exoframe lock} e il suono del blocco. Due tick
-     * dopo il menu ha mandato due viste, una per cambio (la vista dell'apertura, gia' bloccata, non conta), e l'ultima
-     * ha il telaio bloccato.
+     * Il proprietario sblocca e blocca dalla stazione (design §5.11, §5.17 e M4 §19.3): sul telaio di A, bloccato, il
+     * pulsante 26 lo sblocca, il menu ha la risposta dello sblocco, numero 1, e suona lo sblocco; al tick dopo lo
+     * stesso pulsante lo blocca, con la risposta del blocco, numero 2, e il suono del blocco. Sulla barra delle azioni
+     * nessun messaggio, ne' del comando ne' della stazione. Due tick dopo il menu ha mandato due viste, una per cambio
+     * (la vista dell'apertura, gia' bloccata, non conta): le risposte viaggiano con la vista del cambio, e l'ultima ha
+     * il telaio bloccato e la risposta del blocco.
      */
     private static void ownerTogglesTheLockFromTheStation(GameTestHelper helper) {
         Bench bench = new Bench(helper);
@@ -535,28 +600,31 @@ public final class StationActionGameTests {
             StationMenu menu = bench.open(bench.a);
             assertPress(helper, menu, bench.a, 26, Outcome.DONE);
             helper.assertTrue(recordState(helper, frame).unlocked(), "button 26 did not unlock the frame");
-            helper.assertTrue(messages(bench.a, ExoframeCommand.UNLOCK_DONE) == 1,
-                    "unlock messages: " + messages(bench.a, ExoframeCommand.UNLOCK_DONE));
+            helper.assertTrue(menu.reply().equals(Optional.of(new StationView.Reply(1, StationTexts.UNLOCK_DONE,
+                    List.of()))), "the reply after unlocking is " + menu.reply());
             bench.assertSounds(List.of(Sound.UNLOCK), "after unlocking");
             bench.then(1, h -> {
                 assertPress(h, menu, bench.a, 26, Outcome.DONE);
                 h.assertTrue(!recordState(h, frame).unlocked(), "button 26 did not lock the frame again");
-                h.assertTrue(messages(bench.a, ExoframeCommand.LOCK_DONE) == 1,
-                        "lock messages: " + messages(bench.a, ExoframeCommand.LOCK_DONE));
+                h.assertTrue(menu.reply().equals(Optional.of(new StationView.Reply(2, StationTexts.LOCK_DONE,
+                        List.of()))), "the reply after locking is " + menu.reply());
                 bench.assertSounds(List.of(Sound.UNLOCK, Sound.LOCK), "after locking again");
+                h.assertTrue(messages(bench.a, ExoframeCommand.UNLOCK_DONE)
+                        + messages(bench.a, ExoframeCommand.LOCK_DONE) + modMessages(bench.a) == 0,
+                        "messages to A: " + Compat.gameTests().messagesTo(bench.a));
             });
             bench.last(3, h -> {
                 StationView sent = menu.lastSentView();
-                h.assertTrue(!sent.unlocked() && menu.viewsSent() == 2, "two ticks after locking the menu sent "
-                        + menu.viewsSent() + " views, the last " + sent);
+                h.assertTrue(!sent.unlocked() && menu.viewsSent() == 2 && sent.reply().equals(menu.reply()),
+                        "two ticks after locking the menu sent " + menu.viewsSent() + " views, the last " + sent);
             });
         });
     }
 
     /**
-     * Chi non e' il proprietario non cambia il lucchetto (design §5.11): sul telaio di A, sbloccato, B in sopravvivenza
-     * apre la stazione; la sua vista non ha {@code canToggleLock}, e il suo pulsante 26 da' {@code REFUSED}: il telaio
-     * resta sbloccato, B non ha messaggi e nulla suona.
+     * Chi non e' il proprietario non cambia il lucchetto (design §5.11 e M4 §19.3): sul telaio di A, sbloccato, B in
+     * sopravvivenza apre la stazione; la sua vista non ha {@code canToggleLock}, e il suo pulsante 26 da'
+     * {@code REFUSED}: il telaio resta sbloccato, il menu di B non ha risposte, B non ha messaggi e nulla suona.
      */
     private static void othersCannotToggleTheLock(GameTestHelper helper) {
         Bench bench = new Bench(helper);
@@ -569,6 +637,7 @@ public final class StationActionGameTests {
             helper.assertTrue(!menuOfB.view().canToggleLock(), "B's view: " + menuOfB.view());
             assertPress(helper, menuOfB, b, 26, Outcome.REFUSED);
             helper.assertTrue(recordState(helper, frame).unlocked(), "B locked A's frame");
+            helper.assertTrue(menuOfB.reply().isEmpty(), "B's reply is " + menuOfB.reply());
             helper.assertTrue(messages(b, ExoframeCommand.UNLOCK_DONE) + messages(b, ExoframeCommand.LOCK_DONE)
                     + modMessages(b) == 0, "messages to B: " + Compat.gameTests().messagesTo(b));
             bench.assertSounds(List.of(), "after B's button 26");
@@ -685,6 +754,16 @@ public final class StationActionGameTests {
         Outcome outcome = StationActions.press(menu, player, button);
         helper.assertTrue(outcome == expected, "button " + button + " of " + player.getGameProfile().getName()
                 + " gave " + outcome + ", expected " + expected);
+    }
+
+    /** La risposta dello slot occupato con il numero dato, senza argomenti. */
+    private static StationView.Reply slotTaken(int serial) {
+        return new StationView.Reply(serial, FrameInteractions.SLOT_TAKEN, List.of());
+    }
+
+    /** La risposta della stazione che non e' riuscita a cambiare il telaio, con il numero dato, senza argomenti. */
+    private static StationView.Reply failed(int serial) {
+        return new StationView.Reply(serial, StationTexts.FAILED, List.of());
     }
 
     /** Il record ha il solo elmo e nessuna cella. */

@@ -46,7 +46,10 @@ import net.minecraft.world.phys.Vec3;
 public final class FrameInteractions {
     /** Messaggio sulla barra delle azioni a chi non puo' toccare il telaio. */
     public static final String LOCKED = "message." + RedstoneExoframes.MOD_ID + ".locked";
-    /** Messaggio sulla barra delle azioni quando lo slot del pezzo e' gia' occupato. */
+    /**
+     * Messaggio sulla barra delle azioni quando lo slot del pezzo e' gia' occupato; la stazione di manutenzione lo
+     * mette nella sua risposta (design M4 §19.3).
+     */
     public static final String SLOT_TAKEN = "message." + RedstoneExoframes.MOD_ID + ".slot_taken";
 
     /** Che cosa chiede la mano principale. */
@@ -130,9 +133,9 @@ public final class FrameInteractions {
 
     /**
      * Monta il pezzo in mano nello slot del suo tipo ({@link FrameFitting#mountPiece}); braccia e gambe sul lato
-     * cliccato se e' libero, altrimenti sull'altro; con tutti e due occupati lo slot del lato cliccato, e
-     * {@link FrameFitting} dice che e' occupato. Un oggetto lascia la mano (non in creativa) solo se il registro ha
-     * preso il pezzo.
+     * cliccato se e' libero, altrimenti sull'altro; con tutti e due occupati lo slot del lato cliccato, e il messaggio
+     * {@link #SLOT_TAKEN} dice che e' occupato ({@link #result}). Un oggetto lascia la mano (non in creativa) solo se
+     * il registro ha preso il pezzo.
      */
     private static InteractionResult mountPiece(ServerPlayer player, PlacedFrame record, boolean rightSide) {
         ItemStack held = player.getMainHandItem();
@@ -144,7 +147,7 @@ public final class FrameInteractions {
                 break;
             }
         }
-        return result(FrameFitting.mountPiece(player, record, held, slot));
+        return result(player, FrameFitting.mountPiece(player, record, held, slot));
     }
 
     /** Le posizioni di un tipo di pezzo, quella del lato cliccato per prima. */
@@ -164,7 +167,7 @@ public final class FrameInteractions {
      * ({@link FrameFitting#insertCell}).
      */
     private static InteractionResult insertCell(ServerPlayer player, PlacedFrame record) {
-        return result(FrameFitting.insertCell(player, record, player.getMainHandItem()));
+        return result(player, FrameFitting.insertCell(player, record, player.getMainHandItem()));
     }
 
     /** Mano vuota, in piedi: il giocatore entra nel telaio ({@link FrameEntry#enter}); il clic si consuma comunque. */
@@ -197,11 +200,11 @@ public final class FrameInteractions {
         FrameState state = record.state();
         for (PieceSlot slot : ClickZones.bandNearestFirst(height, right)) {
             if (state.pieces().containsKey(slot)) {
-                return result(FrameFitting.unmountPiece(player, record, slot));
+                return result(player, FrameFitting.unmountPiece(player, record, slot));
             }
         }
         if (state.cell() != null) {
-            return result(FrameFitting.removeCell(player, record));
+            return result(player, FrameFitting.removeCell(player, record));
         }
         if (state.pieces().isEmpty()) {
             ItemStack item = ExoframeItem.pickedUp(state, player.getUUID());
@@ -231,9 +234,20 @@ public final class FrameInteractions {
         return PieceItem.fromPiece(piece, modules, state.appearance(slot));
     }
 
-    /** Il clic consumato: {@code SUCCESS} se il cambio e' riuscito, {@code CONSUME} altrimenti. */
-    private static InteractionResult result(FrameFitting.Result result) {
-        return result == FrameFitting.Result.DONE ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+    /**
+     * Il clic consumato: {@code SUCCESS} se il cambio e' riuscito, {@code CONSUME} altrimenti; con lo slot occupato,
+     * prima, il messaggio {@link #SLOT_TAKEN} sulla barra delle azioni (design M4 §19.3). Ogni esito ha la sua voce,
+     * cosi' un esito nuovo di {@link FrameFitting} non diventa un rifiuto in silenzio.
+     */
+    private static InteractionResult result(ServerPlayer player, FrameFitting.Result result) {
+        return switch (result) {
+            case DONE -> InteractionResult.SUCCESS;
+            case REFUSED, FAILED -> InteractionResult.CONSUME;
+            case SLOT_TAKEN -> {
+                tell(player, SLOT_TAKEN);
+                yield InteractionResult.CONSUME;
+            }
+        };
     }
 
     /** Il suono dell'armatura stivata ritirata, nel punto dell'entita' del telaio (design §12.13). */

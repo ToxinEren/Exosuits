@@ -23,15 +23,16 @@ import java.util.function.ToIntFunction;
  * dei widget, i colori dei testi, il colore di una condizione, il giro dell'anteprima e la vista della tuta dalla vista
  * del telaio; le regole dei clic sui posti del pannello del telaio e sulla freccia per smontare, che dicono quale
  * numero mandare al server (design §5.3 e §5.6), lo stato di un pulsante, che sceglie il suo disegno, le righe del
- * suggerimento del lucchetto e se i numeri della durata stanno accanto alla condizione; poi i disegni della schermata
- * nella loro texture (parte 4d, stile A: {@code textures/gui/station.png}, scritta da tools/art/gui.py), con i nomi
- * della mappa del generatore, anche quelli dei widget delle parti 4a-2 e 4b, e quale disegno va con una condizione o
- * con lo stato di un pulsante. I rettangoli sono in pixel dell'interfaccia, relativi all'angolo in alto a sinistra
- * della schermata, con il bordo destro e quello in basso esclusi; ogni disegno ha la grandezza del rettangolo che
- * riempie. Lo sfondo e' opaco (il mondo dietro la schermata non deve trasparire), i bordi dei posti e i riempimenti
- * della barra hanno i colori esatti della legenda, e nessun texel e' magenta per tools/client/arm_measure.sh (il
- * magenta, nella schermata, e' solo quello della tuta nell'anteprima): lo controlla StationLayoutTest sulla PNG del
- * mod, insieme ai colori dei testi.
+ * suggerimento del lucchetto e se i numeri della durata stanno accanto alla condizione; la risposta della stazione
+ * nella riga dei costi, le sue righe e i suoi tick (design M4 §19.3: {@link #replyLines}, {@link ReplyClock}); poi i
+ * disegni della schermata nella loro texture (parte 4d, stile A: {@code textures/gui/station.png}, scritta da
+ * tools/art/gui.py), con i nomi della mappa del generatore, anche quelli dei widget delle parti 4a-2 e 4b, e quale
+ * disegno va con una condizione o con lo stato di un pulsante. I rettangoli sono in pixel dell'interfaccia, relativi
+ * all'angolo in alto a sinistra della schermata, con il bordo destro e quello in basso esclusi; ogni disegno ha la
+ * grandezza del rettangolo che riempie. Lo sfondo e' opaco (il mondo dietro la schermata non deve trasparire), i bordi
+ * dei posti e i riempimenti della barra hanno i colori esatti della legenda, e nessun texel e' magenta per
+ * tools/client/arm_measure.sh (il magenta, nella schermata, e' solo quello della tuta nell'anteprima): lo controlla
+ * StationLayoutTest sulla PNG del mod, insieme ai colori dei testi.
  */
 final class StationLayout {
     /** Larghezza della schermata. */
@@ -97,6 +98,35 @@ final class StationLayout {
     static final Rect ARROW_LEFT = new Rect(219, 122, 224, 129);
     /** La freccia a destra in fondo all'anteprima, specchio di {@link #ARROW_LEFT} (prima il carattere ">"). */
     static final Rect ARROW_RIGHT = new Rect(300, 122, 305, 129);
+    /**
+     * La riga dei costi, in fondo al pannello dei preset ({@code riga.costi} di tools/art/gui_layout.py), con la sua
+     * vaschetta cotta nello sfondo (178,206-306,223): la schermata ci scrive la risposta della stazione (design M4
+     * §19.3).
+     */
+    static final Rect COST_ROW = new Rect(177, 205, 307, 224);
+
+    /** L'ascissa delle righe della risposta, dentro la vaschetta della riga dei costi. */
+    static final int REPLY_X = 179;
+    /**
+     * La larghezza di una riga della risposta, in pixel dell'interfaccia: gli avanzamenti del font, ultimo pixel
+     * compreso, quindi il testo sta nella vaschetta fino al suo bordo chiaro escluso.
+     */
+    static final int REPLY_WIDTH = 127;
+    /** La cima della risposta di una riga, al centro della vaschetta. */
+    static final int REPLY_TOP_ONE = 210;
+    /** La cima della prima di due righe: le due riempiono i 17 pixel della vaschetta. */
+    static final int REPLY_TOP_TWO = 206;
+    /** Il passo fra le due righe della risposta: l'altezza di una riga del font. */
+    static final int REPLY_LINE_STEP = 9;
+    /**
+     * I tick del client per cui la risposta resta, da una vista con un numero nuovo (design M4 §19.3): quanto un
+     * messaggio sulla barra delle azioni.
+     */
+    static final int REPLY_TICKS = 60;
+    /** Le righe della risposta, al piu'. */
+    private static final int REPLY_MAX_LINES = 2;
+    /** Cio' che chiude la seconda riga di una risposta che ne avrebbe di piu'. */
+    private static final String REPLY_ELLIPSIS = "...";
 
     /** Il testo. */
     static final int TEXT = 0xFFE6E6E6;
@@ -565,6 +595,59 @@ final class StationLayout {
         return CONDITION.x0() + leftWidth + HEADER_GAP <= DURABILITY_NUMBERS.x1() - rightWidth;
     }
 
+    /**
+     * Le righe della risposta della stazione (design M4 §19.3), larghe al piu' {@link #REPLY_WIDTH} secondo
+     * {@code width} (gli avanzamenti del font): a capo per parola, prendendo le parole finche' la riga sta nella
+     * larghezza, e per caratteri una parola piu' larga della riga. Al piu' due righe: un testo che ne avrebbe di piu'
+     * (il nome di un oggetto di un'altra mod) tiene le prime due, e la seconda perde caratteri dalla fine finche' con
+     * "..." sta nella larghezza. Un testo vuoto non ha righe.
+     */
+    static List<String> replyLines(String text, ToIntFunction<String> width) {
+        Objects.requireNonNull(text, "text must not be null");
+        Objects.requireNonNull(width, "width must not be null");
+        List<String> lines = new ArrayList<>();
+        String line = "";
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            String joined = line.isEmpty() ? word : line + " " + word;
+            if (width.applyAsInt(joined) <= REPLY_WIDTH) {
+                line = joined;
+                continue;
+            }
+            if (!line.isEmpty()) {
+                lines.add(line);
+            }
+            line = word;
+            while (width.applyAsInt(line) > REPLY_WIDTH) {
+                int fit = longestFittingPrefix(line, width);
+                lines.add(line.substring(0, fit));
+                line = line.substring(fit);
+            }
+        }
+        if (!line.isEmpty()) {
+            lines.add(line);
+        }
+        if (lines.size() <= REPLY_MAX_LINES) {
+            return List.copyOf(lines);
+        }
+        String second = lines.get(1);
+        while (!second.isEmpty() && width.applyAsInt(second + REPLY_ELLIPSIS) > REPLY_WIDTH) {
+            second = second.substring(0, second.length() - 1);
+        }
+        return List.of(lines.get(0), second + REPLY_ELLIPSIS);
+    }
+
+    /** Quanti caratteri della parola, dall'inizio, stanno in una riga della risposta: almeno uno. */
+    private static int longestFittingPrefix(String word, ToIntFunction<String> width) {
+        int fit = 1;
+        while (fit < word.length() && width.applyAsInt(word.substring(0, fit + 1)) <= REPLY_WIDTH) {
+            fit++;
+        }
+        return fit;
+    }
+
     /** @throws IllegalArgumentException per un posto che non e' fra 0 e {@link #CELL_PLACE} */
     private static void checkPlace(int place) {
         if (place < 0 || place > CELL_PLACE) {
@@ -581,6 +664,52 @@ final class StationLayout {
         slots.put(PieceSlot.RIGHT_LEG, new Rect(19, 65, 39, 85));
         slots.put(PieceSlot.LEFT_LEG, new Rect(41, 65, 61, 85));
         return Collections.unmodifiableMap(slots);
+    }
+
+    /**
+     * Quanto resta la risposta della stazione nella schermata (design M4 §19.3): {@link StationLayout#REPLY_TICKS}
+     * tick del client da una vista con un numero nuovo, o fino al clic che manda un numero al server. Nasce con la
+     * schermata, dal numero della vista dell'apertura (0 senza risposta), e la schermata non lo rifa' quando cambia la
+     * finestra: il gioco richiama allora {@code init()}, e una risposta vecchia tornerebbe.
+     */
+    static final class ReplyClock {
+        /** Il numero dell'ultima risposta vista. */
+        private int lastSerial;
+        /** I tick che restano alla risposta: mostrata finche' sono positivi. */
+        private int ticks;
+
+        /** L'orologio di una schermata che si apre con la vista del numero dato, che non mostra. */
+        ReplyClock(int openingSerial) {
+            this.lastSerial = openingSerial;
+        }
+
+        /**
+         * Il numero della risposta della vista mostrata (0 senza risposta): uno diverso dall'ultimo visto la mostra per
+         * {@link StationLayout#REPLY_TICKS} tick.
+         */
+        void see(int serial) {
+            if (serial != lastSerial) {
+                lastSerial = serial;
+                ticks = REPLY_TICKS;
+            }
+        }
+
+        /** Un tick del client: la risposta perde un tick, se ne ha. */
+        void tick() {
+            if (ticks > 0) {
+                ticks--;
+            }
+        }
+
+        /** Il clic che manda un numero al server: la risposta se ne va subito. */
+        void clear() {
+            ticks = 0;
+        }
+
+        /** Vero mentre la risposta si mostra. */
+        boolean showing() {
+            return ticks > 0;
+        }
     }
 
     /** Un rettangolo [x0, x1) x [y0, y1) in pixel dell'interfaccia, relativo all'angolo della schermata. */

@@ -21,9 +21,13 @@ import org.junit.jupiter.api.Test;
 
 /**
  * La vista del telaio che la stazione manda al client (design M4 §5.5): fatta dallo stato del record, con i pezzi, la
- * cella, le bandierine e la scelta; un valore incoerente si rifiuta, e una vista fatta non cambia piu'.
+ * cella, le bandierine e la scelta; un valore incoerente si rifiuta, e una vista fatta non cambia piu'. La risposta
+ * dell'ultimo pulsante (design M4 §19.3): il numero, la chiave e al piu' due argomenti, testi ASCII entro il tetto,
+ * assente nella vista di {@code of} e copiata dalla predizione della scelta.
  */
 class StationViewTest {
+    /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
+    private static final String MISSING = "message.redstone_exoframes.station.missing";
 
     private final ExoframesConfig cfg = ExoframesConfig.defaults();
 
@@ -189,5 +193,77 @@ class StationViewTest {
                 false);
         source.put(PieceSlot.TORSO, torso);
         assertEquals(Map.of(PieceSlot.HELMET, torso), fromSource.pieces());
+    }
+
+    @Test
+    void replyCarriesItsSerialKeyAndArguments() {
+        StationView view = StationView.of(paintedHelmetAndTorso(), true, false, 0, false, false);
+        assertEquals(Optional.empty(), view.reply());
+        assertEquals(Optional.empty(), new StationView(Map.of(), Optional.empty(), false, false, false, false, 0,
+                false, false).reply());
+
+        StationView.Reply reply = new StationView.Reply(2, MISSING, List.of(StationView.ReplyArg.plain("1"),
+                StationView.ReplyArg.translatable("item.minecraft.iron_ingot")));
+        StationView answered = view.withReply(Optional.of(reply));
+        assertEquals(Optional.of(reply), answered.reply());
+        assertEquals(2, reply.serial());
+        assertEquals(MISSING, reply.key());
+        assertEquals(List.of(new StationView.ReplyArg("1", false),
+                new StationView.ReplyArg("item.minecraft.iron_ingot", true)), reply.args());
+        assertFalse(reply.args().get(0).translatable());
+        assertTrue(reply.args().get(1).translatable());
+        // il resto della vista non cambia, e la vista di prima resta senza risposta
+        assertEquals(view, answered.withReply(Optional.empty()));
+        assertEquals(Optional.empty(), view.reply());
+        assertThrows(UnsupportedOperationException.class, () -> reply.args().add(StationView.ReplyArg.plain("2")));
+
+        // lo stesso testo con un altro numero e' un'altra risposta: la vista riparte anche se dice la stessa cosa
+        StationView again = view.withReply(Optional.of(new StationView.Reply(3, MISSING, reply.args())));
+        assertNotEquals(answered, again);
+        assertEquals(answered, view.withReply(Optional.of(new StationView.Reply(2, MISSING, reply.args()))));
+    }
+
+    @Test
+    void replyRejectsTextsOverTheCapOrNotAscii() {
+        String hundred = "k".repeat(StationView.MAX_TEXT);
+        String tooLong = hundred + "k";
+        List<StationView.ReplyArg> none = List.of();
+        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(0, MISSING, none));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, "", none));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, tooLong, none));
+        assertThrows(IllegalArgumentException.class, () -> StationView.ReplyArg.plain(tooLong));
+        assertThrows(IllegalArgumentException.class, () -> StationView.ReplyArg.translatable(tooLong));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, MISSING, List.of(
+                StationView.ReplyArg.plain("1"), StationView.ReplyArg.plain("2"), StationView.ReplyArg.plain("3"))));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.Reply(1, "message.è", none));
+        assertThrows(NullPointerException.class, () -> new StationView.Reply(1, null, none));
+        assertThrows(NullPointerException.class, () -> new StationView.Reply(1, MISSING, null));
+        assertThrows(NullPointerException.class, () -> StationView.ReplyArg.plain(null));
+
+        // chiave e argomento di 100 caratteri passano, con il numero piu' grande
+        StationView.Reply longest = new StationView.Reply(Integer.MAX_VALUE, hundred, List.of(
+                StationView.ReplyArg.plain(hundred), StationView.ReplyArg.translatable(hundred)));
+        assertEquals(hundred, longest.key());
+        assertEquals(StationView.MAX_ARGS, longest.args().size());
+
+        assertTrue(StationView.fits(hundred));
+        assertTrue(StationView.fits(""));
+        assertTrue(StationView.fits(" ~"));
+        assertFalse(StationView.fits(tooLong));
+        assertFalse(StationView.fits("è"));
+        assertFalse(StationView.fits("two\nlines"));
+        assertFalse(StationView.fits(null));
+    }
+
+    @Test
+    void withSelectionKeepsTheReply() {
+        StationView.Reply reply = new StationView.Reply(1, "message.redstone_exoframes.slot_taken", List.of());
+        StationView answered = StationView.of(paintedHelmetAndTorso(), true, false, 0, false, false)
+                .withReply(Optional.of(reply));
+        StationView all = answered.withSelection(StationView.SELECT_ALL);
+
+        assertEquals(StationView.SELECT_ALL, all.selection());
+        assertEquals(Optional.of(reply), all.reply());
+        assertEquals(answered.withSelection(0), answered);
     }
 }

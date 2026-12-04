@@ -4,7 +4,9 @@ import com.toxineren.exoframes.compat.PacketCodec;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.station.StationView;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.network.FriendlyByteBuf;
@@ -12,10 +14,11 @@ import net.minecraft.network.FriendlyByteBuf;
 /**
  * Il codec della vista del telaio ({@link StationView}, design M4 §5.5), per i dati extra dell'apertura
  * ({@link StationOpening}) e per il pacchetto {@code station_view} ({@link StationViewPacket}). Usa solo interi
- * variabili, interi, booleani, byte e una stringa per l'id del livello, uguali sui quattro buffer (su Fabric 1.21.1 un
- * {@code FriendlyByteBuf} semplice, su NeoForge un {@code RegistryFriendlyByteBuf}); niente NBT ne' codec degli stack.
- * La vista piu' grande che si possa scrivere (sei pezzi con l'id di livello piu' lungo e gli interi variabili di 5
- * byte) occupa 188 byte, meno di un kilobyte, contro il limite di 32 600 byte dei dati extra di Forge e NeoForge.
+ * variabili, interi, booleani, byte e stringhe (l'id del livello e i testi della risposta), uguali sui quattro buffer
+ * (su Fabric 1.21.1 un {@code FriendlyByteBuf} semplice, su NeoForge un {@code RegistryFriendlyByteBuf}); niente NBT
+ * ne' codec degli stack. La vista piu' grande che si possa scrivere (sei pezzi con l'id di livello piu' lungo, gli
+ * interi variabili di 5 byte e la risposta piu' lunga: la chiave e due argomenti di {@link StationView#MAX_TEXT}
+ * caratteri) occupa 500 byte, meno di un kilobyte, contro il limite di 32 600 byte dei dati extra di Forge e NeoForge.
  * <p>
  * Formato, nell'ordine:
  * <ol>
@@ -26,10 +29,14 @@ import net.minecraft.network.FriendlyByteBuf;
  * <li>{@code writeBoolean} della cella e, se c'e', {@code writeVarInt} della carica e della capacita';</li>
  * <li>un byte di bandierine: bit 0 {@code unlocked}, 1 {@code reinforced}, 2 {@code canToggleLock}, 3
  * {@code ownerOnly}, 4 {@code hasStowed}, 5 {@code free};</li>
- * <li>un byte con la scelta.</li>
+ * <li>un byte con la scelta;</li>
+ * <li>{@code writeBoolean} della risposta (design M4 §19.3) e, se c'e', {@code writeVarInt} del numero,
+ * {@code writeUtf} della chiave, un byte con quanti argomenti e, per argomento, {@code writeBoolean} di "da
+ * tradurre" e {@code writeUtf} del testo; i testi con il tetto {@link StationView#MAX_TEXT}, lo stesso quando si
+ * leggono.</li>
  * </ol>
- * La lettura rifa' il record con il suo costruttore: un livello sconosciuto o un valore incoerente lanciano, perche'
- * la vista la scrive solo il server della stessa versione.
+ * La lettura rifa' i record con i loro costruttori: un livello sconosciuto, un testo oltre il tetto o un valore
+ * incoerente lanciano, perche' la vista la scrive solo il server della stessa versione.
  */
 public final class StationViewCodec implements PacketCodec<StationView> {
     /** L'unica istanza: il codec non ha stato. */
@@ -71,6 +78,16 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 | flag(view.canToggleLock(), CAN_TOGGLE_LOCK) | flag(view.ownerOnly(), OWNER_ONLY)
                 | flag(view.hasStowed(), HAS_STOWED) | flag(view.free(), FREE));
         buf.writeByte(view.selection());
+        buf.writeBoolean(view.reply().isPresent());
+        view.reply().ifPresent(reply -> {
+            buf.writeVarInt(reply.serial());
+            buf.writeUtf(reply.key(), StationView.MAX_TEXT);
+            buf.writeByte(reply.args().size());
+            for (StationView.ReplyArg arg : reply.args()) {
+                buf.writeBoolean(arg.translatable());
+                buf.writeUtf(arg.text(), StationView.MAX_TEXT);
+            }
+        });
     }
 
     @Override
@@ -94,9 +111,21 @@ public final class StationViewCodec implements PacketCodec<StationView> {
         }
         int flags = buf.readUnsignedByte();
         int selection = buf.readUnsignedByte();
+        Optional<StationView.Reply> reply = Optional.empty();
+        if (buf.readBoolean()) {
+            int serial = buf.readVarInt();
+            String key = buf.readUtf(StationView.MAX_TEXT);
+            int count = buf.readUnsignedByte();
+            List<StationView.ReplyArg> args = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                boolean translatable = buf.readBoolean();
+                args.add(new StationView.ReplyArg(buf.readUtf(StationView.MAX_TEXT), translatable));
+            }
+            reply = Optional.of(new StationView.Reply(serial, key, args));
+        }
         return new StationView(pieces, cell, (flags & UNLOCKED) != 0, (flags & REINFORCED) != 0,
                 (flags & CAN_TOGGLE_LOCK) != 0, (flags & OWNER_ONLY) != 0, selection, (flags & HAS_STOWED) != 0,
-                (flags & FREE) != 0);
+                (flags & FREE) != 0, reply);
     }
 
     private static int flag(boolean value, int bit) {

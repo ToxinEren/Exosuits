@@ -42,7 +42,12 @@ import net.minecraft.world.item.ItemStack;
  * trascinando con il tasto sinistro nel ritaglio gira di {@link StationLayout#DEGREES_PER_PIXEL} gradi per pixel, con
  * le due frecce in basso; l'angolo vive nella schermata e parte da 0, di fronte, a ogni apertura, e al server non va
  * nulla;</li>
- * <li>l'inventario del giocatore, gli slot del menu, che funzionano come nel gioco base.</li>
+ * <li>l'inventario del giocatore, gli slot del menu, che funzionano come nel gioco base;</li>
+ * <li>nella vaschetta della riga dei costi ({@link StationLayout#COST_ROW}) la risposta dell'ultimo pulsante, che
+ * arriva con la vista (design M4 §19.3): resta {@link StationLayout#REPLY_TICKS} tick del client da una vista con un
+ * numero nuovo, o fino al clic che manda un numero al server. L'orologio ({@link StationLayout.ReplyClock}) nasce con
+ * la schermata, dal numero della vista dell'apertura, e {@code init()}, che il gioco richiama a ogni cambio della
+ * finestra, non lo tocca: una risposta vecchia non torna.</li>
  * </ul>
  * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia e sul lucchetto il tasto sinistro manda
  * al server il numero che dicono {@link StationLayout#placeButton} (dal posto, dall'oggetto sul cursore e dalle
@@ -90,6 +95,11 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /** Il widget su cui e' tenuto il tasto sinistro, che lo mostra premuto; null altrimenti. */
     private Widget leftPressed;
 
+    /**
+     * Per quanto si mostra la risposta della stazione: nasce con la schermata e non si rifa' in {@link #init()} (design
+     * M4 §19.3).
+     */
+    private final StationLayout.ReplyClock replyClock;
     /** La vista che la schermata mostra: quando il menu ne ha una nuova si rifanno la tuta e le icone. */
     private StationView shown;
     /** La tuta dell'anteprima, dalla vista mostrata. */
@@ -105,6 +115,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         this.titleLabelY = StationLayout.TITLE.y0();
         this.inventoryLabelX = StationLayout.INVENTORY_LABEL.x0();
         this.inventoryLabelY = StationLayout.INVENTORY_LABEL.y0();
+        this.replyClock = new StationLayout.ReplyClock(replySerial(menu.view()));
     }
 
     @Override
@@ -116,6 +127,18 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         framePanel = new StationFramePanel(font);
         header = new StationHeader(font, framePanel);
         shown = null;
+        // l'orologio della risposta resta com'e': init() torna a ogni cambio della finestra (design M4 §19.3)
+    }
+
+    /**
+     * Un tick del client a schermata aperta: l'orologio della risposta vede il numero della risposta della vista del
+     * menu (0 senza) e perde un tick (design M4 §19.3).
+     */
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        replyClock.see(replySerial(menu.view()));
+        replyClock.tick();
     }
 
     /**
@@ -158,17 +181,46 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Il titolo e l'etichetta dell'inventario, nel colore del testo (il grigio del gioco base non si legge qui), e,
-     * se il telaio custodisce un'armatura, la riga che lo dice.
+     * Il titolo e l'etichetta dell'inventario, nel colore del testo (il grigio del gioco base non si legge qui); se il
+     * telaio custodisce un'armatura, la riga che lo dice; finche' l'orologio la mostra, la risposta della stazione
+     * ({@link #drawReply}).
      */
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, titleLabelX, titleLabelY, StationLayout.TEXT, false);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, StationLayout.TEXT, false);
-        if (menu.view().hasStowed()) {
+        StationView view = menu.view();
+        if (view.hasStowed()) {
             graphics.drawString(font, Component.translatable(StationTexts.HOLDS_ARMOR), StationLayout.STOWED.x0(),
                     StationLayout.STOWED.y0(), StationLayout.TEXT, false);
         }
+        if (replyClock.showing()) {
+            view.reply().ifPresent(reply -> drawReply(graphics, reply));
+        }
+    }
+
+    /**
+     * La risposta della stazione nella vaschetta della riga dei costi (design M4 §19.3): la chiave tradotta con i suoi
+     * argomenti (uno da tradurre con la sua traduzione, uno semplice com'e'), in una riga con la cima a
+     * {@link StationLayout#REPLY_TOP_ONE} o in due da {@link StationLayout#REPLY_TOP_TWO}
+     * ({@link StationLayout#replyLines}), nel colore del testo e senza ombra, come le altre scritte della schermata.
+     */
+    private void drawReply(GuiGraphics graphics, StationView.Reply reply) {
+        Object[] args = reply.args().stream()
+                .map(arg -> arg.translatable() ? Component.translatable(arg.text()) : Component.literal(arg.text()))
+                .toArray();
+        List<String> lines = StationLayout.replyLines(Component.translatable(reply.key(), args).getString(),
+                font::width);
+        int y = lines.size() == 1 ? StationLayout.REPLY_TOP_ONE : StationLayout.REPLY_TOP_TWO;
+        for (String line : lines) {
+            graphics.drawString(font, line, StationLayout.REPLY_X, y, StationLayout.TEXT, false);
+            y += StationLayout.REPLY_LINE_STEP;
+        }
+    }
+
+    /** Il numero della risposta della vista, 0 senza risposta. */
+    private static int replySerial(StationView view) {
+        return view.reply().map(StationView.Reply::serial).orElse(0);
     }
 
     /** Il suggerimento del widget sotto il mouse, con il cursore vuoto. */
@@ -309,11 +361,13 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * Manda il numero come i menu del gioco base: il menu del client prima (che riconosce il numero e predice la
-     * scelta), poi il pacchetto dei pulsanti al server.
+     * scelta), poi il pacchetto dei pulsanti al server. Un numero mandato toglie subito la risposta mostrata (design M4
+     * §19.3).
      */
     private void send(int number) {
         if (minecraft.player != null && minecraft.gameMode != null && menu.clickMenuButton(minecraft.player, number)) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, number);
+            replyClock.clear();
         }
     }
 

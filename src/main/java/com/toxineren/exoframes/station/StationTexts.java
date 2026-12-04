@@ -5,8 +5,9 @@ import java.util.List;
 
 /**
  * Le chiavi dei testi della stazione di manutenzione che il codice tiene in costanti (design M4 §5.16): quelle della
- * schermata e il messaggio della stazione che non e' riuscita a cambiare il telaio. Stanno nel codice comune perche'
- * il test in mondo dei testi le cerchi nei due file di lingua ({@link #KEYS}) senza nominare il codice del client.
+ * schermata e quelle delle risposte dei pulsanti, che la schermata scrive nella riga dei costi (design M4 §19.3).
+ * Stanno nel codice comune perche' il test in mondo dei testi le cerchi nei due file di lingua ({@link #KEYS}) senza
+ * nominare il codice del client.
  */
 public final class StationTexts {
     private static final String GUI = "gui." + RedstoneExoframes.MOD_ID + ".";
@@ -44,16 +45,23 @@ public final class StationTexts {
     /** Il nome di una condizione: la chiave continua con il nome della condizione in minuscolo. */
     public static final String CONDITION_PREFIX = GUI + "condition.";
     /**
-     * Il messaggio sulla barra delle azioni quando il registro rifiuta il cambio di un'azione della stazione (design
-     * §5.6): nulla e' stato preso e nulla dato.
+     * La risposta quando il registro rifiuta il cambio di un'azione della stazione (design §5.6 e M4 §19.3): nulla e'
+     * stato preso e nulla dato.
      */
     public static final String FAILED = "message." + RedstoneExoframes.MOD_ID + ".station.failed";
+    /**
+     * La risposta del lucchetto che sblocca il telaio (design M4 §19.3): una chiave sua, perche' il testo del comando
+     * {@code /exoframe unlock} non sta nelle due righe della risposta.
+     */
+    public static final String UNLOCK_DONE = "message." + RedstoneExoframes.MOD_ID + ".station.unlock.done";
+    /** La risposta del lucchetto che blocca il telaio (design M4 §19.3), con una chiave sua come lo sblocco. */
+    public static final String LOCK_DONE = "message." + RedstoneExoframes.MOD_ID + ".station.lock.done";
 
     /** Tutte le chiavi qui sopra, con i quattro nomi delle condizioni al posto del loro prefisso. */
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
             UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED,
             CONDITION_PREFIX + "intact", CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical",
-            CONDITION_PREFIX + "broken", FAILED);
+            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE);
 
     private StationTexts() {
     }

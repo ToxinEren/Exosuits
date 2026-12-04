@@ -1,15 +1,14 @@
 package com.toxineren.exoframes.station;
 
-import com.toxineren.exoframes.command.ExoframeCommand;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.frame.FrameFitting;
+import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.FramePermissions;
 import com.toxineren.exoframes.frame.FrameSounds;
 import java.util.Objects;
 import java.util.Optional;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -19,7 +18,11 @@ import net.minecraft.server.level.ServerPlayer;
  * quelli degli spettatori e quelli di un menu che non vale piu' ({@link StationMenu#stillValid}); i pacchetti dello
  * stesso giocatore arrivano e si eseguono in ordine sul thread del server. Montare e smontare passano da
  * {@link FrameFitting}, la regola delle mani; il lucchetto dalla regola di {@code /exoframe lock|unlock}
- * ({@link FramePermissions#canToggleLock}).
+ * ({@link FramePermissions#canToggleLock}). I pulsanti non scrivono sulla barra delle azioni: le loro risposte stanno
+ * nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei costi. Hanno una
+ * risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o blocca
+ * ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}) e il registro che rifiuta la scrittura
+ * ({@link StationTexts#FAILED}); le scelte, gli altri rifiuti e i cambi riusciti di montaggio e smontaggio no.
  */
 public final class StationActions {
     /** L'esito di un pulsante. */
@@ -34,7 +37,10 @@ public final class StationActions {
          * Nulla da fare: il telaio non c'e' piu', il giocatore non lo puo' usare, l'azione non va. Nulla e' cambiato.
          */
         REFUSED,
-        /** Il registro ha rifiutato la scrittura: nulla e' cambiato, nulla preso e nulla dato, e il giocatore lo sa. */
+        /**
+         * Il registro ha rifiutato la scrittura: nulla e' cambiato, nulla preso e nulla dato, e il giocatore lo sa
+         * dalla risposta.
+         */
         FAILED,
         /** Il telaio e' cambiato. */
         DONE
@@ -57,10 +63,13 @@ public final class StationActions {
      * <li>il record del telaio deve esserci ancora e il giocatore lo deve poter usare ({@link FramePermissions#canUse},
      * riletto a ogni azione), altrimenti {@link Outcome#REFUSED};</li>
      * <li>montare (dal cursore) o smontare con {@link FrameFitting}, che fa i controlli dell'azione, un solo
-     * {@code updatePlaced} e, solo se e' riuscito, consegna, consuma, rifa' il riassunto e suona; oppure il lucchetto
-     * ({@link #toggleLock}). Se il registro rifiuta la scrittura, il messaggio {@link StationTexts#FAILED} sulla barra
-     * delle azioni e {@link Outcome#FAILED}.</li>
+     * {@code updatePlaced} e, solo se e' riuscito, consegna, consuma, rifa' il riassunto e suona; lo slot occupato da'
+     * {@link Outcome#REFUSED} con la risposta {@link FrameInteractions#SLOT_TAKEN}. Oppure il lucchetto
+     * ({@link #toggleLock}). Se il registro rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e
+     * {@link Outcome#FAILED}.</li>
      * </ol>
+     * Una risposta la mette il menu ({@code StationMenu.reply}), con un numero nuovo, e parte con la vista dopo
+     * (design M4 §19.3).
      */
     public static Outcome press(StationMenu menu, ServerPlayer player, int button) {
         Objects.requireNonNull(menu, "menu must not be null");
@@ -87,15 +96,16 @@ public final class StationActions {
         }
         PlacedFrame frame = placed.get();
         Outcome outcome = switch (action.kind()) {
-            case MOUNT_PIECE -> outcome(FrameFitting.mountPiece(player, frame, menu.getCarried(), action.slot()));
-            case MOUNT_CELL -> outcome(FrameFitting.insertCell(player, frame, menu.getCarried()));
-            case UNMOUNT_PIECE -> outcome(FrameFitting.unmountPiece(player, frame, action.slot()));
-            case UNMOUNT_CELL -> outcome(FrameFitting.removeCell(player, frame));
-            case TOGGLE_LOCK -> toggleLock(player, frame);
+            case MOUNT_PIECE -> outcome(menu, FrameFitting.mountPiece(player, frame, menu.getCarried(),
+                    action.slot()));
+            case MOUNT_CELL -> outcome(menu, FrameFitting.insertCell(player, frame, menu.getCarried()));
+            case UNMOUNT_PIECE -> outcome(menu, FrameFitting.unmountPiece(player, frame, action.slot()));
+            case UNMOUNT_CELL -> outcome(menu, FrameFitting.removeCell(player, frame));
+            case TOGGLE_LOCK -> toggleLock(menu, player, frame);
             default -> throw new IllegalStateException("not an action of this part: " + action);
         };
         if (outcome == Outcome.FAILED) {
-            player.displayClientMessage(Component.translatable(StationTexts.FAILED), true);
+            menu.reply(StationTexts.FAILED);
         }
         return outcome;
     }
@@ -103,14 +113,14 @@ public final class StationActions {
     /**
      * Il lucchetto (design §5.11 e §5.17): sblocca il telaio bloccato e blocca quello sbloccato. Lo puo' fare chi ha
      * il permesso di {@code /exoframe lock|unlock} ({@link FramePermissions#canToggleLock}, il proprietario o un
-     * operatore), altrimenti {@link Outcome#REFUSED}, senza messaggi; poi un solo {@code updatePlaced} e, solo se e'
-     * riuscito, sulla barra delle azioni la risposta del comando ({@link ExoframeCommand#UNLOCK_DONE} o
-     * {@link ExoframeCommand#LOCK_DONE}) e il suono {@link FrameSounds.Sound#UNLOCK} o {@link FrameSounds.Sound#LOCK}
-     * nel punto del telaio. Se il registro rifiuta la scrittura, {@link Outcome#FAILED}. Un altro giocatore con la
-     * schermata aperta sullo stesso telaio, che bloccato non puo' piu' usarlo, la vede chiudersi al tick dopo
-     * ({@link StationMenu#stillValid}).
+     * operatore), altrimenti {@link Outcome#REFUSED}, senza risposta; poi un solo {@code updatePlaced} e, solo se e'
+     * riuscito, la risposta della stazione ({@link StationTexts#UNLOCK_DONE} o {@link StationTexts#LOCK_DONE}, design
+     * M4 §19.3: i testi del comando non stanno nelle due righe della risposta) e il suono
+     * {@link FrameSounds.Sound#UNLOCK} o {@link FrameSounds.Sound#LOCK} nel punto del telaio. Se il registro rifiuta la
+     * scrittura, {@link Outcome#FAILED}. Un altro giocatore con la schermata aperta sullo stesso telaio, che bloccato
+     * non puo' piu' usarlo, la vede chiudersi al tick dopo ({@link StationMenu#stillValid}).
      */
-    private static Outcome toggleLock(ServerPlayer player, PlacedFrame frame) {
+    private static Outcome toggleLock(StationMenu menu, ServerPlayer player, PlacedFrame frame) {
         if (!FramePermissions.canToggleLock(player, frame.state())) {
             return Outcome.REFUSED;
         }
@@ -118,18 +128,24 @@ public final class StationActions {
         if (!Compat.frameState().updatePlaced(player.getServer(), frame.frameId(), s -> s.setUnlocked(unlock))) {
             return Outcome.FAILED;
         }
-        player.displayClientMessage(Component.translatable(unlock ? ExoframeCommand.UNLOCK_DONE
-                : ExoframeCommand.LOCK_DONE), true);
+        menu.reply(unlock ? StationTexts.UNLOCK_DONE : StationTexts.LOCK_DONE);
         FrameSounds.play(player.serverLevel(), frame.position(),
                 unlock ? FrameSounds.Sound.UNLOCK : FrameSounds.Sound.LOCK);
         return Outcome.DONE;
     }
 
-    /** L'esito con lo stesso nome del risultato di {@link FrameFitting}. */
-    private static Outcome outcome(FrameFitting.Result result) {
+    /**
+     * L'esito del risultato di {@link FrameFitting}: lo stesso nome, e lo slot occupato e' un {@link Outcome#REFUSED}
+     * con la risposta {@link FrameInteractions#SLOT_TAKEN} (design M4 §19.3).
+     */
+    private static Outcome outcome(StationMenu menu, FrameFitting.Result result) {
         return switch (result) {
             case DONE -> Outcome.DONE;
             case REFUSED -> Outcome.REFUSED;
+            case SLOT_TAKEN -> {
+                menu.reply(FrameInteractions.SLOT_TAKEN);
+                yield Outcome.REFUSED;
+            }
             case FAILED -> Outcome.FAILED;
         };
     }

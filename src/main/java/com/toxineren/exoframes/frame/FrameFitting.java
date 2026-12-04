@@ -22,8 +22,11 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Montare e smontare pezzi e cella su un telaio piazzato (design M4 §5.7, e M3 §5.4 per le regole): la regola in
  * comune fra le mani ({@link FrameInteractions}) e la stazione di manutenzione ({@code StationActions}), una regola
- * sola con due ingressi. Chi chiama ha gia' scelto lo slot e controllato che il giocatore possa usare il telaio
- * ({@link FramePermissions#canUse}).
+ * sola con due ingressi. Chi chiama ha gia' scelto lo slot, controllato che il giocatore possa usare il telaio
+ * ({@link FramePermissions#canUse}) e letto il telaio dal registro nella stessa chiamata (design M4 §15): le guardie si
+ * fidano di quell'istantanea, quindi nessuno tiene un {@link PlacedFrame} in memoria fra due chiamate. Al giocatore
+ * qui non si scrive nulla: lo slot occupato ({@link Result#SLOT_TAKEN}) lo dice chi chiama, le mani sulla barra delle
+ * azioni e la stazione nella sua risposta (design M4 §19.3).
  * <p>
  * Il registro e' la verita' (design §4.5): ogni metodo controlla prima tutto cio' che lo stato potrebbe rifiutare e
  * costruisce prima l'oggetto da consegnare, poi fa un solo {@link FrameStateAccess#updatePlaced} con tutto il cambio,
@@ -38,10 +41,13 @@ public final class FrameFitting {
     public enum Result {
         /** Il registro ha preso il cambio: il giocatore ha avuto o dato cio' che doveva. */
         DONE,
-        /**
-         * Nulla da fare: lo slot e' vuoto o occupato, lo stack non va, il pezzo non ha un oggetto. Nulla e' cambiato.
-         */
+        /** Nulla da fare: lo slot e' vuoto, lo stack non va, il pezzo non ha un oggetto. Nulla e' cambiato. */
         REFUSED,
+        /**
+         * Lo slot del pezzo e' occupato (nessuno scambio: si smonta prima). Nulla e' cambiato e nulla si dice: lo dice
+         * chi chiama (design M4 §19.3).
+         */
+        SLOT_TAKEN,
         /** Il registro ha rifiutato la scrittura (in sola lettura): nulla e' cambiato, nulla preso e nulla dato. */
         FAILED
     }
@@ -51,9 +57,11 @@ public final class FrameFitting {
 
     /**
      * Monta nello slot il pezzo dello stack: lo stack deve essere un oggetto pezzo del tipo dello slot, altrimenti
-     * {@link Result#REFUSED} senza messaggi; con lo slot occupato il messaggio {@link FrameInteractions#SLOT_TAKEN}
-     * sulla barra delle azioni e {@link Result#REFUSED} (nessuno scambio: si smonta prima). Il pezzo viene da
-     * {@link PieceItem#toPiece}, moduli e aspetto dai dati dello stack, come a mano.
+     * {@link Result#REFUSED}; con lo slot occupato {@link Result#SLOT_TAKEN} (nessuno scambio: si smonta prima).
+     * Nessuno dei due dice nulla. Il pezzo viene da {@link PieceItem#toPiece}, moduli e aspetto dai dati dello stack,
+     * come a mano.
+     *
+     * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
      */
     public static Result mountPiece(ServerPlayer player, PlacedFrame frame, ItemStack stack, PieceSlot slot) {
         Objects.requireNonNull(player, "player must not be null");
@@ -64,8 +72,7 @@ public final class FrameFitting {
             return Result.REFUSED;
         }
         if (frame.state().pieces().containsKey(slot)) {
-            FrameInteractions.tell(player, FrameInteractions.SLOT_TAKEN);
-            return Result.REFUSED;
+            return Result.SLOT_TAKEN;
         }
         Piece piece = item.toPiece(stack, slot);
         Optional<PieceData> data = Compat.itemData().piece(stack);
@@ -94,6 +101,8 @@ public final class FrameFitting {
      * Monta la cella dello stack, che deve essere un oggetto cella, altrimenti {@link Result#REFUSED}; se il telaio ne
      * ha gia' una, le due si scambiano nello stesso cambio (design M3 §12.10) e la vecchia va al giocatore, anche in
      * creativa. La capacita' e' quella della config ({@link CellItem#toCell}).
+     *
+     * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
      */
     public static Result insertCell(ServerPlayer player, PlacedFrame frame, ItemStack stack) {
         Objects.requireNonNull(player, "player must not be null");
@@ -125,6 +134,8 @@ public final class FrameFitting {
      * Smonta il pezzo dello slot e lo da' al giocatore come oggetto, con durata, moduli e aspetto dello slot
      * ({@link FrameInteractions#pieceStack}). Uno slot vuoto da' {@link Result#REFUSED}; un pezzo di un livello senza
      * oggetto resta montato, con un avviso nel log, e da' {@link Result#REFUSED}.
+     *
+     * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
      */
     public static Result unmountPiece(ServerPlayer player, PlacedFrame frame, PieceSlot slot) {
         Objects.requireNonNull(player, "player must not be null");
@@ -150,7 +161,11 @@ public final class FrameFitting {
         return Result.DONE;
     }
 
-    /** Smonta la cella e la da' al giocatore con la sua carica; senza cella {@link Result#REFUSED}. */
+    /**
+     * Smonta la cella e la da' al giocatore con la sua carica; senza cella {@link Result#REFUSED}.
+     *
+     * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
+     */
     public static Result removeCell(ServerPlayer player, PlacedFrame frame) {
         Objects.requireNonNull(player, "player must not be null");
         Objects.requireNonNull(frame, "frame must not be null");

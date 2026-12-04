@@ -1415,8 +1415,9 @@ public final class ExoframeGameTests {
 
     /**
      * Su un telaio con yaw 90 (guarda a ovest, -X, e ha la destra verso -Z) un braccio cliccato a +Z va sul braccio
-     * sinistro, un secondo braccio cliccato sullo stesso lato va sul destro, libero; un terzo trova tutto occupato e
-     * resta in mano. Una gamba cliccata a -Z va sulla gamba destra.
+     * sinistro, un secondo braccio cliccato sullo stesso lato va sul destro, libero; un terzo trova tutto occupato,
+     * resta in mano e le mani lo dicono una volta sulla barra delle azioni (design M4 §19.3). Una gamba cliccata a -Z
+     * va sulla gamba destra.
      */
     private static void secondArmGoesToTheFreeSide(GameTestHelper helper) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
@@ -1436,6 +1437,8 @@ public final class ExoframeGameTests {
         click(frame, player, 0.0, 1.6, -0.35);
         helper.assertTrue(player.getMainHandItem().getCount() == 1 && state.pieces().size() == 2,
                 "third arm taken from the hand with both arms mounted");
+        helper.assertTrue(messages(player, FrameInteractions.SLOT_TAKEN) == 1,
+                "messages for the taken slot: " + messages(player, FrameInteractions.SLOT_TAKEN));
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SCRAP_LEG.get()));
         click(frame, player, 0.0, 0.5, -0.2);

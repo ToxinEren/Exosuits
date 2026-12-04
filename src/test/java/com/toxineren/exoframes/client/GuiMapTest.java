@@ -34,12 +34,13 @@ class GuiMapTest {
 
     /**
      * Cio' che lo sfondo cuoce e {@link StationLayout} non ha ancora, tutti widget della parte 4b: il pannello dei
-     * preset, la tavolozza e il predefinito (con la vaschetta attorno), le prime due righe dei preset (con la
-     * scanalatura sotto) e la riga dei costi. Chi aggiunge a StationLayout il rettangolo di uno di questi lo sposta in
-     * {@link #matched()}.
+     * preset, la tavolozza e il predefinito (con la vaschetta attorno) e le prime due righe dei preset (con la
+     * scanalatura sotto). Chi aggiunge a StationLayout il rettangolo di uno di questi lo sposta in {@link #matched()},
+     * come la riga dei costi, {@link StationLayout#COST_ROW}, dove la schermata scrive la risposta della stazione
+     * (design M4 §19.3).
      */
     private static final List<String> BACKGROUND_ONLY = List.of("pannello.preset", "tavolozza", "predefinito",
-            "preset.0", "preset.1", "riga.costi");
+            "preset.0", "preset.1");
 
     @Test
     void spriteNamesAndPlacesMatchTheArtGenerator() throws IOException {
@@ -97,6 +98,7 @@ class GuiMapTest {
         matched.put("anteprima.ritaglio", StationLayout.PREVIEW_CLIP);
         matched.put("inventario", StationLayout.INVENTORY);
         matched.put("barra", StationLayout.HOTBAR);
+        matched.put("riga.costi", StationLayout.COST_ROW);
         return matched;
     }
 

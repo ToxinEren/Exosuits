@@ -63,15 +63,21 @@
 #                   data" vuole vuoto lo slot 1); trascinando da 244,100 (premuto sul posto dell'elmo: il numero 8 va
 #                   al server, che monta l'elmo del cursore) a 100,250 (lasciato fuori dalla schermata) il rilascio non
 #                   arriva al gioco base, che altrimenti getterebbe la pila: "execute unless entity" vuole nessun
-#                   oggetto a terra; in creativa montare non consuma il pezzo, quindi l'elmo e' ancora sul cursore, e
-#                   un clic sinistro sullo slot 1 della barra ce lo rimette ("execute if data" lo vuole li'); il
-#                   puntatore nel punto neutro; scatto montato, da guardare: come scelta-torso, piu' l'elmo nel
-#                   secondo posto della barra
+#                   oggetto a terra; in creativa montare non consuma il pezzo, quindi l'elmo e' ancora sul cursore. Il
+#                   puntatore sul posto dell'elmo (punto 244,100); scatto prima-della-risposta; un clic li' manda di
+#                   nuovo 8, ora su un posto occupato, e il server risponde con la risposta dello slot occupato, che
+#                   arriva con la vista (design M4 §19.3); un secondo dopo scatto risposta, da guardare: nella
+#                   vaschetta della riga dei costi, in due righe, "That slot is already" e "taken"; quattro secondi
+#                   dopo ancora, finiti i 60 tick della risposta, scatto risposta-finita. Poi un clic sinistro sullo
+#                   slot 1 della barra ci rimette l'elmo ("execute if data" lo vuole li'); il puntatore nel punto
+#                   neutro; scatto montato, da guardare: come scelta-torso, piu' l'elmo nel secondo posto della barra
 #  12. lucchetto    clic sinistro sul lucchetto (punto 764,56): il giocatore e' il proprietario del telaio, la vista ha
 #                   canToggleLock e il numero 26 va al server, che sblocca il telaio; il client non predice il
-#                   lucchetto, che si apre solo con la vista del server; il puntatore nel punto neutro; scatto
-#                   sbloccato, da guardare: il lucchetto aperto (l'arco alzato e la gamba destra fuori dal corpo), il
-#                   resto come in montato
+#                   lucchetto, che si apre solo con la vista del server, insieme alla risposta di conferma; il
+#                   puntatore nel punto neutro; un secondo dopo il clic scatto risposta-lucchetto, da guardare: il
+#                   lucchetto aperto e, nella riga dei costi, "Exoframe unlocked: anyone can use it"; quattro secondi
+#                   dopo, senza la risposta, scatto sbloccato, da guardare: il lucchetto aperto (l'arco alzato e la
+#                   gamba destra fuori dal corpo), il resto come in montato
 #  13. vista        con lo sguardo sul telaio (inclinazione -40; la schermata resta aperta) /exoframe lock lo blocca: la
 #                   vista del telaio cambia, al tick dopo il server la manda al client con il pacchetto station_view, e
 #                   la schermata la disegna; scatto bloccato, da guardare: il lucchetto chiuso, come in montato. E' la
@@ -129,53 +135,69 @@
 #                   che la parte 4a-1 aspettava
 #   rinforzato      differenza fra rinforzato e bloccato: almeno SHIELD_MIN pixel nella schermata, tutti dentro lo
 #                   scudo (28x24+716+44)
+#   risposta        differenza fra risposta e prima-della-risposta, e fra risposta-lucchetto e sbloccato: almeno
+#                   REPLY_MIN pixel nella schermata ciascuna, tutti dentro la riga dei costi (260x38+518+448); e zero
+#                   pixel nella schermata fra risposta-finita e prima-della-risposta: una risposta di rifiuto (lo slot
+#                   occupato) e una di conferma (il lucchetto) arrivano con la vista e si scrivono nella riga dei
+#                   costi, e dopo 60 tick se ne vanno (design M4 §19.3 e §19.5)
 # Le regole degli scatti misurati: il primo almeno 12 s dopo il primo passo; nessun oggetto che sblocca ricette nei 12 s
 # prima di uno scatto misurato (la sequenza ne da' due: il lingotto di rame della fase 2, seguito da "@attendi 12" dopo
 # "recipe take" e lontano dal primo scatto misurato, stazione-aperta, che viene dopo la posa e il telaio; i lingotti di
 # ferro della fase 15, dopo l'ultimo); nessun "gamemode"; il puntatore nel punto neutro in tutti e due gli scatti di una
 # coppia (sopra un pulsante lo schiarisce e ne mostra il suggerimento, sopra l'anteprima e il pannello del telaio mostra
-# il loro).
+# il loro). Salvo i tre scatti della risposta del passo 11, prima-della-risposta, risposta e risposta-finita: il
+# puntatore resta sul posto dell'elmo, dove il clic manda il numero (lo vuole il design M4 §19.5), perche' con l'elmo
+# sul cursore la schermata non mostra suggerimenti e i posti non hanno un disegno sotto il mouse; il puntatore e
+# l'elmo del cursore, disegnato li', sono gli stessi nei tre scatti.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo); la rottura in sopravvivenza, con e senza
 # piccone, i pistoni e i comandi che tolgono una meta' (li provano i test in mondo di StationBlockGameTests); la scelta
 # fra piu' telai, i telai bloccati, la portata misurata al bordo e le altre ragioni che chiudono la schermata (le
 # provano i test in mondo di StationMenuGameTests); il consumo del cursore in sopravvivenza (la sequenza resta in
-# creativa), la cella, i rifiuti e i loro messaggi, il registro che rifiuta la scrittura, due giocatori sullo stesso
-# telaio, il lucchetto di chi non puo' cambiarlo, l'operatore, la schermata di un altro che si chiude quando il telaio
-# si blocca e il rinforzo del telaio indossato (li provano i test in mondo di StationActionGameTests); la raccolta del
-# telaio e la sua posa di nuovo (test in mondo); i colori e i testi del pannello del telaio e dei suggerimenti, che si
-# guardano negli scatti e non si misurano, e i suggerimenti del lucchetto e dello scudo; pezzi danneggiati, critici o
-# rotti (il comando di debug monta sei pezzi intatti); lo spostamento rapido nell'altro verso e con la barra piena (li
-# prova il test in mondo quickMoveSwapsInventoryAndHotbar); la schermata con altre scale dell'interfaccia e altre misure
-# della finestra; una ricarica delle risorse (F3+T) fra due aperture della schermata (con una schermata aperta il gioco
-# non prende F3+T); un'esplosione vera; i suoni (il client non ha audio); un secondo giocatore; il rilascio di una
-# pressione sopra uno slot, con una pila sul cursore; la morte e l'uscita dal server con la schermata aperta e una pila
-# sul cursore. Sono nella checklist per il PC.
+# creativa), la cella, gli altri rifiuti (senza risposta), il registro che rifiuta la scrittura e la sua risposta, la
+# risposta del lucchetto che blocca, due giocatori sullo stesso telaio, il lucchetto di chi non puo' cambiarlo,
+# l'operatore, la schermata di un altro che si chiude quando il telaio si blocca e il rinforzo del telaio indossato (li
+# provano i test in mondo di StationActionGameTests); le risposte in italiano, con le lettere accentate, e con altre
+# grandezze dell'interfaccia, e una risposta che non deve tornare cambiando la finestra (le guarda la checklist della
+# parte 4b-1, design M4 §19.5); la raccolta del telaio e la sua posa di nuovo (test in mondo); i colori e i testi del
+# pannello del telaio e dei suggerimenti, che si guardano negli scatti e non si misurano, e i suggerimenti del lucchetto
+# e dello scudo; pezzi danneggiati, critici o rotti (il comando di debug monta sei pezzi intatti); lo spostamento rapido
+# nell'altro verso e con la barra piena (li prova il test in mondo quickMoveSwapsInventoryAndHotbar); la schermata con
+# altre scale dell'interfaccia e altre misure della finestra; una ricarica delle risorse (F3+T) fra due aperture della
+# schermata (con una schermata aperta il gioco non prende F3+T); un'esplosione vera; i suoni (il client non ha audio);
+# un secondo giocatore; il rilascio di una pressione sopra uno slot, con una pila sul cursore; la morte e l'uscita dal
+# server con la schermata aperta e una pila sul cursore. Sono nella checklist per il PC.
 #
-# Dura poco piu' di due minuti a cache calde: misurati 146 s su 1.20.1-forge, 135 s su 1.20.1-fabric, 136 s su
-# 1.21.1-fabric e 133 s su 1.21.1-neoforge, di cui 138, 127, 128 e 123 s l'esecuzione di client_shot.sh. Dentro la
-# schermata gli scatti delle quattro varianti sono uguali al pixel, anteprima di fronte compresa: la scala della tuta
-# nell'interfaccia passa da GuiEntityScale, che la applica come il gioco base di ogni versione (senza, su 1.20.1 la
-# tuta usciva piu' scura). Di fianco, da girata a rinforzato, le due varianti di una versione restano uguali al pixel,
-# mentre fra le due versioni la luce della tuta differisce di 1/255 al piu' (in 11906 pixel, 11470 in smontato, senza
-# l'elmo, tutti nel ritaglio dell'anteprima), e la sagoma della rotazione, che conta i pixel vicini alla soglia del
-# 4 %, cambia di poco (i valori accanto alle soglie, piu' sotto); le misure della scelta, dello smontaggio, del
-# montaggio, del lucchetto, della vista e del rinforzato sono le stesse sulle quattro varianti. Il kill degli oggetti
-# a terra della fase 16 deve arrivare prima che finiscano i 2 s del ritardo di raccolta (poi il giocatore, a un
-# blocco, li raccoglierebbe e kill fallirebbe senza bersagli): sulle quattro varianti arriva entro il secondo dopo
+# Dura circa tre minuti: misurati 189 s su 1.21.1-neoforge, 201 s su 1.20.1-forge, 175 s su 1.20.1-fabric e 179 s su
+# 1.21.1-fabric, di cui 174, 184, 160 e 166 s l'esecuzione di client_shot.sh (sulle ultime tre con la compilazione della
+# variante, dopo un cambio del codice). Dentro la schermata gli scatti delle quattro varianti sono uguali al pixel,
+# anteprima di fronte compresa: la scala della tuta nell'interfaccia passa da GuiEntityScale, che la applica come il
+# gioco base di ogni versione (senza, su 1.20.1 la tuta usciva piu' scura). Di fianco, da girata a rinforzato, le due
+# varianti di una versione restano uguali al pixel, mentre fra le due versioni la luce della tuta differisce di 1/255 al
+# piu' (in 11906 pixel, 11470 in smontato, senza l'elmo, tutti nel ritaglio dell'anteprima), e la sagoma della
+# rotazione, che conta i pixel vicini alla soglia del 4 %, cambia di poco (i valori accanto alle soglie, piu' sotto); le
+# misure della scelta, dello smontaggio, del montaggio, del lucchetto, della vista, del rinforzato e della risposta sono
+# le stesse sulle quattro varianti, e la riga dei costi dei quattro scatti della risposta e' uguale al pixel. Il kill
+# degli oggetti a terra della fase 16 deve arrivare prima che finiscano i 2 s del ritardo di raccolta (poi il giocatore,
+# a un blocco, li raccoglierebbe e kill fallirebbe senza bersagli): sulle quattro varianti arriva entro il secondo dopo
 # "/exoframe remove" (orari del log di client_shot.sh) e toglie i sette oggetti.
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
-# un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh e' uscito con 0 e
-# ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano solo se ci sono
-# tutti gli scatti. Con M4A_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli sugli scatti che la
-# cartella ha gia' (per fissare le soglie senza riavviare il client). Uscita 2: uso sbagliato. Le variabili d'ambiente
-# sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, nove controlli tutti
+# valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
+# e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
+# solo se ci sono tutti e sedici gli scatti. Con M4A_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
+# sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non vuoto
+# nella cartella fa fallire anche cosi', e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata,
+# solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e
+# anche con M4A_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria).
+# Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
 # E con le preferenze del client predefinite: un EXO_SHOT_CLIENT_PREFS ereditato potrebbe nascondere l'HUD degli scatti.
 unset EXO_SHOT_CLIENT_PREFS
+# E con la mano principale predefinita, la destra: un EXO_SHOT_MAIN_HAND ereditato cambierebbe gli scatti misurati.
+unset EXO_SHOT_MAIN_HAND
 
 here=$(cd "$(dirname "$0")" && pwd)
 measure="$here/arm_measure.sh"
@@ -186,6 +208,15 @@ if [ "$#" -ne 2 ]; then
 fi
 variant=$1
 out=$2
+# Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche senza l'esecuzione.
+case "$variant" in
+    1.20.1-forge | 1.20.1-fabric | 1.21.1-fabric | 1.21.1-neoforge) ;;
+    *)
+        echo "ERRORE: variante sconosciuta '$variant' (varianti: 1.20.1-forge 1.20.1-fabric 1.21.1-fabric" \
+            "1.21.1-neoforge)" >&2
+        exit 2
+        ;;
+esac
 u=${EXO_SHOT_USER:-Exo}
 
 # --- soglie ---------------------------------------------------------------------------------------------------------
@@ -219,8 +250,13 @@ LOCK_MIN=70
 # I pixel dello scudo che compare con il telaio rinforzato: la meta', arrotondata per difetto alla decina, della
 # differenza fra rinforzato e bloccato nella schermata (misurati 552, nel riquadro 28x24+716+44: lo scudo intero).
 SHIELD_MIN=270
+# I pixel della riga dei costi che cambiano quando arriva una risposta della stazione: la meta', arrotondata per
+# difetto alla decina, del minore dei due conti (misurati 1040 fra risposta e prima-della-risposta, nel riquadro
+# 198x32+522+450: "That slot is already" e "taken"; 1484 fra risposta-lucchetto e sbloccato, nel riquadro
+# 192x34+522+450: "Exoframe unlocked:" e "anyone can use it").
+REPLY_MIN=520
 # Riquadri negli scatti: la schermata, il ritaglio dell'anteprima, il pannello del telaio e il pannello centrale
-# insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto e lo scudo.
+# insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto, lo scudo e la riga dei costi.
 SCREEN_RECT=632x464+164+38
 CLIP_RECT=184x232+596+74
 PANELS_RECT=408x236+178+72
@@ -228,6 +264,7 @@ HELMET_RECT=40x40+224+80
 HOTBAR_SLOT1_RECT=36x36+214+452
 LOCK_RECT=32x24+748+44
 SHIELD_RECT=28x24+716+44
+COST_RECT=260x38+518+448
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
@@ -266,13 +303,19 @@ steps=(
     "execute if data entity $u Inventory[{Slot:1b,id:\"redstone_exoframes:scrap_helmet\"}]" "$NEUTRAL" "@attendi 1"
     "@scatto smontato"
     # 11. montaggio: l'elmo sul cursore, premuto sul suo posto (si monta) e lasciato fuori dalla schermata (nulla cade);
-    # in creativa resta sul cursore, e torna nello slot 1
+    # in creativa resta sul cursore: un altro clic sul posto, ora occupato, da' la risposta dello slot occupato nella
+    # riga dei costi, che dopo 60 tick se ne va (il puntatore resta sul posto: vedi le regole in testa); poi l'elmo
+    # torna nello slot 1
     "@clic 232 470" "@attendi 0.5" "execute unless data entity $u Inventory[{Slot:1b}]" "@trascina 244 100 100 250"
-    "@attendi 1" "execute unless entity @e[type=minecraft:item]" "@clic 232 470" "@attendi 0.5"
+    "@attendi 1" "execute unless entity @e[type=minecraft:item]"
+    "@punta 244 100" "@attendi 1" "@scatto prima-della-risposta" "@clic 244 100" "@attendi 1" "@scatto risposta"
+    "@attendi 4" "@scatto risposta-finita"
+    "@clic 232 470" "@attendi 0.5"
     "execute if data entity $u Inventory[{Slot:1b,id:\"redstone_exoframes:scrap_helmet\"}]" "$NEUTRAL" "@attendi 1"
     "@scatto montato"
-    # 12. lucchetto: il clic sul lucchetto lo sblocca; il lucchetto aperto arriva solo con la vista del server
-    "@clic 764 56" "@attendi 1" "$NEUTRAL" "@attendi 1" "@scatto sbloccato"
+    # 12. lucchetto: il clic sul lucchetto lo sblocca; il lucchetto aperto arriva solo con la vista del server, con la
+    # risposta di conferma, che dopo 60 tick se ne va
+    "@clic 764 56" "$NEUTRAL" "@attendi 1" "@scatto risposta-lucchetto" "@attendi 4" "@scatto sbloccato"
     # 13. vista: a schermata aperta, con lo sguardo sul telaio, /exoframe lock lo blocca; il lucchetto chiuso arriva con
     # il pacchetto station_view
     "tp $u 0.5 -60 0.5 0 -40" "@attendi 1" "execute as $u run exoframe lock" "@attendi 2" "@scatto bloccato"
@@ -293,8 +336,8 @@ steps=(
     # 18. fine, all'aperto per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15"
 )
-shots=(stazione-posata nessun-telaio stazione-aperta girata suggerimento-torso scelta-torso smontato montato
-    sbloccato bloccato rinforzato telaio-tolto)
+shots=(stazione-posata nessun-telaio stazione-aperta girata suggerimento-torso scelta-torso smontato
+    prima-della-risposta risposta risposta-finita montato risposta-lucchetto sbloccato bloccato rinforzato telaio-tolto)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
@@ -313,6 +356,9 @@ if [ "${M4A_SOLO_CONTROLLI:-}" != 1 ]; then
             problems+=("client_shot.sh e' uscito con $code")
         fi
     fi
+elif [ -s "$out/log-check.txt" ]; then
+    # solo i controlli: gli avvisi del mod dell'esecuzione che ha fatto gli scatti fanno fallire lo stesso
+    problems+=("avvisi del mod fuori elenco in $out/log-check.txt")
 fi
 
 # --- controlli sugli scatti -----------------------------------------------------------------------------------------
@@ -326,7 +372,8 @@ checks() {
     local m1 m2 m3 m4 good front_width side_width drop
     local open="$out/stazione-aperta.png" turned="$out/girata.png" chosen="$out/scelta-torso.png"
     local unmounted="$out/smontato.png" mounted="$out/montato.png" unlocked="$out/sbloccato.png"
-    local locked="$out/bloccato.png" reinforced="$out/rinforzato.png"
+    local locked="$out/bloccato.png" reinforced="$out/rinforzato.png" before_reply="$out/prima-della-risposta.png"
+    local reply="$out/risposta.png" reply_gone="$out/risposta-finita.png" lock_reply="$out/risposta-lucchetto.png"
 
     m1=$(take_measure magenta "$open" "$CLIP_RECT")
     m2=$(take_measure magenta "$open" "$SCREEN_RECT")
@@ -398,6 +445,20 @@ checks() {
     good=1
     [ "$(val "$m1" pixel)" -ge "$SHIELD_MIN" ] && inside "$SHIELD_RECT" && good=0
     verdict rinforzato "$good" "schermata $m1" "pixel >= $SHIELD_MIN dentro $SHIELD_RECT: lo scudo, e nient'altro"
+
+    local refusal_in=1 confirm_in=1
+    m1=$(take_measure differenza "$reply" "$before_reply" "$SCREEN_RECT")
+    box "$m1"
+    inside "$COST_RECT" && refusal_in=0
+    m2=$(take_measure differenza "$lock_reply" "$unlocked" "$SCREEN_RECT")
+    box "$m2"
+    inside "$COST_RECT" && confirm_in=0
+    m3=$(take_measure differenza "$reply_gone" "$before_reply" "$SCREEN_RECT")
+    good=1
+    [ "$(val "$m1" pixel)" -ge "$REPLY_MIN" ] && [ "$refusal_in" -eq 0 ] && [ "$(val "$m2" pixel)" -ge "$REPLY_MIN" ] \
+        && [ "$confirm_in" -eq 0 ] && [ "$(val "$m3" pixel)" -eq 0 ] && good=0
+    verdict risposta "$good" "slot occupato $m1; lucchetto $m2; finita $m3" \
+        "pixel >= $REPLY_MIN dentro $COST_RECT per lo slot occupato e per il lucchetto, e 0 a risposta finita"
 }
 
 if [ "${#missing[@]}" -eq 0 ]; then
@@ -408,7 +469,11 @@ elif [ "${#problems[@]}" -eq 0 ]; then
 fi
 
 if [ "${#problems[@]}" -eq 0 ]; then
-    echo "OK $variant: scatti in $out"
+    if [ "${M4A_SOLO_CONTROLLI:-}" = 1 ]; then
+        echo "OK $variant: scatti in $out (esecuzione saltata, solo i controlli)"
+    else
+        echo "OK $variant: scatti in $out"
+    fi
     exit 0
 fi
 reason=$(printf '%s; ' "${problems[@]}")

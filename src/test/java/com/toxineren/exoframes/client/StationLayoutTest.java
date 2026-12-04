@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,7 +34,9 @@ import org.junit.jupiter.api.Test;
  * posti sotto il puntatore e i numeri dei clic (design §5.3 e §5.6), l'intestazione che perde il massimo quando non ci
  * sta, il disegno di ogni widget nel suo stato, le righe del suggerimento del lucchetto dalla vista; i disegni della
  * texture della schermata (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, lo sfondo
- * opaco, nessun magenta, la grandezza dei rettangoli che riempiono e i colori esatti della legenda.
+ * opaco, nessun magenta, la grandezza dei rettangoli che riempiono e i colori esatti della legenda; la risposta della
+ * stazione nella riga dei costi (design M4 §19.3), al piu' due righe chiuse da "...", e i suoi 60 tick da un numero
+ * nuovo.
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -51,14 +54,19 @@ class StationLayoutTest {
     private static final int CELL_RED = 0xFFC81E1E;
 
     /**
-     * I riquadri dei widget della parte 4b in tools/art/gui_layout.py: materiale, ripara, tutto, le due regioni,
-     * tavolozza, predefinito, moduli e il pannello dei preset. Nessun riquadro di questa schermata li tocca, salvo il
-     * pannello centrale che li contiene.
+     * I riquadri dei widget della parte 4b in tools/art/gui_layout.py ancora da fare: materiale, ripara, tutto, le due
+     * regioni, tavolozza, predefinito, moduli e, del pannello dei preset, l'etichetta e le tre righe (la riga dei
+     * costi, nello stesso pannello, e' gia' della schermata: la risposta della stazione, design M4 §19.3). Nessun
+     * riquadro di questa schermata li tocca, salvo il pannello centrale che ne contiene una parte.
      */
     private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 52, 99, 70), new Rect(102, 53, 146, 69),
             new Rect(148, 53, 207, 69), new Rect(81, 73, 143, 85), new Rect(145, 73, 207, 85),
             new Rect(81, 88, 191, 110), new Rect(193, 88, 207, 110), new Rect(81, 113, 171, 131),
-            new Rect(175, 138, 309, 225));
+            new Rect(177, 140, 240, 149), new Rect(177, 150, 301, 166), new Rect(177, 168, 301, 184),
+            new Rect(177, 186, 301, 202));
+
+    /** Una larghezza finta dei testi: 6 pixel per carattere, come le lettere larghe del font del gioco. */
+    private static final ToIntFunction<String> SIX_PER_CHARACTER = text -> 6 * text.length();
 
     @Test
     void widgetsStayInsideTheScreenAndDoNotOverlap() {
@@ -115,6 +123,7 @@ class StationLayoutTest {
         blocks.put("STOWED", StationLayout.STOWED);
         blocks.put("SHIELD", StationLayout.SHIELD);
         blocks.put("LOCK", StationLayout.LOCK);
+        blocks.put("COST_ROW", StationLayout.COST_ROW);
         assertNoOverlap(blocks);
         assertNoOverlap(framePanel);
         assertNoOverlap(header);
@@ -171,6 +180,7 @@ class StationLayoutTest {
         assertEquals("36x36+214+452", onScreen(hotbarSlot1));
         assertEquals("32x24+748+44", onScreen(StationLayout.LOCK));
         assertEquals("28x24+716+44", onScreen(StationLayout.SHIELD));
+        assertEquals("260x38+518+448", onScreen(StationLayout.COST_ROW));
 
         assertEquals("276,260", centreOnScreen(StationLayout.ALL_BUTTON));
         assertEquals("566,90", centreOnScreen(StationLayout.UNMOUNT));
@@ -437,6 +447,69 @@ class StationLayoutTest {
                 StationLayout.lockTooltipKeys(lockView(false, true, false)));
     }
 
+    @Test
+    void replyWrapsInTwoLinesClosedWithDots() {
+        // le due righe e la riga sola stanno nella riga dei costi
+        assertInside("the two reply lines", new Rect(StationLayout.REPLY_X, StationLayout.REPLY_TOP_TWO,
+                StationLayout.REPLY_X + StationLayout.REPLY_WIDTH,
+                StationLayout.REPLY_TOP_TWO + 2 * StationLayout.REPLY_LINE_STEP), "COST_ROW", StationLayout.COST_ROW);
+        assertInside("the single reply line", new Rect(StationLayout.REPLY_X, StationLayout.REPLY_TOP_ONE,
+                StationLayout.REPLY_X + StationLayout.REPLY_WIDTH,
+                StationLayout.REPLY_TOP_ONE + StationLayout.REPLY_LINE_STEP), "COST_ROW", StationLayout.COST_ROW);
+
+        assertEquals(List.of("Short"), StationLayout.replyLines("Short", SIX_PER_CHARACTER));
+        // 26 caratteri, 156 pixel: a capo dopo "already" (20 caratteri, 120 pixel)
+        assertEquals(List.of("That slot is already", "taken"),
+                StationLayout.replyLines("That slot is already taken", SIX_PER_CHARACTER));
+        // tre righe: la seconda perde caratteri dalla fine finche' con "..." sta nella larghezza
+        List<String> three = StationLayout.replyLines(
+                "Exoframe locked: only its owner can use it, and nobody else may change it now", SIX_PER_CHARACTER);
+        assertEquals(2, three.size(), "a text of three lines: " + three);
+        assertEquals("Exoframe locked: only", three.get(0));
+        assertTrue(three.get(1).endsWith("..."), "the second line does not end with dots: " + three.get(1));
+        assertTrue(SIX_PER_CHARACTER.applyAsInt(three.get(1)) <= StationLayout.REPLY_WIDTH,
+                "the second line is too wide: " + three.get(1));
+        assertEquals("its owner can use ...", three.get(1));
+        // una parola piu' larga della riga si spezza per caratteri: 21 (126 pixel) e 9
+        String word = "x".repeat(30);
+        assertEquals(List.of("x".repeat(21), "x".repeat(9)), StationLayout.replyLines(word, SIX_PER_CHARACTER));
+        assertEquals(List.of(), StationLayout.replyLines("", SIX_PER_CHARACTER));
+    }
+
+    @Test
+    void replyShowsForSixtyTicksFromANewSerial() {
+        StationLayout.ReplyClock clock = new StationLayout.ReplyClock(0);
+        assertFalse(clock.showing(), "a clock born without a reply");
+        clock.see(0);
+        assertFalse(clock.showing(), "a view without a reply");
+        clock.see(1);
+        assertTrue(clock.showing(), "a new serial");
+        for (int tick = 1; tick < StationLayout.REPLY_TICKS; tick++) {
+            clock.tick();
+            clock.see(1);
+            assertTrue(clock.showing(), "the reply after " + tick + " ticks");
+        }
+        clock.tick();
+        assertFalse(clock.showing(), "the reply after " + StationLayout.REPLY_TICKS + " ticks");
+        clock.see(1);
+        assertFalse(clock.showing(), "the same serial again");
+        clock.see(2);
+        assertTrue(clock.showing(), "the next serial");
+        clock.clear();
+        assertFalse(clock.showing(), "after a click that sends a number");
+        clock.see(2);
+        assertFalse(clock.showing(), "the cleared serial again");
+        clock.tick();
+        assertFalse(clock.showing(), "a tick of a cleared clock");
+
+        // la schermata rifatta con un numero gia' visto, come all'apertura: la risposta vecchia non torna
+        StationLayout.ReplyClock reopened = new StationLayout.ReplyClock(5);
+        reopened.see(5);
+        assertFalse(reopened.showing(), "an old reply came back");
+        reopened.see(6);
+        assertTrue(reopened.showing(), "a new reply after the old one");
+    }
+
     /** Tutti i riquadri della tabella "Disposizione della schermata", per nome. */
     private static Map<String, Rect> table() {
         Map<String, Rect> table = new LinkedHashMap<>();
@@ -455,6 +528,7 @@ class StationLayoutTest {
         table.put("UNMOUNT", StationLayout.UNMOUNT);
         table.put("SHIELD", StationLayout.SHIELD);
         table.put("LOCK", StationLayout.LOCK);
+        table.put("COST_ROW", StationLayout.COST_ROW);
         return table;
     }
 
