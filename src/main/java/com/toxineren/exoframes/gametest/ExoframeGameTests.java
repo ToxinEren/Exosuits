@@ -190,7 +190,7 @@ public final class ExoframeGameTests {
         add(tests, "slotGuardDeletesPlaceholdersInGridAndContainer",
                 ExoframeGameTests::slotGuardDeletesPlaceholdersInGridAndContainer);
         add(tests, "thrownPlaceholderIsNotDropped", ExoframeGameTests::thrownPlaceholderIsNotDropped);
-        add(tests, "debugWearViaGivesBackStowedArmor", ExoframeGameTests::debugWearViaGivesBackStowedArmor);
+        add(tests, "debugWearOffGivesBackStowedArmor", ExoframeGameTests::debugWearOffGivesBackStowedArmor);
         add(tests, "enteringRemembersTheFrameSpotAsSafe", ExoframeGameTests::enteringRemembersTheFrameSpotAsSafe);
         add(tests, "safeSpotFollowsTheFloorDown", ExoframeGameTests::safeSpotFollowsTheFloorDown);
         add(tests, "deathClearsPlaceholdersFromTheCraftingGrid",
@@ -378,9 +378,9 @@ public final class ExoframeGameTests {
     }
 
     /**
-     * Il comando {@code /exoframe debug wear rottame 2 <primary> <secondary>}: un record indossato con sei pezzi
+     * Il comando {@code /exoframe debug wear scrap 2 <primary> <secondary>}: un record indossato con sei pezzi
      * SCRAP CRITICAL con i colori dati, e lo stesso riassunto sul torso. Prima un colore malformato fa fallire il
-     * comando senza cambiare nulla (nessun record). Alla fine {@code via} toglie il record.
+     * comando senza cambiare nulla (nessun record). Alla fine {@code off} toglie il record.
      */
     private static void debugWearWithStateAndColors(GameTestHelper helper) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
@@ -390,7 +390,7 @@ public final class ExoframeGameTests {
 
         boolean failed = false;
         try {
-            dispatcher.execute("exoframe debug wear rottame 2 12345G 00ff00", source);
+            dispatcher.execute("exoframe debug wear scrap 2 12345G 00ff00", source);
         } catch (CommandSyntaxException e) {
             failed = true;
         }
@@ -398,7 +398,7 @@ public final class ExoframeGameTests {
         helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
                 && Compat.frameState().wornFrameId(player).isEmpty(), "a failed command changed something");
 
-        runCommand(dispatcher, source, "exoframe debug wear rottame 2 Ab12Ef 00ff00");
+        runCommand(dispatcher, source, "exoframe debug wear scrap 2 Ab12Ef 00ff00");
         assertPlaceholdersWorn(helper, player);
         Optional<SuitSummary> written = Compat.itemData().suitSummary(player.getItemBySlot(EquipmentSlot.CHEST));
         helper.assertTrue(written.isPresent(), "no suit summary on the torso");
@@ -412,17 +412,17 @@ public final class ExoframeGameTests {
                 "iron chestplate not moved to the inventory");
         Optional<SuitSummary> recorded = Compat.frameState().get(player).map(SuitSummary::of);
         helper.assertTrue(recorded.equals(written), "record state gives " + recorded + ", torso " + written);
-        runCommand(dispatcher, source, "exoframe debug wear via");
+        runCommand(dispatcher, source, "exoframe debug wear off");
         helper.assertTrue(Compat.frameState().wornFrameId(player).isEmpty() && countPlaceholders(player) == 0,
-                "via left the record or placeholders");
+                "wear off left the record or placeholders");
         helper.succeed();
     }
 
     /**
      * Segnaposto del torso con riassunto assente o malformato, come da {@code /give}, altre mod o dati vecchi: la
      * lettura non lancia (vuota senza riassunto o con {@code visual} non compound, telaio nudo se le voci sono tutte
-     * sconosciute), {@code via} li toglie ovunque anche senza un record, {@code nudo} sostituisce quello indossato e
-     * crea il record nudo, e {@code via} lo toglie.
+     * sconosciute), {@code off} li toglie ovunque anche senza un record, {@code bare} sostituisce quello indossato e
+     * crea il record nudo, e {@code off} lo toglie.
      */
     private static void debugWearHandlesTorsoWithoutValidSummary(GameTestHelper helper) {
         ItemStack bare = new ItemStack(ModItems.EXOFRAME_TORSO.get());
@@ -459,22 +459,22 @@ public final class ExoframeGameTests {
         CommandSourceStack source = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
         CommandDispatcher<CommandSourceStack> dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
 
-        runCommand(dispatcher, source, "exoframe debug wear via");
+        runCommand(dispatcher, source, "exoframe debug wear off");
         helper.assertTrue(countPlaceholders(player) == 0,
-                countPlaceholders(player) + " placeholders left after via");
+                countPlaceholders(player) + " placeholders left after wear off");
 
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.EXOFRAME_TORSO.get()));
-        runCommand(dispatcher, source, "exoframe debug wear nudo");
+        runCommand(dispatcher, source, "exoframe debug wear bare");
         assertPlaceholdersWorn(helper, player);
         helper.assertTrue(countPlaceholders(player) == 4,
-                countPlaceholders(player) + " placeholders after nudo, expected the 4 worn ones");
+                countPlaceholders(player) + " placeholders after wear bare, expected the 4 worn ones");
         Optional<SuitSummary> written = Compat.itemData().suitSummary(player.getItemBySlot(EquipmentSlot.CHEST));
-        helper.assertTrue(Optional.of(SuitSummary.BARE).equals(written), "wrong summary after nudo: " + written);
+        helper.assertTrue(Optional.of(SuitSummary.BARE).equals(written), "wrong summary after wear bare: " + written);
         helper.assertTrue(Compat.frameState().get(player).map(SuitSummary::of).equals(Optional.of(SuitSummary.BARE)),
-                "no bare worn record after nudo");
-        runCommand(dispatcher, source, "exoframe debug wear via");
+                "no bare worn record after wear bare");
+        runCommand(dispatcher, source, "exoframe debug wear off");
         helper.assertTrue(Compat.frameState().wornFrameId(player).isEmpty() && countPlaceholders(player) == 0,
-                "via left the record or placeholders");
+                "wear off left the record or placeholders");
         helper.succeed();
     }
 
@@ -1289,9 +1289,9 @@ public final class ExoframeGameTests {
     }
 
     /**
-     * {@code /exoframe debug place nudo} e {@code rottame}: il telaio al suolo sotto i piedi di chi esegue, con il suo
-     * orientamento e lui come proprietario; nudo senza nulla, rottame con i sei pezzi Rottame e una cella carica. Dove
-     * c'e' gia' un telaio il comando non piazza nulla.
+     * {@code /exoframe debug place bare} e {@code scrap}: il telaio al suolo sotto i piedi di chi esegue, con il suo
+     * orientamento e lui come proprietario; {@code bare} senza nulla, {@code scrap} con i sei pezzi Rottame e una cella
+     * carica. Dove c'e' gia' un telaio il comando non piazza nulla.
      */
     private static void debugPlaceBareAndScrap(GameTestHelper helper) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
@@ -1304,16 +1304,16 @@ public final class ExoframeGameTests {
         Vec3 bareFeet = helper.absoluteVec(new Vec3(2.5, 2.0, 2.5));
         player.moveTo(bareFeet.x, bareFeet.y, bareFeet.z, 90f, 0f);
         runCommand(dispatcher, player.createCommandSourceStack().withPermission(2).withSuppressedOutput(),
-                "exoframe debug place nudo");
+                "exoframe debug place bare");
         ExoframeEntity bare = frameAt(helper, bareFeet);
         PlacedFrame bareRecord = Compat.frameState().placed(server, bare.frameId()).orElseThrow();
         helper.assertTrue(player.getUUID().equals(bareRecord.state().owner()) && bareRecord.state().pieces().isEmpty()
                 && bareRecord.state().cell() == null && bareRecord.yaw() == 90f,
-                "nudo did not place an empty frame owned by the executor: " + bareRecord);
+                "place bare did not place an empty frame owned by the executor: " + bareRecord);
 
         int again = 0;
         try {
-            again = dispatcher.execute("exoframe debug place nudo",
+            again = dispatcher.execute("exoframe debug place bare",
                     player.createCommandSourceStack().withPermission(2).withSuppressedOutput());
         } catch (CommandSyntaxException e) {
             again = 0;
@@ -1325,16 +1325,16 @@ public final class ExoframeGameTests {
         Vec3 scrapFeet = helper.absoluteVec(new Vec3(5.5, 2.0, 5.5));
         player.moveTo(scrapFeet.x, scrapFeet.y + 2.0, scrapFeet.z, -30f, 0f);
         runCommand(dispatcher, player.createCommandSourceStack().withPermission(2).withSuppressedOutput(),
-                "exoframe debug place rottame");
+                "exoframe debug place scrap");
         ExoframeEntity scrap = frameAt(helper, scrapFeet);
         FrameState scrapState = Compat.frameState().placed(server, scrap.frameId()).orElseThrow().state();
-        helper.assertTrue(player.getUUID().equals(scrapState.owner()), "rottame not owned by the executor");
+        helper.assertTrue(player.getUUID().equals(scrapState.owner()), "place scrap: frame not owned by the executor");
         helper.assertTrue(scrapState.pieces().keySet().equals(EnumSet.allOf(PieceSlot.class))
                 && scrapState.pieces().values().stream().allMatch(piece -> piece.tier() == Tier.SCRAP),
-                "rottame does not have the six scrap pieces: " + scrapState.pieces().keySet());
+                "place scrap: frame without the six scrap pieces: " + scrapState.pieces().keySet());
         int capacity = RedstoneExoframes.config().energy.cellCapacity;
         helper.assertTrue(scrapState.cell() != null && scrapState.cell().stored() == capacity,
-                "rottame has no charged cell: " + scrapState.cell());
+                "place scrap: frame without a charged cell: " + scrapState.cell());
 
         for (ExoframeEntity frame : List.of(bare, scrap)) {
             helper.assertTrue(Compat.frameState().removePlaced(server, frame.frameId()), "removePlaced refused");
@@ -2551,10 +2551,10 @@ public final class ExoframeGameTests {
     }
 
     /**
-     * {@code /exoframe debug wear via} su chi e' entrato davvero in un telaio con un elmo di ferro: l'elmo torna in
+     * {@code /exoframe debug wear off} su chi e' entrato davvero in un telaio con un elmo di ferro: l'elmo torna in
      * testa, il record indossato non c'e' piu' e nulla resta fra le voci dei telai tolti; nessun segnaposto.
      */
-    private static void debugWearViaGivesBackStowedArmor(GameTestHelper helper) {
+    private static void debugWearOffGivesBackStowedArmor(GameTestHelper helper) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
         MinecraftServer server = helper.getLevel().getServer();
         ItemStack helmet = new ItemStack(Items.IRON_HELMET);
@@ -2565,15 +2565,15 @@ public final class ExoframeGameTests {
                 "helmet not stowed on entering");
         CommandSourceStack source = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
 
-        runCommand(server.getCommands().getDispatcher(), source, "exoframe debug wear via");
+        runCommand(server.getCommands().getDispatcher(), source, "exoframe debug wear off");
 
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
         helper.assertTrue(ItemStack.matches(helmet, head), "helmet not back on the head: " + head);
         helper.assertTrue(Compat.frameState().wornFrameId(player).isEmpty()
                 && Compat.frameState().placed(server, frameId).isEmpty(), "frame still in the registry");
         helper.assertTrue(Compat.gameTests().orphanedStowed(server, frameId).isEmpty(),
-                "via left orphaned entries: " + Compat.gameTests().orphanedStowed(server, frameId));
-        helper.assertTrue(countPlaceholders(player) == 0, "placeholders left after via");
+                "wear off left orphaned entries: " + Compat.gameTests().orphanedStowed(server, frameId));
+        helper.assertTrue(countPlaceholders(player) == 0, "placeholders left after wear off");
         helper.succeed();
     }
 
@@ -2814,7 +2814,7 @@ public final class ExoframeGameTests {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
         CommandDispatcher<CommandSourceStack> dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
         CommandSourceStack player0 = player.createCommandSourceStack().withPermission(0).withSuppressedOutput();
-        for (String command : List.of("exoframe debug wear via", "exoframe remove")) {
+        for (String command : List.of("exoframe debug wear off", "exoframe remove")) {
             boolean unknown;
             try {
                 dispatcher.execute(command, player0);
@@ -2827,7 +2827,7 @@ public final class ExoframeGameTests {
         standFacingNorth(helper, player, new Vec3(2.5, 1.0, 5.5));
         helper.assertTrue(exoframeCommand(helper, player, 0, "unlock") == 0, "unlock without a frame succeeded");
         runCommand(dispatcher, player.createCommandSourceStack().withPermission(2).withSuppressedOutput(),
-                "exoframe debug wear via");
+                "exoframe debug wear off");
         helper.succeed();
     }
 

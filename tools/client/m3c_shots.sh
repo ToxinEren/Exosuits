@@ -4,7 +4,7 @@
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m3c_shots.sh <variante> <cartella>
 #
-# Il giocatore passa in sopravvivenza e indossa la tuta Rottame con /exoframe debug wear rottame (cella carica a 10 000
+# Il giocatore passa in sopravvivenza e indossa la tuta Rottame con /exoframe debug wear scrap (cella carica a 10 000
 # RE). Prima le costruzioni della ricognizione (docs/superpowers/specs/ricognizioni/2026-11-15-m3c-movimento-e-dati.md):
 # una vasca profonda 3 dentro pareti di vetro (x 10-14, z -2..12), un canale d'acqua profondo 1 (x 20-24, y -61), una
 # sorgente d'acqua per la corrente (40 -60 -20) e uno scalino di pietra alto 1 (x -6..-3, z 3..10). Le soglie sono
@@ -82,7 +82,7 @@ steps=(
     "setblock 40 -60 -20 water"
     "fill -6 -60 3 -3 -60 10 stone"
     "@attendi 3"
-    "execute as $u run exoframe debug wear rottame" "@attendi 2"
+    "execute as $u run exoframe debug wear scrap" "@attendi 2"
     # 1. affondare
     "tp $u 12.5 -58 0.5 0 0" "@attendi 1.5" "$P" "$(at 12.5 -60 0.5 0.1)"
     # 2. Spazio sul fondo: nessuna risalita

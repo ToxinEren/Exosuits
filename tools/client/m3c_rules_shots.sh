@@ -14,7 +14,7 @@
 #
 #   1. capacita'      give di una cella da 5 000 RE, inventario aperto: scatto regole-barra, la barra rossa della
 #                     cella a un quarto (3 pixel su 13: 5 000 su 20 000), non a meta' (7 pixel: 5 000 su 10 000). Poi
-#                     /exoframe debug wear rottame: la cella indossata e' piena alla capacita' del server, fra 19 900
+#                     /exoframe debug wear scrap: la cella indossata e' piena alla capacita' del server, fra 19 900
 #                     e 20 000 RE (il controllo dice che il server ha davvero la config cambiata)
 #   2. uscita         V tenuto 2 s: il giocatore e' ancora nella tuta (nessun telaio piazzato); con il secondo del
 #                     predefinito sarebbe uscito. Scatto regole-uscita a 1,5 s: l'avanzamento circa al 50 %
@@ -57,7 +57,7 @@ steps=(
     "gamemode survival $u"
     # capacita': la cella da 5 000 RE mostra la barra a un quarto (20 000 del server), non a meta' (10 000 del client)
     "give $u $cell" "@attendi 2" "@tieni e 0.2" "@attendi 1" "@scatto regole-barra" "@tieni Escape 0.2"
-    "execute as $u run exoframe debug wear rottame" "@attendi 2"
+    "execute as $u run exoframe debug wear scrap" "@attendi 2"
     "$(energy cap)" "execute if score #cap exo_shot matches 19900..20000"
     # uscita: 3 s sul server; con il predefinito del client (1 s) V tenuto 2 s farebbe uscire
     "$worn" "@tieni v 2 regole-uscita 1.5" "@attendi 1" "$worn"

@@ -7,8 +7,8 @@
 #   EXO_ACCEPT_EULA=true bash tools/client/m4d_shots.sh <variante> <cartella>
 #
 # Il giocatore resta in creativa e parte in 0,5 -60 0,5 rivolto a sud. La tuta la veste e la cambia "exoframe debug
-# wear rottame <state>" (sei pezzi Rottame tutti nello stesso stato, 0 integro, 3 rotto, con una cella carica) o
-# "exoframe debug wear nudo" (il telaio senza pezzi); F5 ("@tieni F5 0.2") porta la telecamera dalla prima persona a
+# wear scrap <state>" (sei pezzi Rottame tutti nello stesso stato, 0 integro, 3 rotto, con una cella carica) o
+# "exoframe debug wear bare" (il telaio senza pezzi); F5 ("@tieni F5 0.2") porta la telecamera dalla prima persona a
 # da dietro, poi di fronte, poi di nuovo alla prima persona, dove ogni fase la lascia. Gli scatti hanno i nomi di quelli
 # della seconda prova del design M4 par. 16, piu' la notte, che la prova non ha: i controlli si provano anche senza
 # client, sulle cartelle di quella prova (M4D_SOLO_CONTROLLI, sotto).
@@ -23,7 +23,7 @@
 #                 buio-fronte-nudo, e con la tuta integra in prima persona buio-prima
 #   4. ricarica   la tuta integra; F3+T ("@tieni F3+t 0.3") ricarica le risorse e scrive in chat "Reloaded resource
 #                 packs"; dopo 30 s la ricarica e' finita e la riga della chat sparita: ricarica-retro e ricarica-fronte
-#   5. telaio     in 0,5 -60 4,5, rivolto a nord, "exoframe debug place rottame" piazza sotto i piedi del giocatore un
+#   5. telaio     in 0,5 -60 4,5, rivolto a nord, "exoframe debug place scrap" piazza sotto i piedi del giocatore un
 #                 telaio Rottame armato, con il fronte a nord; il giocatore va in 0,5 -60 -1,5 rivolto a sud, con
 #                 l'inclinazione 8: il telaio a 6 blocchi, nella scatola, in prima persona: buio-telaio
 #   6. notte      "fill -6 -60 -6 6 -54 6 minecraft:air" toglie pareti e tetto (il pavimento resta), "time set
@@ -140,28 +140,28 @@ OSSA_MIN=10
 FIRST_WAIT=12
 
 # --- passi ----------------------------------------------------------------------------------------------------------
-W="execute as $u run exoframe debug wear" # seguito da "rottame <state>" o da "nudo"
+W="execute as $u run exoframe debug wear" # seguito da "scrap <state>" o da "bare"
 F="@tieni F5 0.2"                         # la telecamera: prima persona, da dietro, di fronte, di nuovo prima persona
 
 steps=(
     # 1. attesa
     "@attendi $FIRST_WAIT"
     # 2. giorno: la tuta integra da dietro e di fronte, poi di fronte i pezzi rotti e il telaio nudo
-    "$W rottame 0" "@attendi 5" "$F" "@attendi 4" "@scatto luce-retro" "$F" "@attendi 3" "@scatto luce-fronte"
+    "$W scrap 0" "@attendi 5" "$F" "@attendi 4" "@scatto luce-retro" "$F" "@attendi 3" "@scatto luce-fronte"
     "$F" "@attendi 1"
-    "$W rottame 3" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto luce-fronte-rotto" "$F" "@attendi 1"
-    "$W nudo" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto luce-fronte-nudo" "$F" "@attendi 1"
+    "$W scrap 3" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto luce-fronte-rotto" "$F" "@attendi 1"
+    "$W bare" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto luce-fronte-nudo" "$F" "@attendi 1"
     # 3. buio: la scatola di pietra chiusa, con luce 0 dentro; gli stessi scatti, piu' la prima persona
     "fill -6 -61 -6 6 -54 6 minecraft:stone hollow" "@attendi 8"
-    "$W rottame 0" "@attendi 5" "$F" "@attendi 4" "@scatto buio-retro" "$F" "@attendi 3" "@scatto buio-fronte"
+    "$W scrap 0" "@attendi 5" "$F" "@attendi 4" "@scatto buio-retro" "$F" "@attendi 3" "@scatto buio-fronte"
     "$F" "@attendi 2" "@scatto buio-prima"
-    "$W rottame 3" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto buio-fronte-rotto" "$F" "@attendi 1"
-    "$W nudo" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto buio-fronte-nudo" "$F" "@attendi 1"
+    "$W scrap 3" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto buio-fronte-rotto" "$F" "@attendi 1"
+    "$W bare" "@attendi 5" "$F" "$F" "@attendi 3" "@scatto buio-fronte-nudo" "$F" "@attendi 1"
     # 4. ricarica: F3+T con la tuta integra; in 30 s la ricarica finisce e la riga della chat sparisce
-    "$W rottame 0" "@attendi 5" "@tieni F3+t 0.3" "@attendi 30"
+    "$W scrap 0" "@attendi 5" "@tieni F3+t 0.3" "@attendi 30"
     "$F" "@attendi 4" "@scatto ricarica-retro" "$F" "@attendi 3" "@scatto ricarica-fronte" "$F" "@attendi 1"
     # 5. telaio: piazzato con il fronte a nord e guardato da 6 blocchi, nella scatola, in prima persona
-    "tp $u 0.5 -60 4.5 180 0" "execute as $u run exoframe debug place rottame" "tp $u 0.5 -60 -1.5 0 8"
+    "tp $u 0.5 -60 4.5 180 0" "execute as $u run exoframe debug place scrap" "tp $u 0.5 -60 -1.5 0 8"
     "@attendi 4" "@scatto buio-telaio"
     # 6. notte: pareti e tetto via, mezzanotte; rivolto a nord, il telaio alle spalle della telecamera da dietro; un
     # passo avanti e lo stesso tp raddrizzano il corpo dopo la giravolta

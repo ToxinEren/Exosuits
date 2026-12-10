@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
  * Il punto unico per "lo stato indossato e' cambiato" (design §12.14): dopo la scrittura nel registro lo chiamano
  * l'ingresso, l'uscita e la morte ({@link FrameEntry}) e il comando di debug ({@link DebugWear#wear} e
  * {@link DebugWear#remove}). Ricalcola l'ingombro del giocatore e scrive la riga del log; quando lo stato indossato e'
- * finito (uscita, morte, {@code debug wear via}) scarta anche il record del tick ({@link SuitTick}) e toglie gli
+ * finito (uscita, morte, {@code debug wear off}) scarta anche il record del tick ({@link SuitTick}) e toglie gli
  * attributi della tuta. All'ingresso non applica nulla: gli attributi li applica il tick alla prima valutazione del
  * record. Rientro nel server e rinascita non passano di qui: li copre il record del tick (§12.3). {@link SlotGuard}
  * non lo chiama, perche' non scrive mai il registro: i suoi cambi degli slot sono viste del registro, non cambi dello

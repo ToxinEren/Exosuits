@@ -285,7 +285,7 @@ steps=(
     # 4. senza telaio: il clic non apre nulla e lo dice sulla barra delle azioni
     "tp $u 0.5 -60 0.5 0 60" "@attendi 1" "@click destro" "@attendi 0.5" "@scatto nessun-telaio"
     # 5. telaio: la tuta indossata sopra la principale e lasciata li' con V
-    "tp $u 0.5 -59 1.5 0 15" "execute as $u run exoframe debug wear rottame 0 FF00FF FF00FF" "@attendi 2"
+    "tp $u 0.5 -59 1.5 0 15" "execute as $u run exoframe debug wear scrap 0 FF00FF FF00FF" "@attendi 2"
     "@tieni v 2" "@attendi 1"
     "execute if entity @e[type=redstone_exoframes:exoframe,x=0.5,y=-59,z=1.5,distance=..0.2]"
     "tp $u 0.5 -60 0.5 0 60" "@attendi 1"

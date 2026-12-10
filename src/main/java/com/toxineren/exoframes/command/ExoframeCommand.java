@@ -71,22 +71,22 @@ import net.minecraft.world.item.ItemStack;
  * e i rami di debug: quello che mette addosso a chi lo esegue un telaio vero, con il suo record indossato nel
  * registro ({@link DebugWear}), e lo veste con i segnaposto:
  * <ul>
- * <li>{@code /exoframe debug wear nudo}: telaio senza pezzi;</li>
- * <li>{@code /exoframe debug wear rottame [state 0..3] [primary RRGGBB] [secondary RRGGBB]}: sei pezzi
+ * <li>{@code /exoframe debug wear bare}: telaio senza pezzi;</li>
+ * <li>{@code /exoframe debug wear scrap [state 0..3] [primary RRGGBB] [secondary RRGGBB]}: sei pezzi
  * {@link Tier#SCRAP} nella condizione data (0 intatto, 1 danneggiato, 2 critico, 3 rotto; 0 se omessa) e con i
  * colori dati in esadecimale senza {@code #} (non dipinti se omessi);</li>
- * <li>{@code /exoframe debug wear via}: elimina il telaio che il giocatore indossa, comunque ci sia entrato (anche uno
+ * <li>{@code /exoframe debug wear off}: elimina il telaio che il giocatore indossa, comunque ci sia entrato (anche uno
  * entrato da un telaio piazzato, con i suoi pezzi e la sua cella): l'armatura stivata gli torna, il record si toglie
  * dal registro e i segnaposto se ne vanno.</li>
  * </ul>
- * {@code nudo} e {@code rottame} creano il record indossato se il giocatore non ne ha uno, altrimenti ne sostituiscono
+ * {@code bare} e {@code scrap} creano il record indossato se il giocatore non ne ha uno, altrimenti ne sostituiscono
  * pezzi e cella (quelli che c'erano si eliminano), sempre con una cella carica; l'armatura stivata non si tocca. Il
  * ramo {@code place} piazza un telaio nel mondo ({@link FramePlacement}) al suolo sotto i piedi di chi lo esegue, con il
  * suo orientamento e lui come proprietario (rifiutato, come l'oggetto telaio, se li' il telaio non ci sta o se il punto
  * e' fuori dal bordo del mondo):
  * <ul>
- * <li>{@code /exoframe debug place nudo}: telaio vuoto;</li>
- * <li>{@code /exoframe debug place rottame}: i sei pezzi Rottame e una cella carica, fatti con gli oggetti come se li
+ * <li>{@code /exoframe debug place bare}: telaio vuoto;</li>
+ * <li>{@code /exoframe debug place scrap}: i sei pezzi Rottame e una cella carica, fatti con gli oggetti come se li
  * montasse un giocatore.</li>
  * </ul>
  * Il ramo {@code energy} legge e imposta la carica della cella del telaio indossato ({@link DebugEnergy}; design
@@ -148,15 +148,15 @@ public final class ExoframeCommand {
                 .then(Commands.literal("debug")
                         .requires(source -> source.hasPermission(OPERATOR_LEVEL))
                         .then(Commands.literal("wear")
-                                .then(Commands.literal("nudo")
+                                .then(Commands.literal("bare")
                                         .executes(context -> wear(context, SuitSummary.BARE, "wear.bare")))
                                 .then(scrapBranch())
-                                .then(Commands.literal("via")
+                                .then(Commands.literal("off")
                                         .executes(ExoframeCommand::debugRemove)))
                         .then(Commands.literal("place")
-                                .then(Commands.literal("nudo")
+                                .then(Commands.literal("bare")
                                         .executes(context -> place(context, false, "place.bare")))
-                                .then(Commands.literal("rottame")
+                                .then(Commands.literal("scrap")
                                         .executes(context -> place(context, true, "place.scrap"))))
                         .then(Commands.literal("energy")
                                 .executes(ExoframeCommand::showEnergy)
@@ -168,9 +168,9 @@ public final class ExoframeCommand {
                                                 BoolArgumentType.getBool(context, VALUE)))))));
     }
 
-    /** {@code rottame [state] [primary] [secondary]}: ogni argomento opzionale e' ammesso solo dopo i precedenti. */
+    /** {@code scrap [state] [primary] [secondary]}: ogni argomento opzionale e' ammesso solo dopo i precedenti. */
     private static LiteralArgumentBuilder<CommandSourceStack> scrapBranch() {
-        return Commands.literal("rottame")
+        return Commands.literal("scrap")
                 .executes(context -> wearScrap(context, 0, null, null))
                 .then(Commands.argument(STATE, IntegerArgumentType.integer(0, 3))
                         .executes(context -> wearScrap(context, state(context), null, null))
@@ -211,7 +211,7 @@ public final class ExoframeCommand {
     }
 
     /**
-     * {@code via}: con un telaio indossato lo elimina ({@link DebugWear#remove}) e lo dice; senza, toglie solo i
+     * {@code off}: con un telaio indossato lo elimina ({@link DebugWear#remove}) e lo dice; senza, toglie solo i
      * segnaposto e dice quanti. Il risultato e' il numero di segnaposto tolti.
      */
     private static int debugRemove(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

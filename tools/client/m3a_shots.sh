@@ -44,14 +44,14 @@ names=()
 commands=()
 add() { names+=("$1"); commands+=("$2"); }
 # I comandi di uno scatto sono separati da "|".
-add 01-nudo "$wear nudo|$ruler"
-add 02-rottame-s0 "$wear rottame 0|$ruler"
-add 03-rottame-s1 "$wear rottame 1"
-add 04-rottame-s2 "$wear rottame 2"
-add 05-rottame-s3 "$wear rottame 3"
-add 06-colori "$wear rottame 0 3A6EA5 D9D9D9"
-add 07-mani "$wear rottame 0|item replace entity $u weapon.mainhand with minecraft:iron_pickaxe|item replace entity $u weapon.offhand with minecraft:shield"
-add 08-sdraiato "$wear nudo|execute as $u at @s run setblock ~ ~1 ~ minecraft:glass"
+add 01-nudo "$wear bare|$ruler"
+add 02-rottame-s0 "$wear scrap 0|$ruler"
+add 03-rottame-s1 "$wear scrap 1"
+add 04-rottame-s2 "$wear scrap 2"
+add 05-rottame-s3 "$wear scrap 3"
+add 06-colori "$wear scrap 0 3A6EA5 D9D9D9"
+add 07-mani "$wear scrap 0|item replace entity $u weapon.mainhand with minecraft:iron_pickaxe|item replace entity $u weapon.offhand with minecraft:shield"
+add 08-sdraiato "$wear bare|execute as $u at @s run setblock ~ ~1 ~ minecraft:glass"
 
 # La cartella la crea client_shot.sh, dopo i suoi controlli: con l'EULA non accettata o una variante sbagliata non
 # resta una cartella vuota.

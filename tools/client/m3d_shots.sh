@@ -161,7 +161,7 @@ FIRST_WAIT=12
 # --- passi ----------------------------------------------------------------------------------------------------------
 INV="effect give $u minecraft:invisibility 30 0 true"
 VIS="effect clear $u minecraft:invisibility"
-WEAR="execute as $u run exoframe debug wear rottame 0 FF00FF FF00FF"
+WEAR="execute as $u run exoframe debug wear scrap 0 FF00FF FF00FF"
 QUI="tp $u 0.5 -60 0.5 0 15"
 
 steps_a=(
@@ -171,7 +171,7 @@ steps_a=(
     # 2. tuta dipinta, prima di ogni F5 e dell'inventario: il segno young (commento di testa)
     "$WEAR" "@attendi 2" "@scatto braccio-rottame" "$INV" "@attendi 1" "@scatto tuta-senza" "$VIS" "@attendi 1"
     # 3. telaio nudo, e lo stesso da invisibile: il suo HUD e' la sola barra (commento di testa)
-    "execute as $u run exoframe debug wear nudo" "@attendi 2" "@scatto braccio-nudo"
+    "execute as $u run exoframe debug wear bare" "@attendi 2" "@scatto braccio-nudo"
     "$INV" "@attendi 1" "@scatto nudo-senza" "$VIS" "@attendi 1"
     # 4. un altro oggetto. L'attesa: il bastone sblocca otto ricette, e l'avviso delle ricette, che ha il titolo
     # magenta, dura 5 s piu' l'entrata e l'uscita
@@ -182,10 +182,10 @@ steps_a=(
     # 6. terza persona (da dietro) e ritorno: F5 tre volte
     "@tieni F5 0.2" "@attendi 2" "@scatto terza-persona" "@tieni F5 0.2" "@tieni F5 0.2" "@attendi 1"
     # 7. senza tuta, dopo
-    "execute as $u run exoframe debug wear via" "$QUI" "@attendi 2" "@scatto base-dopo"
+    "execute as $u run exoframe debug wear off" "$QUI" "@attendi 2" "@scatto base-dopo"
     # 8. un telaio piazzato cinque blocchi davanti, rivolto al giocatore: lo piazza il giocatore stesso da 0,5 -60 5,5
     # rivolto a nord, poi torna al suo posto
-    "$WEAR" "tp $u 0.5 -60 5.5 180 0" "execute as $u run exoframe debug place rottame" "$QUI" "@attendi 2"
+    "$WEAR" "tp $u 0.5 -60 5.5 180 0" "execute as $u run exoframe debug place scrap" "$QUI" "@attendi 2"
     "@scatto telaio-piazzato"
     # 9. anteprima dell'inventario, per ultima: e' l'unico passo con gamemode, e dopo non si misura piu' nulla
     "gamemode survival $u" "@tieni e 0.2" "@attendi 1" "@scatto inventario" "@tieni Escape 0.2"
