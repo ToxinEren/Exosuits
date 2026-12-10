@@ -76,7 +76,7 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
   - Scelta fatta sapendo il rischio: l'opzione consigliata era ridisegnarla, perché un'armatura di terzi riconoscibile può far togliere la mod da CurseForge.
   - Va aggiunto il nucleo di redstone che manca, acceso sulla schiena: "Tienila com'è ma aggiungi il redstone core che manca (controlla mi ricordo così)".
   - Inteso come la cella della schiena accesa di rosso: `CELLA_ROSSA = True` in `strumenti/genera.py` dello zip, oggi False. Un nucleo sul petto solo se lo chiede.
-  - **Quando** (4/12, 11:54 UTC, risposta a una domanda a scelte): "Tieni l'ordine". Prima la 4b-1 e la 4b-2, poi la 4e, poi l'exoframe pesante dopo la M4. L'alternativa scartata era anticiparla, con design e anteprime subito.
+  - **Quando** (10/12, prima delle 22:36 UTC): "Anticipalo", alla domanda "Tengo quest'ordine o metto l'exoframe pesante subito dopo la 4b-1?". Dopo la 4b-1 viene l'exoframe pesante (aggiunta al design, anteprime con la cella della schiena accesa, piano), poi la 4b-2 e la 4e. Sostituisce "Tieni l'ordine" del 4/12 (in fondo).
 - **Prima persona** (17/11): "In prima persona, dentro la tuta, si vede il braccio della tuta."
 - **Stazione e HUD** (27/11):
   - Direzione A, "Officina".
@@ -134,3 +134,4 @@ grep -rniE "$(echo 'pynhqr|bchf|fbaarg|unvxh|snoyr|naguebcvp|bcranv|pbqrk|tcg-|z
 - 15/11: la sessione con il modello "direttore" (la parte sugli agenti col modello grande vale ancora). Poi 16/11: tutto col "direttore" "per ora". Sostituite dal 17/11.
 - Limiti: 99% del modello "direttore", con l'avviso e i workflow in pausa (15/11, 14:23), 50% (15/11), 70% del modello "direttore" (16/11), 95% con ripresa giovedì alle 18 (17/11), 50% (18/11), ripresa il 19 alle 17 (18/11). Sostituiti dall'80% del 27/11.
 - 13/11, ispirazione "dalle armature potenziate di un videogioco e dall'armatura di un film": poi diventata l'anti-obiettivo del design generale §2, con la sola eccezione dell'exoframe pesante.
+- 4/12, 11:54 UTC, risposta a una domanda a scelte: "Tieni l'ordine" (la 4b-1 e la 4b-2, poi la 4e, poi l'exoframe pesante dopo la M4). Sostituita il 10/12 da "Anticipalo".

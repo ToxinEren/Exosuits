@@ -19,7 +19,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Riporti nel design M4 §18.
   - La cartella del registro è cancellata; una copia sta nel blocco appunti (`registro-4d-luci-copia`).
 - **Ultracode spento** dal riavvio delle 00:12 UTC del 4/12: revisioni e lavori con agenti singoli, i prompt in un file (`come-si-fa.md`).
-- **Prossima parte: la 4b**, "Riparare e verniciare" (design M4 §6, riga 4b; valori "intanto" in §9). L'ordine viene dalla regola del 19/11 (`regole.md`): la 4e richiede uno spike, quindi va dopo; l'exoframe pesante viene dopo la M4.
+- **Prossima parte: la 4b**, "Riparare e verniciare" (design M4 §6, riga 4b; valori "intanto" in §9). **Ordine nuovo** (10/12, "Anticipalo", `regole.md`): dopo la 4b-1 viene l'exoframe pesante (aggiunta al design, anteprime con la cella della schiena accesa, piano: `mappa.md`), poi la 4b-2 e la 4e, dietro il suo spike. La ricognizione dell'exoframe pesante (pacchetto e codice, sola lettura) è partita alle 22:38 UTC, in parallelo al Task 7: prompt e rapporto in `.superpowers/sdd/pesante-preparazione/`, il rapporto poi in `docs/superpowers/specs/ricognizioni/`.
   - Primo task della 4b: le risposte della stazione coperte dalla sua schermata (design M4 §15).
   - Della 4b sono cotti nello sfondo della schermata (stile A approvato) solo i sei riquadri di `GuiMapTest.BACKGROUND_ONLY`; il riquadro del materiale, "Ripara" e "Tutto" li disegna il codice (ricognizione della 4b-1).
   - La 4b è grande: si divide in pezzi secondo il limite rimasto, ognuno con piano, revisione e unione propri (`regole.md`).
