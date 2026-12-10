@@ -44,8 +44,13 @@ public final class Payment {
     /**
      * Prende fino a {@code amount} oggetti che passano il filtro, nell'ordine barra, inventario, seconda mano, e
      * restituisce quanti ne ha presi: meno di {@code amount} solo se non ce n'erano abbastanza. Il cursore e gli slot
-     * dell'armatura non si toccano. Se ha preso qualcosa segna l'inventario come cambiato. Chi chiama paga solo dopo
-     * che il registro ha accettato il cambio (design M4 §5.6).
+     * dell'armatura non si toccano. Chi chiama paga solo dopo che il registro ha accettato il cambio (design M4 §5.6).
+     * <p>
+     * Se ha preso qualcosa segna l'inventario come cambiato e manda subito al client il menu dell'inventario del
+     * giocatore. A ogni tick il server manda al client solo il menu aperto, e il menu della stazione non ha la seconda
+     * mano: senza questo invio il client vedrebbe la seconda mano pagata ancora piena finche' la schermata resta aperta
+     * (design M4 §19.4, scelta 9). Il client applica l'aggiornamento del menu dell'inventario al posto della seconda
+     * mano anche con un altro menu aperto, sulle due versioni; gli altri posti li manda gia' il menu della stazione.
      *
      * @throws NullPointerException se il giocatore o il filtro sono null
      * @throws IllegalArgumentException se {@code amount} e' negativo
@@ -70,6 +75,7 @@ public final class Payment {
         }
         if (taken > 0) {
             inventory.setChanged();
+            player.inventoryMenu.broadcastChanges();
         }
         return taken;
     }
