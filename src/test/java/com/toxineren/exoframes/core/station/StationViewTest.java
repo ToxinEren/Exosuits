@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
  * La vista del telaio che la stazione manda al client (design M4 §5.5): fatta dallo stato del record, con i pezzi, la
  * cella, le bandierine e la scelta; un valore incoerente si rifiuta, e una vista fatta non cambia piu'. La risposta
  * dell'ultimo pulsante (design M4 §19.3): il numero, la chiave e al piu' due argomenti, testi ASCII entro il tetto,
- * assente nella vista di {@code of} e copiata dalla predizione della scelta.
+ * assente nella vista di {@code of} e copiata dalla predizione della scelta. I dati della riparazione (design M4
+ * §19.4): i punti di un'unita' per pezzo, l'id del materiale e il suo conto, e i bisogni della scelta.
  */
 class StationViewTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
@@ -253,6 +254,62 @@ class StationViewTest {
         assertFalse(StationView.fits("\u00e8"));
         assertFalse(StationView.fits("two\nlines"));
         assertFalse(StationView.fits(null));
+    }
+
+    /**
+     * I dati della riparazione (design M4 §19.2 e §19.4, scelte 9 e 11): per pezzo i punti di un'unita' dati dalla
+     * funzione del server, l'id del materiale e il suo conto; i bisogni della scelta; la scelta e la risposta non li
+     * toccano, e la vista di {@code of} a sei argomenti non ne ha.
+     */
+    @Test
+    void ofCarriesUnitPointsMaterialAndCount() {
+        FrameState state = new FrameState(cfg);
+        state.mount(new Piece(PieceSlot.HELMET, Tier.SCRAP, 180, 0));
+        state.mount(new Piece(PieceSlot.LEFT_ARM, Tier.INDUSTRIAL, 240, 100));
+        StationView view = StationView.of(state, true, false, 0, false, false, p -> RepairRule.unitPoints(p, 0.25),
+                "minecraft:iron_ingot", 6);
+
+        assertEquals(new StationView.PieceInfo(Tier.SCRAP, 0, 180, Appearance.UNPAINTED, Appearance.UNPAINTED, 45),
+                view.pieces().get(PieceSlot.HELMET));
+        assertEquals(new StationView.PieceInfo(Tier.INDUSTRIAL, 100, 240, Appearance.UNPAINTED, Appearance.UNPAINTED,
+                0), view.pieces().get(PieceSlot.LEFT_ARM));
+        assertEquals("minecraft:iron_ingot", view.materialId());
+        assertEquals(6, view.materialCount());
+
+        RepairRule.Need helmet = new RepairRule.Need(PieceSlot.HELMET, 0, 180, 45);
+        RepairRule.Need arm = new RepairRule.Need(PieceSlot.LEFT_ARM, 100, 240, 0);
+        assertEquals(List.of(helmet), view.repairNeeds());
+        assertEquals(List.of(), view.withSelection(StationView.SELECT_CELL).repairNeeds());
+        StationView all = view.withSelection(StationView.SELECT_ALL);
+        assertEquals(List.of(helmet, arm), all.repairNeeds());
+        StationView answered = all.withReply(Optional.of(new StationView.Reply(1, MISSING, List.of())));
+        assertEquals(view.pieces(), answered.pieces());
+        assertEquals("minecraft:iron_ingot", answered.materialId());
+        assertEquals(6, answered.materialCount());
+
+        StationView without = StationView.of(state, true, false, 0, false, false);
+        assertEquals(0, without.pieces().get(PieceSlot.HELMET).unitPoints());
+        assertEquals("", without.materialId());
+        assertEquals(0, without.materialCount());
+
+        assertThrows(IllegalArgumentException.class, () -> new StationView.PieceInfo(Tier.SCRAP, 0, 180,
+                Appearance.UNPAINTED, Appearance.UNPAINTED, -1));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.PieceInfo(Tier.SCRAP, 0, 180,
+                Appearance.UNPAINTED, Appearance.UNPAINTED, 181));
+        Map<PieceSlot, StationView.PieceInfo> none = Map.of();
+        Optional<StationView.CellInfo> noCell = Optional.empty();
+        assertThrows(IllegalArgumentException.class, () -> new StationView(none, noCell, false, false, false, false,
+                0, false, false, "minecraft:iron_ingot", -1, Optional.empty()));
+        String tooLong = "a_mod:" + "p".repeat(StationView.MAX_TEXT - 5);
+        assertEquals(StationView.MAX_TEXT + 1, tooLong.length());
+        assertThrows(IllegalArgumentException.class, () -> new StationView(none, noCell, false, false, false, false,
+                0, false, false, tooLong, 0, Optional.empty()));
+        // una e con l'accento grave: non e' ASCII
+        String accented = "minecraft:" + (char) 0xE8;
+        assertThrows(IllegalArgumentException.class, () -> new StationView(none, noCell, false, false, false, false,
+                0, false, false, accented, 0, Optional.empty()));
+        assertThrows(NullPointerException.class, () -> new StationView(none, noCell, false, false, false, false,
+                0, false, false, null, 0, Optional.empty()));
     }
 
     @Test

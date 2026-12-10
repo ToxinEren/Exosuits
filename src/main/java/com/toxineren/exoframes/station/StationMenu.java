@@ -5,18 +5,22 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.content.ModBlocks;
 import com.toxineren.exoframes.content.ModMenus;
+import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationReach;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.core.station.TickGate;
 import com.toxineren.exoframes.frame.FramePermissions;
+import com.toxineren.exoframes.frame.Payment;
 import dev.architectury.registry.menu.MenuRegistry;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -29,6 +33,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -198,15 +203,24 @@ public final class StationMenu extends AbstractContainerMenu {
     /**
      * La vista del telaio piazzato per il giocatore, con la scelta e la risposta date: se puo' cambiarne il blocco
      * ({@link FramePermissions#canToggleLock}), la regola {@code server.ownerOnlyFrames} della config del server, se il
-     * telaio custodisce un'armatura e se il giocatore non paga (la capacita' {@code instabuild}). L'apertura la chiede
-     * senza risposta, {@link #broadcastChanges} con l'ultima del menu.
+     * telaio custodisce un'armatura, se il giocatore non paga (la capacita' {@code instabuild}) e i dati della
+     * riparazione (design M4 §19.4, scelte 9, 10 e 11): per ogni pezzo i punti di un'unita' di materiale con la
+     * frazione {@code station.repairUnitFraction} della config del server ({@link RepairRule}: 0 per un livello senza
+     * materiale), l'id del materiale del Rottame che il server ha risolto ({@link RepairMaterial#scrap}) e quante
+     * unita' ne ha il giocatore, contate come le paga, seconda mano compresa e mai il cursore ({@link Payment#count}).
+     * L'apertura la chiede senza risposta, {@link #broadcastChanges} con l'ultima del menu: un cambio dell'inventario
+     * che cambia il conto fa ripartire la vista, come un cambio del telaio.
      */
     private static StationView viewFor(ServerPlayer player, PlacedFrame frame, int selection,
             Optional<StationView.Reply> reply) {
         FrameState state = frame.state();
-        return StationView.of(state, FramePermissions.canToggleLock(player, state),
-                RedstoneExoframes.config().server.ownerOnlyFrames, selection, frame.hasStowed(),
-                player.getAbilities().instabuild).withReply(reply);
+        ExoframesConfig config = RedstoneExoframes.config();
+        double fraction = config.station.repairUnitFraction;
+        Item material = RepairMaterial.scrap(player.getServer());
+        return StationView.of(state, FramePermissions.canToggleLock(player, state), config.server.ownerOnlyFrames,
+                selection, frame.hasStowed(), player.getAbilities().instabuild,
+                piece -> RepairRule.unitPoints(piece, fraction), BuiltInRegistries.ITEM.getKey(material).toString(),
+                Payment.count(player, stack -> stack.is(material))).withReply(reply);
     }
 
     /** La posizione della meta' principale della stazione. */

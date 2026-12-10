@@ -73,6 +73,23 @@ public final class Piece {
     }
 
     /**
+     * Aggiunge {@code points} punti di durabilita', fino al massimo, e restituisce quelli aggiunti davvero: la stazione
+     * e il kit danno i punti che le regole della riparazione hanno contato (design M4 §5.8). La somma si fa in
+     * {@code long}, quindi vicino a {@code Integer.MAX_VALUE} non trabocca (design M4 §19.4, scelta 7).
+     *
+     * @throws IllegalArgumentException se {@code points} e' negativo
+     */
+    public int repair(int points) {
+        if (points < 0) {
+            throw new IllegalArgumentException("points must be >= 0: " + points);
+        }
+        int restored = (int) Math.min((long) durability + points, maxDurability);
+        int added = restored - durability;
+        durability = restored;
+        return added;
+    }
+
+    /**
      * Ripara la frazione {@code fraction} della durabilita' massima (0.25 = kit di riparazione: +25%),
      * arrotondata all'intero piu' vicino e limitata al massimo.
      */

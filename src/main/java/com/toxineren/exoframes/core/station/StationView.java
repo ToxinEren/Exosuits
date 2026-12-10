@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 
 /**
  * La vista di un telaio piazzato per chi lo guarda dalla stazione di manutenzione (design M4 §5.5): solo cio' che la
@@ -19,30 +20,36 @@ import java.util.Optional;
  * cambia, con il pacchetto {@code station_view}. Il client non valuta regole con la propria config: anche
  * {@code ownerOnly} e {@code free} arrivano gia' decisi dal server.
  * <p>
- * Per ogni slot montato il livello, la durata, la durata massima e i due colori del pezzo, che restano
- * {@link Appearance#UNPAINTED} se il pezzo non e' dipinto (il colore del livello lo mette il client); la cella, se c'e'
- * (carica e capacita'); se il telaio e' sbloccato ({@code unlocked}) e rinforzato ({@code reinforced}); se il giocatore
- * puo' cambiarne il blocco ({@code canToggleLock}, la regola di {@code /exoframe lock|unlock}); se la regola
- * {@code server.ownerOnlyFrames} e' accesa ({@code ownerOnly}); la scelta del menu ({@code selection}: 0-5 lo slot
- * nell'ordine di {@link PieceSlot}, {@link #SELECT_CELL} la cella, {@link #SELECT_ALL} tutti i pezzi); se il telaio
- * custodisce un'armatura ({@code hasStowed}, solo il si' o il no, mai che cosa); se il giocatore non paga
- * ({@code free}, la capacita' {@code instabuild}); l'ultima risposta di un pulsante della stazione ({@code reply},
- * design M4 §19.3), che il menu del server tiene e la schermata scrive nella riga dei costi. Non ci sono il
- * proprietario, i moduli, i toggle, i riporti del danno ne' l'armatura stivata. I punti di riparazione, i costi e i
- * preset arrivano con la parte 4b, che fa crescere il record e il codec (nessun formato salvato: cambia solo il
- * pacchetto).
+ * Per ogni slot montato il livello, la durata, la durata massima, i due colori del pezzo, che restano
+ * {@link Appearance#UNPAINTED} se il pezzo non e' dipinto (il colore del livello lo mette il client), e i punti che
+ * un'unita' di materiale gli da' alla stazione (0 se li' non si ripara); la cella, se c'e' (carica e capacita'); se il
+ * telaio e' sbloccato ({@code unlocked}) e rinforzato ({@code reinforced}); se il giocatore puo' cambiarne il blocco
+ * ({@code canToggleLock}, la regola di {@code /exoframe lock|unlock}); se la regola {@code server.ownerOnlyFrames} e'
+ * accesa ({@code ownerOnly}); la scelta del menu ({@code selection}: 0-5 lo slot nell'ordine di {@link PieceSlot},
+ * {@link #SELECT_CELL} la cella, {@link #SELECT_ALL} tutti i pezzi); se il telaio custodisce un'armatura
+ * ({@code hasStowed}, solo il si' o il no, mai che cosa); se il giocatore non paga ({@code free}, la capacita'
+ * {@code instabuild}); l'id del materiale che ripara il Rottame, risolto dal server ({@code materialId}, vuoto in una
+ * vista senza dati della riparazione), e quante unita' ne ha il giocatore ({@code materialCount}), contate dal server
+ * come le paga, seconda mano compresa (design M4 §19.2, punto 2, e §19.4, scelte 9 e 11); l'ultima risposta di un
+ * pulsante della stazione ({@code reply}, design M4 §19.3), che il menu del server tiene e la schermata scrive nella
+ * riga dei costi. Con i punti, il materiale e il conto la schermata fa stati, etichette e suggerimenti dei widget della
+ * riparazione con le regole di {@link RepairRule}, le stesse del server. Non ci sono il proprietario, i moduli, i
+ * toggle, i riporti del danno ne' l'armatura stivata. Le tinte e i preset arrivano con la parte 4b-2, che fa crescere
+ * il record e il codec (nessun formato salvato: cambia solo il pacchetto).
  * <p>
  * Il record e' immutabile: il costruttore copia la mappa dei pezzi in una mappa non modificabile, quindi una vista
  * fatta non cambia se cambia lo stato da cui e' nata. Due viste con lo stesso contenuto sono uguali
  * ({@code equals}), e il server rimanda la vista solo quando non e' uguale all'ultima mandata: il numero della risposta
  * rende diversa la vista anche quando la risposta dice la stessa cosa della precedente, che quindi riparte.
  *
- * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella o la risposta sono null
- * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
+ * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale o la
+ *                              risposta sono null
+ * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, l'id del materiale non sta in
+ *                                  una risposta ({@link #fits}) o il conto e' negativo
  */
 public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> cell, boolean unlocked,
         boolean reinforced, boolean canToggleLock, boolean ownerOnly, int selection, boolean hasStowed,
-        boolean free, Optional<Reply> reply) {
+        boolean free, String materialId, int materialCount, Optional<Reply> reply) {
     /** La scelta della cella, dopo i sei slot. */
     public static final int SELECT_CELL = 6;
     /** La scelta di tutti i pezzi, l'ultima. */
@@ -58,6 +65,7 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     public StationView {
         Objects.requireNonNull(pieces, "pieces must not be null");
         Objects.requireNonNull(cell, "cell must not be null");
+        Objects.requireNonNull(materialId, "materialId must not be null");
         Objects.requireNonNull(reply, "reply must not be null");
         Map<PieceSlot, PieceInfo> copy = new EnumMap<>(PieceSlot.class);
         pieces.forEach((slot, info) -> copy.put(Objects.requireNonNull(slot, "piece slot must not be null"),
@@ -66,10 +74,18 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
         if (selection < 0 || selection > SELECT_ALL) {
             throw new IllegalArgumentException("selection must be in [0, " + SELECT_ALL + "]: " + selection);
         }
+        if (!fits(materialId)) {
+            throw new IllegalArgumentException("materialId must be at most " + MAX_TEXT
+                    + " printable ASCII characters: " + materialId);
+        }
+        if (materialCount < 0) {
+            throw new IllegalArgumentException("materialCount must be >= 0: " + materialCount);
+        }
     }
 
     /**
-     * La vista senza risposta, come all'apertura: la forma corta delle viste che non ne portano una.
+     * La vista senza dati della riparazione (l'id del materiale vuoto e il conto a 0) e senza risposta: la forma corta
+     * delle viste che non ne portano.
      *
      * @throws NullPointerException se la mappa, una sua chiave o un suo valore, o la cella sono null
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
@@ -77,7 +93,7 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     public StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> cell, boolean unlocked,
             boolean reinforced, boolean canToggleLock, boolean ownerOnly, int selection, boolean hasStowed,
             boolean free) {
-        this(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed, free,
+        this(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed, free, "", 0,
                 Optional.empty());
     }
 
@@ -153,13 +169,15 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     }
 
     /**
-     * Un pezzo montato: livello, durata (fra 0 e {@code maxDurability}), durata massima (positiva) e i due colori, RGB
-     * in [0, 0xFFFFFF] oppure {@link Appearance#UNPAINTED}.
+     * Un pezzo montato: livello, durata (fra 0 e {@code maxDurability}), durata massima (positiva), i due colori, RGB
+     * in [0, 0xFFFFFF] oppure {@link Appearance#UNPAINTED}, e i punti che un'unita' di materiale gli da' alla stazione
+     * (fra 0 e {@code maxDurability}; 0 se li' non si ripara, design M4 §19.4, scelta 11).
      *
      * @throws NullPointerException se il livello e' null
      * @throws IllegalArgumentException se un valore non e' coerente
      */
-    public record PieceInfo(Tier tier, int durability, int maxDurability, int primary, int secondary) {
+    public record PieceInfo(Tier tier, int durability, int maxDurability, int primary, int secondary,
+            int unitPoints) {
         public PieceInfo {
             Objects.requireNonNull(tier, "tier must not be null");
             if (maxDurability <= 0) {
@@ -170,6 +188,19 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
             }
             checkColor("primary", primary);
             checkColor("secondary", secondary);
+            if (unitPoints < 0 || unitPoints > maxDurability) {
+                throw new IllegalArgumentException("unitPoints must be in [0, " + maxDurability + "]: " + unitPoints);
+            }
+        }
+
+        /**
+         * Il pezzo senza punti di un'unita' (0): la forma corta delle viste senza dati della riparazione.
+         *
+         * @throws NullPointerException se il livello e' null
+         * @throws IllegalArgumentException se un valore non e' coerente
+         */
+        public PieceInfo(Tier tier, int durability, int maxDurability, int primary, int secondary) {
+            this(tier, durability, maxDurability, primary, secondary, 0);
         }
 
         private static void checkColor(String name, int color) {
@@ -196,38 +227,57 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     }
 
     /**
-     * La vista dello stato dato, con le bandierine e la scelta che decide chi chiama (il server), senza risposta (la
-     * mette {@link #withReply}). Lo stato si legge adesso: i suoi cambi successivi non toccano la vista.
+     * La vista dello stato dato senza dati della riparazione (i punti di un'unita' a 0, l'id del materiale vuoto e il
+     * conto a 0), con le bandierine e la scelta che decide chi chiama, senza risposta: la forma corta di
+     * {@link #of(FrameState, boolean, boolean, int, boolean, boolean, ToIntFunction, String, int)}.
      *
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
      */
     public static StationView of(FrameState state, boolean canToggleLock, boolean ownerOnly, int selection,
             boolean hasStowed, boolean free) {
+        return of(state, canToggleLock, ownerOnly, selection, hasStowed, free, piece -> 0, "", 0);
+    }
+
+    /**
+     * La vista dello stato dato, con le bandierine e la scelta che decide chi chiama (il server), senza risposta (la
+     * mette {@link #withReply}), e con i dati della riparazione (design M4 §19.4): per ogni pezzo i punti di un'unita'
+     * di materiale che da' {@code unitPoints} (sul server {@code RepairRule.unitPoints} con la frazione della sua
+     * config), l'id del materiale e quante unita' ne ha il giocatore. Lo stato si legge adesso: i suoi cambi successivi
+     * non toccano la vista.
+     *
+     * @throws NullPointerException se lo stato, la funzione o l'id sono null
+     * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, i punti di un pezzo non stanno
+     *                                  fra 0 e la sua durata massima, l'id non sta in una risposta ({@link #fits}) o
+     *                                  il conto e' negativo
+     */
+    public static StationView of(FrameState state, boolean canToggleLock, boolean ownerOnly, int selection,
+            boolean hasStowed, boolean free, ToIntFunction<Piece> unitPoints, String materialId, int materialCount) {
         Objects.requireNonNull(state, "state must not be null");
+        Objects.requireNonNull(unitPoints, "unitPoints must not be null");
         Map<PieceSlot, PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
         for (Map.Entry<PieceSlot, Piece> entry : state.pieces().entrySet()) {
             Piece piece = entry.getValue();
             Appearance look = state.appearance(entry.getKey());
             pieces.put(entry.getKey(), new PieceInfo(piece.tier(), piece.durability(), piece.maxDurability(),
-                    look.primary(), look.secondary()));
+                    look.primary(), look.secondary(), unitPoints.applyAsInt(piece)));
         }
         EnergyCell cell = state.cell();
         Optional<CellInfo> cellInfo = cell == null ? Optional.empty()
                 : Optional.of(new CellInfo(cell.stored(), cell.capacity()));
         return new StationView(pieces, cellInfo, state.unlocked(), state.reinforced(), canToggleLock, ownerOnly,
-                selection, hasStowed, free);
+                selection, hasStowed, free, materialId, materialCount, Optional.empty());
     }
 
     /**
      * La stessa vista con un'altra scelta: la predizione del client quando sceglie (design §5.6; la chiama
      * {@code StationMenu.select}). La risposta resta, cosi' la predizione non la perde ne' la rimostra (design M4
-     * §19.3). Questa vista non cambia.
+     * §19.3), e restano i dati della riparazione. Questa vista non cambia.
      *
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
      */
     public StationView withSelection(int selection) {
         return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
-                free, reply);
+                free, materialId, materialCount, reply);
     }
 
     /**
@@ -238,7 +288,19 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
      */
     public StationView withReply(Optional<Reply> reply) {
         return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
-                free, reply);
+                free, materialId, materialCount, reply);
+    }
+
+    /**
+     * I bisogni della riparazione per la scelta di questa vista ({@link RepairRule#needs}), fatti dai pezzi con i loro
+     * punti di un'unita': cio' che la schermata da' alle regole della riparazione, le stesse del server, al posto della
+     * propria config (design M4 §19.4).
+     */
+    public List<RepairRule.Need> repairNeeds() {
+        Map<PieceSlot, RepairRule.Need> mounted = new EnumMap<>(PieceSlot.class);
+        pieces.forEach((slot, info) -> mounted.put(slot, new RepairRule.Need(slot, info.durability(),
+                info.maxDurability(), info.unitPoints())));
+        return RepairRule.needs(selection, mounted);
     }
 
     /** Il numero della scelta dello slot: 0-5, nell'ordine di {@link PieceSlot} (la tabella dei pulsanti, §5.6). */

@@ -14,6 +14,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationReach;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.entity.ExoframeEntity;
@@ -144,7 +145,7 @@ public final class StationMenuGameTests {
         ServerPlayer p = Compat.gameTests().mockServerPlayer(helper);
         p.setGameMode(GameType.SURVIVAL);
         standFacingNorth(helper, p, STAND);
-        ExoframeEntity frame = frameOnStation(helper, helmetAndTorso(p), MAIN);
+        ExoframeEntity frame = frameOnStation(helper, withPieces(p, PieceSlot.HELMET, PieceSlot.TORSO), MAIN);
         try {
             StationMenu menu = openStation(helper, p, MAIN);
             pressButton(p, menu.containerId + 1, 1);
@@ -182,7 +183,7 @@ public final class StationMenuGameTests {
         ServerPlayer p = Compat.gameTests().mockServerPlayer(helper);
         p.setGameMode(GameType.SURVIVAL);
         standFacingNorth(helper, p, STAND);
-        ExoframeEntity frame = frameOnStation(helper, helmetAndTorso(p), MAIN);
+        ExoframeEntity frame = frameOnStation(helper, withPieces(p, PieceSlot.HELMET, PieceSlot.TORSO), MAIN);
         try {
             StationMenu menu = openStation(helper, p, MAIN);
             helper.assertTrue(menu.stillValid(p), "the station menu is not valid right after opening");
@@ -612,8 +613,10 @@ public final class StationMenuGameTests {
      * L'apertura porta la vista del telaio (design §5.5). Sopra la principale un telaio di A, bloccato, con l'elmo
      * consumato (60 su 180) e dipinto, il torso nuovo e una cella da 3 000 RE: la vista dell'apertura e' quella del
      * record con i diritti di A, il proprietario, che ne puo' cambiare il blocco, la regola {@code ownerOnlyFrames}
-     * accesa (la config predefinita), la scelta 0 (l'elmo, il primo pezzo montato), nessuna armatura custodita e
-     * {@code free} uguale alla capacita' {@code instabuild} di A. Scritta in un buffer, la legge il menu del client,
+     * accesa (la config predefinita), la scelta 0 (l'elmo, il primo pezzo montato), nessuna armatura custodita,
+     * {@code free} uguale alla capacita' {@code instabuild} di A e i dati della riparazione (design M4 §19.4): i punti
+     * di un'unita' della config (45 per ogni pezzo Rottame), il lingotto di ferro e il suo conto, 0 perche' A non ne
+     * ha. Scritta in un buffer, la legge il menu del client,
      * come la fabbrica del tipo; il buffer si rilascia subito dopo il costruttore, e solo dopo si confrontano
      * posizione, {@code frameId} e vista: nulla si legge tardi dal buffer, che su Fabric 1.21.1 si rilascia appena il
      * costruttore torna. Il menu di {@code openStation} ha la stessa vista. Con un telaio con il solo torso la scelta
@@ -636,9 +639,11 @@ public final class StationMenuGameTests {
         try {
             BlockPos main = helper.absolutePos(MAIN);
             PlacedFrame record = placedRecord(helper, frame);
-            StationView expected = StationView.of(record.state(), true, true, 0, false, a.getAbilities().instabuild);
+            double fraction = RedstoneExoframes.config().station.repairUnitFraction;
+            StationView expected = StationView.of(record.state(), true, true, 0, false, a.getAbilities().instabuild,
+                    piece -> RepairRule.unitPoints(piece, fraction), "minecraft:iron_ingot", 0);
             helper.assertTrue(expected.pieces().get(PieceSlot.HELMET).equals(new StationView.PieceInfo(Tier.SCRAP, 60,
-                    180, 0x3A6EA5, Appearance.UNPAINTED)) && durability(expected, PieceSlot.TORSO) == 180
+                    180, 0x3A6EA5, Appearance.UNPAINTED, 45)) && durability(expected, PieceSlot.TORSO) == 180
                     && expected.cell().equals(Optional.of(new StationView.CellInfo(3_000, capacity)))
                     && !expected.unlocked(), "premise: the record does not hold the test's frame: " + expected);
             StationOpening opening = StationMenu.opening(a, main, record);
@@ -1054,21 +1059,6 @@ public final class StationMenuGameTests {
     /** La ricerca che trova il telaio. */
     private static StationFinder.Result found(ExoframeEntity frame) {
         return new StationFinder.Result(StationFinder.Outcome.FOUND, Optional.of(frame.frameId()));
-    }
-
-    /** Il record piazzato del telaio, che deve esserci. */
-    private static PlacedFrame placedRecord(GameTestHelper helper, ExoframeEntity frame) {
-        PlacedFrame record = Compat.frameState().placed(helper.getLevel().getServer(), frame.frameId()).orElse(null);
-        helper.assertTrue(record != null, "frame " + frame.frameId() + " is not placed");
-        return record;
-    }
-
-    /** Uno stato del giocatore con l'elmo e il torso Rottame nuovi. */
-    private static FrameState helmetAndTorso(ServerPlayer owner) {
-        FrameState state = ownedBy(owner);
-        state.mount(scrapPiece(PieceSlot.HELMET));
-        state.mount(scrapPiece(PieceSlot.TORSO));
-        return state;
     }
 
     /** Il record del telaio ha ancora l'elmo e il torso, e nessuna cella. */

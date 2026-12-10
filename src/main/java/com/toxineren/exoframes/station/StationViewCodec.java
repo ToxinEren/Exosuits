@@ -14,22 +14,27 @@ import net.minecraft.network.FriendlyByteBuf;
 /**
  * Il codec della vista del telaio ({@link StationView}, design M4 §5.5), per i dati extra dell'apertura
  * ({@link StationOpening}) e per il pacchetto {@code station_view} ({@link StationViewPacket}). Usa solo interi
- * variabili, interi, booleani, byte e stringhe (l'id del livello e i testi della risposta), uguali sui quattro buffer
- * (su Fabric 1.21.1 un {@code FriendlyByteBuf} semplice, su NeoForge un {@code RegistryFriendlyByteBuf}); niente NBT
- * ne' codec degli stack. La vista piu' grande che si possa scrivere (sei pezzi con l'id di livello piu' lungo, gli
- * interi variabili di 5 byte e la risposta piu' lunga: la chiave e due argomenti di {@link StationView#MAX_TEXT}
- * caratteri) occupa 500 byte, meno di un kilobyte, contro il limite di 32 600 byte dei dati extra di Forge e NeoForge.
+ * variabili, interi, booleani, byte e stringhe (l'id del livello, l'id del materiale e i testi della risposta), uguali
+ * sui quattro buffer (su Fabric 1.21.1 un {@code FriendlyByteBuf} semplice, su NeoForge un
+ * {@code RegistryFriendlyByteBuf}); niente NBT ne' codec degli stack. La vista piu' grande che si possa scrivere (sei
+ * pezzi con l'id di livello piu' lungo e gli interi variabili di 5 byte, l'id del materiale di
+ * {@link StationView#MAX_TEXT} caratteri e la risposta piu' lunga: la chiave e due argomenti di
+ * {@link StationView#MAX_TEXT} caratteri) occupa 636 byte, sotto i 650 di design M4 §19.3 e sotto il kilobyte, contro
+ * il limite di 32 600 byte dei dati extra di Forge e NeoForge.
  * <p>
  * Formato, nell'ordine:
  * <ol>
  * <li>un byte con un bit per slot montato: il bit {@code i} e' lo slot {@code PieceSlot.values()[i]};</li>
  * <li>per ogni slot montato, nell'ordine di {@link PieceSlot}: {@code writeUtf} dell'id del livello
  * ({@link Tier#id()}), {@code writeVarInt} della durata e della durata massima, {@code writeInt} del colore primario e
- * del secondario ({@code -1} se non dipinto);</li>
+ * del secondario ({@code -1} se non dipinto), {@code writeVarInt} dei punti di un'unita' di materiale (design M4
+ * §19.4);</li>
  * <li>{@code writeBoolean} della cella e, se c'e', {@code writeVarInt} della carica e della capacita';</li>
  * <li>un byte di bandierine: bit 0 {@code unlocked}, 1 {@code reinforced}, 2 {@code canToggleLock}, 3
  * {@code ownerOnly}, 4 {@code hasStowed}, 5 {@code free};</li>
  * <li>un byte con la scelta;</li>
+ * <li>{@code writeUtf} dell'id del materiale, con il tetto {@link StationView#MAX_TEXT}, lo stesso quando si legge, e
+ * {@code writeVarInt} di quante unita' ne ha il giocatore (design M4 §19.4);</li>
  * <li>{@code writeBoolean} della risposta (design M4 §19.3) e, se c'e', {@code writeVarInt} del numero,
  * {@code writeUtf} della chiave, un byte con quanti argomenti e, per argomento, {@code writeBoolean} di "da
  * tradurre" e {@code writeUtf} del testo; i testi con il tetto {@link StationView#MAX_TEXT}, lo stesso quando si
@@ -67,6 +72,7 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 buf.writeVarInt(piece.maxDurability());
                 buf.writeInt(piece.primary());
                 buf.writeInt(piece.secondary());
+                buf.writeVarInt(piece.unitPoints());
             }
         }
         buf.writeBoolean(view.cell().isPresent());
@@ -78,6 +84,8 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 | flag(view.canToggleLock(), CAN_TOGGLE_LOCK) | flag(view.ownerOnly(), OWNER_ONLY)
                 | flag(view.hasStowed(), HAS_STOWED) | flag(view.free(), FREE));
         buf.writeByte(view.selection());
+        buf.writeUtf(view.materialId(), StationView.MAX_TEXT);
+        buf.writeVarInt(view.materialCount());
         buf.writeBoolean(view.reply().isPresent());
         view.reply().ifPresent(reply -> {
             buf.writeVarInt(reply.serial());
@@ -101,7 +109,9 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 int maxDurability = buf.readVarInt();
                 int primary = buf.readInt();
                 int secondary = buf.readInt();
-                pieces.put(slot, new StationView.PieceInfo(tier, durability, maxDurability, primary, secondary));
+                int unitPoints = buf.readVarInt();
+                pieces.put(slot, new StationView.PieceInfo(tier, durability, maxDurability, primary, secondary,
+                        unitPoints));
             }
         }
         Optional<StationView.CellInfo> cell = Optional.empty();
@@ -111,6 +121,8 @@ public final class StationViewCodec implements PacketCodec<StationView> {
         }
         int flags = buf.readUnsignedByte();
         int selection = buf.readUnsignedByte();
+        String materialId = buf.readUtf(StationView.MAX_TEXT);
+        int materialCount = buf.readVarInt();
         Optional<StationView.Reply> reply = Optional.empty();
         if (buf.readBoolean()) {
             int serial = buf.readVarInt();
@@ -125,7 +137,7 @@ public final class StationViewCodec implements PacketCodec<StationView> {
         }
         return new StationView(pieces, cell, (flags & UNLOCKED) != 0, (flags & REINFORCED) != 0,
                 (flags & CAN_TOGGLE_LOCK) != 0, (flags & OWNER_ONLY) != 0, selection, (flags & HAS_STOWED) != 0,
-                (flags & FREE) != 0, reply);
+                (flags & FREE) != 0, materialId, materialCount, reply);
     }
 
     private static int flag(boolean value, int bit) {

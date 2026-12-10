@@ -25,9 +25,11 @@ import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugWear;
 import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FramePlacement;
+import com.toxineren.exoframes.frame.FrameSounds;
 import com.toxineren.exoframes.frame.Placeholders;
 import com.toxineren.exoframes.frame.SafeSpots;
 import com.toxineren.exoframes.frame.SuitSize;
+import com.toxineren.exoframes.station.StationActions;
 import com.toxineren.exoframes.station.StationFinder;
 import com.toxineren.exoframes.station.StationMenu;
 import dev.architectury.event.events.common.TickEvent;
@@ -67,6 +69,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -86,7 +89,11 @@ import net.minecraft.world.phys.Vec3;
  * {@code DamageGameTests}, {@code MovementGameTests} e {@code CellGameTests} la parte 3c-1, {@code ChargerGameTests},
  * {@code DataGameTests} e {@code SurvivalGameTests} la parte 3c-2, {@code StationMenuGameTests} il menu della stazione
  * e {@code StationBlockGameTests} il suo blocco di due meta' (parte 4a-1), {@code StationActionGameTests} i suoi
- * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2). Ogni classe ha un
+ * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2), e
+ * {@code RepairGameTests} la riparazione alla stazione (parte 4b-1). Il banco dei test della stazione, {@link Bench},
+ * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
+ * {@link #modMessages}) stanno qui perche' li usano piu' classi: {@code StationActionGameTests},
+ * {@code StationMenuGameTests} e {@code RepairGameTests}. Ogni classe ha un
  * costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e
  * una riga {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
  * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga
@@ -870,6 +877,47 @@ final class GameTestKit {
         player.connection.handleContainerButtonClick(new ServerboundContainerButtonClickPacket(containerId, buttonId));
     }
 
+    /** {@link StationActions#press} del giocatore sul menu deve dare {@code expected}. */
+    static void assertPress(GameTestHelper helper, StationMenu menu, ServerPlayer player, int button,
+            StationActions.Outcome expected) {
+        StationActions.Outcome outcome = StationActions.press(menu, player, button);
+        helper.assertTrue(outcome == expected, "button " + button + " of " + player.getGameProfile().getName()
+                + " gave " + outcome + ", expected " + expected);
+    }
+
+    /** Uno stato del giocatore con i pezzi Rottame nuovi degli slot dati. */
+    static FrameState withPieces(ServerPlayer owner, PieceSlot... slots) {
+        FrameState state = ownedBy(owner);
+        for (PieceSlot slot : slots) {
+            state.mount(scrapPiece(slot));
+        }
+        return state;
+    }
+
+    /** Il record piazzato del telaio, che deve esserci. */
+    static PlacedFrame placedRecord(GameTestHelper helper, ExoframeEntity frame) {
+        PlacedFrame record = Compat.frameState().placed(helper.getLevel().getServer(), frame.frameId()).orElse(null);
+        helper.assertTrue(record != null, "frame " + frame.frameId() + " is not placed");
+        return record;
+    }
+
+    /**
+     * Quanti messaggi della mod (le chiavi {@code message.redstone_exoframes.}) sono arrivati al giocatore finto: gli
+     * altri messaggi di sistema non contano, perche' l'ingresso di ogni giocatore finto, anche di un altro test, ne
+     * manda uno a tutti.
+     */
+    static int modMessages(ServerPlayer player) {
+        String prefix = "message." + RedstoneExoframes.MOD_ID + ".";
+        int count = 0;
+        for (Component message : Compat.gameTests().messagesTo(player)) {
+            if (message.getContents() instanceof TranslatableContents contents
+                    && contents.getKey().startsWith(prefix)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     /**
      * Posa con {@code helper.setBlock} una stazione con il fronte verso {@code facing}: la meta' principale in
      * {@code relativeMain} (relativa alla struttura), poi la laterale accanto, verso
@@ -971,6 +1019,175 @@ final class GameTestKit {
                 for (int z = minZ; z <= maxZ; z++) {
                     helper.setBlock(new BlockPos(x, y, z), fluid);
                 }
+            }
+        }
+    }
+
+    /**
+     * Il banco di un test della stazione (design M4 §19.4, scelta 15), per i test dei pulsanti
+     * ({@code StationActionGameTests}) e della riparazione ({@code RepairGameTests}): la stazione dei test posata con
+     * il fronte a nord, con la meta' principale in {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud
+     * ({@link #STAND}), rivolto a nord; i suoni di {@link FrameSounds} registrati nel riquadro della struttura; e cio'
+     * che il test aggiunge (altri giocatori, di solito in {@link #OTHER_STAND}, e telai). {@link #run} esegue il corpo
+     * del test: se il corpo non ha messo un ultimo passo ({@link #last}) pulisce e chiude il test con successo subito;
+     * un passo intermedio ({@link #then}) o il corpo che fallisce puliscono, e l'ultimo passo pulisce sempre. Pulire
+     * chiude i menu con il cursore vuoto (cio' che resta sul cursore tornerebbe in un inventario che puo' essere pieno,
+     * o cadrebbe), svuota il cursore del menu dell'inventario e gli inventari dei giocatori, toglie i telai, i loro
+     * record, gli oggetti a terra nella struttura e le due meta' della stazione.
+     */
+    static final class Bench {
+        /** Dove sta la meta' principale della stazione dei test, relativa alla struttura. */
+        static final BlockPos MAIN = new BlockPos(3, 1, 3);
+
+        /** Dove stanno i piedi del giocatore A, relativo alla struttura: due blocchi a sud della stazione. */
+        static final Vec3 STAND = new Vec3(3.5, 1.0, 5.5);
+
+        /** Dove stanno i piedi di un secondo giocatore, relativo alla struttura: accanto ad A, a ovest. */
+        static final Vec3 OTHER_STAND = new Vec3(2.5, 1.0, 5.5);
+
+        final GameTestHelper helper;
+        final BlockPos side;
+        final FrameSounds.Recording sounds;
+        /** Il giocatore A: in sopravvivenza, in {@link #STAND}, rivolto a nord. */
+        final ServerPlayer a;
+        final List<ServerPlayer> players = new ArrayList<>();
+        final List<ExoframeEntity> frames = new ArrayList<>();
+        boolean lastScheduled;
+        boolean cleaned;
+
+        Bench(GameTestHelper helper) {
+            this.helper = helper;
+            this.side = placeStation(helper, MAIN, Direction.NORTH);
+            this.sounds = FrameSounds.record(helper.getLevel(), structureBox(helper));
+            this.a = player(STAND);
+        }
+
+        /** Un giocatore finto in sopravvivenza con i piedi nel punto relativo alla struttura, rivolto a nord. */
+        ServerPlayer player(Vec3 feet) {
+            return join(Compat.gameTests().mockServerPlayer(helper), feet);
+        }
+
+        /**
+         * Un operatore finto ({@code GameTests.operatorPlayer}: livello di permesso 2, e {@code isCreative()} che segue
+         * la modalita' di gioco) in sopravvivenza, con i piedi nel punto relativo alla struttura, rivolto a nord.
+         */
+        ServerPlayer operator(Vec3 feet) {
+            return join(Compat.gameTests().operatorPlayer(helper), feet);
+        }
+
+        /** Il giocatore nel banco: la pulizia lo riguarda; in sopravvivenza, nel punto dato, rivolto a nord. */
+        ServerPlayer join(ServerPlayer player, Vec3 feet) {
+            players.add(player);
+            player.setGameMode(GameType.SURVIVAL);
+            standFacingNorth(helper, player, feet);
+            return player;
+        }
+
+        /** Un telaio con lo stato dato sopra la meta' principale ({@code frameOnStation}). */
+        ExoframeEntity frame(FrameState state) {
+            return adopt(frameOnStation(helper, state, MAIN));
+        }
+
+        /** Un'entita' telaio che il test ha fatto da se': la pulizia toglie lei e il suo record. */
+        ExoframeEntity adopt(ExoframeEntity frame) {
+            frames.add(frame);
+            return frame;
+        }
+
+        /** Il menu del giocatore sulla stazione dei test ({@code openStation}). */
+        StationMenu open(ServerPlayer player) {
+            return openStation(helper, player, MAIN);
+        }
+
+        /** I suoni registrati devono essere quelli attesi, in ordine. */
+        void assertSounds(List<FrameSounds.Sound> expected, String when) {
+            List<FrameSounds.Sound> heard = sounds.sounds();
+            helper.assertTrue(heard.equals(expected), when + " the sounds are " + heard + ", expected " + expected);
+        }
+
+        /** Esegue il corpo del test, come dice {@link Bench}. */
+        void run(Runnable body) {
+            boolean ran = false;
+            try {
+                body.run();
+                ran = true;
+            } finally {
+                if (!ran) {
+                    cleanUp();
+                }
+            }
+            if (!lastScheduled) {
+                cleanUp();
+                helper.succeed();
+            }
+        }
+
+        /** Un passo intermedio del test, {@code delay} tick dopo il corpo: se fallisce, pulisce. */
+        void then(int delay, Consumer<GameTestHelper> step) {
+            helper.runAfterDelay(delay, () -> runInSequence(helper, h -> {
+                boolean passed = false;
+                try {
+                    step.accept(h);
+                    passed = true;
+                } finally {
+                    if (!passed) {
+                        cleanUp();
+                    }
+                }
+            }));
+        }
+
+        /**
+         * L'ultimo passo del test, {@code delay} tick dopo il corpo: pulisce comunque e, se e' passato, chiude il test.
+         */
+        void last(int delay, Consumer<GameTestHelper> step) {
+            lastScheduled = true;
+            helper.runAfterDelay(delay, () -> runInSequence(helper, h -> {
+                try {
+                    step.accept(h);
+                } finally {
+                    cleanUp();
+                }
+                h.succeed();
+            }));
+        }
+
+        /**
+         * Chiude i menu dei giocatori con il cursore vuoto, toglie i telai, i loro record e le due meta' della
+         * stazione: nella pulizia, o a meta' di un test che continua senza; ripeterlo non fa danni.
+         */
+        void removeStationAndFrames() {
+            for (ServerPlayer player : players) {
+                if (player.containerMenu != player.inventoryMenu) {
+                    player.containerMenu.setCarried(ItemStack.EMPTY);
+                    player.closeContainer();
+                }
+            }
+            MinecraftServer server = helper.getLevel().getServer();
+            for (ExoframeEntity frame : frames) {
+                removeFrame(server, frame);
+            }
+            helper.setBlock(MAIN, Blocks.AIR);
+            helper.setBlock(side, Blocks.AIR);
+        }
+
+        /**
+         * Toglie tutto cio' che il test ha messo, una volta sola: anche il cursore del menu dell'inventario, che un
+         * test puo' riempire senza aprire la stazione.
+         */
+        void cleanUp() {
+            if (cleaned) {
+                return;
+            }
+            cleaned = true;
+            sounds.close();
+            removeStationAndFrames();
+            for (ServerPlayer player : players) {
+                player.inventoryMenu.setCarried(ItemStack.EMPTY);
+                player.getInventory().clearContent();
+            }
+            for (ItemEntity drop : itemsIn(helper)) {
+                drop.discard();
             }
         }
     }

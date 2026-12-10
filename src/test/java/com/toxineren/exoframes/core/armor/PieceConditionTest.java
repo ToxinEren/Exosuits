@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.core.armor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import org.junit.jupiter.api.Test;
@@ -45,5 +46,35 @@ class PieceConditionTest {
         assertEquals(520, piece.maxDurability());
         assertEquals(520, piece.durability());
         assertEquals(PieceCondition.INTACT, piece.condition());
+    }
+
+    /** I punti di una riparazione si fermano al massimo, e il pezzo dice quanti ne ha presi (design M4 §5.8). */
+    @Test
+    void repairAddsPointsUpToTheMaximum() {
+        Piece piece = new Piece(PieceSlot.HELMET, Tier.SCRAP, 180, 170);
+        assertEquals(0, piece.repair(0));
+        assertEquals(170, piece.durability());
+        assertEquals(10, piece.repair(45));
+        assertEquals(180, piece.durability());
+        assertEquals(0, piece.repair(45));
+        assertEquals(180, piece.durability());
+    }
+
+    @Test
+    void repairRefusesNegativePoints() {
+        Piece piece = new Piece(PieceSlot.TORSO, Tier.SCRAP, 180, 90);
+        assertThrows(IllegalArgumentException.class, () -> piece.repair(-1));
+        assertEquals(90, piece.durability());
+    }
+
+    /**
+     * La somma si fa in {@code long}: vicino a {@code Integer.MAX_VALUE} un {@code int} traboccherebbe (design M4
+     * §19.4, scelta 7).
+     */
+    @Test
+    void repairAddsInLongNearIntMax() {
+        Piece piece = new Piece(PieceSlot.LEFT_LEG, Tier.SCRAP, Integer.MAX_VALUE, Integer.MAX_VALUE - 5);
+        assertEquals(5, piece.repair(Integer.MAX_VALUE));
+        assertEquals(Integer.MAX_VALUE, piece.durability());
     }
 }

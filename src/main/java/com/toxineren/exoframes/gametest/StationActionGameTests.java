@@ -7,7 +7,6 @@ import com.toxineren.exoframes.command.ExoframeCommand;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.ItemDataAccess.PieceData;
-import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.Piece;
@@ -21,7 +20,6 @@ import com.toxineren.exoframes.frame.FrameFitting;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.FramePlacement;
 import com.toxineren.exoframes.frame.FrameSight;
-import com.toxineren.exoframes.frame.FrameSounds;
 import com.toxineren.exoframes.frame.FrameSounds.Sound;
 import com.toxineren.exoframes.station.StationActions;
 import com.toxineren.exoframes.station.StationActions.Outcome;
@@ -32,14 +30,9 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -47,8 +40,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Test in gioco dei pulsanti della stazione di manutenzione (design M4 §5.6, §5.7, §5.11 e i casi di §5.18): la scelta,
@@ -61,26 +52,18 @@ import net.minecraft.world.phys.Vec3;
  * stessa risposta e nessuna alla riapertura. Montare e smontare passano da {@link FrameFitting}, la regola delle mani;
  * il lucchetto dalla regola di {@code /exoframe lock|unlock} ({@code FramePermissions.canToggleLock}).
  * <p>
- * Come in {@link StationMenuGameTests}: la stazione, posata da {@code placeStation} con il fronte a nord, ha la meta'
- * principale in {@link #MAIN}; il giocatore A, in sopravvivenza, sta due blocchi a sud ({@link #STAND}) rivolto a nord,
- * il giocatore B o l'operatore O ({@code GameTests.operatorPlayer}), dove serve, accanto ({@link #OTHER_STAND}), anche
- * loro in sopravvivenza; il telaio sta sopra la principale ({@code frameOnStation}) e il menu si apre con
+ * Come in {@link StationMenuGameTests}, sul banco dei test della stazione ({@link GameTestKit.Bench}): la stazione,
+ * posata da {@code placeStation} con il fronte a nord, ha la meta' principale in {@link GameTestKit.Bench#MAIN}; il
+ * giocatore A, in sopravvivenza, sta due blocchi a sud ({@link GameTestKit.Bench#STAND}) rivolto a nord, il giocatore
+ * B o l'operatore O ({@code GameTests.operatorPlayer}), dove serve, accanto ({@link GameTestKit.Bench#OTHER_STAND}),
+ * anche loro in sopravvivenza; il telaio sta sopra la principale ({@code frameOnStation}) e il menu si apre con
  * {@code openStation}, senza la rete. "Premere n" e' il pacchetto dei pulsanti del gioco base ({@code pressButton}, con
  * i suoi controlli e il {@code broadcastChanges} finale); {@link StationActions#press} chiamato direttamente da'
  * l'esito. Due azioni che scrivono sullo stesso menu stanno in tick diversi: ogni menu ne fa una per tick. I suoni si
  * registrano nel riquadro della struttura; ogni test toglie menu, cursori, telai, record, oggetti a terra e le due
- * meta' della stazione, anche se fallisce ({@link Bench}).
+ * meta' della stazione, anche se fallisce.
  */
 public final class StationActionGameTests {
-    /** Dove sta la meta' principale della stazione dei test, relativa alla struttura. */
-    private static final BlockPos MAIN = new BlockPos(3, 1, 3);
-
-    /** Dove stanno i piedi del giocatore A, relativo alla struttura: due blocchi a sud della stazione. */
-    private static final Vec3 STAND = new Vec3(3.5, 1.0, 5.5);
-
-    /** Dove stanno i piedi del giocatore B, relativo alla struttura: accanto ad A, a ovest. */
-    private static final Vec3 OTHER_STAND = new Vec3(2.5, 1.0, 5.5);
-
     /** Il primario dell'elmo dipinto dei test. */
     private static final int BLUE = 0x3A6EA5;
 
@@ -155,14 +138,14 @@ public final class StationActionGameTests {
     private static void emptiedSelectionStaysAndDoesNothing(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
-            ServerPlayer b = bench.player(OTHER_STAND);
+            ServerPlayer b = bench.player(Bench.OTHER_STAND);
             FrameState state = withPieces(bench.a, PieceSlot.HELMET, PieceSlot.TORSO);
             state.setUnlocked(true);
             ExoframeEntity frame = bench.frame(state);
             StationMenu menu = bench.open(bench.a);
             pressButton(bench.a, menu.containerId, 1);
             helper.assertTrue(menu.selection() == 1, "after button 1 the selection is " + menu.selection());
-            FrameFitting.Result byHand = FrameFitting.unmountPiece(b, record(helper, frame), PieceSlot.TORSO);
+            FrameFitting.Result byHand = FrameFitting.unmountPiece(b, placedRecord(helper, frame), PieceSlot.TORSO);
             helper.assertTrue(byHand == FrameFitting.Result.DONE, "B unmounting the torso by hand: " + byHand);
             assertPress(helper, menu, bench.a, 17, Outcome.REFUSED);
             helper.assertTrue(countInMainInventory(bench.a, ModItems.SCRAP_TORSO.get()) == 0
@@ -357,7 +340,7 @@ public final class StationActionGameTests {
                         "the record still has the torso");
                 bench.assertSounds(List.of(Sound.UNMOUNT, Sound.UNMOUNT, Sound.UNMOUNT),
                         "after unmounting the torso without the entity");
-                ExoframeEntity view = bench.adopt(FramePlacement.spawnView(h.getLevel(), record(h, frame)));
+                ExoframeEntity view = bench.adopt(FramePlacement.spawnView(h.getLevel(), placedRecord(h, frame)));
                 h.assertTrue(!view.summary().pieces().containsKey(PieceSlot.HELMET)
                         && !view.summary().pieces().containsKey(PieceSlot.TORSO),
                         "the entity made again from the record has the pieces " + view.summary().pieces().keySet());
@@ -447,7 +430,7 @@ public final class StationActionGameTests {
     private static void oneWritePerTickPerMenu(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
-            ServerPlayer b = bench.player(OTHER_STAND);
+            ServerPlayer b = bench.player(Bench.OTHER_STAND);
             FrameState state = withPieces(bench.a, PieceSlot.HELMET, PieceSlot.TORSO);
             state.insertCell(new EnergyCell(RedstoneExoframes.config().energy.cellCapacity, 3_000));
             state.setUnlocked(true);
@@ -484,7 +467,7 @@ public final class StationActionGameTests {
     private static void actionsRecheckTheRecordAndThePermission(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
-            ServerPlayer b = bench.player(OTHER_STAND);
+            ServerPlayer b = bench.player(Bench.OTHER_STAND);
             FrameState state = withPieces(bench.a, PieceSlot.HELMET);
             state.setUnlocked(true);
             ExoframeEntity frame = bench.frame(state);
@@ -629,7 +612,7 @@ public final class StationActionGameTests {
     private static void othersCannotToggleTheLock(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
-            ServerPlayer b = bench.player(OTHER_STAND);
+            ServerPlayer b = bench.player(Bench.OTHER_STAND);
             FrameState state = ownedBy(bench.a);
             state.setUnlocked(true);
             ExoframeEntity frame = bench.frame(state);
@@ -655,7 +638,7 @@ public final class StationActionGameTests {
     private static void operatorTogglesAnyLock(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
-            ServerPlayer o = bench.operator(OTHER_STAND);
+            ServerPlayer o = bench.operator(Bench.OTHER_STAND);
             ExoframeEntity frame = bench.frame(new FrameState(RedstoneExoframes.config()));
             StationMenu menuOfA = bench.open(bench.a);
             StationMenu menuOfO = bench.open(o);
@@ -689,7 +672,7 @@ public final class StationActionGameTests {
     private static void lockingFromTheStationClosesAnotherScreen(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
-            ServerPlayer b = bench.player(OTHER_STAND);
+            ServerPlayer b = bench.player(Bench.OTHER_STAND);
             FrameState state = ownedBy(bench.a);
             state.setUnlocked(true);
             ExoframeEntity frame = bench.frame(state);
@@ -733,7 +716,7 @@ public final class StationActionGameTests {
                 h.assertTrue(!recordState(h, frame).reinforced(), "the frame in sight is still reinforced");
                 bench.removeStationAndFrames();
                 try {
-                    wearScrap(h, bench.a, STAND, 3_000);
+                    wearScrap(h, bench.a, Bench.STAND, 3_000);
                     h.assertTrue(exoframeCommand(h, bench.a, 2, "debug reinforced true") == 1,
                             "debug reinforced true failed on the worn frame");
                     h.assertTrue(Compat.frameState().get(bench.a).map(FrameState::reinforced).orElse(false),
@@ -746,14 +729,6 @@ public final class StationActionGameTests {
                         "debug reinforced without a worn frame or one in sight did not give 0");
             });
         });
-    }
-
-    /** {@link StationActions#press} del giocatore sul menu deve dare {@code expected}. */
-    private static void assertPress(GameTestHelper helper, StationMenu menu, ServerPlayer player, int button,
-            Outcome expected) {
-        Outcome outcome = StationActions.press(menu, player, button);
-        helper.assertTrue(outcome == expected, "button " + button + " of " + player.getGameProfile().getName()
-                + " gave " + outcome + ", expected " + expected);
     }
 
     /** La risposta dello slot occupato con il numero dato, senza argomenti. */
@@ -780,196 +755,11 @@ public final class StationActionGameTests {
                 + stored + " RE");
     }
 
-    /** Uno stato del giocatore con i pezzi Rottame nuovi degli slot dati. */
-    private static FrameState withPieces(ServerPlayer owner, PieceSlot... slots) {
-        FrameState state = ownedBy(owner);
-        for (PieceSlot slot : slots) {
-            state.mount(scrapPiece(slot));
-        }
-        return state;
-    }
-
-    /** Il record piazzato del telaio, che deve esserci. */
-    private static PlacedFrame record(GameTestHelper helper, ExoframeEntity frame) {
-        PlacedFrame record = Compat.frameState().placed(helper.getLevel().getServer(), frame.frameId()).orElse(null);
-        helper.assertTrue(record != null, "frame " + frame.frameId() + " is not placed");
-        return record;
-    }
-
     /** I 36 posti dell'inventario principale del giocatore pieni di terra da 64. */
     private static void fillWithDirt(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < MAIN_INVENTORY_SLOTS; i++) {
             inventory.setItem(i, new ItemStack(Items.DIRT, 64));
-        }
-    }
-
-    /**
-     * Quanti messaggi della mod (le chiavi {@code message.redstone_exoframes.}) sono arrivati al giocatore finto: gli
-     * altri messaggi di sistema non contano, perche' l'ingresso di ogni giocatore finto, anche di un altro test, ne
-     * manda uno a tutti.
-     */
-    private static int modMessages(ServerPlayer player) {
-        String prefix = "message." + RedstoneExoframes.MOD_ID + ".";
-        int count = 0;
-        for (Component message : Compat.gameTests().messagesTo(player)) {
-            if (message.getContents() instanceof TranslatableContents contents
-                    && contents.getKey().startsWith(prefix)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Il banco di un test: la stazione dei test posata con il fronte a nord, il giocatore A in sopravvivenza davanti,
-     * i suoni di {@link FrameSounds} registrati nel riquadro della struttura, e cio' che il test aggiunge (altri
-     * giocatori, telai). {@link #run} esegue il corpo del test: se il corpo non ha messo un ultimo passo
-     * ({@link #last}) pulisce e chiude il test con successo subito; un passo intermedio ({@link #then}) o il corpo che
-     * fallisce puliscono, e l'ultimo passo pulisce sempre. Pulire chiude i menu con il cursore vuoto (cio' che resta
-     * sul cursore tornerebbe in un inventario che puo' essere pieno, o cadrebbe), svuota gli inventari dei giocatori,
-     * toglie i telai, i loro record, gli oggetti a terra nella struttura e le due meta' della stazione.
-     */
-    private static final class Bench {
-        private final GameTestHelper helper;
-        private final BlockPos side;
-        private final FrameSounds.Recording sounds;
-        /** Il giocatore A: in sopravvivenza, in {@link #STAND}, rivolto a nord. */
-        private final ServerPlayer a;
-        private final List<ServerPlayer> players = new ArrayList<>();
-        private final List<ExoframeEntity> frames = new ArrayList<>();
-        private boolean lastScheduled;
-        private boolean cleaned;
-
-        Bench(GameTestHelper helper) {
-            this.helper = helper;
-            this.side = placeStation(helper, MAIN, Direction.NORTH);
-            this.sounds = FrameSounds.record(helper.getLevel(), structureBox(helper));
-            this.a = player(STAND);
-        }
-
-        /** Un giocatore finto in sopravvivenza con i piedi nel punto relativo alla struttura, rivolto a nord. */
-        ServerPlayer player(Vec3 feet) {
-            return join(Compat.gameTests().mockServerPlayer(helper), feet);
-        }
-
-        /**
-         * Un operatore finto ({@code GameTests.operatorPlayer}: livello di permesso 2, e {@code isCreative()} che segue
-         * la modalita' di gioco) in sopravvivenza, con i piedi nel punto relativo alla struttura, rivolto a nord.
-         */
-        ServerPlayer operator(Vec3 feet) {
-            return join(Compat.gameTests().operatorPlayer(helper), feet);
-        }
-
-        private ServerPlayer join(ServerPlayer player, Vec3 feet) {
-            players.add(player);
-            player.setGameMode(GameType.SURVIVAL);
-            standFacingNorth(helper, player, feet);
-            return player;
-        }
-
-        /** Un telaio con lo stato dato sopra la meta' principale ({@code frameOnStation}). */
-        ExoframeEntity frame(FrameState state) {
-            return adopt(frameOnStation(helper, state, MAIN));
-        }
-
-        /** Un'entita' telaio che il test ha fatto da se': la pulizia toglie lei e il suo record. */
-        ExoframeEntity adopt(ExoframeEntity frame) {
-            frames.add(frame);
-            return frame;
-        }
-
-        /** Il menu del giocatore sulla stazione dei test ({@code openStation}). */
-        StationMenu open(ServerPlayer player) {
-            return openStation(helper, player, MAIN);
-        }
-
-        /** I suoni registrati devono essere quelli attesi, in ordine. */
-        void assertSounds(List<Sound> expected, String when) {
-            List<Sound> heard = sounds.sounds();
-            helper.assertTrue(heard.equals(expected), when + " the sounds are " + heard + ", expected " + expected);
-        }
-
-        /** Esegue il corpo del test, come dice {@link Bench}. */
-        void run(Runnable body) {
-            boolean ran = false;
-            try {
-                body.run();
-                ran = true;
-            } finally {
-                if (!ran) {
-                    cleanUp();
-                }
-            }
-            if (!lastScheduled) {
-                cleanUp();
-                helper.succeed();
-            }
-        }
-
-        /** Un passo intermedio del test, {@code delay} tick dopo il corpo: se fallisce, pulisce. */
-        void then(int delay, Consumer<GameTestHelper> step) {
-            helper.runAfterDelay(delay, () -> runInSequence(helper, h -> {
-                boolean passed = false;
-                try {
-                    step.accept(h);
-                    passed = true;
-                } finally {
-                    if (!passed) {
-                        cleanUp();
-                    }
-                }
-            }));
-        }
-
-        /**
-         * L'ultimo passo del test, {@code delay} tick dopo il corpo: pulisce comunque e, se e' passato, chiude il test.
-         */
-        void last(int delay, Consumer<GameTestHelper> step) {
-            lastScheduled = true;
-            helper.runAfterDelay(delay, () -> runInSequence(helper, h -> {
-                try {
-                    step.accept(h);
-                } finally {
-                    cleanUp();
-                }
-                h.succeed();
-            }));
-        }
-
-        /**
-         * Chiude i menu dei giocatori con il cursore vuoto, toglie i telai, i loro record e le due meta' della
-         * stazione: nella pulizia, o a meta' di un test che continua senza; ripeterlo non fa danni.
-         */
-        void removeStationAndFrames() {
-            for (ServerPlayer player : players) {
-                if (player.containerMenu != player.inventoryMenu) {
-                    player.containerMenu.setCarried(ItemStack.EMPTY);
-                    player.closeContainer();
-                }
-            }
-            MinecraftServer server = helper.getLevel().getServer();
-            for (ExoframeEntity frame : frames) {
-                removeFrame(server, frame);
-            }
-            helper.setBlock(MAIN, Blocks.AIR);
-            helper.setBlock(side, Blocks.AIR);
-        }
-
-        /** Toglie tutto cio' che il test ha messo, una volta sola. */
-        void cleanUp() {
-            if (cleaned) {
-                return;
-            }
-            cleaned = true;
-            sounds.close();
-            removeStationAndFrames();
-            for (ServerPlayer player : players) {
-                player.getInventory().clearContent();
-            }
-            for (ItemEntity drop : itemsIn(helper)) {
-                drop.discard();
-            }
         }
     }
 }

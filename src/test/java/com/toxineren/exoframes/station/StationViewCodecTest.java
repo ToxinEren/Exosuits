@@ -23,29 +23,35 @@ import org.junit.jupiter.api.Test;
  * Andata e ritorno della vista del telaio (design M4 §5.5 e §5.13) con {@link StationViewCodec}, da sola, nel pacchetto
  * {@code station_view} ({@link StationViewPacket}) e nei dati extra dell'apertura ({@link StationOpening}): si rilegge
  * uguale e il buffer resta vuoto, anche con la risposta dell'ultimo pulsante e i suoi due tipi di argomento (design M4
- * §19.3). La vista piu' lunga che il server puo' scrivere resta sotto un kilobyte, e chi scrive e chi legge hanno lo
- * stesso tetto per i testi della risposta.
+ * §19.3) e con i dati della riparazione (design M4 §19.4: i punti di un'unita' per pezzo, l'id del materiale e il suo
+ * conto). La vista piu' lunga che il server puo' scrivere resta entro i 650 byte di design M4 §19.3, sotto il
+ * kilobyte, e chi scrive e chi legge hanno lo stesso tetto per i testi della risposta e per l'id del materiale.
  */
 class StationViewCodecTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
     private static final String MISSING = "message.redstone_exoframes.station.missing";
 
+    /** L'id del materiale predefinito del Rottame (design M4 §5.8). */
+    private static final String IRON = "minecraft:iron_ingot";
+
     /**
-     * I sei pezzi con durate diverse e i colori ai due estremi e non dipinti, la cella, tutto vero, la scelta 7, e una
+     * I sei pezzi con durate diverse e i colori ai due estremi e non dipinti, con i punti di un'unita' (45 per i due
+     * Rottame, 0 per gli altri livelli), la cella, tutto vero, la scelta 7, il materiale con il suo conto e una
      * risposta con un argomento semplice e uno da tradurre.
      */
     private static StationView fullView() {
         Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
-        pieces.put(PieceSlot.HELMET, new StationView.PieceInfo(Tier.SCRAP, 60, 180, 0x3A6EA5, Appearance.UNPAINTED));
+        pieces.put(PieceSlot.HELMET, new StationView.PieceInfo(Tier.SCRAP, 60, 180, 0x3A6EA5, Appearance.UNPAINTED,
+                45));
         pieces.put(PieceSlot.TORSO, new StationView.PieceInfo(Tier.INDUSTRIAL, 360, 360, 0, 0xFFFFFF));
         pieces.put(PieceSlot.LEFT_ARM, new StationView.PieceInfo(Tier.ARMORED, 0, 520, 0xFFFFFF, 0));
         pieces.put(PieceSlot.RIGHT_ARM, new StationView.PieceInfo(Tier.NETHERITE, 649, 650, Appearance.UNPAINTED,
                 Appearance.UNPAINTED));
         pieces.put(PieceSlot.LEFT_LEG, new StationView.PieceInfo(Tier.PROTOTYPE, 1, 800, 0, 0));
         pieces.put(PieceSlot.RIGHT_LEG, new StationView.PieceInfo(Tier.SCRAP, 127, 180, 0x123456,
-                Appearance.UNPAINTED));
+                Appearance.UNPAINTED, 45));
         return new StationView(pieces, Optional.of(new StationView.CellInfo(7_420, 10_000)), true, true, true, true,
-                StationView.SELECT_ALL, true, true, Optional.of(new StationView.Reply(3, MISSING,
+                StationView.SELECT_ALL, true, true, IRON, 6, Optional.of(new StationView.Reply(3, MISSING,
                         List.of(StationView.ReplyArg.plain("1"),
                                 StationView.ReplyArg.translatable("item.minecraft.iron_ingot")))));
     }
@@ -101,25 +107,70 @@ class StationViewCodecTest {
     }
 
     @Test
-    void fullViewStaysUnderAKilobyte() {
+    void largestViewStaysWithinItsBudget() {
         Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
         for (PieceSlot slot : PieceSlot.values()) {
             // l'id di livello piu' lungo e gli interi variabili piu' lunghi: la vista piu' grande che si possa scrivere
             pieces.put(slot, new StationView.PieceInfo(Tier.INDUSTRIAL, Integer.MAX_VALUE, Integer.MAX_VALUE,
-                    0xFFFFFF, 0xFFFFFF));
+                    0xFFFFFF, 0xFFFFFF, Integer.MAX_VALUE));
         }
-        // e la risposta piu' lunga: il numero piu' grande, la chiave e i due argomenti al tetto
+        // l'id del materiale al tetto e il conto piu' grande; la risposta piu' lunga: il numero piu' grande, la chiave
+        // e i due argomenti al tetto
         String hundred = "k".repeat(StationView.MAX_TEXT);
         StationView largest = new StationView(pieces,
                 Optional.of(new StationView.CellInfo(Integer.MAX_VALUE, Integer.MAX_VALUE)), true, true, true, true,
-                StationView.SELECT_ALL, true, true, Optional.of(new StationView.Reply(Integer.MAX_VALUE, hundred,
-                        List.of(StationView.ReplyArg.plain(hundred), StationView.ReplyArg.translatable(hundred)))));
+                StationView.SELECT_ALL, true, true, hundred, Integer.MAX_VALUE, Optional.of(new StationView.Reply(
+                        Integer.MAX_VALUE, hundred, List.of(StationView.ReplyArg.plain(hundred),
+                                StationView.ReplyArg.translatable(hundred)))));
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         StationViewCodec.INSTANCE.write(buf, largest);
-        assertTrue(buf.readableBytes() < 1_024, "the largest view takes " + buf.readableBytes() + " bytes");
+        int size = buf.readableBytes();
+        assertTrue(size <= 650, "the largest view takes " + size + " bytes, over the 650 of design M4 §19.3");
+        assertEquals(636, size, "the largest view, as the Javadoc of StationViewCodec counts it");
+        assertEquals(largest, StationViewCodec.INSTANCE.read(buf));
         FriendlyByteBuf full = new FriendlyByteBuf(Unpooled.buffer());
         StationViewCodec.INSTANCE.write(full, fullView());
         assertTrue(full.readableBytes() < 1_024, "the full view takes " + full.readableBytes() + " bytes");
+    }
+
+    @Test
+    void roundTripsTheRepairFields() {
+        Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
+        pieces.put(PieceSlot.HELMET, new StationView.PieceInfo(Tier.SCRAP, 0, 180, Appearance.UNPAINTED,
+                Appearance.UNPAINTED, 45));
+        pieces.put(PieceSlot.LEFT_ARM, new StationView.PieceInfo(Tier.INDUSTRIAL, 100, 240, Appearance.UNPAINTED,
+                Appearance.UNPAINTED, 0));
+        pieces.put(PieceSlot.RIGHT_LEG, new StationView.PieceInfo(Tier.SCRAP, 1, Integer.MAX_VALUE, 0, 0,
+                Integer.MAX_VALUE));
+        // l'id piu' lungo che la config ammette, 94 caratteri
+        String id = "a_mod:" + "p".repeat(88);
+        assertEquals(94, id.length());
+        Optional<StationView.Reply> reply = Optional.of(new StationView.Reply(2, MISSING, List.of(
+                StationView.ReplyArg.plain("1"), StationView.ReplyArg.translatable("item." + id.replace(':', '.')))));
+        for (int count : new int[] {0, Integer.MAX_VALUE}) {
+            StationView view = new StationView(pieces, Optional.empty(), false, false, false, false,
+                    StationView.SELECT_ALL, false, false, id, count, Optional.empty());
+            StationView read = roundTrip(view);
+            assertEquals(view, read, "the view with the count " + count);
+            assertEquals(List.of(45, 0, Integer.MAX_VALUE), read.pieces().values().stream()
+                    .map(StationView.PieceInfo::unitPoints).toList(), "the unit points read back");
+            assertEquals(id, read.materialId());
+            assertEquals(count, read.materialCount());
+            StationView answered = view.withReply(reply);
+            assertEquals(answered, roundTrip(answered), "the view with the count " + count + " and a reply");
+        }
+
+        // un id di 101 caratteri scritto a mano, senza tetto, dopo i primi quattro byte di un telaio nudo (gli slot, la
+        // cella, le bandierine e la scelta): chi legge lo rifiuta prima del record
+        FriendlyByteBuf plain = new FriendlyByteBuf(Unpooled.buffer());
+        StationViewCodec.INSTANCE.write(plain, new StationView(Map.of(), Optional.empty(), false, false, false, false,
+                0, false, false));
+        FriendlyByteBuf forged = new FriendlyByteBuf(Unpooled.buffer());
+        forged.writeBytes(plain, 4);
+        forged.writeUtf("k".repeat(StationView.MAX_TEXT + 1));
+        forged.writeVarInt(0);
+        forged.writeBoolean(false);
+        assertThrows(DecoderException.class, () -> StationViewCodec.INSTANCE.read(forged));
     }
 
     @Test
@@ -147,7 +198,7 @@ class StationViewCodecTest {
         String blockKey = "block." + id.replace(':', '.');
         assertEquals(StationView.MAX_TEXT, blockKey.length());
         StationView view = new StationView(Map.of(), Optional.empty(), false, false, false, false, 0, false, false,
-                Optional.of(new StationView.Reply(1, MISSING, List.of(StationView.ReplyArg.plain("1"),
+                "", 0, Optional.of(new StationView.Reply(1, MISSING, List.of(StationView.ReplyArg.plain("1"),
                         StationView.ReplyArg.translatable(blockKey)))));
         assertEquals(view, roundTrip(view));
 
