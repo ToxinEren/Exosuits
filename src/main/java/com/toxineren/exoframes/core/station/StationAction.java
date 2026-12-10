@@ -31,8 +31,8 @@ import java.util.Optional;
  * <tr><td>96-98</td><td>applica il preset 1-3</td></tr>
  * <tr><td>100-102</td><td>salva nel preset 1-3</td></tr>
  * </table>
- * I numeri della parte 4b (riparare, verniciare, i preset) si decodificano gia': chi li riceve prima che abbiano un
- * gestore li ignora. Un numero che non c'e' (un buco della tabella, un negativo, uno oltre {@link #HIGHEST}) non e'
+ * I numeri di verniciare e dei preset (parte 4b-2) si decodificano gia': chi li riceve prima che abbiano un gestore li
+ * ignora. Un numero che non c'e' (un buco della tabella, un negativo, uno oltre {@link #HIGHEST}) non e'
  * nessuna azione: {@link #decode} da' vuoto. Il numero piu' alto, {@link #HIGHEST}, sta nel byte con cui il pacchetto
  * dei pulsanti di 1.20.1 scrive il numero.
  *

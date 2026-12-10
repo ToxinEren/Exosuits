@@ -600,7 +600,8 @@ final class StationLayout {
      * {@code width} (gli avanzamenti del font): a capo per parola, prendendo le parole finche' la riga sta nella
      * larghezza, e per caratteri una parola piu' larga della riga. Al piu' due righe: un testo che ne avrebbe di piu'
      * (il nome di un oggetto di un'altra mod) tiene le prime due, e la seconda perde caratteri dalla fine finche' con
-     * "..." sta nella larghezza. Un testo vuoto non ha righe.
+     * "..." sta nella larghezza; gli spazi rimasti alla fine se ne vanno prima dei puntini. Un testo vuoto non ha
+     * righe.
      */
     static List<String> replyLines(String text, ToIntFunction<String> width) {
         Objects.requireNonNull(text, "text must not be null");
@@ -636,7 +637,7 @@ final class StationLayout {
         while (!second.isEmpty() && width.applyAsInt(second + REPLY_ELLIPSIS) > REPLY_WIDTH) {
             second = second.substring(0, second.length() - 1);
         }
-        return List.of(lines.get(0), second + REPLY_ELLIPSIS);
+        return List.of(lines.get(0), second.stripTrailing() + REPLY_ELLIPSIS);
     }
 
     /** Quanti caratteri della parola, dall'inizio, stanno in una riga della risposta: almeno uno. */

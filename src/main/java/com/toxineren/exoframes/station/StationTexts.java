@@ -56,12 +56,27 @@ public final class StationTexts {
     public static final String UNLOCK_DONE = "message." + RedstoneExoframes.MOD_ID + ".station.unlock.done";
     /** La risposta del lucchetto che blocca il telaio (design M4 §19.3), con una chiave sua come lo sblocco. */
     public static final String LOCK_DONE = "message." + RedstoneExoframes.MOD_ID + ".station.lock.done";
+    /**
+     * La risposta di "Ripara" e di "Tutto" con il pezzo scelto al massimo (design M4 §19.3 e §19.4, scelta 4): nulla
+     * e' cambiato e nulla si e' pagato.
+     */
+    public static final String NOT_NEEDED = "message." + RedstoneExoframes.MOD_ID + ".station.not_needed";
+    /**
+     * La risposta di "Ripara" e di "Tutto" con tutti i pezzi scelti e ogni pezzo riparabile al massimo (design M4
+     * §19.3).
+     */
+    public static final String NONE_NEEDED = "message." + RedstoneExoframes.MOD_ID + ".station.none_needed";
+    /**
+     * La risposta di "Ripara" e di "Tutto" senza neanche un'unita' di materiale (design M4 §19.3 e §19.4, scelta 4),
+     * con due argomenti: il numero, "1", come testo, e il nome del materiale ({@link RepairMaterial#nameArg}).
+     */
+    public static final String MISSING = "message." + RedstoneExoframes.MOD_ID + ".station.missing";
 
     /** Tutte le chiavi qui sopra, con i quattro nomi delle condizioni al posto del loro prefisso. */
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
             UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED,
             CONDITION_PREFIX + "intact", CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical",
-            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE);
+            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING);
 
     private StationTexts() {
     }

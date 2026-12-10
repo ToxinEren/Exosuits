@@ -1,28 +1,40 @@
 package com.toxineren.exoframes.station;
 
+import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
+import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
+import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.frame.FrameFitting;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.FramePermissions;
+import com.toxineren.exoframes.frame.FramePlacement;
 import com.toxineren.exoframes.frame.FrameSounds;
+import com.toxineren.exoframes.frame.Payment;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * I pulsanti della stazione di manutenzione sul server (design M4 §5.6, §5.7 e §5.11): il gestore di
+ * I pulsanti della stazione di manutenzione sul server (design M4 §5.6, §5.7, §5.8 e §5.11): il gestore di
  * {@link StationMenu#clickMenuButton}. Il gioco base ha gia' scartato i pulsanti di un menu che non e' quello aperto,
  * quelli degli spettatori e quelli di un menu che non vale piu' ({@link StationMenu#stillValid}); i pacchetti dello
  * stesso giocatore arrivano e si eseguono in ordine sul thread del server. Montare e smontare passano da
  * {@link FrameFitting}, la regola delle mani; il lucchetto dalla regola di {@code /exoframe lock|unlock}
- * ({@link FramePermissions#canToggleLock}). I pulsanti non scrivono sulla barra delle azioni: le loro risposte stanno
- * nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei costi. Hanno una
- * risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o blocca
- * ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}) e il registro che rifiuta la scrittura
- * ({@link StationTexts#FAILED}); le scelte, gli altri rifiuti e i cambi riusciti di montaggio e smontaggio no.
+ * ({@link FramePermissions#canToggleLock}); "Ripara" e "Tutto" dalle regole della riparazione ({@link RepairRule}),
+ * pagando con {@link Payment}. I pulsanti non scrivono sulla barra delle azioni: le loro risposte stanno nel menu e
+ * viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei costi. Hanno una risposta solo lo
+ * slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o blocca
+ * ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto" quando non servono
+ * ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}) o quando manca il materiale
+ * ({@link StationTexts#MISSING}), e il registro che rifiuta la scrittura ({@link StationTexts#FAILED}); le scelte, gli
+ * altri rifiuti e i cambi riusciti di montaggio, smontaggio e riparazione no.
  */
 public final class StationActions {
     /** L'esito di un pulsante. */
@@ -56,8 +68,8 @@ public final class StationActions {
      * {@link Outcome#IGNORED}, senza log;</li>
      * <li>una scelta (0-7) cambia la scelta del menu e da' {@link Outcome#SELECTED}: la scelta e' libera, non usa il
      * turno di scrittura, e una scelta svuotata nel frattempo resta;</li>
-     * <li>le azioni che questa parte non fa ancora (riparare, verniciare, i preset) danno {@link Outcome#IGNORED},
-     * senza turno e senza log;</li>
+     * <li>le azioni che questa parte non fa ancora (verniciare, i preset) danno {@link Outcome#IGNORED}, senza turno e
+     * senza log;</li>
      * <li>al piu' un'azione che scrive per tick del server per menu: le altre dello stesso tick danno
      * {@link Outcome#THROTTLED};</li>
      * <li>il record del telaio deve esserci ancora e il giocatore lo deve poter usare ({@link FramePermissions#canUse},
@@ -65,7 +77,16 @@ public final class StationActions {
      * <li>montare (dal cursore) o smontare con {@link FrameFitting}, che fa i controlli dell'azione, un solo
      * {@code updatePlaced} e, solo se e' riuscito, consegna, consuma, rifa' il riassunto e suona; lo slot occupato da'
      * {@link Outcome#REFUSED} con la risposta {@link FrameInteractions#SLOT_TAKEN}. Oppure il lucchetto
-     * ({@link #toggleLock}). Se il registro rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e
+     * ({@link #toggleLock}). Oppure "Ripara" (24) e "Tutto" (25) sulla scelta del menu ({@link #repair}; design M4
+     * §5.8 e §19.4, scelte 4, 5, 11 e 14): i bisogni della scelta con le regole di {@link RepairRule}; nulla di
+     * riparabile scelto (la cella, uno slot vuoto, un pezzo di un livello senza materiale, "Tutti" senza pezzi
+     * riparabili) da' {@link Outcome#REFUSED} senza risposta; ogni pezzo riparabile scelto al massimo da'
+     * {@link Outcome#REFUSED} con la risposta {@link StationTexts#NOT_NEEDED}, o {@link StationTexts#NONE_NEEDED} con
+     * "Tutti"; senza neanche un'unita' del materiale del Rottame nella barra, nell'inventario e nella seconda mano (mai
+     * il cursore; in creativa non si paga) {@link Outcome#REFUSED} con la risposta {@link StationTexts#MISSING}; poi il
+     * piano, un'unita' a ogni pezzo o fino al massimo, nell'ordine degli slot finche' il materiale basta, un solo
+     * {@code updatePlaced} con i punti di ogni pezzo e, solo se e' riuscito, il materiale preso, il riassunto rifatto e
+     * un suono, senza risposta. Se il registro rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e
      * {@link Outcome#FAILED}.</li>
      * </ol>
      * Una risposta la mette il menu ({@code StationMenu.reply}), con un numero nuovo, e parte con la vista dopo
@@ -101,6 +122,8 @@ public final class StationActions {
             case MOUNT_CELL -> outcome(menu, FrameFitting.insertCell(player, frame, menu.getCarried()));
             case UNMOUNT_PIECE -> outcome(menu, FrameFitting.unmountPiece(player, frame, action.slot()));
             case UNMOUNT_CELL -> outcome(menu, FrameFitting.removeCell(player, frame));
+            case REPAIR_ONE -> repair(menu, player, frame, false);
+            case REPAIR_ALL -> repair(menu, player, frame, true);
             case TOGGLE_LOCK -> toggleLock(menu, player, frame);
             default -> throw new IllegalStateException("not an action of this part: " + action);
         };
@@ -108,6 +131,70 @@ public final class StationActions {
             menu.reply(StationTexts.FAILED);
         }
         return outcome;
+    }
+
+    /**
+     * "Ripara" ({@code toFull} falso, il pulsante 24) o "Tutto" ({@code toFull} vero, il 25) sulla scelta del menu
+     * (design M4 §5.8 e §19.4, scelte 4, 5, 11 e 14), con le regole di {@link RepairRule} sullo stato appena letto dal
+     * registro e la frazione {@code station.repairUnitFraction} della config del server, nell'ordine:
+     * <ol>
+     * <li>i bisogni della scelta ({@link RepairRule#needs}): nessuno riparabile ({@link RepairRule.Check#NO_TARGET})
+     * da' {@link Outcome#REFUSED} senza risposta;</li>
+     * <li>ogni bisogno riparabile al massimo ({@link RepairRule.Check#FULL}): la risposta
+     * {@link StationTexts#NOT_NEEDED}, o {@link StationTexts#NONE_NEEDED} con tutti i pezzi scelti, e
+     * {@link Outcome#REFUSED};</li>
+     * <li>le unita' del materiale del Rottame ({@link RepairMaterial#scrap}, lo stesso oggetto con qualunque nome o
+     * dato) che il giocatore ha, contate da {@link Payment#count} come le paga (barra, inventario, seconda mano; mai il
+     * cursore); in creativa, la capacita' {@code instabuild}, senza limite e senza pagare. Nessuna
+     * ({@link RepairRule.Check#NO_MATERIAL}): la risposta {@link StationTexts#MISSING} con "1" e il nome del materiale
+     * ({@link RepairMaterial#nameArg}), e {@link Outcome#REFUSED};</li>
+     * <li>il piano ({@link RepairRule#one} o {@link RepairRule#all}) e un solo {@code updatePlaced} che da' a ogni pezzo
+     * del piano i suoi punti ({@code Piece.repair}); se il registro lo rifiuta, {@link Outcome#FAILED}, e nulla si
+     * paga;</li>
+     * <li>solo se e' riuscito: fuori dalla creativa il materiale preso con {@link Payment#take}, le unita' del piano;
+     * il riassunto dell'entita' rifatto ({@link FramePlacement#refreshView}); un solo suono
+     * {@link FrameSounds.Sound#REPAIR} nel punto del telaio, anche quando i pezzi riparati sono piu' d'uno;
+     * {@link Outcome#DONE}, senza risposta.</li>
+     * </ol>
+     * Lo stato si rilegge dal registro a ogni pulsante ({@link #press}): un secondo menu sullo stesso telaio nello
+     * stesso tick vede i pezzi gia' riparati, e paga solo cio' che ripara davvero.
+     */
+    private static Outcome repair(StationMenu menu, ServerPlayer player, PlacedFrame frame, boolean toFull) {
+        double fraction = RedstoneExoframes.config().station.repairUnitFraction;
+        List<RepairRule.Need> needs = RepairRule.needs(menu.selection(),
+                RepairRule.mounted(frame.state(), fraction));
+        Item material = RepairMaterial.scrap(player.getServer());
+        Predicate<ItemStack> isMaterial = stack -> stack.is(material);
+        boolean free = player.getAbilities().instabuild;
+        long available = free ? Long.MAX_VALUE : Payment.count(player, isMaterial);
+        switch (RepairRule.check(needs, available)) {
+            case NO_TARGET -> {
+                return Outcome.REFUSED;
+            }
+            case FULL -> {
+                menu.reply(menu.selection() == StationView.SELECT_ALL ? StationTexts.NONE_NEEDED
+                        : StationTexts.NOT_NEEDED);
+                return Outcome.REFUSED;
+            }
+            case NO_MATERIAL -> {
+                menu.reply(StationTexts.MISSING, StationView.ReplyArg.plain("1"), RepairMaterial.nameArg(material));
+                return Outcome.REFUSED;
+            }
+            case READY -> {
+            }
+        }
+        RepairRule.Plan plan = toFull ? RepairRule.all(needs, available) : RepairRule.one(needs, available);
+        // Il piano nasce dallo stato appena letto, sullo stesso thread: ogni suo slot ha ancora il suo pezzo.
+        if (!Compat.frameState().updatePlaced(player.getServer(), frame.frameId(),
+                s -> plan.points().forEach((slot, points) -> s.pieces().get(slot).repair(points)))) {
+            return Outcome.FAILED;
+        }
+        if (!free) {
+            Payment.take(player, isMaterial, Math.toIntExact(plan.units()));
+        }
+        FramePlacement.refreshView(player.serverLevel(), frame.frameId());
+        FrameSounds.play(player.serverLevel(), frame.position(), FrameSounds.Sound.REPAIR);
+        return Outcome.DONE;
     }
 
     /**
@@ -150,10 +237,13 @@ public final class StationActions {
         };
     }
 
-    /** Vero per le azioni che scrivono e che questa parte fa: montare e smontare pezzi e cella, e il lucchetto. */
+    /**
+     * Vero per le azioni che scrivono e che questa parte fa: montare e smontare pezzi e cella, riparare ("Ripara" e
+     * "Tutto") e il lucchetto.
+     */
     private static boolean handled(StationAction.Kind kind) {
         return switch (kind) {
-            case MOUNT_PIECE, MOUNT_CELL, UNMOUNT_PIECE, UNMOUNT_CELL, TOGGLE_LOCK -> true;
+            case MOUNT_PIECE, MOUNT_CELL, UNMOUNT_PIECE, UNMOUNT_CELL, REPAIR_ONE, REPAIR_ALL, TOGGLE_LOCK -> true;
             default -> false;
         };
     }

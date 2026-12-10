@@ -461,7 +461,8 @@ class StationLayoutTest {
         // 26 caratteri, 156 pixel: a capo dopo "already" (20 caratteri, 120 pixel)
         assertEquals(List.of("That slot is already", "taken"),
                 StationLayout.replyLines("That slot is already taken", SIX_PER_CHARACTER));
-        // tre righe: la seconda perde caratteri dalla fine finche' con "..." sta nella larghezza
+        // tre righe: la seconda perde caratteri dalla fine finche' con "..." sta nella larghezza, e lo spazio rimasto
+        // alla fine se ne va prima dei puntini ("its owner can use " diventa "its owner can use...")
         List<String> three = StationLayout.replyLines(
                 "Exoframe locked: only its owner can use it, and nobody else may change it now", SIX_PER_CHARACTER);
         assertEquals(2, three.size(), "a text of three lines: " + three);
@@ -469,7 +470,7 @@ class StationLayoutTest {
         assertTrue(three.get(1).endsWith("..."), "the second line does not end with dots: " + three.get(1));
         assertTrue(SIX_PER_CHARACTER.applyAsInt(three.get(1)) <= StationLayout.REPLY_WIDTH,
                 "the second line is too wide: " + three.get(1));
-        assertEquals("its owner can use ...", three.get(1));
+        assertEquals("its owner can use...", three.get(1));
         // una parola piu' larga della riga si spezza per caratteri: 21 (126 pixel) e 9
         String word = "x".repeat(30);
         assertEquals(List.of("x".repeat(21), "x".repeat(9)), StationLayout.replyLines(word, SIX_PER_CHARACTER));

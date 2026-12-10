@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.station;
 
 import com.toxineren.exoframes.RedstoneExoframes;
+import com.toxineren.exoframes.core.station.StationView;
 import dev.architectury.event.events.common.LifecycleEvent;
 import java.util.Objects;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,6 +27,9 @@ import net.minecraft.world.item.Items;
  * che vuole il server: cosi' il codice del client non lo legge per sbaglio. Su un client collegato a un server
  * dedicato nessun server risolverebbe il campo del client, che resterebbe vuoto, e un primo uso lo risolverebbe con la
  * config del client, che non e' quella del server.
+ * <p>
+ * Il nome del materiale nella risposta della stazione che dice che manca ({@link #nameArg}) e' la chiave che il client
+ * traduce, o l'id dove la chiave non sta in una risposta (design M4 §19.3).
  */
 public final class RepairMaterial {
     /** L'id del materiale predefinito, che vale anche per ogni id che non si puo' usare: il lingotto di ferro. */
@@ -82,6 +86,23 @@ public final class RepairMaterial {
             resolved = item;
         }
         return item;
+    }
+
+    /**
+     * Il nome dell'oggetto come argomento di una risposta della stazione (design M4 §19.3): la chiave di
+     * {@code getDescriptionId()}, che il client traduce nella sua lingua, se sta in una risposta
+     * ({@link StationView#fits}); altrimenti (un'altra mod puo' ridefinirla piu' lunga di 100 caratteri o non ASCII)
+     * l'id dell'oggetto, come testo semplice. L'id di un materiale risolto ci sta sempre: la convalida della config lo
+     * vuole di al piu' 94 caratteri, e il ripiego e' il lingotto di ferro.
+     *
+     * @throws NullPointerException se l'oggetto e' null
+     * @throws IllegalArgumentException se non ci stanno ne' la chiave ne' l'id
+     */
+    public static StationView.ReplyArg nameArg(Item item) {
+        Objects.requireNonNull(item, "item must not be null");
+        String key = item.getDescriptionId();
+        return StationView.fits(key) ? StationView.ReplyArg.translatable(key)
+                : StationView.ReplyArg.plain(BuiltInRegistries.ITEM.getKey(item).toString());
     }
 
     /** Il materiale dell'id della config in uso ({@link #resolve}). */
