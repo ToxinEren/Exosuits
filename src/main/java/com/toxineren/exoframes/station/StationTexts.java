@@ -42,6 +42,34 @@ public final class StationTexts {
     public static final String EVERYONE = GUI + "station.everyone";
     /** Il suggerimento dello scudo del telaio rinforzato. */
     public static final String REINFORCED = GUI + "station.reinforced";
+    /** L'etichetta del pulsante che ripara la scelta di un'unita' di materiale (design M4 §5.3 e §5.8). */
+    public static final String REPAIR = GUI + "station.repair";
+    /**
+     * L'etichetta del pulsante che ripara la scelta fin dove si arriva, con le unita' che costa: "All: 3" (design M4
+     * §5.3 e §5.8).
+     */
+    public static final String REPAIR_ALL = GUI + "station.repair_all";
+    /**
+     * Il suggerimento di "Ripara" e di "Tutto" accesi con un pezzo scelto: i punti che il pezzo riceve davvero e il
+     * costo, "+45 points, 1 Iron Ingot" (design M4 §5.3 e §19.4, scelta 13).
+     */
+    public static final String REPAIR_TIP = GUI + "station.repair_tip";
+    /**
+     * La prima riga del suggerimento di "Ripara" e di "Tutto" accesi con tutti i pezzi scelti: i pezzi che ricevono
+     * almeno un'unita', su quelli riparabili sotto il massimo (design M4 §19.4, scelta 6).
+     */
+    public static final String REPAIR_REACH = GUI + "station.repair_reach";
+    /** La seconda riga del suggerimento con tutti i pezzi scelti: le unita' e il nome del materiale. */
+    public static final String COST = GUI + "station.cost";
+    /** La seconda riga del suggerimento del riquadro del materiale: quante unita' ne ha il giocatore. */
+    public static final String HAVE = GUI + "station.have";
+    /** Al posto del costo e del conto, quando il giocatore non paga (design M4 §19.4, scelta 8). */
+    public static final String FREE = GUI + "station.free";
+    /**
+     * Il suggerimento di "Ripara" e di "Tutto" spenti perche' il giocatore non ha materiale, con il numero, "1", e il
+     * nome del materiale (design M4 §19.4, scelta 4); la risposta del server con lo stesso testo e' {@link #MISSING}.
+     */
+    public static final String MISSING_TIP = GUI + "station.missing";
     /** Il nome di una condizione: la chiave continua con il nome della condizione in minuscolo. */
     public static final String CONDITION_PREFIX = GUI + "condition.";
     /**
@@ -74,9 +102,10 @@ public final class StationTexts {
 
     /** Tutte le chiavi qui sopra, con i quattro nomi delle condizioni al posto del loro prefisso. */
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
-            UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED,
-            CONDITION_PREFIX + "intact", CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical",
-            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING);
+            UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED, REPAIR,
+            REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, CONDITION_PREFIX + "intact",
+            CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical", CONDITION_PREFIX + "broken", FAILED,
+            UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING);
 
     private StationTexts() {
     }

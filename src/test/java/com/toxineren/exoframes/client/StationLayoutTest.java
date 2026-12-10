@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.client.StationLayout.ButtonState;
 import com.toxineren.exoframes.client.StationLayout.Cursor;
+import com.toxineren.exoframes.client.StationLayout.Material;
 import com.toxineren.exoframes.client.StationLayout.Rect;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.armor.Appearance;
@@ -36,7 +37,9 @@ import org.junit.jupiter.api.Test;
  * texture della schermata (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, lo sfondo
  * opaco, nessun magenta, la grandezza dei rettangoli che riempiono e i colori esatti della legenda; la risposta della
  * stazione nella riga dei costi (design M4 §19.3), al piu' due righe chiuse da "...", e i suoi 60 tick da un numero
- * nuovo.
+ * nuovo; i widget della riparazione (design M4 §19.4): il riquadro del materiale nel suo stato, "Ripara" e "Tutto"
+ * che mandano il loro numero solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le
+ * etichette con il tetto; il clic sul lucchetto, solo con {@code canToggleLock}.
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -54,13 +57,13 @@ class StationLayoutTest {
     private static final int CELL_RED = 0xFFC81E1E;
 
     /**
-     * I riquadri dei widget della parte 4b in tools/art/gui_layout.py ancora da fare: materiale, ripara, tutto, le due
-     * regioni, tavolozza, predefinito, moduli e, del pannello dei preset, l'etichetta e le tre righe (la riga dei
-     * costi, nello stesso pannello, e' gia' della schermata: la risposta della stazione, design M4 §19.3). Nessun
-     * riquadro di questa schermata li tocca, salvo il pannello centrale che ne contiene una parte.
+     * I riquadri dei widget della parte 4b in tools/art/gui_layout.py ancora da fare: le due regioni, tavolozza,
+     * predefinito, moduli e, del pannello dei preset, l'etichetta e le tre righe (la riga dei costi, nello stesso
+     * pannello, e' gia' della schermata: la risposta della stazione, design M4 §19.3; il riquadro del materiale,
+     * "Ripara" e "Tutto" sono della schermata dalla parte 4b-1, design M4 §19.1). Nessun riquadro di questa schermata
+     * li tocca, salvo il pannello centrale che ne contiene una parte.
      */
-    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 52, 99, 70), new Rect(102, 53, 146, 69),
-            new Rect(148, 53, 207, 69), new Rect(81, 73, 143, 85), new Rect(145, 73, 207, 85),
+    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 73, 143, 85), new Rect(145, 73, 207, 85),
             new Rect(81, 88, 191, 110), new Rect(193, 88, 207, 110), new Rect(81, 113, 171, 131),
             new Rect(177, 140, 240, 149), new Rect(177, 150, 301, 166), new Rect(177, 168, 301, 184),
             new Rect(177, 186, 301, 202));
@@ -95,9 +98,11 @@ class StationLayoutTest {
             }
         }
         assertInside("ALL_BUTTON", StationLayout.ALL_BUTTON, "FRAME_PANEL", StationLayout.FRAME_PANEL);
-        // nel pannello centrale la freccia per smontare sta accanto al nome, sopra le altre parti dell'intestazione
+        // nel pannello centrale la freccia per smontare sta accanto al nome, sopra le altre parti dell'intestazione;
+        // sotto la barra della durata il riquadro del materiale, "Ripara" e "Tutto", che non toccano l'intestazione
         Map<String, Rect> header = header();
         header.put("UNMOUNT", StationLayout.UNMOUNT);
+        header.putAll(repairWidgets());
         for (Map.Entry<String, Rect> entry : header.entrySet()) {
             assertInside(entry.getKey(), entry.getValue(), "PIECE_PANEL", StationLayout.PIECE_PANEL);
         }
@@ -181,6 +186,9 @@ class StationLayoutTest {
         assertEquals("32x24+748+44", onScreen(StationLayout.LOCK));
         assertEquals("28x24+716+44", onScreen(StationLayout.SHIELD));
         assertEquals("260x38+518+448", onScreen(StationLayout.COST_ROW));
+        // il riquadro del materiale e la barra della durata, che misura tools/client/m4b_shots.sh (design M4 §19.5)
+        assertEquals("36x36+326+142", onScreen(StationLayout.MATERIAL));
+        assertEquals("252x10+326+126", onScreen(StationLayout.DURABILITY_BAR));
 
         assertEquals("276,260", centreOnScreen(StationLayout.ALL_BUTTON));
         assertEquals("566,90", centreOnScreen(StationLayout.UNMOUNT));
@@ -188,7 +196,11 @@ class StationLayoutTest {
         assertEquals("244,144", centreOnScreen(StationLayout.PIECE_SLOTS.get(PieceSlot.TORSO)));
         assertEquals("232,470", centreOnScreen(hotbarSlot1));
         assertEquals("764,56", centreOnScreen(StationLayout.LOCK));
+        assertEquals("412,160", centreOnScreen(StationLayout.REPAIR));
+        assertEquals("519,160", centreOnScreen(StationLayout.REPAIR_ALL));
         assertTrue(hits(StationLayout.LOCK, 764, 56), "the lock point");
+        assertTrue(hits(StationLayout.REPAIR, 412, 160), "the repair point");
+        assertTrue(hits(StationLayout.REPAIR_ALL, 519, 160), "the repair-all point");
         assertTrue(hits(helmet, 244, 100), "the helmet point");
         assertTrue(hits(StationLayout.PIECE_SLOTS.get(PieceSlot.TORSO), 244, 144), "the torso point");
         assertTrue(hits(hotbarSlot1, 232, 470), "the point of hotbar slot 1");
@@ -448,6 +460,16 @@ class StationLayoutTest {
     }
 
     @Test
+    void lockClickSendsOnlyWithCanToggleLock() {
+        // il giocatore che puo' cambiarlo manda 26, chiuso o aperto, con qualunque regola del server
+        assertEquals(OptionalInt.of(26), StationLayout.lockButton(lockView(false, true, true)));
+        assertEquals(OptionalInt.of(26), StationLayout.lockButton(lockView(true, true, false)));
+        // chi non puo' non manda nulla: il lucchetto e' spento
+        assertEquals(OptionalInt.empty(), StationLayout.lockButton(lockView(false, false, true)));
+        assertEquals(OptionalInt.empty(), StationLayout.lockButton(lockView(true, false, false)));
+    }
+
+    @Test
     void replyWrapsInTwoLinesClosedWithDots() {
         // le due righe e la riga sola stanno nella riga dei costi
         assertInside("the two reply lines", new Rect(StationLayout.REPLY_X, StationLayout.REPLY_TOP_TWO,
@@ -511,6 +533,148 @@ class StationLayoutTest {
         assertTrue(reopened.showing(), "a new reply after the old one");
     }
 
+    @Test
+    void repairButtonsSendOnlyWhenTheyCanDoSomething() {
+        // l'elmo Rottame rotto, 45 punti a unita', in sopravvivenza con un lingotto: accesi, e "Tutto" ne paga uno
+        Map<PieceSlot, StationView.PieceInfo> broken = Map.of(PieceSlot.HELMET, scrap(0));
+        StationView oneIngot = repairView(broken, 0, false, 1);
+        assertEquals(OptionalInt.of(24), StationLayout.repairButton(oneIngot));
+        assertEquals(OptionalInt.of(25), StationLayout.repairAllButton(oneIngot));
+        assertEquals(1, StationLayout.repairAllPlan(oneIngot).units());
+        assertEquals(Optional.empty(), StationLayout.repairOffReason(oneIngot));
+        // senza materiale, fuori dalla creativa: spenti, non mandano nulla, e la ragione dice che cosa manca (design M4
+        // §19.4, scelta 4)
+        StationView noIngot = repairView(broken, 0, false, 0);
+        assertEquals(OptionalInt.empty(), StationLayout.repairButton(noIngot));
+        assertEquals(OptionalInt.empty(), StationLayout.repairAllButton(noIngot));
+        assertEquals(Optional.of(StationTexts.MISSING_TIP), StationLayout.repairOffReason(noIngot));
+        // in creativa nulla si paga: accesi anche a 0, e "Tutto" porta l'elmo al massimo con quattro unita'
+        StationView creative = repairView(broken, 0, true, 0);
+        assertEquals(OptionalInt.of(24), StationLayout.repairButton(creative));
+        assertEquals(OptionalInt.of(25), StationLayout.repairAllButton(creative));
+        assertEquals(4, StationLayout.repairAllPlan(creative).units());
+        assertEquals(1, StationLayout.repairPlan(creative).units());
+        // l'elmo al massimo: spenti, "non serve"
+        StationView full = repairView(Map.of(PieceSlot.HELMET, scrap(180)), 0, false, 3);
+        assertEquals(OptionalInt.empty(), StationLayout.repairButton(full));
+        assertEquals(OptionalInt.empty(), StationLayout.repairAllButton(full));
+        assertEquals(Optional.of(StationTexts.NOT_NEEDED), StationLayout.repairOffReason(full));
+        // con "Tutti", elmo e torso al massimo: spenti, "nessuno serve"; con il torso rotto e tre lingotti accesi, e
+        // "Tutto" ne paga tre, uno meno dei quattro che servono
+        Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
+        pieces.put(PieceSlot.HELMET, scrap(180));
+        pieces.put(PieceSlot.TORSO, scrap(180));
+        StationView allFull = repairView(pieces, StationView.SELECT_ALL, false, 3);
+        assertEquals(OptionalInt.empty(), StationLayout.repairButton(allFull));
+        assertEquals(OptionalInt.empty(), StationLayout.repairAllButton(allFull));
+        assertEquals(Optional.of(StationTexts.NONE_NEEDED), StationLayout.repairOffReason(allFull));
+        pieces.put(PieceSlot.TORSO, scrap(0));
+        StationView torsoBroken = repairView(pieces, StationView.SELECT_ALL, false, 3);
+        assertEquals(OptionalInt.of(24), StationLayout.repairButton(torsoBroken));
+        assertEquals(OptionalInt.of(25), StationLayout.repairAllButton(torsoBroken));
+        assertEquals(3, StationLayout.repairAllPlan(torsoBroken).units());
+        assertEquals(Optional.empty(), StationLayout.repairOffReason(torsoBroken));
+        // nulla da riparare nella scelta, in ogni modalita': la cella, uno slot vuoto, un pezzo Industriale (0 punti
+        // di un'unita' alla stazione) scelto da solo o con "Tutti"; spenti e senza ragione (design M4 §19.4, scelte 5 e
+        // 11)
+        Map<PieceSlot, StationView.PieceInfo> industrial = Map.of(PieceSlot.HELMET, industrial(100));
+        for (boolean free : new boolean[] {false, true}) {
+            Map<String, StationView> nothing = new LinkedHashMap<>();
+            nothing.put("the cell", repairView(broken, StationView.SELECT_CELL, free, 3));
+            nothing.put("an empty slot", repairView(broken, 1, free, 3));
+            nothing.put("an industrial helmet", repairView(industrial, 0, free, 3));
+            nothing.put("all pieces, only industrial", repairView(industrial, StationView.SELECT_ALL, free, 3));
+            nothing.forEach((what, view) -> {
+                assertEquals(OptionalInt.empty(), StationLayout.repairButton(view), what + ", free " + free);
+                assertEquals(OptionalInt.empty(), StationLayout.repairAllButton(view), what + ", free " + free);
+                assertEquals(Optional.empty(), StationLayout.repairOffReason(view), what + ", free " + free);
+            });
+        }
+    }
+
+    @Test
+    void materialBoxShowsWhatThePlayerCanPay() {
+        Map<PieceSlot, StationView.PieceInfo> broken = Map.of(PieceSlot.HELMET, scrap(0));
+        assertEquals(Material.ON, StationLayout.material(repairView(broken, 0, false, 2)));
+        assertEquals(Material.OFF, StationLayout.material(repairView(broken, 0, false, 0)));
+        // in creativa nulla si paga: acceso, con qualunque conto (design M4 §19.4, scelta 8)
+        assertEquals(Material.FREE, StationLayout.material(repairView(broken, 0, true, 0)));
+        assertEquals(Material.FREE, StationLayout.material(repairView(broken, 0, true, 2)));
+        // nulla da riparare nella scelta: spento e senza icona, anche in creativa (design M4 §19.4, scelta 5)
+        Map<PieceSlot, StationView.PieceInfo> industrial = Map.of(PieceSlot.HELMET, industrial(100));
+        for (boolean free : new boolean[] {false, true}) {
+            assertEquals(Material.NONE, StationLayout.material(repairView(broken, StationView.SELECT_CELL, free, 2)),
+                    "the cell, free " + free);
+            assertEquals(Material.NONE, StationLayout.material(repairView(broken, 1, free, 2)),
+                    "an empty slot, free " + free);
+            assertEquals(Material.NONE, StationLayout.material(repairView(industrial, 0, free, 2)),
+                    "an industrial helmet, free " + free);
+        }
+        // con "Tutti" e i pezzi riparabili al massimo (l'Industriale danneggiato non conta) il riquadro dice ancora che
+        // cosa il giocatore ha, anche se i pulsanti sono spenti
+        Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
+        pieces.put(PieceSlot.HELMET, scrap(180));
+        pieces.put(PieceSlot.TORSO, scrap(180));
+        pieces.put(PieceSlot.LEFT_ARM, industrial(100));
+        StationView allFull = repairView(pieces, StationView.SELECT_ALL, false, 2);
+        assertEquals(Material.ON, StationLayout.material(allFull));
+        assertEquals(OptionalInt.empty(), StationLayout.repairButton(allFull));
+    }
+
+    @Test
+    void repairWidgetsTakeTheirSpritesAndCappedLabels() {
+        List<ButtonState> states = List.of(ButtonState.NORMAL, ButtonState.HOVER, ButtonState.PRESSED,
+                ButtonState.OFF);
+        List<Sprite> repair = new ArrayList<>();
+        List<Sprite> repairAll = new ArrayList<>();
+        for (ButtonState state : states) {
+            repair.add(StationLayout.repairSprite(state));
+            repairAll.add(StationLayout.repairAllSprite(state));
+        }
+        assertEquals(List.of(StationLayout.RIPARA_NORMALE, StationLayout.RIPARA_SOPRA, StationLayout.RIPARA_PREMUTO,
+                StationLayout.RIPARA_SPENTO), repair);
+        assertEquals(List.of(StationLayout.RIPARA_TUTTO_NORMALE, StationLayout.RIPARA_TUTTO_SOPRA,
+                StationLayout.RIPARA_TUTTO_PREMUTO, StationLayout.RIPARA_TUTTO_SPENTO), repairAll);
+        // il riquadro acceso con il materiale da pagare o in creativa, spento senza materiale o senza nulla da riparare
+        assertEquals(StationLayout.MATERIALE, StationLayout.materialSprite(Material.ON));
+        assertEquals(StationLayout.MATERIALE, StationLayout.materialSprite(Material.FREE));
+        assertEquals(StationLayout.MATERIALE_SPENTO, StationLayout.materialSprite(Material.OFF));
+        assertEquals(StationLayout.MATERIALE_SPENTO, StationLayout.materialSprite(Material.NONE));
+
+        // ogni widget ha la misura dei suoi disegni
+        assertEquals(44, StationLayout.REPAIR.width());
+        assertEquals(16, StationLayout.REPAIR.height());
+        assertEquals(59, StationLayout.REPAIR_ALL.width());
+        assertEquals(16, StationLayout.REPAIR_ALL.height());
+        assertEquals(18, StationLayout.MATERIAL.width());
+        assertEquals(18, StationLayout.MATERIAL.height());
+        for (ButtonState state : ButtonState.values()) {
+            assertSize("repairSprite(" + state + ")", StationLayout.repairSprite(state), StationLayout.REPAIR);
+            assertSize("repairAllSprite(" + state + ")", StationLayout.repairAllSprite(state),
+                    StationLayout.REPAIR_ALL);
+        }
+        for (Material material : Material.values()) {
+            assertSize("materialSprite(" + material + ")", StationLayout.materialSprite(material),
+                    StationLayout.MATERIAL);
+        }
+        // l'icona del materiale, e sopra di lei il velo, dentro la cornice del riquadro
+        Rect box = StationLayout.MATERIAL;
+        int inset = StationLayout.MATERIAL_INSET;
+        Rect icon = new Rect(box.x0() + inset, box.y0() + inset, box.x1() - inset, box.y1() - inset);
+        assertEquals(16, icon.width());
+        assertEquals(16, icon.height());
+        assertSize("MATERIALE_VELO", StationLayout.MATERIALE_VELO, icon);
+
+        // le etichette con il tetto, che tengono "Tutto: N" e il numero del riquadro nei loro widget; il numero esatto
+        // e' nel suggerimento
+        assertEquals("3", StationLayout.unitsLabel(3));
+        assertEquals("999", StationLayout.unitsLabel(999));
+        assertEquals("999+", StationLayout.unitsLabel(1000));
+        assertEquals("999+", StationLayout.unitsLabel(Long.MAX_VALUE));
+        assertEquals("99", StationLayout.countLabel(99));
+        assertEquals("99+", StationLayout.countLabel(100));
+    }
+
     /** Tutti i riquadri della tabella "Disposizione della schermata", per nome. */
     private static Map<String, Rect> table() {
         Map<String, Rect> table = new LinkedHashMap<>();
@@ -519,6 +683,7 @@ class StationLayoutTest {
         table.putAll(places());
         table.put("PIECE_PANEL", StationLayout.PIECE_PANEL);
         table.putAll(header());
+        table.putAll(repairWidgets());
         table.put("PREVIEW_PANEL", StationLayout.PREVIEW_PANEL);
         table.put("PREVIEW_CLIP", StationLayout.PREVIEW_CLIP);
         table.put("INVENTORY_LABEL", StationLayout.INVENTORY_LABEL);
@@ -549,6 +714,15 @@ class StationLayoutTest {
         header.put("DURABILITY_NUMBERS", StationLayout.DURABILITY_NUMBERS);
         header.put("DURABILITY_BAR", StationLayout.DURABILITY_BAR);
         return header;
+    }
+
+    /** I tre widget della riparazione nel pannello centrale, sotto la barra della durata (design M4 §19.1). */
+    private static Map<String, Rect> repairWidgets() {
+        Map<String, Rect> widgets = new LinkedHashMap<>();
+        widgets.put("MATERIAL", StationLayout.MATERIAL);
+        widgets.put("REPAIR", StationLayout.REPAIR);
+        widgets.put("REPAIR_ALL", StationLayout.REPAIR_ALL);
+        return widgets;
     }
 
     private static void assertInside(String name, Rect r, String outerName, Rect outer) {
@@ -616,6 +790,27 @@ class StationLayoutTest {
     /** Una vista senza pezzi e senza cella, con le tre bandierine del lucchetto date. */
     private static StationView lockView(boolean unlocked, boolean canToggleLock, boolean ownerOnly) {
         return new StationView(Map.of(), Optional.empty(), unlocked, false, canToggleLock, ownerOnly, 0, false, false);
+    }
+
+    /**
+     * Una vista con i dati della riparazione: i pezzi e la scelta dati, il giocatore in creativa ({@code free}) o no,
+     * il lingotto di ferro come materiale e quante unita' ne ha; senza cella e senza risposta.
+     */
+    private static StationView repairView(Map<PieceSlot, StationView.PieceInfo> pieces, int selection, boolean free,
+            int count) {
+        return new StationView(pieces, Optional.empty(), false, false, false, false, selection, false, free,
+                "minecraft:iron_ingot", count, Optional.empty());
+    }
+
+    /** Un pezzo Rottame da 180 alla durata data, con i 45 punti di un'unita' della frazione predefinita, 0,25. */
+    private static StationView.PieceInfo scrap(int durability) {
+        return new StationView.PieceInfo(Tier.SCRAP, durability, 180, Appearance.UNPAINTED, Appearance.UNPAINTED, 45);
+    }
+
+    /** Un pezzo Industriale da 240 alla durata data: la stazione non lo ripara, 0 punti di un'unita'. */
+    private static StationView.PieceInfo industrial(int durability) {
+        return new StationView.PieceInfo(Tier.INDUSTRIAL, durability, 240, Appearance.UNPAINTED, Appearance.UNPAINTED,
+                0);
     }
 
     /** Vero se il punto (x, y) degli scatti di 960x540 cade nel riquadro, relativo all'angolo della schermata. */

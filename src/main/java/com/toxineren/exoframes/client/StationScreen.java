@@ -34,6 +34,9 @@ import net.minecraft.world.item.ItemStack;
  * <ul>
  * <li>il pannello del telaio, con i sei posti dei pezzi, la cella e "Tutti" ({@link StationFramePanel});</li>
  * <li>l'intestazione della scelta e la freccia che la smonta ({@link StationHeader});</li>
+ * <li>sotto l'intestazione i widget della riparazione (design M4 §19.4): il riquadro del materiale, con l'icona del
+ * materiale e quante unita' ne ha il giocatore, "Ripara" e "Tutto: N", accesi solo quando il clic puo' fare qualcosa
+ * ({@link StationRepairPanel});</li>
  * <li>nella riga del titolo, se il telaio custodisce un'armatura, la riga che lo dice (come si ritira lo dice il suo
  * suggerimento: dalla stazione non si ritira);</li>
  * <li>nella riga del titolo, a destra, lo scudo, se il telaio e' rinforzato, e il lucchetto, chiuso o aperto come il
@@ -49,16 +52,18 @@ import net.minecraft.world.item.ItemStack;
  * la schermata, dal numero della vista dell'apertura, e {@code init()}, che il gioco richiama a ogni cambio della
  * finestra, non lo tocca: una risposta vecchia non torna.</li>
  * </ul>
- * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia e sul lucchetto il tasto sinistro manda
- * al server il numero che dicono {@link StationLayout#placeButton} (dal posto, dall'oggetto sul cursore e dalle
- * maiuscole), {@link StationLayout#unmountButton} e, per il lucchetto, la vista (26 solo con {@code canToggleLock}),
- * come i menu del gioco base: prima il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il
- * server ricontrolla tutto, e ogni cambio che si vede, salvo la scelta, arriva con la vista: anche il lucchetto, che il
- * client non predice. Un tasto premuto su un widget non va al gioco base, e nemmeno il suo trascinamento e il suo
- * rilascio: il gioco base, al rilascio, getterebbe la pila del cursore (fuori dalla schermata) o la poserebbe in uno
- * slot, e in creativa il pezzo appena montato e' ancora sul cursore. Passando il mouse su un posto, sulla freccia,
- * sulla riga dell'armatura, sul lucchetto, sullo scudo o sull'anteprima compare il suggerimento; come per gli slot del
- * gioco base, non con un oggetto sul cursore.
+ * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia, su "Ripara", su "Tutto" e sul
+ * lucchetto il tasto sinistro manda al server il numero che dicono {@link StationLayout#placeButton} (dal posto,
+ * dall'oggetto sul cursore e dalle maiuscole), {@link StationLayout#unmountButton}, {@link StationLayout#repairButton}
+ * e {@link StationLayout#repairAllButton} (24 e 25 solo quando possono fare qualcosa: spenti non mandano nulla, design
+ * M4 §19.4, scelta 4) e {@link StationLayout#lockButton} (26 solo con {@code canToggleLock}), come i menu del gioco
+ * base: prima il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il server ricontrolla tutto,
+ * e ogni cambio che si vede, salvo la scelta, arriva con la vista: anche il lucchetto e la riparazione, che il client
+ * non predice. Un tasto premuto su un widget non va al gioco base, e nemmeno il suo trascinamento e il suo rilascio: il
+ * gioco base, al rilascio, getterebbe la pila del cursore (fuori dalla schermata) o la poserebbe in uno slot, e in
+ * creativa il pezzo appena montato e' ancora sul cursore. Passando il mouse su un posto, sulla freccia, sul riquadro
+ * del materiale, su "Ripara", su "Tutto", sulla riga dell'armatura, sul lucchetto, sullo scudo o sull'anteprima
+ * compare il suggerimento; come per gli slot del gioco base, non con un oggetto sul cursore.
  */
 public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /** La texture della schermata, scritta da tools/art/gui.py: i posti dei disegni sono in {@link StationLayout}. */
@@ -74,6 +79,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         ALL,
         /** La freccia che smonta la scelta. */
         UNMOUNT,
+        /** Il pulsante "Ripara", che ripara la scelta di un'unita' di materiale. */
+        REPAIR,
+        /** Il pulsante "Tutto", che ripara la scelta fin dove si arriva. */
+        REPAIR_ALL,
         /** Il lucchetto, che blocca o sblocca il telaio. */
         LOCK
     }
@@ -106,6 +115,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     private SuitView suit;
     private StationFramePanel framePanel;
     private StationHeader header;
+    private StationRepairPanel repairPanel;
 
     public StationScreen(StationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -126,6 +136,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         model.young = false;
         framePanel = new StationFramePanel(font);
         header = new StationHeader(font, framePanel);
+        repairPanel = new StationRepairPanel(font);
         shown = null;
         // l'orologio della risposta resta com'e': init() torna a ogni cambio della finestra (design M4 §19.3)
     }
@@ -143,9 +154,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * Lo sfondo della texture (la schermata con i pannelli, le cornici degli slot dell'inventario e il fondo
-     * dell'anteprima), poi il pannello del telaio, l'intestazione della scelta con la freccia, nella riga del titolo lo
-     * scudo e il lucchetto, e l'anteprima con le frecce. La fusione accesa per i disegni si spegne in un
-     * {@code finally}.
+     * dell'anteprima), poi il pannello del telaio, l'intestazione della scelta con la freccia, i widget della
+     * riparazione, nella riga del titolo lo scudo e il lucchetto, e l'anteprima con le frecce. La fusione accesa per i
+     * disegni si spegne in un {@code finally}.
      */
     @Override
     protected void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY) {
@@ -157,6 +168,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
             framePanel.draw(graphics, leftPos, topPos, view, pressed(Widget.ALL),
                     StationLayout.ALL_BUTTON.contains(x, y));
             header.draw(graphics, leftPos, topPos, view, pressed(Widget.UNMOUNT), StationLayout.UNMOUNT.contains(x, y));
+            repairPanel.draw(graphics, leftPos, topPos, view, pressed(Widget.REPAIR),
+                    StationLayout.REPAIR.contains(x, y), pressed(Widget.REPAIR_ALL),
+                    StationLayout.REPAIR_ALL.contains(x, y));
             drawShieldAndLock(graphics, view, StationLayout.LOCK.contains(x, y));
             drawPreview(graphics);
         } finally {
@@ -236,13 +250,13 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Un tasto premuto su un widget (un posto, "Tutti", la freccia, il lucchetto) resta della schermata fino al suo
-     * rilascio, e non va al gioco base; se e' il sinistro, manda il numero del widget ({@link #act}). Il tasto sinistro
-     * nel ritaglio dell'anteprima comincia a girare la tuta. Il resto va al gioco base. Ogni tasto si ricorda per conto
-     * suo: una pressione fuori dai widget dimentica solo una pressione dello stesso tasto (se il suo rilascio si e'
-     * perso, non ruba quello di una pressione andata al gioco base), mentre il rilascio di un tasto tenuto su un widget
-     * resta della schermata anche se nel frattempo un altro tasto e' andato al gioco base. Una pressione sinistra
-     * smette di girare la tuta.
+     * Un tasto premuto su un widget (un posto, "Tutti", la freccia, "Ripara", "Tutto", il lucchetto), anche spento,
+     * resta della schermata fino al suo rilascio, e non va al gioco base; se e' il sinistro, manda il numero del
+     * widget, se ne ha uno ({@link #act}). Il tasto sinistro nel ritaglio dell'anteprima comincia a girare la tuta. Il
+     * resto va al gioco base. Ogni tasto si ricorda per conto suo: una pressione fuori dai widget dimentica solo una
+     * pressione dello stesso tasto (se il suo rilascio si e' perso, non ruba quello di una pressione andata al gioco
+     * base), mentre il rilascio di un tasto tenuto su un widget resta della schermata anche se nel frattempo un altro
+     * tasto e' andato al gioco base. Una pressione sinistra smette di girare la tuta.
      */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -324,6 +338,12 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         if (StationLayout.UNMOUNT.contains(x, y)) {
             return Widget.UNMOUNT;
         }
+        if (StationLayout.REPAIR.contains(x, y)) {
+            return Widget.REPAIR;
+        }
+        if (StationLayout.REPAIR_ALL.contains(x, y)) {
+            return Widget.REPAIR_ALL;
+        }
         return StationLayout.LOCK.contains(x, y) ? Widget.LOCK : null;
     }
 
@@ -340,8 +360,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /**
      * Il clic sinistro sul widget nel punto (x, y): il numero che dice la tabella dei clic, dalla vista del menu, o
      * nulla. Su un posto contano l'oggetto sul cursore ({@link #cursor}) e le maiuscole; "Tutti" sceglie tutti i pezzi;
-     * la freccia smonta la scelta, se ha qualcosa da smontare; il lucchetto blocca o sblocca il telaio se la vista dice
-     * che il giocatore puo' ({@code canToggleLock}), e il client non lo cambia: lo cambia la vista che manda il server.
+     * la freccia smonta la scelta, se ha qualcosa da smontare; "Ripara" e "Tutto" riparano la scelta se possono fare
+     * qualcosa, e spenti non mandano nulla (design M4 §19.4, scelta 4); il lucchetto blocca o sblocca il telaio se la
+     * vista dice che il giocatore puo' ({@code canToggleLock}). Il client non cambia ne' il lucchetto ne' i pezzi: li
+     * cambia la vista che manda il server.
      */
     private void act(Widget widget, double x, double y) {
         StationView view = menu.view();
@@ -353,8 +375,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
             }
             case ALL -> OptionalInt.of(StationAction.button(StationAction.Kind.SELECT_ALL, 0));
             case UNMOUNT -> StationLayout.unmountButton(view);
-            case LOCK -> view.canToggleLock() ? OptionalInt.of(StationAction.button(StationAction.Kind.TOGGLE_LOCK, 0))
-                    : OptionalInt.empty();
+            case REPAIR -> StationLayout.repairButton(view);
+            case REPAIR_ALL -> StationLayout.repairAllButton(view);
+            case LOCK -> StationLayout.lockButton(view);
         };
         number.ifPresent(this::send);
     }
@@ -387,13 +410,17 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         return carried.getItem() instanceof CellItem ? StationLayout.Cursor.CELL : StationLayout.Cursor.OTHER;
     }
 
-    /** La vista del menu, con la tuta dell'anteprima e le icone rifatte se e' cambiata dall'ultima volta. */
+    /**
+     * La vista del menu, con la tuta dell'anteprima, le icone dei pezzi e quella del materiale rifatte se e' cambiata
+     * dall'ultima volta.
+     */
     private StationView refresh() {
         StationView view = menu.view();
         if (view != shown) {
             shown = view;
             suit = StationLayout.suitView(view);
             framePanel.update(view);
+            repairPanel.update(view);
         }
         return view;
     }
@@ -413,13 +440,15 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Le righe del suggerimento nel punto (x, y), relativo all'angolo della schermata; vuote fuori dai widget. Il
-     * lucchetto ha le righe di {@link StationLayout#lockTooltipKeys}, la prima nel colore del testo e le altre in
-     * grigio; lo scudo, se c'e', dice che il telaio e' rinforzato.
+     * Le righe del suggerimento nel punto (x, y), relativo all'angolo della schermata; vuote fuori dai widget. I
+     * widget della riparazione hanno le righe di {@link StationRepairPanel#tooltip}; il lucchetto quelle di
+     * {@link StationLayout#lockTooltipKeys}, la prima nel colore del testo e le altre in grigio; lo scudo, se c'e',
+     * dice che il telaio e' rinforzato.
      */
     private List<Component> tooltip(StationView view, double x, double y) {
         List<Component> lines = new ArrayList<>(framePanel.tooltip(view, x, y));
         lines.addAll(header.tooltip(x, y));
+        lines.addAll(repairPanel.tooltip(view, x, y));
         if (view.hasStowed() && StationLayout.STOWED.contains(x, y)) {
             lines.add(Component.translatable(StationTexts.HOLDS_ARMOR_HOW));
         }

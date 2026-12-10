@@ -5,6 +5,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationAction.Kind;
 import com.toxineren.exoframes.core.station.StationView;
@@ -15,15 +16,19 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.ToIntFunction;
 
 /**
  * La disposizione della schermata della stazione (design §5.3), in Java puro, senza classi di Minecraft: i rettangoli
  * dei widget, i colori dei testi, il colore di una condizione, il giro dell'anteprima e la vista della tuta dalla vista
- * del telaio; le regole dei clic sui posti del pannello del telaio e sulla freccia per smontare, che dicono quale
- * numero mandare al server (design §5.3 e §5.6), lo stato di un pulsante, che sceglie il suo disegno, le righe del
- * suggerimento del lucchetto e se i numeri della durata stanno accanto alla condizione; la risposta della stazione
+ * del telaio; le regole dei clic sui posti del pannello del telaio, sulla freccia per smontare e sul lucchetto, che
+ * dicono quale numero mandare al server (design §5.3 e §5.6), lo stato di un pulsante, che sceglie il suo disegno, le
+ * righe del suggerimento del lucchetto e se i numeri della durata stanno accanto alla condizione; i widget della
+ * riparazione (design M4 §19.4): lo stato del riquadro del materiale, i numeri di "Ripara" e di "Tutto", che mandano
+ * qualcosa solo quando possono fare qualcosa, la ragione per cui sono spenti, i loro piani e le etichette con il
+ * tetto, tutto dalla vista con le regole di {@link RepairRule}, le stesse del server; la risposta della stazione
  * nella riga dei costi, le sue righe e i suoi tick (design M4 §19.3: {@link #replyLines}, {@link ReplyClock}); poi i
  * disegni della schermata nella loro texture (parte 4d, stile A: {@code textures/gui/station.png}, scritta da
  * tools/art/gui.py), con i nomi della mappa del generatore, anche quelli dei widget delle parti 4a-2 e 4b, e quale
@@ -61,6 +66,18 @@ final class StationLayout {
     static final Rect DURABILITY_NUMBERS = new Rect(152, 34, 207, 43);
     /** La barra della durata del pezzo scelto (o della carica della cella). */
     static final Rect DURABILITY_BAR = new Rect(81, 44, 207, 49);
+    /**
+     * Il riquadro del materiale, sotto la barra, a forma di slot: l'icona del materiale che ripara la scelta e quante
+     * unita' ne ha il giocatore, senza nessun oggetto dentro (design §5.3 e M4 §19.4). Non prende il clic.
+     */
+    static final Rect MATERIAL = new Rect(81, 52, 99, 70);
+    /** Il pulsante "Ripara", accanto al riquadro: un'unita' di materiale alla scelta (design §5.3 e §5.8). */
+    static final Rect REPAIR = new Rect(102, 53, 146, 69);
+    /**
+     * Il pulsante "Tutto: N", accanto a "Ripara": ripara la scelta fin dove si arriva, e N sono le unita' che costa
+     * (design §5.3 e §5.8).
+     */
+    static final Rect REPAIR_ALL = new Rect(148, 53, 207, 69);
     /** Il pannello dell'anteprima 3D della tuta. */
     static final Rect PREVIEW_PANEL = new Rect(215, 17, 309, 135);
     /** Il ritaglio dell'anteprima, dentro il suo pannello: la tuta non ne esce, e trascinarci dentro la gira. */
@@ -153,6 +170,11 @@ final class StationLayout {
      * cornice dello slot.
      */
     static final int ICON_INSET = 2;
+    /**
+     * Fra il bordo del riquadro del materiale ({@link #MATERIAL}) e la sua icona, o il velo sopra di lei
+     * ({@link #MATERIALE_VELO}): la cornice dello slot.
+     */
+    static final int MATERIAL_INSET = 1;
     /** Il posto della cella, dopo i sei dei pezzi numerati come {@link PieceSlot}: lo stesso numero della scelta. */
     static final int CELL_PLACE = StationView.SELECT_CELL;
     /** I pixel che separano almeno, nell'intestazione, la condizione dai numeri della durata. */
@@ -314,6 +336,11 @@ final class StationLayout {
     /** I gradi di giro dell'anteprima per pixel dell'interfaccia trascinato (design §5.4). */
     static final double DEGREES_PER_PIXEL = 1.5;
 
+    /** Le unita' piu' alte che l'etichetta di "Tutto" scrive per intero: oltre, "999+". */
+    private static final long MAX_UNITS_LABEL = 999;
+    /** Il conto piu' alto che il riquadro del materiale scrive per intero: oltre, "99+". */
+    private static final int MAX_COUNT_LABEL = 99;
+
     /** Che cosa c'e' sul cursore, per il posto cliccato: decide il clic su un posto (design §5.3). */
     enum Cursor {
         /** Niente. */
@@ -335,6 +362,18 @@ final class StationLayout {
         PRESSED,
         /** Spento: il clic non fa nulla. */
         OFF
+    }
+
+    /** Lo stato del riquadro del materiale, con il suo disegno nella texture (design M4 §19.4, scelte 5 e 8). */
+    enum Material {
+        /** Nulla da riparare nella scelta (la cella, uno slot vuoto, un pezzo che la stazione non ripara): spento. */
+        NONE,
+        /** Il giocatore non ha materiale: spento, con l'icona sotto il velo. */
+        OFF,
+        /** Il giocatore ha materiale: l'icona con il conto. */
+        ON,
+        /** Il giocatore non paga (la capacita' {@code instabuild}): acceso, con l'icona e senza numero. */
+        FREE
     }
 
     private StationLayout() {
@@ -475,6 +514,37 @@ final class StationLayout {
         };
     }
 
+    /** Il disegno di "Ripara" ({@link #REPAIR}) nello stato dato; l'etichetta la scrive il codice. */
+    static Sprite repairSprite(ButtonState state) {
+        return switch (Objects.requireNonNull(state, "state must not be null")) {
+            case NORMAL -> RIPARA_NORMALE;
+            case HOVER -> RIPARA_SOPRA;
+            case PRESSED -> RIPARA_PREMUTO;
+            case OFF -> RIPARA_SPENTO;
+        };
+    }
+
+    /** Il disegno di "Tutto: N" ({@link #REPAIR_ALL}) nello stato dato; l'etichetta la scrive il codice. */
+    static Sprite repairAllSprite(ButtonState state) {
+        return switch (Objects.requireNonNull(state, "state must not be null")) {
+            case NORMAL -> RIPARA_TUTTO_NORMALE;
+            case HOVER -> RIPARA_TUTTO_SOPRA;
+            case PRESSED -> RIPARA_TUTTO_PREMUTO;
+            case OFF -> RIPARA_TUTTO_SPENTO;
+        };
+    }
+
+    /**
+     * Il disegno del riquadro del materiale ({@link #MATERIAL}) nel suo stato: acceso quando il giocatore ha materiale
+     * o non paga, spento senza materiale o senza nulla da riparare. Icona, numero e velo li mette il codice.
+     */
+    static Sprite materialSprite(Material material) {
+        return switch (Objects.requireNonNull(material, "material must not be null")) {
+            case ON, FREE -> MATERIALE;
+            case OFF, NONE -> MATERIALE_SPENTO;
+        };
+    }
+
     /**
      * Le chiavi delle righe del suggerimento del lucchetto, nell'ordine (design §5.3 e §5.11): il telaio bloccato o
      * sbloccato; poi, se il giocatore non puo' cambiarlo, che solo il proprietario puo'; poi, se la regola
@@ -579,6 +649,111 @@ final class StationLayout {
         }
         return OptionalInt.of(selection == CELL_PLACE ? StationAction.button(Kind.UNMOUNT_CELL, 0)
                 : StationAction.button(Kind.UNMOUNT_PIECE, selection));
+    }
+
+    /**
+     * Il numero che manda il lucchetto ({@link #LOCK}): 26, che blocca o sblocca il telaio, solo se la vista dice che
+     * il giocatore lo puo' cambiare ({@code canToggleLock}, design §5.11); vuoto altrimenti: il lucchetto e' spento. Il
+     * client non predice il lucchetto, che cambia con la vista del server.
+     */
+    static OptionalInt lockButton(StationView view) {
+        return view.canToggleLock() ? OptionalInt.of(StationAction.button(Kind.TOGGLE_LOCK, 0)) : OptionalInt.empty();
+    }
+
+    /**
+     * Il numero che manda "Ripara" ({@link #REPAIR}): 24 se puo' fare qualcosa, cioe' se le regole della riparazione
+     * dicono {@link RepairRule.Check#READY} per i bisogni della scelta con il materiale del giocatore (tutto quello
+     * che serve se non paga, altrimenti il conto della vista); vuoto altrimenti: il pulsante e' spento e il clic non
+     * manda nulla (design M4 §19.4, scelta 4).
+     */
+    static OptionalInt repairButton(StationView view) {
+        return repairCheck(view) == RepairRule.Check.READY ? OptionalInt.of(StationAction.button(Kind.REPAIR_ONE, 0))
+                : OptionalInt.empty();
+    }
+
+    /** Il numero che manda "Tutto" ({@link #REPAIR_ALL}): 25 alla condizione di {@link #repairButton}. */
+    static OptionalInt repairAllButton(StationView view) {
+        return repairCheck(view) == RepairRule.Check.READY ? OptionalInt.of(StationAction.button(Kind.REPAIR_ALL, 0))
+                : OptionalInt.empty();
+    }
+
+    /**
+     * La chiave della ragione per cui "Ripara" e "Tutto" sono spenti, quella del loro suggerimento (design M4 §19.4,
+     * scelta 4): ogni pezzo riparabile della scelta al massimo, {@link StationTexts#NOT_NEEDED} con un pezzo e
+     * {@link StationTexts#NONE_NEEDED} con tutti i pezzi, come le risposte del server; nessuna unita' di materiale,
+     * {@link StationTexts#MISSING_TIP}. Vuota con i pulsanti accesi e quando la scelta non ha nulla da riparare (la
+     * cella, uno slot vuoto, un pezzo che la stazione non ripara: nessun suggerimento, scelta 5).
+     */
+    static Optional<String> repairOffReason(StationView view) {
+        return switch (repairCheck(view)) {
+            case FULL -> Optional.of(view.selection() == StationView.SELECT_ALL ? StationTexts.NONE_NEEDED
+                    : StationTexts.NOT_NEEDED);
+            case NO_MATERIAL -> Optional.of(StationTexts.MISSING_TIP);
+            case NO_TARGET, READY -> Optional.empty();
+        };
+    }
+
+    /**
+     * Lo stato del riquadro del materiale ({@link #MATERIAL}): {@link Material#NONE} se la scelta non ha nulla da
+     * riparare, anche in creativa (design M4 §19.4, scelta 5: il riquadro dice la stessa cosa dei due pulsanti
+     * spenti); altrimenti {@link Material#FREE} se il giocatore non paga (scelta 8), {@link Material#OFF} con il conto
+     * a 0, {@link Material#ON} con del materiale.
+     */
+    static Material material(StationView view) {
+        if (repairCheck(view) == RepairRule.Check.NO_TARGET) {
+            return Material.NONE;
+        }
+        if (view.free()) {
+            return Material.FREE;
+        }
+        return view.materialCount() == 0 ? Material.OFF : Material.ON;
+    }
+
+    /**
+     * Il piano di "Ripara" per la vista ({@link RepairRule#one}): un'unita' a ogni bisogno riparabile della scelta
+     * sotto il massimo, finche' basta il materiale del giocatore (tutto quello che serve se non paga).
+     */
+    static RepairRule.Plan repairPlan(StationView view) {
+        return RepairRule.one(view.repairNeeds(), available(view));
+    }
+
+    /**
+     * Il piano di "Tutto" per la vista ({@link RepairRule#all}): le unita' che portano ogni bisogno riparabile della
+     * scelta al massimo, finche' basta il materiale del giocatore (tutto quello che serve se non paga); le sue unita'
+     * sono la N di "Tutto: N".
+     */
+    static RepairRule.Plan repairAllPlan(StationView view) {
+        return RepairRule.all(view.repairNeeds(), available(view));
+    }
+
+    /**
+     * L'etichetta delle unita' di "Tutto: N": il numero, oltre {@value #MAX_UNITS_LABEL} "999+", cosi' resta nel
+     * pulsante con qualunque config (centinaia di lingotti con una frazione piccola o una durata enorme); il numero
+     * esatto e' nel suggerimento.
+     */
+    static String unitsLabel(long units) {
+        return units > MAX_UNITS_LABEL ? MAX_UNITS_LABEL + "+" : Long.toString(units);
+    }
+
+    /**
+     * Il numero del riquadro del materiale: il conto, oltre {@value #MAX_COUNT_LABEL} "99+", cosi' resta nel riquadro;
+     * il conto esatto e' nel suggerimento.
+     */
+    static String countLabel(int count) {
+        return count > MAX_COUNT_LABEL ? MAX_COUNT_LABEL + "+" : Integer.toString(count);
+    }
+
+    /** Che cosa dicono le regole della riparazione dei bisogni della scelta, con il materiale del giocatore. */
+    private static RepairRule.Check repairCheck(StationView view) {
+        return RepairRule.check(view.repairNeeds(), available(view));
+    }
+
+    /**
+     * Le unita' di materiale che il giocatore puo' dare: tutte quelle che servono se non paga ({@code free}, come il
+     * server in creativa), altrimenti il conto della vista, fatto dal server come le prende.
+     */
+    private static long available(StationView view) {
+        return view.free() ? Long.MAX_VALUE : view.materialCount();
     }
 
     /**
