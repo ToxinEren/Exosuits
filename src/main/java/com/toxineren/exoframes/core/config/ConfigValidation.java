@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Valida una {@link ExoframesConfig} e ne produce una copia normalizzata, senza modificare l'input.
@@ -33,6 +34,13 @@ import java.util.Map;
  *       con il torso rotto e moltiplicatori di protezione dei livelli &lt;= {@link #MAX_MULTIPLIER}.</li>
  *   <li>distanza a cui la stazione trova un telaio (station.reachBlocks): fra {@link #MIN_REACH_BLOCKS} e
  *       {@link #MAX_REACH_BLOCKS}, estremi compresi; fuori, NaN o infinito torna al default.</li>
+ *   <li>materiale che ripara i pezzi Rottame alla stazione (station.repairMaterialScrap): l'id di un oggetto nella
+ *       forma spazio:percorso di tools/gen_data.py, al piu' {@link #MAX_ITEM_ID_LENGTH} caratteri; nullo, fuori
+ *       forma o piu' lungo torna al default. Che l'oggetto esista lo controlla il server al suo avvio (design M4
+ *       §19.4, scelta 10).</li>
+ *   <li>parte della durata massima che un'unita' di materiale ripara alla stazione (station.repairUnitFraction):
+ *       sopra 0 e al piu' 1; a differenza delle frazioni in [0, 1] qui sopra non si porta al limite: 0, un valore
+ *       negativo o oltre 1, NaN o infinito torna al default.</li>
  * </ul>
  *
  * <p>I limiti superiori tengono i conti della parte 3c lontani dal trabocco: con questi tetti i prodotti che il
@@ -45,6 +53,12 @@ import java.util.Map;
 public final class ConfigValidation {
 
     private static final double SHARE_TOLERANCE = 1e-9;
+
+    /**
+     * La forma dell'id di un oggetto, {@code spazio:percorso}: la stessa espressione di {@code tools/gen_data.py}, che
+     * la usa per gli id dei dati che scrive.
+     */
+    private static final Pattern ITEM_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     /** Capacita' massima della cella, in RE. */
     public static final int MAX_CELL_CAPACITY = 1_000_000;
@@ -60,6 +74,12 @@ public final class ConfigValidation {
     public static final double MIN_REACH_BLOCKS = 0.5;
     /** Distanza massima, in blocchi, a cui la stazione trova un telaio. */
     public static final double MAX_REACH_BLOCKS = 8.0;
+    /**
+     * Caratteri massimi dell'id di un oggetto nella config ({@code station.repairMaterialScrap}): la chiave di
+     * traduzione che il gioco ne fa ({@code item.} o {@code block.} davanti, un punto al posto dei due punti) ne ha al
+     * piu' 100, il tetto di un testo in una risposta della stazione (design M4 §19.3).
+     */
+    public static final int MAX_ITEM_ID_LENGTH = 94;
 
     /** Esito: elenco delle correzioni (vuoto se la config era valida) e la config normalizzata (nuova istanza). */
     public record ValidationResult(List<String> problems, ExoframesConfig normalized) {
@@ -180,8 +200,15 @@ public final class ConfigValidation {
         }
 
         if (present(input.station, "station", c)) {
-            out.station.reachBlocks = c.between("station.reachBlocks", input.station.reachBlocks,
-                    defaults.station.reachBlocks, MIN_REACH_BLOCKS, MAX_REACH_BLOCKS);
+            ExoframesConfig.Station in = input.station;
+            ExoframesConfig.Station d = defaults.station;
+            ExoframesConfig.Station o = out.station;
+            o.reachBlocks = c.between("station.reachBlocks", in.reachBlocks, d.reachBlocks, MIN_REACH_BLOCKS,
+                    MAX_REACH_BLOCKS);
+            o.repairMaterialScrap = c.itemId("station.repairMaterialScrap", in.repairMaterialScrap,
+                    d.repairMaterialScrap);
+            o.repairUnitFraction =
+                    c.positive("station.repairUnitFraction", in.repairUnitFraction, d.repairUnitFraction, 1.0);
         }
 
         return new ValidationResult(problems, out);
@@ -357,6 +384,23 @@ public final class ConfigValidation {
             if (!Double.isFinite(v) || v < min || v > max) {
                 problems.add(name + ": " + v + " is invalid (must be between " + min + " and " + max
                         + "), using default " + def);
+                return def;
+            }
+            return v;
+        }
+
+        /**
+         * L'id di un oggetto: nella forma {@link #ITEM_ID} per intero e al piu' {@link #MAX_ITEM_ID_LENGTH} caratteri;
+         * assente o fuori forma torna al default. Che l'oggetto esista non lo puo' dire il core.
+         */
+        String itemId(String name, String v, String def) {
+            if (v == null) {
+                problems.add(name + ": missing, using default " + def);
+                return def;
+            }
+            if (v.length() > MAX_ITEM_ID_LENGTH || !ITEM_ID.matcher(v).matches()) {
+                problems.add(name + ": " + v + " is invalid (must be namespace:path, at most " + MAX_ITEM_ID_LENGTH
+                        + " characters), using default " + def);
                 return def;
             }
             return v;

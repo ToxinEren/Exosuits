@@ -126,10 +126,20 @@ public final class ExoframesConfig {
     }
 
     /**
-     * Stazione di manutenzione (design M4 §5.15): la distanza in blocchi, dall'impronta della stazione, entro cui trova
-     * un telaio piazzato. La usa solo il server.
+     * Stazione di manutenzione (design M4 §5.15). La usa solo il server:
+     * <ul>
+     *   <li>{@code reachBlocks}: la distanza in blocchi, dall'impronta della stazione, entro cui trova un telaio
+     *       piazzato;</li>
+     *   <li>{@code repairMaterialScrap}: l'id dell'oggetto che ripara i pezzi Rottame alla stazione, nella forma
+     *       {@code spazio:percorso}; che l'oggetto esista lo controlla il server al suo avvio, e un id che non si puo'
+     *       usare vale il lingotto di ferro ({@code station/RepairMaterial}, design M4 §19.4, scelta 10);</li>
+     *   <li>{@code repairUnitFraction}: la parte della durata massima di un pezzo che un'unita' di materiale ripara
+     *       alla stazione (design M4 §5.8).</li>
+     * </ul>
      */
     public static final class Station {
         public double reachBlocks = 2.0;
+        public String repairMaterialScrap = "minecraft:iron_ingot";
+        public double repairUnitFraction = 0.25;
     }
 }

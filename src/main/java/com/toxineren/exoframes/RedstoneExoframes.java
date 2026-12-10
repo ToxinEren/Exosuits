@@ -32,10 +32,12 @@ import com.toxineren.exoframes.gametest.EnergyGameTests;
 import com.toxineren.exoframes.gametest.ExoframeGameTests;
 import com.toxineren.exoframes.gametest.FrameItemGameTests;
 import com.toxineren.exoframes.gametest.MovementGameTests;
+import com.toxineren.exoframes.gametest.RepairGameTests;
 import com.toxineren.exoframes.gametest.StationActionGameTests;
 import com.toxineren.exoframes.gametest.StationBlockGameTests;
 import com.toxineren.exoframes.gametest.StationMenuGameTests;
 import com.toxineren.exoframes.gametest.SurvivalGameTests;
+import com.toxineren.exoframes.station.RepairMaterial;
 import com.toxineren.exoframes.station.StationNet;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.EntityEvent;
@@ -79,6 +81,7 @@ public final class RedstoneExoframes {
         FrameEntry.registerNet(); // pacchetto C2S dell'uscita dal telaio, su entrambi i lati
         ClientRules.register(); // pacchetto S2C con i valori del server che il client conta, mandato a chi entra
         StationNet.register(); // pacchetto S2C della vista del telaio alla stazione, mandato dal menu quando cambia
+        RepairMaterial.register(); // il materiale che ripara il Rottame, risolto dalla config a ogni avvio del server
         CellSwap.registerNet(); // pacchetto C2S del cambio cella, su entrambi i lati
         EntryHints.register(); // la riga dei tasti torna a mostrarsi dopo l'uscita dal server
         FrameRealign.register(); // registro ed entita' dei telai piazzati allineati, ogni 5 secondi per livello
@@ -111,6 +114,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(StationBlockGameTests.class);
         Compat.gameTests().register(StationActionGameTests.class);
         Compat.gameTests().register(FrameItemGameTests.class);
+        Compat.gameTests().register(RepairGameTests.class);
     }
 
     /** La configurazione in uso: i valori di specifica finche' non ne viene impostata un'altra con {@link #setConfig}. */

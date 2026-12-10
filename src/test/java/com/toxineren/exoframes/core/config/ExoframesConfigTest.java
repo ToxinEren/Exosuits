@@ -63,6 +63,8 @@ class ExoframesConfigTest {
         assertTrue(cfg.world.chestLoot);
         assertTrue(cfg.server.ownerOnlyFrames);
         assertEquals(2.0, cfg.station.reachBlocks, 1e-9);
+        assertEquals("minecraft:iron_ingot", cfg.station.repairMaterialScrap);
+        assertEquals(0.25, cfg.station.repairUnitFraction, 1e-9);
     }
 
     @Test
@@ -97,6 +99,81 @@ class ExoframesConfigTest {
         ConfigValidation.ValidationResult result = ConfigValidation.validate(missing);
         assertEquals(2.0, result.normalized().station.reachBlocks, 1e-12);
         assertEquals(List.of("station: section missing, using defaults"), result.problems());
+    }
+
+    /** Un id di {@code length} caratteri nella forma giusta: lo spazio {@code some_mod} e un percorso di sole a. */
+    private static String itemIdOfLength(int length) {
+        String namespace = "some_mod:";
+        return namespace + "a".repeat(length - namespace.length());
+    }
+
+    @Test
+    void repairMaterialScrapKeepsAnItemId() {
+        assertEquals(94, ConfigValidation.MAX_ITEM_ID_LENGTH);
+        String longest = itemIdOfLength(ConfigValidation.MAX_ITEM_ID_LENGTH);
+        assertEquals(94, longest.length());
+
+        for (String kept : List.of("minecraft:iron_ingot", "minecraft:copper_ingot", "some_mod:sub/path.item-2",
+                longest)) {
+            ExoframesConfig cfg = ExoframesConfig.defaults();
+            cfg.station.repairMaterialScrap = kept;
+            ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+            assertTrue(result.problems().isEmpty(), kept + " " + result.problems());
+            assertEquals(kept, result.normalized().station.repairMaterialScrap);
+        }
+    }
+
+    @Test
+    void repairMaterialScrapRefusesABadId() {
+        String tooLong = itemIdOfLength(ConfigValidation.MAX_ITEM_ID_LENGTH + 1);
+        assertEquals(95, tooLong.length());
+
+        for (String invalid : List.of("iron_ingot", "Minecraft:Iron", "minecraft:iron ingot", "minecraft:ferro_\u00e8",
+                "", tooLong)) {
+            ExoframesConfig cfg = ExoframesConfig.defaults();
+            cfg.station.repairMaterialScrap = invalid;
+            ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+            assertEquals("minecraft:iron_ingot", result.normalized().station.repairMaterialScrap, invalid);
+            assertEquals(List.of("station.repairMaterialScrap: " + invalid + " is invalid (must be namespace:path,"
+                    + " at most 94 characters), using default minecraft:iron_ingot"), result.problems(), invalid);
+        }
+    }
+
+    @Test
+    void nullRepairMaterialScrapFallsBackWithAProblem() {
+        ExoframesConfig cfg = ExoframesConfig.defaults();
+        cfg.station.repairMaterialScrap = null;
+        ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+        assertEquals("minecraft:iron_ingot", result.normalized().station.repairMaterialScrap);
+        assertEquals(List.of("station.repairMaterialScrap: missing, using default minecraft:iron_ingot"),
+                result.problems());
+    }
+
+    @Test
+    void repairUnitFractionStaysAboveZeroAndAtMostOne() {
+        for (double kept : new double[] {1.0, 0.001}) {
+            ExoframesConfig cfg = ExoframesConfig.defaults();
+            cfg.station.repairUnitFraction = kept;
+            ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+            assertTrue(result.problems().isEmpty(), kept + " " + result.problems());
+            assertEquals(kept, result.normalized().station.repairUnitFraction, 1e-12);
+        }
+
+        for (double invalid : new double[] {0.0, -0.5, Double.NaN, Double.POSITIVE_INFINITY}) {
+            ExoframesConfig cfg = ExoframesConfig.defaults();
+            cfg.station.repairUnitFraction = invalid;
+            ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+            assertEquals(0.25, result.normalized().station.repairUnitFraction, 1e-12, String.valueOf(invalid));
+            assertEquals(List.of("station.repairUnitFraction: " + invalid
+                    + " is invalid (must be > 0), using default 0.25"), result.problems());
+        }
+
+        ExoframesConfig over = ExoframesConfig.defaults();
+        over.station.repairUnitFraction = 1.0001;
+        ConfigValidation.ValidationResult result = ConfigValidation.validate(over);
+        assertEquals(0.25, result.normalized().station.repairUnitFraction, 1e-12);
+        assertEquals(List.of("station.repairUnitFraction: 1.0001 is invalid (must be <= 1.0), using default 0.25"),
+                result.problems());
     }
 
     @Test

@@ -160,6 +160,32 @@ class ConfigFileTest {
         ConfigFile.Result r = ConfigFile.load(file());
         assertTrue(r.problems().isEmpty(), r.problems().toString());
         assertEquals(2.0, r.config().station.reachBlocks, 1e-12);
+        assertEquals("minecraft:iron_ingot", r.config().station.repairMaterialScrap);
+        assertEquals(0.25, r.config().station.repairUnitFraction, 1e-12);
+        assertDefaults(r.config());
+        assertFalse(r.wroteDefaults());
+        assertArrayEquals(before, Files.readAllBytes(file()));
+    }
+
+    @Test
+    void fileWrittenByPart4aTakesTheNewKeysSilently() throws IOException {
+        // Il file scritto dalla parte 4a: i predefiniti di oggi con la sola reachBlocks nella sezione station,
+        // indentati come li scrive ConfigFile.
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        JsonObject tree = gson.toJsonTree(ExoframesConfig.defaults()).getAsJsonObject();
+        JsonObject station = new JsonObject();
+        station.addProperty("reachBlocks", 2.0);
+        tree.add("station", station);
+        String text = gson.toJson(tree);
+        assertFalse(text.contains("repairMaterialScrap") || text.contains("repairUnitFraction"), text);
+        Files.writeString(file(), text, UTF_8);
+        byte[] before = Files.readAllBytes(file());
+
+        ConfigFile.Result r = ConfigFile.load(file());
+        assertTrue(r.problems().isEmpty(), r.problems().toString());
+        assertEquals(2.0, r.config().station.reachBlocks, 1e-12);
+        assertEquals("minecraft:iron_ingot", r.config().station.repairMaterialScrap);
+        assertEquals(0.25, r.config().station.repairUnitFraction, 1e-12);
         assertDefaults(r.config());
         assertFalse(r.wroteDefaults());
         assertArrayEquals(before, Files.readAllBytes(file()));
@@ -171,6 +197,13 @@ class ConfigFileTest {
         assertEquals(1, r.problems().size(), r.problems().toString());
         assertTrue(r.problems().get(0).startsWith("station: section missing"), r.problems().toString());
         assertEquals(2.0, r.config().station.reachBlocks, 1e-12);
+
+        // Un campo di testo scritto null: Gson ci mette davvero null (design M4 §19.6), che torna al predefinito.
+        ConfigFile.Result nullId = loadText("{\"station\": {\"repairMaterialScrap\": null}}");
+        assertEquals(List.of("station.repairMaterialScrap: missing, using default minecraft:iron_ingot"),
+                nullId.problems());
+        assertEquals("minecraft:iron_ingot", nullId.config().station.repairMaterialScrap);
+        assertDefaults(nullId.config());
     }
 
     @Test
