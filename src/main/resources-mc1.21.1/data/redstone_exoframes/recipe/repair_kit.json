@@ -1,0 +1,24 @@
+{
+  "category": "equipment",
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    " I ",
+    "CrC",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "redstone_exoframes:repair_kit"
+  },
+  "type": "minecraft:crafting_shaped"
+}

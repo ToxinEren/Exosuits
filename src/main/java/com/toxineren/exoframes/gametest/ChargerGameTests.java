@@ -13,6 +13,7 @@ import com.toxineren.exoframes.content.ChargerItem;
 import com.toxineren.exoframes.content.ExoframeItem;
 import com.toxineren.exoframes.content.ModBlocks;
 import com.toxineren.exoframes.content.ModItems;
+import com.toxineren.exoframes.content.RepairKitItem;
 import com.toxineren.exoframes.content.StationBlock;
 import com.toxineren.exoframes.content.StationItem;
 import com.toxineren.exoframes.core.energy.ChargerRule.Status;
@@ -292,7 +293,8 @@ public final class ChargerGameTests {
      * (design M4 §19.7), letto dal jar; e cosi' le chiavi dei testi che il codice tiene in costanti: quelle del
      * caricatore ({@link #CHARGER_TEXT_KEYS}), quelle dell'oggetto telaio ({@link ExoframeItem#TEXT_KEYS}: il
      * suggerimento e il messaggio dell'oggetto che non si posa), quelle della stazione ({@link StationTexts#KEYS}, le
-     * righe del suggerimento del suo oggetto, i messaggi del blocco e del menu) e il titolo della sua schermata. Una
+     * righe del suggerimento del suo oggetto, i messaggi del blocco e del menu), il titolo della sua schermata e quelle
+     * del kit di riparazione ({@link RepairKitItem#TEXT_KEYS}: le due righe del suggerimento e i tre messaggi). Una
      * costante scritta diversa dalla chiave del file mostrerebbe in gioco la chiave nuda, e nessun altro test lo
      * vedrebbe.
      */
@@ -331,6 +333,7 @@ public final class ChargerGameTests {
         wanted.add(StationBlock.NO_FRAME);
         wanted.add(StationMenu.FRAME_GONE);
         wanted.add(StationMenu.TITLE_KEY);
+        wanted.addAll(RepairKitItem.TEXT_KEYS);
         List<String> missing = new ArrayList<>();
         for (String file : LANG_FILES) {
             Map<String, String> texts = readLang(helper, file);

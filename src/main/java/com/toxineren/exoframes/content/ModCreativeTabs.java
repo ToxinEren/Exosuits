@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Tab creative del mod. L'icona e' un Supplier: l'item viene risolto solo quando la tab la chiede; gli item entrano
  * nella tab con append: l'oggetto telaio, i quattro pezzi Rottame, la cella carica (uno stack con dati, quindi
- * appendStack), il caricatore e per ultima la stazione di manutenzione.
+ * appendStack), il caricatore, la stazione di manutenzione e per ultimo il kit di riparazione.
  */
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(RedstoneExoframes.MOD_ID, Registries.CREATIVE_MODE_TAB);
@@ -33,5 +33,6 @@ public final class ModCreativeTabs {
         CreativeTabRegistry.appendStack(MAIN, CellItem::charged);
         CreativeTabRegistry.append(MAIN, ModItems.CHARGER);
         CreativeTabRegistry.append(MAIN, ModItems.STATION);
+        CreativeTabRegistry.append(MAIN, ModItems.REPAIR_KIT);
     }
 }

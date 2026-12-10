@@ -17,7 +17,9 @@ su 1.20.1, "id" su 1.21.1). Una cartella con il nome dell'altra versione il gioc
 validate() gira prima di ogni scrittura, e se rifiuta qualcosa non si scrive nessun file.
 
 Per aggiungere una ricetta: una riga in RECIPES (e in INGREDIENTS se serve un simbolo nuovo), poi
-python3 -I tools/gen_data.py e l'elenco dei file in tools/check_jars.sh (f3).
+python3 -I tools/gen_data.py, l'elenco dei file in tools/check_jars.sh (f3) e la tabella RECIPES di
+gametest/DataGameTests.java, che ripete a mano oggetto, categoria e forma (cosi' un file sbagliato non si conferma da
+solo).
 """
 import argparse
 import copy
@@ -52,6 +54,7 @@ RECIPES = (
     ("redstone_cell", "redstone", ("_C_", "rQr", "_C_")),
     ("charger", "redstone", ("ICI", "CRC", "III")),
     ("station", "misc", ("CCC", "ITI", "IrI")),
+    ("repair_kit", "equipment", ("_I_", "CrC", "_I_")),
 )
 
 # I blocchi della mod: (nome, proprieta' dello stato da cui cade l'oggetto, o None se cade da ogni stato). Ciascuno ha

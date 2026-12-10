@@ -9,6 +9,7 @@ import com.toxineren.exoframes.content.CellItem;
 import com.toxineren.exoframes.content.ExoframeItem;
 import com.toxineren.exoframes.content.PieceItem;
 import com.toxineren.exoframes.content.PieceKind;
+import com.toxineren.exoframes.content.RepairKitItem;
 import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.ClickZones;
@@ -29,14 +30,17 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Le mani su un telaio piazzato (design §5.4): montare pezzi e cella (o scambiare la cella, §12.10), smontarli,
- * raccogliere il telaio vuoto. Nessuna interfaccia grafica: decide la mano principale e il punto cliccato. Montare e
- * smontare seguono la regola che anche la stazione di manutenzione usa, {@link FrameFitting} (design M4 §5.7): qui si
- * sceglie solo lo slot dal punto cliccato. Il registro e' la verita' (§4.5): ogni cambio passa da
+ * raccogliere il telaio vuoto, ripararlo con il kit da campo (design M4 §5.8). Nessuna interfaccia grafica: decide la
+ * mano principale e il punto cliccato; la seconda mano conta solo per il kit, quando la principale non fa nulla (design
+ * M4 §19.4, scelta 12). Montare e smontare seguono la regola che anche la stazione di manutenzione usa,
+ * {@link FrameFitting} (design M4 §5.7): qui si sceglie solo lo slot dal punto cliccato; il kit segue la sua, in
+ * {@link RepairKitItem#usePlaced}. Il registro e' la verita' (§4.5): ogni cambio passa da
  * {@link FrameStateAccess#updatePlaced} o {@link FrameStateAccess#removePlaced}, e cio' che lascia la mano o arriva al
  * giocatore dipende dal loro esito; tutto quello che lo stato potrebbe rifiutare si controlla prima, cosi' nessuna
  * eccezione lascia il record cambiato a meta'. Solo un cambio riuscito suona (design §12.13): montare un pezzo o la
  * cella, o scambiare la cella, {@link FrameSounds.Sound#MOUNT}, smontarli o ritirare l'armatura stivata
- * {@link FrameSounds.Sound#UNMOUNT}; un rifiuto e la raccolta del telaio vuoto non suonano.
+ * {@link FrameSounds.Sound#UNMOUNT}, ripararlo con il kit {@link FrameSounds.Sound#KIT}; un rifiuto e la raccolta del
+ * telaio vuoto non suonano.
  * <p>
  * Lati e zone sono quelli del telaio ({@link ClickZones}): con yaw 0 guarda a sud (+Z) e ha la destra verso -X, come
  * un giocatore vanilla (il renderer gira il modello come {@code LivingEntityRenderer}, e il pezzo del braccio destro
@@ -52,16 +56,21 @@ public final class FrameInteractions {
      */
     public static final String SLOT_TAKEN = "message." + RedstoneExoframes.MOD_ID + ".slot_taken";
 
-    /** Che cosa chiede la mano principale. */
+    /** Che cosa chiede la mano del clic. */
     private enum Action {
-        /** Nulla: un altro oggetto, la mano secondaria, uno spettatore o un giocatore morto. */
+        /**
+         * Nulla: un altro oggetto, la seconda mano senza il kit o con una mano principale che fa gia' qualcosa, uno
+         * spettatore o un giocatore morto.
+         */
         NONE,
         MOUNT_PIECE,
         INSERT_CELL,
         /** Mano vuota, in piedi: entrare nel telaio. */
         ENTER,
         /** Mano vuota, accovacciati: smontare. */
-        UNMOUNT
+        UNMOUNT,
+        /** Il kit da campo nella mano principale, o nella seconda quando la principale non fa nulla: riparare. */
+        REPAIR_KIT
     }
 
     private FrameInteractions() {
@@ -69,11 +78,14 @@ public final class FrameInteractions {
 
     /**
      * Il clic destro di un giocatore sul telaio, sul server; {@code hit} e' relativo ai piedi dell'entita'. Regole, in
-     * ordine: senza permesso ({@link FramePermissions#canUse}) solo il messaggio {@link #LOCKED}; un pezzo in mano si
-     * monta; una cella in mano si inserisce, o si scambia con quella montata (design §12.10); mano vuota in piedi: si
-     * entra ({@link FrameEntry#enter}); mano vuota accovacciati: si smonta. La mano secondaria, uno spettatore, un
-     * giocatore morto (un pacchetto arrivato dopo la morte: cio' che si smonta finirebbe in un inventario che il gioco
-     * butta), un altro oggetto in mano o un telaio senza record passano senza effetto.
+     * ordine: senza permesso ({@link FramePermissions#canUse}) solo il messaggio {@link #LOCKED}; il kit da campo in
+     * mano ripara il pezzo messo peggio ({@link RepairKitItem#usePlaced}, design M4 §5.8), anche con la tuta addosso;
+     * un pezzo in mano si monta; una cella in mano si inserisce, o si scambia con quella montata (design §12.10); mano
+     * vuota in piedi: si entra ({@link FrameEntry#enter}); mano vuota accovacciati: si smonta. La seconda mano agisce
+     * solo con il kit, e solo quando la principale non fa nulla (un'arma, un blocco: design M4 §19.4, scelta 12):
+     * con un pezzo, una cella o la mano vuota nella principale vince la principale. La seconda mano negli altri casi,
+     * uno spettatore, un giocatore morto (un pacchetto arrivato dopo la morte: cio' che si smonta finirebbe in un
+     * inventario che il gioco butta), un altro oggetto in mano o un telaio senza record passano senza effetto.
      */
     public static InteractionResult onInteract(ServerPlayer player, ExoframeEntity frame, Vec3 hit,
             InteractionHand hand) {
@@ -97,6 +109,7 @@ public final class FrameInteractions {
         }
         double right = ClickZones.rightOf(frame.getYRot(), hit.x, hit.z);
         return switch (action) {
+            case REPAIR_KIT -> RepairKitItem.usePlaced(player, record, hand);
             case MOUNT_PIECE -> mountPiece(player, record, ClickZones.onRightSide(right));
             case INSERT_CELL -> insertCell(player, record);
             case ENTER -> enter(player, frame, record);
@@ -107,18 +120,38 @@ public final class FrameInteractions {
 
     /**
      * Il risultato del clic sul client, che non tocca nessuno stato: dice solo se il server fara' qualcosa con
-     * quello che c'e' in mano, cosi' il gioco non passa all'altra mano ne' all'uso dell'oggetto.
+     * quello che c'e' in mano, cosi' il gioco non passa all'altra mano ne' all'uso dell'oggetto. Con il kit da
+     * campo e' {@code SUCCESS} anche durante la sua attesa, quando il server non fara' nulla: cosi' il client non cade
+     * sull'uso dell'oggetto, ne' del kit ne' di quello dell'altra mano (design M4 §19.4, scelte 12 e 13).
      */
     public static InteractionResult clientResult(Player player, InteractionHand hand) {
         Action action = action(player, hand);
         return action == Action.NONE ? InteractionResult.PASS : InteractionResult.SUCCESS;
     }
 
+    /**
+     * Che cosa chiede la mano del clic: la principale secondo cio' che tiene ({@link #mainHandAction}); la seconda
+     * solo il kit, quando la principale non fa nulla (design M4 §19.4, scelta 12). L'attesa del kit non conta qui: la
+     * guarda {@link RepairKitItem#usePlaced}.
+     */
     private static Action action(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !player.isAlive()) {
+        if (player.isSpectator() || !player.isAlive()) {
             return Action.NONE;
         }
+        Action main = mainHandAction(player);
+        if (hand == InteractionHand.MAIN_HAND) {
+            return main;
+        }
+        return main == Action.NONE && player.getOffhandItem().getItem() instanceof RepairKitItem ? Action.REPAIR_KIT
+                : Action.NONE;
+    }
+
+    /** Che cosa chiede la mano principale, da cio' che tiene. */
+    private static Action mainHandAction(Player player) {
         ItemStack held = player.getMainHandItem();
+        if (held.getItem() instanceof RepairKitItem) {
+            return Action.REPAIR_KIT;
+        }
         if (held.getItem() instanceof PieceItem) {
             return Action.MOUNT_PIECE;
         }

@@ -27,8 +27,10 @@ import net.minecraft.world.phys.Vec3;
  * {@code ITEM_FRAME_REMOVE_ITEM} (tutti e due {@code BLOCKS}, al centro del blocco); bloccare e sbloccare il telaio
  * dalla stazione {@code IRON_DOOR_CLOSE} e {@code IRON_DOOR_OPEN}, e ripararlo dalla stazione
  * {@code SMITHING_TABLE_USE}, uno per pulsante anche quando ripara piu' pezzi (tutti e tre {@code BLOCKS}, nel punto
- * del telaio; design M4 §5.17). Polvere aggiunta al caricatore e tramogge: nessun suono. Gli slot armatura continuano a
- * cambiare in silenzio: i suoni di ingresso e uscita sono questi, non quelli dell'armatura indossata.
+ * del telaio); usare il kit di riparazione {@code ANVIL_USE} ({@code PLAYERS}, nel punto del giocatore dentro la tuta e
+ * in quello del telaio piazzato; design M4 §5.17). Polvere aggiunta al caricatore e tramogge: nessun suono. Gli slot
+ * armatura continuano a cambiare in silenzio: i suoni di ingresso e uscita sono questi, non quelli dell'armatura
+ * indossata.
  * <p>
  * Il registratore ({@link #record}) serve solo ai test in mondo, per controllare quale suono fa ogni azione: senza
  * registrazioni aperte {@link #play} suona e basta.
@@ -52,7 +54,8 @@ public final class FrameSounds {
         CHARGER_TAKE(SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS),
         LOCK(SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS),
         UNLOCK(SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS),
-        REPAIR(SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS);
+        REPAIR(SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS),
+        KIT(SoundEvents.ANVIL_USE, SoundSource.PLAYERS);
 
         private final SoundEvent event;
         private final SoundSource source;

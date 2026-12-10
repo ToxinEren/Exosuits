@@ -64,6 +64,10 @@ public final class ModItems {
     public static final RegistrySupplier<StationItem> STATION = ITEMS.register("station",
             () -> new StationItem(ModBlocks.STATION.get(), new Item.Properties()));
 
+    /** Il kit di riparazione da campo (design M4 §5.8), in pile da 16. */
+    public static final RegistrySupplier<RepairKitItem> REPAIR_KIT = ITEMS.register("repair_kit",
+            () -> new RepairKitItem(new Item.Properties().stacksTo(16)));
+
     private ModItems() {
     }
 

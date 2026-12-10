@@ -90,7 +90,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code DataGameTests} e {@code SurvivalGameTests} la parte 3c-2, {@code StationMenuGameTests} il menu della stazione
  * e {@code StationBlockGameTests} il suo blocco di due meta' (parte 4a-1), {@code StationActionGameTests} i suoi
  * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2), e
- * {@code RepairGameTests} la riparazione alla stazione (parte 4b-1). Il banco dei test della stazione, {@link Bench},
+ * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
+ * (parte 4b-1). Il banco dei test della stazione, {@link Bench},
  * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
  * {@link #modMessages}) stanno qui perche' li usano piu' classi: {@code StationActionGameTests},
  * {@code StationMenuGameTests} e {@code RepairGameTests}. Ogni classe ha un

@@ -11,7 +11,7 @@ scatti, `arm_measure.sh`) in `tools/client/README.md`.
 | `bash tools/check_sources.sh` | regole sui sorgenti (separazione di `core/`, direttive di Stonecutter, codice client): `OK sources` |
 | `bash tools/check_jars.sh` | controlli sui quattro jar in `build/libs/all` (metadati, mixin, risorse, dati della sola versione del jar, privacy): `OK jars`; serve Python 3.11 o più recente |
 | `python3 tools/check_jar_privacy.py <jar>...` | il controllo di privacy sui jar, chiamato da `check_jars.sh`: percorsi locali di un computer, e-mail, `Built-By` nel manifest, metadati di immagini e suoni, autore nelle strutture, e le parole di `EXOFRAMES_PRIVATE_WORDS` |
-| `bash tools/check_art.sh` | prove negative dei generatori della grafica, poi rigenera la grafica del telaio, quella della stazione di manutenzione (`tools/art/station.py`, direzione `officina`), le tre texture dell'interfaccia (`tools/art/gui.py`: la schermata della stazione, i disegni dell'HUD e la vignetta del casco, con la mappa dei loro disegni per i test, `tools/art/gui_map.json`) e le texture placeholder in una cartella temporanea e le confronta con quelle committate: `OK art` |
+| `bash tools/check_art.sh` | prove negative dei generatori della grafica, poi rigenera la grafica del telaio, quella della stazione di manutenzione (`tools/art/station.py`, direzione `officina`), le tre texture dell'interfaccia e l'icona del kit di riparazione (`tools/art/gui.py --kit`: la schermata della stazione, i disegni dell'HUD e la vignetta del casco, con la mappa dei loro disegni per i test, `tools/art/gui_map.json`) e le texture placeholder in una cartella temporanea e le confronta con quelle committate: `OK art` |
 | `bash tools/check_data.sh` | prove negative del generatore dei dati, poi rigenera ricette, sblocchi, bottino e tag in una cartella temporanea e li confronta con quelli committati; i due alberi per versione contengono solo i file generati: `OK data` |
 | `bash tools/run_gametests.sh [variante...]` | test in gioco sulle varianti (di default tutte e quattro); conta le righe `add(tests,` di tutti i file di `gametest/`; una variante passa se tutti i test elencati sono passati e il log non ha avvisi del mod fuori elenco, ciascuno il numero di volte che l'elenco ammette per il suo loader; prima di ogni variante toglie `versions/<variante>/run-gametest/config/redstone_exoframes.json`, che la mod riscrive con i predefiniti all'avvio (i test contano sui predefiniti) |
 | `python3 -I tools/check_log.py gametest\|client --variant <variante> <log>...` | avvisi ed errori del mod in un log, confrontati con `tools/log_allowlist.txt` con i conteggi del loader della variante (lo chiamano `run_gametests.sh` e `client/client_shot.sh`) |
@@ -64,7 +64,8 @@ metà, le loro texture e l'icona dell'oggetto (`models/block/station_*.json`, `t
 nemmeno le texture dell'interfaccia: dalla parte 4d la schermata della stazione, i disegni dell'HUD e la vignetta del
 casco (`textures/gui/station.png`, `hud.png`, `hud_vignette.png`) li scrive `tools/art/gui.py` nello stile A
 (istruzioni in `tools/art/README.md`, "Schermata, HUD, vignetta e icona del kit"); la vignetta, fino alla parte 4c,
-era un segnaposto di qui.
+era un segnaposto di qui. Lo stesso generatore scrive, con `--kit`, l'icona del kit di riparazione
+(`textures/item/repair_kit.png`, dalla parte 4b-1).
 
     python3 -I tools/gen_placeholders.py               riscrive i file nei sorgenti
     python3 -I tools/gen_placeholders.py --out <dir>   scrive gli stessi file sotto <dir> (percorsi relativi a src/main)
@@ -81,12 +82,12 @@ cartella con il nome dell'altra versione il gioco la ignora in silenzio:
 
 | | `src/main/resources-mc1.20.1/data/` | `src/main/resources-mc1.21.1/data/` |
 |---|---|---|
-| 8 ricette | `redstone_exoframes/recipes/<oggetto>.json` | `redstone_exoframes/recipe/<oggetto>.json` |
-| 8 sblocchi | `redstone_exoframes/advancements/recipes/<categoria>/<oggetto>.json` | `redstone_exoframes/advancement/recipes/<categoria>/<oggetto>.json` |
+| 9 ricette | `redstone_exoframes/recipes/<oggetto>.json` | `redstone_exoframes/recipe/<oggetto>.json` |
+| 9 sblocchi | `redstone_exoframes/advancements/recipes/<categoria>/<oggetto>.json` | `redstone_exoframes/advancement/recipes/<categoria>/<oggetto>.json` |
 | bottino del caricatore e della stazione | `redstone_exoframes/loot_tables/blocks/<blocco>.json` | `redstone_exoframes/loot_table/blocks/<blocco>.json` |
 | tag `minecraft:mineable/pickaxe` | `minecraft/tags/blocks/mineable/pickaxe.json` | `minecraft/tags/block/mineable/pickaxe.json` |
 
-Sono 38 file, diciannove per albero, con gli stessi id sulle due versioni. La sola differenza di contenuto è il
+Sono 42 file, ventuno per albero, con gli stessi id sulle due versioni. La sola differenza di contenuto è il
 risultato di una ricetta: `{"count": 1, "item": "<id>"}` su 1.20.1, `{"count": 1, "id": "<id>"}` su 1.21.1. La build
 non ha nulla di apposta: ogni variante aggiunge già alle risorse la cartella `resources-mc<versione>` della sua
 versione.
@@ -94,7 +95,9 @@ versione.
 Le ricette stanno nella tabella `RECIPES` del generatore (oggetto, categoria, righe della forma, con `_` per il
 vuoto) e gli ingredienti in `INGREDIENTS` (simbolo → id dell'oggetto; `T` è il banco da lavoro, nella ricetta della
 stazione). Per cambiarne o aggiungerne una si tocca la tabella e si rigenera; una ricetta nuova va aggiunta anche
-all'elenco del controllo (f3) di `check_jars.sh`. I blocchi stanno in `BLOCKS` (nome, proprietà dello stato da cui
+all'elenco del controllo (f3) di `check_jars.sh` e alla tabella `RECIPES` di `DataGameTests`, che ripete a mano
+oggetto, categoria e forma di ogni ricetta, senza leggerle dai file: così un file sbagliato non si conferma da solo
+(e una ricetta cambiata va cambiata anche lì). I blocchi stanno in `BLOCKS` (nome, proprietà dello stato da cui
 cade l'oggetto): ciascuno ha la sua tabella di bottino, che fa cadere l'oggetto del blocco se sopravvive
 all'esplosione, e sta nel tag `minecraft:mineable/pickaxe`. La stazione fa cadere l'oggetto solo dalla metà
 principale, come il letto dalla testa: la voce della sua tabella ha la condizione `minecraft:block_state_property` con
@@ -125,8 +128,8 @@ chiave non usata, `remove` in un tag, una ricetta tolta da una sola versione, un
 condizione della metà della stazione che nomina il caricatore, la stessa condizione con `properties` vuote) e pretende
 che `validate()` lo rifiuti nominando quel file.
 
-`tools/check_data.sh` (anche nella CI) esegue `--selftest`, rigenera con `--out` e confronta i 38 file con quelli
+`tools/check_data.sh` (anche nella CI) esegue `--selftest`, rigenera con `--out` e confronta i 42 file con quelli
 committati, byte per byte; fallisce anche per un file in più nei due alberi (`non viene dal generatore`) e per
 qualunque file sotto `src/main/resources/data` che non sia una delle due strutture vuote dei test: i dati per
 versione non stanno nelle risorse comuni. Sui jar, il controllo (f3) di `check_jars.sh` ripete la regola delle
-cartelle e pretende in ogni jar i diciannove file della sua versione.
+cartelle e pretende in ogni jar i ventuno file della sua versione.

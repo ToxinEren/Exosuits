@@ -44,9 +44,9 @@ File generati (uguali sulle quattro varianti):
 
 Chi ridipinge la tuta (per esempio un pacchetto di risorse con un altro `exoframe.png`) porta anche la sua maschera,
 `exoframe_glowmask.png`: della stessa grandezza del suo atlante, con i texel accesi copiati dal suo atlante e
-trasparenza solo 0 o 255. Senza, sopra la tuta nuova restano le luci della mod, con i colori e nei posti del suo
-atlante; una maschera illeggibile diventa la texture mancante, a scacchi, su tutta la tuta (design M4 par. 16; i
-limiti delle luci sono in `docs/compat.md`, sezione `SuitRenderer`).
+trasparenza solo 0 o 255. Senza, sopra la tuta nuova restano le luci della mod, con i colori e nei posti
+dell'atlante della mod; una maschera illeggibile diventa la texture mancante, a scacchi, su tutta la tuta (design M4
+par. 16; i limiti delle luci sono in `docs/compat.md`, sezione `SuitRenderer`).
 
 Stesso input, stessi byte: semi ricavati dai nomi delle scatole, nessuna data, ordine stabile di ossa, scatole e
 rettangoli, JSON con chiavi in ordine fisso e numeri interi quando possibile, PNG compresse con lo zlib di Python
@@ -476,11 +476,15 @@ proprietario ha approvato le anteprime il 27 novembre 2026, con i due scostament
 della parte 4d"): le tre texture dell'interfaccia sono nel mod, in
 `src/main/resources/assets/redstone_exoframes/textures/gui/`, e `gui.py` e' l'unico che le scrive; `check_art.sh` le
 rigenera in una cartella temporanea e le confronta con quelle committate (`compare_png.py`), e ogni file di
-`textures/gui` dev'essere uno di quelli che scrive. L'icona del kit entra nel mod con il kit della parte 4b (l'oggetto
-non c'e' ancora): fino ad allora la scrive solo `--kit`.
+`textures/gui` dev'essere uno di quelli che scrive. L'icona del kit e' nel mod dalla parte 4b-1, con il kit
+(`textures/item/repair_kit.png`): `gui.py` la scrive solo con `--kit`, e `check_art.sh` gli passa `--kit`, quindi la
+rigenera e la confronta come le tre texture, e il comando di rigenerazione che stampa ha `--kit`. Il modello
+dell'oggetto, `models/item/repair_kit.json` (`item/generated` con quell'icona, come quello della stazione), e' scritto
+a mano: nessun controllo statico lo vede, lo vede il gioco (un modello o un'icona che mancano sono a scacchi magenta e
+neri).
 
-    python3 tools/art/gui.py --out src/main/resources/assets/redstone_exoframes
-                                               rigenera le tre texture dell'interfaccia del mod
+    python3 tools/art/gui.py --out src/main/resources/assets/redstone_exoframes --kit
+                                               rigenera le tre texture dell'interfaccia e l'icona del kit del mod
     python3 tools/art/gui.py --out <dir> [--kit]
                                                scrive <dir>/textures/gui/station.png, <dir>/textures/gui/hud.png e
                                                <dir>/textures/gui/hud_vignette.png; con --kit anche
@@ -504,7 +508,7 @@ non c'e' ancora): fino ad allora la scrive solo `--kit`.
   grigio (8x8), l'icona della cella di scorta (5x8) normale e spenta.
 - `textures/gui/hud_vignette.png`, 144x80: i quattro angoli 72x40 dove li prende `SuitHud` (alto a sinistra, alto a
   destra; basso a sinistra, basso a destra).
-- `textures/item/repair_kit.png`, 16x16, piatta (solo con `--kit`).
+- `textures/item/repair_kit.png`, 16x16, piatta (solo con `--kit`): l'icona del kit di riparazione, nel mod.
 
 I posti dei disegni (`gui_layout.py`, `STATION_ATLAS` e `HUD_ATLAS`; `--map` li stampa) sono le costanti `Sprite` di
 `client/StationLayout` e `client/HudLayout`, con lo stesso nome in maiuscolo e il trattino basso al posto del punto

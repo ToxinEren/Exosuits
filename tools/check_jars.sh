@@ -267,7 +267,7 @@ sys.exit(0 if any(m.get("config") == sys.argv[1] for m in tomllib.load(sys.stdin
     #      ignora in silenzio: la ricetta o il bottino che contiene non esiste, senza una riga nel log. Quindi nessun
     #      percorso nelle cartelle dell'altra versione, sui cinque tipi (ricette, avanzamenti, tabelle di bottino, tag
     #      dei blocchi, tag degli oggetti: questi ultimi oggi non li scrive nessuno), in qualunque spazio dei nomi; e
-    #      presenti, nelle cartelle della versione del jar, le otto ricette, i loro otto sblocchi, le tabelle di
+    #      presenti, nelle cartelle della versione del jar, le nove ricette, i loro nove sblocchi, le tabelle di
     #      bottino del caricatore e della stazione e il tag minecraft:mineable/pickaxe che scrive tools/gen_data.py.
     #      Le due strutture vuote dei test (data/redstone_exoframes/structure/empty.nbt e structures/empty.nbt) non
     #      sono fra i cinque tipi e restano ammesse in tutti i jar.
@@ -283,7 +283,7 @@ sys.exit(0 if any(m.get("config") == sys.argv[1] for m in tomllib.load(sys.stdin
     done <<< "$wrong"
     data=data/redstone_exoframes
     for entry in exoframe:equipment scrap_helmet:equipment scrap_torso:equipment scrap_arm:equipment \
-            scrap_leg:equipment redstone_cell:redstone charger:redstone station:misc; do
+            scrap_leg:equipment redstone_cell:redstone charger:redstone station:misc repair_kit:equipment; do
         object=${entry%%:*}
         category=${entry##*:}
         for f in "$data/$recipes/$object.json" "$data/$advancements/recipes/$category/$object.json"; do

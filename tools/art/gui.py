@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Genera nello stile A (Officina) la texture della schermata della stazione, quella dei disegni dell'HUD, gli angoli
 della vignetta del casco e l'icona del kit di riparazione (design M4, par. 5.3, 5.8, 5.12; parte 4d). Il proprietario
-ha approvato le anteprime il 27 novembre 2026: le tre texture dell'interfaccia sono nel mod, e questo generatore e'
-l'unico che le scrive; l'icona del kit entra nel mod con il kit della parte 4b (l'oggetto non c'e' ancora).
+ha approvato le anteprime il 27 novembre 2026: le tre texture dell'interfaccia e l'icona del kit (dalla parte 4b-1,
+con il kit) sono nel mod, e questo generatore e' l'unico che le scrive; l'icona solo con --kit.
 
 Uso, dalla radice del repository:
-    python3 tools/art/gui.py --out src/main/resources/assets/redstone_exoframes
-        rigenera le tre texture dell'interfaccia del mod
+    python3 tools/art/gui.py --out src/main/resources/assets/redstone_exoframes --kit
+        rigenera le tre texture dell'interfaccia e l'icona del kit del mod
     python3 tools/art/gui.py --out <dir> [--kit]
         scrive <dir>/textures/gui/station.png (512x256: lo sfondo di 316x232 in (0, 0) e i disegni dei widget),
         <dir>/textures/gui/hud.png (256x128: piastre, sagome, barra, avviso, icona della cella) e
@@ -20,9 +20,9 @@ Uso, dalla radice del repository:
         qualcosa e quelli dei pezzi nelle figure della sagoma: GuiMapTest la confronta con le costanti e i
         rettangoli di client/StationLayout e client/HudLayout (puo' stare con --out)
 
-`--out` o `--map-json` e' obbligatorio. tools/check_art.sh rigenera le tre texture e la mappa in una cartella
-temporanea e le confronta con quelle committate. La geometria e i posti nelle texture sono in gui_layout.py, i
-disegni in gui_officina.py.
+`--out` o `--map-json` e' obbligatorio. tools/check_art.sh rigenera le tre texture, l'icona del kit (con --kit) e la
+mappa in una cartella temporanea e le confronta con quelle committate. La geometria e i posti nelle texture sono in
+gui_layout.py, i disegni in gui_officina.py.
 
 Stesso input, stessi byte: semi dai nomi delle tele (paint.HashRng), solo interi, PNG senza metadati (exo.write_png:
 IHDR, IDAT, IEND, zlib 9). Esce con 1, senza scrivere nulla, se un controllo non passa: i disegni stanno nella texture
@@ -44,7 +44,7 @@ import gui_layout as L  # noqa: E402
 import gui_officina as A  # noqa: E402
 from exo import dumps_json, write_png, write_text  # noqa: E402
 
-# i file del mod, e l'icona del kit, che entra nel mod con il kit della parte 4b (--kit)
+# le tre texture dell'interfaccia del mod e, con --kit, l'icona del kit di riparazione, anche lei nel mod
 OUTPUTS = (('textures/gui/station.png', 'schermata'), ('textures/gui/hud.png', 'hud'),
            ('textures/gui/hud_vignette.png', 'vignetta'))
 KIT_OUTPUT = ('textures/item/repair_kit.png', 'kit')
