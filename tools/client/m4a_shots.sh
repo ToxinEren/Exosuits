@@ -39,9 +39,13 @@
 #                   silenzioso); il puntatore nel punto neutro 10,10, fuori dalla schermata; scatto stazione-aperta, da
 #                   guardare: la schermata scura al centro; a sinistra il pannello del telaio, i sei pezzi con il bordo
 #                   verde (integri), l'elmo, la scelta dell'apertura, con il secondo bordo bianco, e la cella con il
-#                   bordo rosso; al centro "Scrap Helmet", "Intact" in verde, "180 / 180" e la barra piena; a destra
-#                   la tuta dipinta di magenta, di fronte, in piedi, tagliata dal ritaglio se ne esce; sotto
-#                   l'inventario (la schermata e' opaca: il telaio dipinto dietro, nel mondo, si vede solo attorno)
+#                   bordo rosso; al centro "Scrap Helmet", "Intact" in verde, "180 / 180" e la barra piena, e sotto
+#                   la barra il riquadro del materiale con il lingotto di ferro, acceso e senza numero (in creativa
+#                   non si paga), e "Repair" e "All: 0" spenti, con le etichette scure (il pezzo scelto e' al massimo:
+#                   design M4 §19.4); la riga della riparazione resta cosi' in tutti gli scatti della schermata, dove
+#                   il pezzo scelto e' sempre integro; a destra la tuta dipinta di magenta, di fronte, in piedi,
+#                   tagliata dal ritaglio se ne esce; sotto l'inventario (la schermata e' opaca: il telaio dipinto
+#                   dietro, nel mondo, si vede solo attorno)
 #   7. rotazione    trascinando con il tasto sinistro nel ritaglio dell'anteprima da 620,250 a 740,250 (60 pixel
 #                   dell'interfaccia, 1,5 gradi per pixel) la tuta gira di 90 gradi; l'angolo segue la distanza dal
 #                   punto premuto, quindi non conta il salto del puntatore da 10,10 a 620,250 che su 1.21.1, a pochi
@@ -136,10 +140,12 @@
 #   rinforzato      differenza fra rinforzato e bloccato: almeno SHIELD_MIN pixel nella schermata, tutti dentro lo
 #                   scudo (28x24+716+44)
 #   risposta        differenza fra risposta e prima-della-risposta, e fra risposta-lucchetto e sbloccato: almeno
-#                   REPLY_MIN pixel nella schermata ciascuna, tutti dentro la riga dei costi (260x38+518+448); e zero
-#                   pixel nella schermata fra risposta-finita e prima-della-risposta: una risposta di rifiuto (lo slot
-#                   occupato) e una di conferma (il lucchetto) arrivano con la vista e si scrivono nella riga dei
-#                   costi, e dopo 60 tick se ne vanno (design M4 §19.3 e §19.5)
+#                   REPLY_MIN pixel nella schermata ciascuna, tutti dentro la riga dei costi (260x38+518+448), in un
+#                   riquadro alto almeno REPLY_HEIGHT_MIN (le due righe di ciascuna risposta: una riga sola, anche
+#                   con REPLY_MIN pixel, non basta); e zero pixel nella schermata fra risposta-finita e
+#                   prima-della-risposta: una risposta di rifiuto (lo slot occupato) e una di conferma (il lucchetto)
+#                   arrivano con la vista e si scrivono nella riga dei costi, a capo, e dopo 60 tick se ne vanno
+#                   (design M4 §19.3 e §19.5)
 # Le regole degli scatti misurati: il primo almeno 12 s dopo il primo passo; nessun oggetto che sblocca ricette nei 12 s
 # prima di uno scatto misurato (la sequenza ne da' due: il lingotto di rame della fase 2, seguito da "@attendi 12" dopo
 # "recipe take" e lontano dal primo scatto misurato, stazione-aperta, che viene dopo la posa e il telaio; i lingotti di
@@ -159,9 +165,10 @@
 # l'operatore, la schermata di un altro che si chiude quando il telaio si blocca e il rinforzo del telaio indossato (li
 # provano i test in mondo di StationActionGameTests); le risposte con altre grandezze dell'interfaccia e una risposta
 # che non deve tornare cambiando la finestra (le guarda la checklist della parte 4b-1, design M4 §19.5); la raccolta
-# del telaio e la sua posa di nuovo (test in mondo); i colori e i testi del
-# pannello del telaio e dei suggerimenti, che si guardano negli scatti e non si misurano, e i suggerimenti del lucchetto
-# e dello scudo; pezzi danneggiati, critici o rotti (il comando di debug monta sei pezzi intatti); lo spostamento rapido
+# del telaio e la sua posa di nuovo (test in mondo); i colori e i testi del pannello del telaio e dei suggerimenti, che
+# si guardano negli scatti e non si misurano, e i suggerimenti del lucchetto e dello scudo; pezzi danneggiati, critici
+# o rotti (il comando di debug monta sei pezzi intatti); la riparazione, con "Repair" e "All: N" accesi e il riquadro
+# del materiale con il conto, e il kit di riparazione (li prova m4b_shots.sh, design M4 §19.5); lo spostamento rapido
 # nell'altro verso e con la barra piena (li prova il test in mondo quickMoveSwapsInventoryAndHotbar); la schermata con
 # altre scale dell'interfaccia e altre misure della finestra; una ricarica delle risorse (F3+T) fra due aperture della
 # schermata (con una schermata aperta il gioco non prende F3+T); un'esplosione vera; i suoni (il client non ha audio);
@@ -255,6 +262,10 @@ SHIELD_MIN=270
 # 198x32+522+450: "That slot is already" e "taken"; 1484 fra risposta-lucchetto e sbloccato, nel riquadro
 # 192x34+522+450: "Exoframe unlocked:" e "anyone can use it").
 REPLY_MIN=520
+# L'altezza del riquadro di ciascuna delle due risposte, che vanno a capo: le due righe (misurati 32, da y 450 a 482, e
+# 34, a 484 con le discendenti di "anyone"). La prima riga da sola e' alta 16 e 14, e una riga sola, con la cima a
+# y 458, al piu' 16: senza la seconda riga il controllo fallisce.
+REPLY_HEIGHT_MIN=30
 # Riquadri negli scatti: la schermata, il ritaglio dell'anteprima, il pannello del telaio e il pannello centrale
 # insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto, lo scudo e la riga dei costi.
 SCREEN_RECT=632x464+164+38
@@ -369,7 +380,7 @@ for s in "${shots[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
 source "$here/measure_lib.sh" || exit 2
 
 checks() {
-    local m1 m2 m3 m4 good front_width side_width drop
+    local m1 m2 m3 m4 good want front_width side_width drop
     local open="$out/stazione-aperta.png" turned="$out/girata.png" chosen="$out/scelta-torso.png"
     local unmounted="$out/smontato.png" mounted="$out/montato.png" unlocked="$out/sbloccato.png"
     local locked="$out/bloccato.png" reinforced="$out/rinforzato.png" before_reply="$out/prima-della-risposta.png"
@@ -446,19 +457,21 @@ checks() {
     [ "$(val "$m1" pixel)" -ge "$SHIELD_MIN" ] && inside "$SHIELD_RECT" && good=0
     verdict rinforzato "$good" "schermata $m1" "pixel >= $SHIELD_MIN dentro $SHIELD_RECT: lo scudo, e nient'altro"
 
+    # Ciascuna risposta dentro la riga dei costi, in un riquadro alto quanto due righe.
     local refusal_in=1 confirm_in=1
     m1=$(take_measure differenza "$reply" "$before_reply" "$SCREEN_RECT")
     box "$m1"
-    inside "$COST_RECT" && refusal_in=0
+    inside "$COST_RECT" && [ "$BA" -ge "$REPLY_HEIGHT_MIN" ] && refusal_in=0
     m2=$(take_measure differenza "$lock_reply" "$unlocked" "$SCREEN_RECT")
     box "$m2"
-    inside "$COST_RECT" && confirm_in=0
+    inside "$COST_RECT" && [ "$BA" -ge "$REPLY_HEIGHT_MIN" ] && confirm_in=0
     m3=$(take_measure differenza "$reply_gone" "$before_reply" "$SCREEN_RECT")
     good=1
     [ "$(val "$m1" pixel)" -ge "$REPLY_MIN" ] && [ "$refusal_in" -eq 0 ] && [ "$(val "$m2" pixel)" -ge "$REPLY_MIN" ] \
         && [ "$confirm_in" -eq 0 ] && [ "$(val "$m3" pixel)" -eq 0 ] && good=0
-    verdict risposta "$good" "slot occupato $m1; lucchetto $m2; finita $m3" \
-        "pixel >= $REPLY_MIN dentro $COST_RECT per lo slot occupato e per il lucchetto, e 0 a risposta finita"
+    want="pixel >= $REPLY_MIN dentro $COST_RECT, in un riquadro alto almeno $REPLY_HEIGHT_MIN (le due righe), per lo"
+    want+=" slot occupato e per il lucchetto, e 0 a risposta finita"
+    verdict risposta "$good" "slot occupato $m1; lucchetto $m2; finita $m3" "$want"
 }
 
 if [ "${#missing[@]}" -eq 0 ]; then
