@@ -31,15 +31,16 @@
 #                   stazione sul telaio, con l'elmo scelto, rotto; il puntatore nel punto neutro 10,10; scatto rotto, da
 #                   guardare: "Scrap Helmet", "Broken" in grigio, "0 / 180" e la barra vuota; il riquadro del materiale
 #                   con il lingotto di ferro e "1"; "Repair" acceso e "All: 1"; i pezzi del pannello del telaio con il
-#                   bordo scuro dei pezzi rotti e la tuta scura nell'anteprima
+#                   bordo scuro dei pezzi rotti e la tuta scura nell'anteprima; il lingotto nel posto della seconda
+#                   mano, sotto la schermata, e in prima persona, nella mano sinistra, a sinistra della schermata
 #   6. ripara       clic su "Repair" (punto 412,160): il server ripara l'elmo di un'unita', da 0 a 45, e prende il
 #                   lingotto dalla seconda mano ("execute unless data" la vuole vuota); il puntatore nel punto neutro;
 #                   scatto riparato, da guardare: "Damaged" in giallo, "45 / 180", la barra gialla a un quarto e il
 #                   bordo giallo dell'elmo; il riquadro spento, con il lingotto sotto il velo e senza numero (il conto
-#                   e' 0), e "Repair" e "All: 0" spenti. Il posto della seconda mano, sotto la schermata, mostra ancora
-#                   il lingotto: il gioco base manda al client gli oggetti del menu aperto, il menu della stazione non
-#                   ha la seconda mano, e il client la vede vuota quando la schermata si chiude (i controlli guardano
-#                   la schermata, che legge il conto dalla vista)
+#                   e' 0), e "Repair" e "All: 0" spenti; la seconda mano vuota anche sul client, con la schermata
+#                   aperta: il posto sotto la schermata non c'e' piu' e la mano sinistra non ha il lingotto. Il
+#                   menu della stazione non ha la seconda mano, e il server, che a ogni tick manda al client solo il
+#                   menu aperto, dopo il pagamento manda anche quello dell'inventario (design M4 §19.4, scelta 9)
 #   7. tutto        tre lingotti di ferro nel primo posto della barra ("execute if data" li vuole li'); 3 s dopo,
 #                   quando il nome del ferro sopra la barra degli oggetti e' sparito, clic su "All: 3" (punto
 #                   519,160): da 45 servono tre unita', e il server le prende tutte ("execute unless data" vuole vuoto
@@ -54,14 +55,25 @@
 #                   1,5 s dopo, da guardare: "Torso: +45" sopra la barra degli oggetti, e le piastre del torso, sopra
 #                   lo sguardo, che da nere diventano marroni; scatto kit-telaio-dopo 4 s dopo ancora, senza il
 #                   messaggio. In creativa il kit non si consuma: la barra degli oggetti e' la stessa nei tre scatti (il
-#                   consumo lo provano i test in mondo)
+#                   consumo lo prova il passo 10, in sopravvivenza)
 #  10. kit, tuta    in 0,5 -60 -3,5, lontano da stazione e telaio (la tuta e' piu' larga e non deve toccarli), con lo
 #                   sguardo sul terreno a nord (inclinazione 60), /exoframe debug wear scrap 3 veste la tuta con i sei
 #                   pezzi rotti: con l'elmo rotto l'HUD ha la sola barra, senza sagoma e senza vignetta (design M4
-#                   §5.12); 4 s dopo scatto tuta-prima; un clic destro con il kit ripara l'elmo, il primo dei sei pezzi
-#                   rotti, da 0 a 45: l'HUD torna intero, con la sagoma, e la vignetta del casco negli angoli; 4 s dopo
-#                   scatto tuta-kit, da guardare: l'HUD intero, con la sagoma (l'elmo giallo, gli altri pezzi rotti)
-#                   accanto all'energia, e i riflessi della vignetta negli angoli in alto
+#                   §5.12). Poi in sopravvivenza un kit nella mano principale ("execute if data" lo vuole nel primo
+#                   posto della barra) e quattro farine d'ossa nella seconda mano ("execute if data" ce le vuole, e
+#                   "clear" con 0 ne conta quattro); il mirino sull'erba (0 -61 -6, con l'aria sopra: "execute if
+#                   block"), su cui la farina d'ossa fa crescere erba e fiori. 11 s dopo il "gamemode" scatto
+#                   tuta-prima; un clic destro con il kit ripara l'elmo, il primo dei sei pezzi rotti, da 0 a 45, e
+#                   consuma il kit ("execute unless data" vuole vuoto il primo posto); la farina d'ossa resta quattro
+#                   (gli stessi due controlli di prima: altrimenti l'esecuzione si ferma). Sul client l'uso del kit
+#                   risponde riuscito perche' la copia dello stato dice che il giocatore indossa un telaio, e cosi' lo
+#                   stesso clic non usa l'oggetto della seconda mano (design M4 §19.4, scelta 12, e §19.6): con una
+#                   risposta pass il client passerebbe alla seconda mano, e la farina d'ossa sull'erba ne
+#                   consumerebbe una. 4 s dopo il clic scatto tuta-kit, da guardare: l'HUD intero, con la sagoma
+#                   (l'elmo giallo, gli altri pezzi rotti) accanto all'energia, e i riflessi della vignetta negli
+#                   angoli in alto; la fila dell'armatura sopra i cuori (l'elmo riparato da' 2 punti); nella mano
+#                   destra il braccio della tuta al posto del kit e il primo posto della barra vuoto; la farina d'ossa
+#                   nella mano sinistra e "4" nel suo posto, e l'erba senza nulla di cresciuto
 #  11. fine         tp in 0,5 -60 -5,5, con la tuta addosso, per i tre scatti di client_shot.sh
 #
 # Controlli sugli scatti (arm_measure.sh), ciascuno nel suo riquadro. "Dentro R" vuol dire un riquadro con X >= Rx,
@@ -75,6 +87,9 @@
 #                   lingotto e il suo numero, oltre al disegno del riquadro acceso); fra riparato e rotto almeno
 #                   MATERIAL_MIN pixel diversi: il riquadro mostra il materiale, e si spegne quando il conto della vista
 #                   torna a 0
+#   seconda-mano    fra riparato e rotto almeno OFFHAND_MIN pixel diversi nel posto della seconda mano sotto la
+#                   schermata (OFFHAND_RECT): il lingotto pagato lascia la seconda mano anche sul client, subito, con la
+#                   schermata aperta (senza l'invio del menu dell'inventario il posto resterebbe uguale: 0 pixel)
 #   tutto           nella barra della durata di tutto almeno TUTTO_MIN pixel verdi (la barra piena) e nessun giallo:
 #                   "All: 3" paga le unita' che servono e porta il pezzo al massimo
 #   icona           in tutto kit-prima nessun pixel magenta: l'icona del kit nella barra degli oggetti e il kit in mano
@@ -86,14 +101,16 @@
 #                   il kit, largo 512 pixel: sul client il clic e' finito sul telaio e non e' caduto sull'uso
 #                   dell'oggetto (design M4 §19.6)
 #   kit-tuta        fra tuta-kit e tuta-prima almeno KIT_SUIT_MIN pixel diversi nella sagoma (SIL_RECT), e nello scatto
-#                   intero tanti pixel diversi quanti nel gruppo dell'HUD (HUD_RECT) e nei quattro angoli della vignetta
-#                   insieme, meno quelli del pezzo che il gruppo e l'angolo in basso a sinistra hanno in comune
-#                   (HUD_CORNER_RECT): nessun pixel fuori dall'HUD e dagli angoli. Il clic destro vero, dentro la tuta,
-#                   arriva all'uso del kit sul server, che ripara l'elmo, e l'HUD torna intero, con la sagoma e la
-#                   vignetta (design M4 §5.12), e nient'altro cambia. Non vede il risultato dell'uso sul client: con la
-#                   seconda mano vuota il clic manda l'uso al server anche se il client risponde pass (provato una
-#                   volta su 1.21.1-neoforge con il ramo del client che risponde sempre pass: kit-tuta passa con le
-#                   stesse misure)
+#                   intero tanti pixel diversi quanti, insieme, nel gruppo dell'HUD (HUD_RECT), nei tre angoli della
+#                   vignetta in alto e in basso a sinistra, nella fila dell'armatura (ARMOR_RECT), nel primo posto della
+#                   barra (SLOT0_RECT) e nella mano destra (HAND_RECT, che contiene il quarto angolo), meno quelli del
+#                   pezzo che il gruppo e l'angolo in basso a sinistra hanno in comune (HUD_CORNER_RECT): il kit dentro
+#                   la tuta ripara l'elmo e l'HUD torna intero, con la sagoma e la vignetta (design M4 §5.12), e
+#                   cambiano solo l'armatura e il kit consumato; non la seconda mano, con la farina d'ossa e il suo
+#                   "4", ne' l'erba davanti. Che il client non abbia usato la farina d'ossa lo dicono i controlli del
+#                   passo 10, sul server: con il ramo del client del kit che risponde sempre pass l'esecuzione si ferma
+#                   li' ("Found 3 matching item(s)"), e anche kit-tuta fallisce, per l'erba e i fiori cresciuti
+#                   (provato una volta su 1.21.1-neoforge)
 # Le regole degli scatti misurati (tools/client/README.md): il primo almeno 12 s dopo il primo passo; nessun avviso
 # delle ricette (il rame e il ferro del passo 2 le sbloccano all'inizio, poi 12 s); niente "gamemode" negli 11 s prima
 # di uno scatto misurato; 4 s dopo un messaggio sulla barra delle azioni (il kit, /exoframe debug wear) e 3 s dopo che
@@ -105,22 +122,22 @@
 # per lato: sulle altre varianti il controllo vuole il telaio cambiato nello stesso posto.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo); i suoni (il client non ha audio); il
-# risultato dell'uso del kit sul client dentro la tuta, che decide se lo stesso clic usa anche l'oggetto della seconda
-# mano (qui la seconda mano e' vuota, e il clic arriva al server in ogni caso: vedi kit-tuta); il consumo del kit (in
-# creativa non si consuma), l'attesa fra due usi, il kit con un altro oggetto nell'altra mano, con nulla da riparare e
+# consumo del kit sul telaio piazzato (al passo 9 la creativa non lo consuma), l'attesa fra due usi, il kit tenuto nella
+# seconda mano, uno scudo o un cibo nella seconda mano al posto della farina d'ossa, il kit con nulla da riparare e
 # altrove, il telaio bloccato di un altro e due giocatori sullo stesso telaio (li provano i test in mondo di
-# RepairKitGameTests); "Repair" e "All: N" con tutti i pezzi scelti, le risposte not_needed, none_needed e missing,
-# l'ordine del pagamento e il cursore, il registro che rifiuta la scrittura (li provano i test in mondo di
-# RepairGameTests); i suggerimenti dei widget della riparazione e del kit, che si guardano e non si misurano; un
-# materiale diverso nella config e la frazione cambiata; le altre scale dell'interfaccia e il gioco in italiano. Sono
+# RepairKitGameTests e la checklist per il PC); "Repair" e "All: N" con tutti i pezzi scelti, le risposte not_needed,
+# none_needed e missing, l'ordine del pagamento e il cursore, il registro che rifiuta la scrittura (li provano i test in
+# mondo di RepairGameTests); i suggerimenti dei widget della riparazione e del kit, che si guardano e non si misurano;
+# un materiale diverso nella config e la frazione cambiata; le altre scale dell'interfaccia e il gioco in italiano. Sono
 # nella checklist per il PC della parte, docs/test-in-gioco/m4b1-riparare.md (design M4 §19.5).
 #
-# Dura circa tre minuti: misurati 185 s su 1.21.1-neoforge, 188 s su 1.20.1-forge, 183 s su 1.20.1-fabric e 183 s su
-# 1.21.1-fabric, di cui 168, 171, 166 e 165 s l'esecuzione di client_shot.sh. Le misure sono uguali al pixel sulle
-# quattro varianti, salvo i pixel del telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e un pixel
-# dell'angolo in alto a sinistra di kit-tuta su 1.20.1-forge (i valori accanto alle soglie, piu' sotto).
+# Dura circa tre minuti: misurati 191 s su 1.21.1-neoforge, 204 s su 1.20.1-forge, 190 s su 1.20.1-fabric e 197 s su
+# 1.21.1-fabric, di cui 173, 186, 170 e 178 s l'esecuzione di client_shot.sh. Le misure sono uguali al pixel sulle
+# quattro varianti, salvo i pixel del telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune
+# parti di kit-tuta, la mano destra, il primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche
+# decina (i valori accanto alle soglie, piu' sotto).
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, sette controlli tutti
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, otto controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
 # solo se ci sono tutti e otto gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
@@ -163,6 +180,10 @@ u=${EXO_SHOT_USER:-Exo}
 # della schermata) e il riquadro del materiale (81,52-99,70), che StationLayoutTest tiene uguali al codice.
 BAR_RECT=252x10+326+126
 MATERIAL_RECT=36x36+326+142
+# Il posto della seconda mano della barra degli oggetti, la parte sotto la schermata: il riquadro della differenza fra
+# riparato e rotto su 1.21.1-neoforge (misurato 44x38+240+502), che lascia fuori la seconda mano in prima persona, a
+# sinistra della schermata (anche lei vuota in riparato: misurati 20855 pixel, nel riquadro 213x209+0+331).
+OFFHAND_RECT=44x38+240+502
 # Al centro della barra delle azioni, che ha il testo centrato con la cima a y 396: contiene "Torso: +45" (53 pixel
 # dell'interfaccia, 106 dello scatto, piu' l'ombra: misurato il riquadro 108x16+426+396) e non il messaggio che dice
 # dove si usa il kit (256 pixel dell'interfaccia, 512 dello scatto).
@@ -174,15 +195,25 @@ MESSAGE_RECT=128x24+416+392
 # la barra degli oggetti e la parte bassa del messaggio e del kit in mano.
 FRAME_RECT=960x406+0+0
 # Dell'HUD della tuta con la mano destra, che HudLayoutTest.screenRectsAtNineSixtyMatchTheSequence tiene uguali al
-# codice: il gruppo (HUD_RIGHT di arm_measure.sh), la sagoma verso il bordo, i quattro angoli della vignetta, 72x40
-# dell'interfaccia (HudLayout.vignetteCorners), e il pezzo che il gruppo e l'angolo in basso a sinistra hanno in comune.
+# codice: il gruppo (HUD_RIGHT di arm_measure.sh), la sagoma verso il bordo, tre dei quattro angoli della vignetta,
+# 72x40 dell'interfaccia (HudLayout.vignetteCorners), e il pezzo che il gruppo e l'angolo in basso a sinistra hanno in
+# comune. Il quarto angolo, in basso a destra (144x80+816+460), sta dentro HAND_RECT, qui sotto.
 HUD_RECT=176x70+4+466
 SIL_RECT=42x70+4+466
 CORNER_TOP_LEFT=144x80+0+0
 CORNER_TOP_RIGHT=144x80+816+0
 CORNER_BOTTOM_LEFT=144x80+0+460
-CORNER_BOTTOM_RIGHT=144x80+816+460
 HUD_CORNER_RECT=140x70+4+466
+# Cio' che il clic del kit nella tuta cambia, in sopravvivenza, oltre all'HUD e alla vignetta (misurato su
+# 1.21.1-neoforge): la fila dell'armatura sopra i cuori, che compare perche' l'elmo riparato da' 2 punti (misurati 2412
+# pixel, tutta la fila); il primo posto della barra degli oggetti, che il kit consumato lascia vuoto (misurati 716
+# pixel, nel riquadro 32x28+304+504, dentro il posto 32x32+304+502); la mano destra in prima persona, che al posto del
+# kit mostra il braccio della tuta (misurati 58300 pixel, nel riquadro 286x273+674+267: HAND_RECT e' quel riquadro
+# allargato di 8 pixel per lato, dentro lo scatto, come FRAME_RECT, e contiene l'angolo in basso a destra della
+# vignetta).
+ARMOR_RECT=162x18+298+442
+SLOT0_RECT=32x32+304+502
+HAND_RECT=294x281+666+259
 # I colori della barra della durata, RRGGBB: integro e danneggiato.
 GREEN=55FF55
 YELLOW=FFFF55
@@ -202,6 +233,9 @@ BRIGHT_MIN=430
 # I pixel del riquadro del materiale che cambiano quando il conto torna a 0, il riquadro spento con l'icona sotto il
 # velo e senza numero: materiale (misurati 1276, nel riquadro 36x36+326+142, quasi tutti i 1296).
 MATERIAL_MIN=630
+# I pixel del posto della seconda mano che cambiano quando il lingotto pagato la lascia: seconda-mano (misurati 927,
+# nel riquadro 44x38+240+502: il posto e il lingotto, che spariscono con la seconda mano vuota).
+OFFHAND_MIN=460
 # I pixel verdi della barra della durata piena: tutto (misurati 2016, nel riquadro 252x8+326+128: tutta la barra).
 TUTTO_MIN=1000
 # I pixel del telaio piazzato che cambiano quando il kit ripara il torso: kit-telaio (misurati 125208, nel riquadro
@@ -212,15 +246,23 @@ KIT_FRAME_MIN=62600
 # "Torso: +45" con l'ombra).
 KIT_MESSAGE_MIN=360
 # I pixel della sagoma dell'HUD che cambiano quando il kit ripara l'elmo: kit-tuta (misurati 2940: ogni pixel della
-# sagoma, 42x70, la sua piastra e i pezzi che compaiono con l'HUD intero). Nello scatto intero cambiano 7311 pixel
-# (7312 su 1.20.1-forge): 3088 del gruppo, nel riquadro 50x70+4+466, tutti dentro l'angolo in basso a sinistra, e nei
-# quattro angoli 1396 (1397 su 1.20.1-forge), 1347, 3356 e 1212.
+# sagoma, 42x70, la sua piastra e i pezzi che compaiono con l'HUD intero). Nello scatto intero cambiano 67505 pixel
+# (67487 su 1.20.1-forge, 67412 su 1.20.1-fabric, 67409 su 1.21.1-fabric), tutti nelle parti attese: 3088 del gruppo,
+# nel riquadro 50x70+4+466, tutti dentro l'angolo in basso a sinistra; negli angoli in alto e in basso a sinistra 1396,
+# 1347 e 3334 (1397 e 3339 su 1.20.1-forge, 3338 in basso a sinistra su 1.20.1-fabric); 2412 nella fila dell'armatura;
+# 716 nel primo posto (714 su 1.20.1-forge); 58300 nella mano (58278 su 1.20.1-forge, 58203 e 58204 sulle due varianti
+# Fabric, nel riquadro 286x272+674+268).
 KIT_SUIT_MIN=1470
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
 # --- passi ----------------------------------------------------------------------------------------------------------
 NEUTRAL="@punta 10 10" # il puntatore fuori dalla schermata
+# La farina d'ossa del passo 10: nella seconda mano, e quattro in tutto. "clear" con 0 conta senza togliere, uguale
+# sulle due versioni (nei dati il conteggio e' Count:4b su 1.20.1 e count:4 su 1.21.1); se non ne trova fallisce.
+BONE_IN_OFFHAND="execute if data entity $u Inventory[{Slot:-106b,id:\"minecraft:bone_meal\"}]"
+BONE_COUNT="execute store result score #farina exo_m4b run clear $u minecraft:bone_meal 0"
+BONE_FOUR="execute if score #farina exo_m4b matches 4"
 
 steps=(
     # 1. attesa
@@ -257,9 +299,16 @@ steps=(
     "gamemode creative $u" "item replace entity $u weapon.mainhand with redstone_exoframes:repair_kit"
     "tp $u 0.5 -60 0.5 0 -40" "@attendi 11" "@scatto kit-prima" "@click destro" "@attendi 1.5" "@scatto kit-telaio"
     "@attendi 4" "@scatto kit-telaio-dopo"
-    # 10. il kit nella tuta, lontano da stazione e telaio, con lo sguardo sul terreno: ripara l'elmo
-    "tp $u 0.5 -60 -3.5 180 60" "@attendi 1" "execute as $u run exoframe debug wear scrap 3" "@attendi 4"
-    "@scatto tuta-prima" "@click destro" "@attendi 4" "@scatto tuta-kit"
+    # 10. il kit nella tuta, in sopravvivenza, lontano da stazione e telaio, con lo sguardo sull'erba: un kit nella mano
+    # principale e quattro farine d'ossa nella seconda; il clic ripara l'elmo e consuma il kit, e la farina resta tutta
+    "tp $u 0.5 -60 -3.5 180 60" "@attendi 1" "execute as $u run exoframe debug wear scrap 3" "gamemode survival $u"
+    "item replace entity $u weapon.mainhand with redstone_exoframes:repair_kit"
+    "execute if data entity $u Inventory[{Slot:0b,id:\"redstone_exoframes:repair_kit\"}]"
+    "item replace entity $u weapon.offhand with minecraft:bone_meal 4" "scoreboard objectives add exo_m4b dummy"
+    "$BONE_IN_OFFHAND" "$BONE_COUNT" "$BONE_FOUR" "execute if block 0 -61 -6 minecraft:grass_block"
+    "execute if block 0 -60 -6 minecraft:air"
+    "@attendi 11" "@scatto tuta-prima" "@click destro" "@attendi 4" "@scatto tuta-kit"
+    "execute unless data entity $u Inventory[{Slot:0b}]" "$BONE_IN_OFFHAND" "$BONE_COUNT" "$BONE_FOUR"
     # 11. fine, all'aperto per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15"
 )
@@ -319,6 +368,13 @@ checks() {
     want+=" riparato e rotto: il riquadro si spegne con il conto a 0"
     verdict materiale "$good" "rotto $m1; riparato contro rotto $m2" "$want"
 
+    m1=$(take_measure differenza "$repaired" "$broken" "$OFFHAND_RECT")
+    good=1
+    [ "$(val "$m1" pixel)" -ge "$OFFHAND_MIN" ] && good=0
+    want="pixel >= $OFFHAND_MIN in $OFFHAND_RECT: il lingotto pagato lascia la seconda mano anche sul client, con la"
+    want+=" schermata aperta"
+    verdict seconda-mano "$good" "riparato contro rotto $m1" "$want"
+
     m1=$(take_measure colore "$full" "$GREEN" "$BAR_RECT")
     m2=$(take_measure colore "$full" "$YELLOW" "$BAR_RECT")
     good=1
@@ -347,21 +403,27 @@ checks() {
     want+=" si usa"
     verdict kit-messaggio "$good" "kit-telaio contro kit-telaio-dopo $m1" "$want"
 
+    # Le parti misurate non si sovrappongono, salvo il gruppo e l'angolo in basso a sinistra (HUD_CORNER_RECT); l'angolo
+    # in basso a destra sta dentro HAND_RECT.
     m1=$(take_measure differenza "$suit_kit" "$suit_before" "$SIL_RECT")
     m2=$(take_measure differenza "$suit_kit" "$suit_before")
     m3=$(take_measure differenza "$suit_kit" "$suit_before" "$HUD_RECT")
     m4=$(take_measure differenza "$suit_kit" "$suit_before" "$CORNER_TOP_LEFT")
     m5=$(take_measure differenza "$suit_kit" "$suit_before" "$CORNER_TOP_RIGHT")
     m6=$(take_measure differenza "$suit_kit" "$suit_before" "$CORNER_BOTTOM_LEFT")
-    m7=$(take_measure differenza "$suit_kit" "$suit_before" "$CORNER_BOTTOM_RIGHT")
-    m8=$(take_measure differenza "$suit_kit" "$suit_before" "$HUD_CORNER_RECT")
-    sum=$(($(val "$m3" pixel) + $(val "$m4" pixel) + $(val "$m5" pixel) + $(val "$m6" pixel) + $(val "$m7" pixel)
-        - $(val "$m8" pixel)))
+    m7=$(take_measure differenza "$suit_kit" "$suit_before" "$HUD_CORNER_RECT")
+    m8=$(take_measure differenza "$suit_kit" "$suit_before" "$ARMOR_RECT")
+    m9=$(take_measure differenza "$suit_kit" "$suit_before" "$SLOT0_RECT")
+    m10=$(take_measure differenza "$suit_kit" "$suit_before" "$HAND_RECT")
+    sum=$(($(val "$m3" pixel) + $(val "$m4" pixel) + $(val "$m5" pixel) + $(val "$m6" pixel) - $(val "$m7" pixel)
+        + $(val "$m8" pixel) + $(val "$m9" pixel) + $(val "$m10" pixel)))
     good=1
     [ "$(val "$m1" pixel)" -ge "$KIT_SUIT_MIN" ] && [ "$(val "$m2" pixel)" -eq "$sum" ] && good=0
-    got="sagoma $m1; schermo $m2, gruppo e angoli $sum (gruppo $m3; angoli $m4; $m5; $m6; $m7; in comune $m8)"
-    want="pixel >= $KIT_SUIT_MIN in $SIL_RECT, e nello schermo quanti nel gruppo $HUD_RECT e nei quattro angoli meno"
-    want+=" $HUD_CORNER_RECT: l'HUD intero e la vignetta, e nient'altro"
+    got="sagoma $m1; schermo $m2, le parti attese $sum (gruppo $m3; angoli in alto e in basso a sinistra $m4; $m5;"
+    got+=" $m6; in comune $m7; armatura $m8; primo posto $m9; mano $m10)"
+    want="pixel >= $KIT_SUIT_MIN in $SIL_RECT, e nello schermo quanti nel gruppo $HUD_RECT, nei tre angoli, in"
+    want+=" $ARMOR_RECT, $SLOT0_RECT e $HAND_RECT, meno $HUD_CORNER_RECT: l'HUD intero, la vignetta, l'armatura e il"
+    want+=" kit consumato, e nient'altro (non la seconda mano ne' l'erba)"
     verdict kit-tuta "$good" "$got" "$want"
 }
 
