@@ -8,9 +8,9 @@
 # RE). Prima le costruzioni della ricognizione (docs/superpowers/specs/ricognizioni/2026-11-15-m3c-movimento-e-dati.md):
 # una vasca profonda 3 dentro pareti di vetro (x 10-14, z -2..12), un canale d'acqua profondo 1 (x 20-24, y -61), una
 # sorgente d'acqua per la corrente (40 -60 -20) e uno scalino di pietra alto 1 (x -6..-3, z 3..10). Le soglie sono
-# quelle della ricognizione con le distanze moltiplicate per 0,85: la tuta applica frame.baseSpeedPenalty (Task 14),
-# che la ricognizione non aveva. Dopo ogni passo "data get entity Pos" scrive la posizione in rcon.log, e un comando
-# execute if/unless la controlla (un controllo che non torna ferma l'esecuzione):
+# quelle della ricognizione con le distanze moltiplicate per 0,85: la tuta applica frame.baseSpeedPenalty, la velocita'
+# -15 % del design M3 (par. 2), che la ricognizione non aveva. Dopo ogni passo "data get entity Pos" scrive la
+# posizione in rcon.log, e un comando execute if/unless la controlla (un controllo che non torna ferma l'esecuzione):
 #
 #   1. affondare          tp sopra la vasca (Y -58): dopo 1,5 s la tuta e' sul fondo, entro 0,1 da 12,5 -60 0,5
 #   2. Spazio sul fondo   Spazio tenuto 3 s: la tuta resta sul fondo, entro 0,1 (senza la regola dell'acqua salirebbe
@@ -25,7 +25,7 @@
 #   6. scalino            W 1,5 s verso lo scalino alto 1: la tuta ci sale senza saltare, entro 1,5 da -4,5 -59 6,8
 #                         (senza gradino resta a Y -60 contro lo scalino, a piu' di 3,9 da quel punto)
 #   7. corsa              Ctrl+W 2 s a 999 RE (sotto il 10 %, LOW): niente scatto, fra 6 e 8,2 blocchi; poi a 5 000 RE
-#                         lo scatto c'e': piu' di 8,6 blocchi (le soglie del Task 23)
+#                         lo scatto c'e': piu' di 8,6 blocchi
 #   8. HUD dell'energia   carica letta prima e dopo 5 s di cammino (/exoframe debug energy): dopo < prima; scatti
 #                         hud-energia (verde, percentuale sotto il 50 %), hud-energia-bassa (500 RE: rosso, sotto il
 #                         10 %), hud-energia-esaurita (0 RE, grigio, 0 %); poi di nuovo 5 000 RE

@@ -129,11 +129,13 @@
 # delle ricette (il rame e il ferro del passo 2 le sbloccano all'inizio, poi 12 s); niente "gamemode" negli 11 s prima
 # di uno scatto misurato; 4 s dopo un messaggio sulla barra delle azioni (il kit, /exoframe debug wear) e 3 s dopo che
 # cambia l'oggetto in mano, il cui nome resta sopra la barra degli oggetti (design M4 §19.5); il puntatore nel punto
-# neutro in tutti e due gli scatti di un confronto nella schermata. Con due eccezioni, che servono al controllo:
+# neutro in tutti e due gli scatti di un confronto nella schermata. Con due eccezioni, che servono ai controlli:
 # kit-telaio viene 1,5 s dopo il clic del kit, con il messaggio ancora sulla barra delle azioni (sbiadisce solo nel suo
-# ultimo secondo) e finita l'attesa di 20 tick del kit, che si vede sul suo posto della barra degli oggetti; e
-# FRAME_RECT viene dalla differenza di kit-telaio della prima variante misurata, il suo riquadro allargato di 8 pixel
-# per lato: sulle altre varianti il controllo vuole il telaio cambiato nello stesso posto.
+# ultimo secondo) e finita l'attesa di 20 tick del kit, che si vede sul suo posto della barra degli oggetti; e quattro
+# riquadri vengono dalle misure, non da una disposizione: FRAME_RECT, OFFHAND_RECT e HAND_RECT dalle differenze della
+# prima variante misurata, in kit-telaio, in seconda-mano e nella mano di kit-tuta (FRAME_RECT e HAND_RECT allargati di
+# 8 pixel per lato, dentro lo scatto), e NUMBER_RECT dal "1" di rotto, misurato sulle quattro varianti. Sulle altre
+# varianti i controlli vogliono gli stessi cambi negli stessi posti.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo); i suoni (il client non ha audio); il
 # consumo del kit sul telaio piazzato (al passo 9 la creativa non lo consuma), l'attesa fra due usi, il kit tenuto nella
@@ -433,8 +435,10 @@ checks() {
     box "$m1"
     good=1
     [ "$(val "$m1" pixel)" -ge "$KIT_FRAME_MIN" ] && inside "$FRAME_RECT" && good=0
-    verdict kit-telaio "$good" "kit-telaio-dopo contro kit-prima $m1" \
-        "pixel >= $KIT_FRAME_MIN dentro $FRAME_RECT: il telaio piazzato cambia aspetto, e nient'altro"
+    want="pixel >= $KIT_FRAME_MIN dentro $FRAME_RECT (fuori restano solo le righe di sotto, con la barra degli"
+    want+=" oggetti e la parte bassa del messaggio e del kit in mano): il telaio piazzato cambia aspetto, e li' sotto"
+    want+=" nulla"
+    verdict kit-telaio "$good" "kit-telaio-dopo contro kit-prima $m1" "$want"
 
     m1=$(take_measure differenza "$kit_message" "$kit_after")
     box "$m1"

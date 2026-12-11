@@ -12,12 +12,12 @@
 # stato dell'energia del server arriva subito al client. H, il tasto che nasconde l'HUD, sta al suo predefinito; J e'
 # il tasto della vignetta, che la mod lascia senza tasto e che client_shot.sh assegna con la riga
 # key_key.redstone_exoframes.vignette di options.txt: la sequenza prova i due modi in cui un tasto della mod prende il
-# suo tasto, il predefinito e la riga delle opzioni letta all'avvio del client. I due tasti valgono anche senza la tuta
-# (Decisione 6 del piano). Le regole degli scatti misurati (tools/client/README.md): il primo almeno 12 s dopo il primo
-# passo dell'esecuzione; almeno 4 s fra l'ultimo passo che scrive sulla barra delle azioni (H, J, debug energy, debug
-# wear), dove un messaggio resta 3 s, e lo scatto; nessun gamemode; i due scatti di ogni confronto nello stesso stato,
-# salvo la cosa che il confronto misura. Lo scatto che mostra un messaggio viene un secondo dopo il tasto, e dopo lo
-# scatto si aspettano 3 s, cosi' il messaggio se n'e' andato prima del passo dopo.
+# suo tasto, il predefinito e la riga delle opzioni letta all'avvio del client. I due tasti valgono anche senza la tuta:
+# la preferenza e' del giocatore, non della tuta. Le regole degli scatti misurati (tools/client/README.md): il primo
+# almeno 12 s dopo il primo passo dell'esecuzione; almeno 4 s fra l'ultimo passo che scrive sulla barra delle azioni
+# (H, J, debug energy, debug wear), dove un messaggio resta 3 s, e lo scatto; nessun gamemode; i due scatti di ogni
+# confronto nello stesso stato, salvo la cosa che il confronto misura. Lo scatto che mostra un messaggio viene un
+# secondo dopo il tasto, e dopo lo scatto si aspettano 3 s, cosi' il messaggio se n'e' andato prima del passo dopo.
 #
 # Esecuzione A, mano principale a destra, dalle preferenze predefinite (HUD visibile, vignetta accesa), scatti in
 # <cartella>:
@@ -59,8 +59,8 @@
 # (EXO_SHOT_CLIENT_PREFS=<cartella>/redstone_exoframes-client.json), scatti in <cartella>/riavvio: "@attendi 12", la
 # tuta integra: riavvio-nascosto (l'HUD che il file teneva nascosto); H lo mostra: scatto riavvio-messaggio un secondo
 # dopo, da guardare: "Exoframe HUD shown"; riavvio-visibile (senza vignetta: il file la teneva spenta); poi tp in 0,5
-# -60 -5,5. La C parte solo se la A e' uscita con 0 e ha lasciato il file. Si prova cosi' la catena vera (tasto,
-# scrittura, lettura all'avvio), non la lettura di un file scritto a mano (Decisione 10 del piano).
+# -60 -5,5. La C parte solo se la A e' uscita con 0 e ha lasciato il file. Si prova cosi' la catena vera del file delle
+# preferenze (tasto, scrittura, lettura all'avvio: design M4 par. 5.14), non la lettura di un file scritto a mano.
 #
 # Controlli. I riquadri e i colori esatti vengono da client/HudLayout e client/HudModel (costanti qui sotto); le soglie
 # di quantita' dalla misura. Un riquadro "dentro" un rettangolo: non vuoto, e con X, Y, X + L e Y + A dentro i suoi.
@@ -157,7 +157,7 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e colori ----------------------------------------------------------------------------------------------
 # I rettangoli dell'HUD sullo schermo a 960x540 con la scala 2 (interfaccia 480x270), con il nome dell'elemento di
-# client/HudLayout (tabella "Disposizione dell'HUD" del piano della 4c), che
+# client/HudLayout (design M4 par. 5.12, "Dove" ed "Elementi"), che
 # HudLayoutTest.screenRectsAtNineSixtyMatchTheSequence tiene uguali al codice. La mano destra:
 GROUP_RIGHT=176x70+4+466             # il gruppo, 88x35 in (2, 233)
 SILHOUETTE_RIGHT=42x70+4+466         # la sagoma, verso il bordo
