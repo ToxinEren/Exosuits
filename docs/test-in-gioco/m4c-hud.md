@@ -12,8 +12,6 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 
 > **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
 >
-> Le parole del comando di debug sono ora inglesi, anche nei passi: `bare` al posto di `nudo`, `scrap` al posto di `rottame` e `off` al posto di `via` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`); con i jar di prima della 4b-1 valgono ancora le parole di prima.
->
 > La frase qui sopra "I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra parentesi in inglese, come nel gioco in inglese e negli scatti di riferimento" vale ora solo per le scritte del gioco base: per quelle della mod, in ogni lingua del gioco, vale il testo inglese fra parentesi, o quello della tabella se è diverso.
 >
 > La percentuale dell'HUD è scritta senza lo spazio in ogni lingua del gioco: dove la checklist dice "99 %", "9 %", "0 %", "50 %" o "100 %", sullo schermo c'è "99%", "9%", "0%", "50%" o "100%", come dice già "Cosa c'è da vedere" per il gioco in inglese.
@@ -40,6 +38,8 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 > | Elmo Rottame | `item.redstone_exoframes.scrap_helmet` | Scrap Helmet |
 > | Esci dal telaio | `key.redstone_exoframes.exit` | Leave the exoframe |
 > | Cambia cella | `key.redstone_exoframes.cell_swap` | Swap the cell |
+
+> **Le parole del comando di debug** (con ogni jar): i passi scrivono `bare`, `scrap` e `off` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`), le parole dei jar della parte 4b-1 e di dopo; se la chat risponde a una di queste con un errore di comando, i jar sono di prima: scrivi `nudo` al posto di `bare`, `rottame` al posto di `scrap` e `via` al posto di `off`.
 
 ## Cosa c'è da vedere
 

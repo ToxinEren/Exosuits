@@ -12,8 +12,6 @@ Per capire quali jar hai: con quelli nuovi, indossata la tuta, in prima persona 
 
 > **Con i jar della parte 4b-1 e di dopo** (quelli del branch `m4-stazione` o di `main` dopo l'unione) le scritte della mod sono solo in inglese, anche con il gioco in italiano (design M4 §19.7): nomi di oggetti, blocchi e tasti, suggerimenti, messaggi, risposte dei comandi e scritte delle schermate della mod. Le scritte del gioco base restano nella lingua del gioco. Per capire quali jar hai: con il gioco in italiano l'oggetto telaio si chiama "Exoframe", non "Telaio". I passi restano come sono, e per le scritte della mod vale quanto segue. Dove questa checklist cita una scritta della mod in italiano, anche nelle note qui sopra, sullo schermo c'è il testo inglese della tabella qui sotto, quello del file della lingua della mod, `en_us.json`; se accanto c'è fra parentesi un testo inglese diverso, vale quello della tabella. Nella colonna dell'inglese `%s` sta per ciò che il gioco mette al suo posto, come nella scritta citata (un numero, un nome, un tasto, le coordinate), e `%%` è il segno di percento.
 >
-> Le parole del comando di debug sono ora inglesi, anche nei passi: `bare` al posto di `nudo`, `scrap` al posto di `rottame` e `off` al posto di `via` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`); con i jar di prima della 4b-1 valgono ancora le parole di prima.
->
 > | Scritta citata | Chiave | Sullo schermo (`en_us.json`) |
 > |---|---|---|
 > | Braccio Rottame | `item.redstone_exoframes.scrap_arm` | Scrap Arm |
@@ -25,6 +23,8 @@ Per capire quali jar hai: con quelli nuovi, indossata la tuta, in prima persona 
 > | Eliminato il telaio che indossavi… | `commands.redstone_exoframes.debug.wear.removed` | Deleted the exoframe you were wearing, with its pieces and its cell; your stowed armor is back |
 >
 > Non è in tabella "in stato critico" della seconda riga gialla del passo 7, che la mod non ha più: dalla parte 4c al suo posto c'è l'HUD, come dice la nota della parte 4c qui sopra.
+
+> **Le parole del comando di debug** (con ogni jar): i passi scrivono `bare`, `scrap` e `off` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`), le parole dei jar della parte 4b-1 e di dopo; se la chat risponde a una di queste con un errore di comando, i jar sono di prima: scrivi `nudo` al posto di `bare`, `rottame` al posto di `scrap` e `via` al posto di `off`.
 
 ## Cosa c'è da vedere
 

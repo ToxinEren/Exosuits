@@ -3,8 +3,8 @@
 Strumenti del repository, da lanciare dalla radice. Istruzioni per la grafica del telaio (`tools/art/build.py`) e
 della stazione di manutenzione (`tools/art/station.py`) in `tools/art/README.md`; per il client senza schermo
 (`tools/client/client_shot.sh`, le sequenze `m3a_shots.sh`, `m3b_shots.sh`, `m3c_shots.sh`, `m3c_rules_shots.sh`,
-`m3c2_shots.sh`, `m3d_shots.sh`, `m4a_shots.sh`, `m4c_shots.sh`, `m4d_shots.sh` e lo strumento di misura degli
-scatti, `arm_measure.sh`) in `tools/client/README.md`.
+`m3c2_shots.sh`, `m3d_shots.sh`, `m4a_shots.sh`, `m4b_shots.sh`, `m4c_shots.sh`, `m4d_shots.sh` e lo strumento di
+misura degli scatti, `arm_measure.sh`) in `tools/client/README.md`.
 
 | Strumento | Che cosa fa |
 |---|---|
@@ -32,8 +32,11 @@ proposito aggiunge la sua riga nello stesso commit; il formato è spiegato in te
 Il conteggio si scrive in tre forme: `N` (al più N volte per log), `=N` (esattamente N volte) e
 `fabric=N,forge=M,neoforge=K` (esattamente, secondo il loader della variante che `check_log.py` riceve con
 `--variant`, per esempio la riga di Fabric: una volta su Fabric, mai su Forge e NeoForge). Gli avvisi voluti di oggi
-sono tutti esatti: un avviso voluto che smette di comparire (un test che non arriva più al punto che lo provoca, o un
-avviso spostato su un altro loader) fa fallire il controllo come uno in più, invece di passare inosservato.
+sono tutti esatti, salvo uno: la riga `client` del materiale con un id che non c'è, al più una volta per log, perché
+le sequenze del client vero, con la config predefinita, non la scrivono mai, e la prova del server dedicato con
+quell'id conta da sé che compaia una volta. Un avviso voluto esatto che smette di comparire (un test che non arriva più
+al punto che lo provoca, o un avviso spostato su un altro loader) fa fallire il controllo come uno in più, invece di
+passare inosservato.
 
 ## Texture placeholder: `gen_placeholders.py`
 
