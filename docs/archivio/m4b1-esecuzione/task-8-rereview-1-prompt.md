@@ -1,0 +1,10 @@
+You are re-reviewing one task's fix round; verdict the finding and inspect the fix diff, nothing else. Project: the Minecraft mod "Redstone Exoframes", checkout /home/user/exosuits, branch m4-stazione. Read-only (no edits, no git commands that change state); no Gradle, client or server runs; javap on cached jars is fine; no subagents; no names of AI models or vendors and no personal data in your report.
+
+The task: Task 8 (the PC checklist docs/test-in-gioco/m4b1-riparare.md and the documents of piece 4b-1); brief /home/user/exosuits/.superpowers/sdd/2026-12-04-m4b1-riparare/task-8-brief.md; the review task-8-review.md (same folder).
+
+The finding under verification:
+- T1 (Important): `docs/test-in-gioco/m4b1-riparare.md:191`: in step 21, the bed is placed 2 blocks ahead, then the assistant steps back 2 and puts the suit on. The suit raises the eye to 2.67 and reach stays 4.5, so the bed's centre is about 4.97 away. A click there misses, the kit repairs in the air and "Leave the exoframe first" never shows, which looks like the accepted limit not happening. Fix: drop the step back, and require the bed's black outline before clicking.
+
+The fix: the report's last section "Fix round 1 (review T1)" in task-8-report.md; fix base 259590a, head 957dc09; diff file /home/user/exosuits/.superpowers/sdd/2026-12-04-m4b1-riparare/review-259590a..957dc09-task8-fix.diff. Check the distances against the code yourself (the suit's eye height, the reach with the suit on), the quoted texts against en_us.json and the base game's language file, and that the step still leads the PC assistant to the accepted limit of design §19.6 (the kit aimed at a bed inside the suit may not start) without a false report either way.
+
+Write the report to /home/user/exosuits/.superpowers/sdd/2026-12-04-m4b1-riparare/task-8-rereview-1.md, then reply with the same text: ### Finding Verdicts (T1: ADDRESSED or NOT ADDRESSED, with file:line evidence) / ### New Breakage in the Fix Diff (severity, file:line, or "None") / ### Out-of-Scope Observations ("None" if none) / ### Verdict.
