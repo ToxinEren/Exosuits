@@ -86,9 +86,11 @@
 #                   "Repair" era acceso con il ferro nella sola seconda mano, quindi il conto della vista la comprende
 #                   (design M4 §19.4, scelta 9)
 #   materiale       nel riquadro del materiale (MATERIAL_RECT): in rotto almeno BRIGHT_MIN pixel chiari (l'icona del
-#                   lingotto e il suo numero, oltre al disegno del riquadro acceso); fra riparato e rotto almeno
-#                   MATERIAL_MIN pixel diversi: il riquadro mostra il materiale, e si spegne quando il conto della vista
-#                   torna a 0
+#                   lingotto, oltre al disegno del riquadro acceso), e nel posto del numero (NUMBER_RECT) almeno
+#                   NUMBER_MIN pixel bianchi (FFFFFF), il "1"; fra riparato e rotto almeno MATERIAL_MIN pixel diversi:
+#                   il riquadro mostra l'icona e il numero, e si spegne quando il conto della vista torna a 0. I chiari
+#                   da soli non vedono il numero: il riquadro acceso senza numero (in creativa) e quello spento ne hanno
+#                   812 e 620, sopra BRIGHT_MIN
 #   seconda-mano    fra riparato e rotto almeno OFFHAND_MIN pixel diversi nel posto della seconda mano sotto la
 #                   schermata (OFFHAND_RECT): il lingotto pagato lascia la seconda mano anche sul client, subito, con la
 #                   schermata aperta (senza l'invio del posto della seconda mano resterebbe uguale: 0 pixel)
@@ -182,6 +184,9 @@ u=${EXO_SHOT_USER:-Exo}
 # della schermata) e il riquadro del materiale (81,52-99,70), che StationLayoutTest tiene uguali al codice.
 BAR_RECT=252x10+326+126
 MATERIAL_RECT=36x36+326+142
+# Il posto del numero nel riquadro del materiale, in basso a destra dell'icona, dove la schermata scrive il conto: il
+# "1" bianco di rotto sta nel riquadro 10x14+350+162 (misurato sulle quattro varianti).
+NUMBER_RECT=12x16+350+162
 # Il posto della seconda mano della barra degli oggetti, la parte sotto la schermata: il riquadro della differenza fra
 # riparato e rotto su 1.21.1-neoforge (misurato 44x38+240+502), che lascia fuori la seconda mano in prima persona, a
 # sinistra della schermata (anche lei vuota in riparato: misurati 20855 pixel, nel riquadro 213x209+0+331).
@@ -216,9 +221,10 @@ HUD_CORNER_RECT=140x70+4+466
 ARMOR_RECT=162x18+298+442
 SLOT0_RECT=32x32+304+502
 HAND_RECT=294x281+666+259
-# I colori della barra della durata, RRGGBB: integro e danneggiato.
+# I colori della barra della durata, RRGGBB: integro e danneggiato; e il bianco del numero del riquadro del materiale.
 GREEN=55FF55
 YELLOW=FFFF55
+WHITE=FFFFFF
 
 # --- soglie ---------------------------------------------------------------------------------------------------------
 # Ciascuna e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su 1.21.1-neoforge, la
@@ -229,9 +235,13 @@ YELLOW=FFFF55
 RIPARA_MIN=240
 # I pixel chiari del riquadro del materiale acceso, con il lingotto e "1": materiale (misurati 864). Mai sotto 280: il
 # solo disegno del riquadro acceso (MATERIALE) ha 68 texel chiari, 272 pixel a scala 2, e sotto quel numero il
-# controllo non proverebbe l'icona e il numero. Il riquadro spento di riparato, con il lingotto sotto il velo, ne ha
-# 620: che il riquadro si spenga lo vede MATERIAL_MIN, non questa soglia.
+# controllo non proverebbe l'icona. Il riquadro acceso senza numero (in creativa) ne ha 812, e quello spento di
+# riparato, con il lingotto sotto il velo, 620: il numero lo vede NUMBER_MIN, e che il riquadro si spenga MATERIAL_MIN.
 BRIGHT_MIN=430
+# I pixel bianchi del numero "1" del riquadro del materiale: materiale (misurati 48, nel riquadro 10x14+350+162; 0 nel
+# riquadro spento di riparato e nel riquadro acceso senza numero della creativa). La meta', 24, arrotondata per
+# difetto alla decina.
+NUMBER_MIN=20
 # I pixel del riquadro del materiale che cambiano quando il conto torna a 0, il riquadro spento con l'icona sotto il
 # velo e senza numero: materiale (misurati 1276, nel riquadro 36x36+326+142, quasi tutti i 1296).
 MATERIAL_MIN=630
@@ -363,12 +373,15 @@ checks() {
     verdict ripara "$good" "rotto: verde $m1; giallo $m2; riparato: giallo $m3; verde $m4" "$want"
 
     m1=$(take_measure chiari "$broken" "$MATERIAL_RECT")
-    m2=$(take_measure differenza "$repaired" "$broken" "$MATERIAL_RECT")
+    m2=$(take_measure colore "$broken" "$WHITE" "$NUMBER_RECT")
+    m3=$(take_measure differenza "$repaired" "$broken" "$MATERIAL_RECT")
     good=1
-    [ "$(val "$m1" chiari)" -ge "$BRIGHT_MIN" ] && [ "$(val "$m2" pixel)" -ge "$MATERIAL_MIN" ] && good=0
-    want="in $MATERIAL_RECT chiari di rotto >= $BRIGHT_MIN (l'icona e il numero) e pixel >= $MATERIAL_MIN fra"
-    want+=" riparato e rotto: il riquadro si spegne con il conto a 0"
-    verdict materiale "$good" "rotto $m1; riparato contro rotto $m2" "$want"
+    [ "$(val "$m1" chiari)" -ge "$BRIGHT_MIN" ] && [ "$(val "$m2" colore)" -ge "$NUMBER_MIN" ] \
+        && [ "$(val "$m3" pixel)" -ge "$MATERIAL_MIN" ] && good=0
+    want="in $MATERIAL_RECT chiari di rotto >= $BRIGHT_MIN (l'icona), bianco $WHITE di rotto >= $NUMBER_MIN in"
+    want+=" $NUMBER_RECT (il numero) e pixel >= $MATERIAL_MIN fra riparato e rotto: il riquadro si spegne con il conto"
+    want+=" a 0"
+    verdict materiale "$good" "rotto $m1; numero di rotto $m2; riparato contro rotto $m3" "$want"
 
     m1=$(take_measure differenza "$repaired" "$broken" "$OFFHAND_RECT")
     good=1
