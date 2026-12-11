@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +21,13 @@ import net.minecraft.world.item.ItemStack;
  * 14), e la stazione non scrive il cursore.
  */
 public final class Payment {
+    /**
+     * L'id di menu di {@link ClientboundContainerSetSlotPacket} che scrive un posto dell'inventario del giocatore: il
+     * client lo applica con qualunque menu aperto, e il gioco base lo usa quando rimette un oggetto nell'inventario,
+     * sulle due versioni.
+     */
+    private static final int INVENTORY_SLOT = -2;
+
     private Payment() {
     }
 
@@ -46,11 +54,15 @@ public final class Payment {
      * restituisce quanti ne ha presi: meno di {@code amount} solo se non ce n'erano abbastanza. Il cursore e gli slot
      * dell'armatura non si toccano. Chi chiama paga solo dopo che il registro ha accettato il cambio (design M4 §5.6).
      * <p>
-     * Se ha preso qualcosa segna l'inventario come cambiato e manda subito al client il menu dell'inventario del
-     * giocatore. A ogni tick il server manda al client solo il menu aperto, e il menu della stazione non ha la seconda
-     * mano: senza questo invio il client vedrebbe la seconda mano pagata ancora piena finche' la schermata resta aperta
-     * (design M4 §19.4, scelta 9). Il client applica l'aggiornamento del menu dell'inventario al posto della seconda
-     * mano anche con un altro menu aperto, sulle due versioni; gli altri posti li manda gia' il menu della stazione.
+     * Se ha preso qualcosa segna l'inventario come cambiato. Se ha preso dalla seconda mano manda subito al client quel
+     * posto, con il pacchetto di un posto dell'inventario ({@link #INVENTORY_SLOT}, posto
+     * {@link Inventory#SLOT_OFFHAND}), come fa il gioco base quando rimette un oggetto nell'inventario: a ogni tick il
+     * server manda al client solo il menu aperto, e il menu della stazione non ha la seconda mano, quindi senza questo
+     * invio il client vedrebbe la seconda mano pagata ancora piena finche' la schermata resta aperta (design M4 §19.4,
+     * scelta 9). Il client applica quel pacchetto con qualunque menu aperto, sulle due versioni; la barra e
+     * l'inventario li manda il menu della stazione. Non si manda il menu dell'inventario intero: con un altro menu
+     * aperto il client ne scarta i posti 0-35, armatura compresa, che il server segnerebbe comunque come mandati, e un
+     * pezzo d'armatura cambiato durante la stessa schermata resterebbe vecchio sul client anche dopo la chiusura.
      *
      * @throws NullPointerException se il giocatore o il filtro sono null
      * @throws IllegalArgumentException se {@code amount} e' negativo
@@ -62,7 +74,9 @@ public final class Payment {
             throw new IllegalArgumentException("amount must be >= 0: " + amount);
         }
         Inventory inventory = player.getInventory();
+        ItemStack offhand = inventory.offhand.get(0);
         int taken = 0;
+        boolean fromOffhand = false;
         for (ItemStack stack : payable(inventory)) {
             if (taken == amount) {
                 break;
@@ -71,11 +85,17 @@ public final class Payment {
                 int part = Math.min(stack.getCount(), amount - taken);
                 stack.shrink(part);
                 taken += part;
+                if (stack == offhand) {
+                    fromOffhand = true;
+                }
             }
         }
         if (taken > 0) {
             inventory.setChanged();
-            player.inventoryMenu.broadcastChanges();
+        }
+        if (fromOffhand) {
+            player.connection.send(new ClientboundContainerSetSlotPacket(INVENTORY_SLOT, 0, Inventory.SLOT_OFFHAND,
+                    inventory.getItem(Inventory.SLOT_OFFHAND)));
         }
         return taken;
     }

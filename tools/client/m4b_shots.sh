@@ -40,7 +40,9 @@
 #                   e' 0), e "Repair" e "All: 0" spenti; la seconda mano vuota anche sul client, con la schermata
 #                   aperta: il posto sotto la schermata non c'e' piu' e la mano sinistra non ha il lingotto. Il
 #                   menu della stazione non ha la seconda mano, e il server, che a ogni tick manda al client solo il
-#                   menu aperto, dopo il pagamento manda anche quello dell'inventario (design M4 §19.4, scelta 9)
+#                   menu aperto, dopo un pagamento dalla seconda mano manda al client quel posto, con il pacchetto di
+#                   un posto dell'inventario, che il client applica con qualunque menu aperto (design M4 §19.4, scelta
+#                   9)
 #   7. tutto        tre lingotti di ferro nel primo posto della barra ("execute if data" li vuole li'); 3 s dopo,
 #                   quando il nome del ferro sopra la barra degli oggetti e' sparito, clic su "All: 3" (punto
 #                   519,160): da 45 servono tre unita', e il server le prende tutte ("execute unless data" vuole vuoto
@@ -89,7 +91,7 @@
 #                   torna a 0
 #   seconda-mano    fra riparato e rotto almeno OFFHAND_MIN pixel diversi nel posto della seconda mano sotto la
 #                   schermata (OFFHAND_RECT): il lingotto pagato lascia la seconda mano anche sul client, subito, con la
-#                   schermata aperta (senza l'invio del menu dell'inventario il posto resterebbe uguale: 0 pixel)
+#                   schermata aperta (senza l'invio del posto della seconda mano resterebbe uguale: 0 pixel)
 #   tutto           nella barra della durata di tutto almeno TUTTO_MIN pixel verdi (la barra piena) e nessun giallo:
 #                   "All: 3" paga le unita' che servono e porta il pezzo al massimo
 #   icona           in tutto kit-prima nessun pixel magenta: l'icona del kit nella barra degli oggetti e il kit in mano
