@@ -62,6 +62,7 @@ Ogni voce dice cosa succede e come si evita.
 
 ## Client vero e misure
 
+- **Pagare dall'inventario con un menu aperto** (4b-1): il server manda al client solo il menu aperto; la seconda mano (e l'armatura) non ci sono, quindi dopo un pagamento la sua icona resta vecchia. Rimedio: il pacchetto di una casella (`containerId` -2, casella 40) e `inventoryMenu.setRemoteSlot(45, ...)`, così la chiusura la rimanda quando serve. Mai `inventoryMenu.broadcastChanges()` sotto un altro menu: segna come mandate anche le caselle dell'armatura, che il client scarta (oggetti fantasma). Vale anche per le tinte della 4b-2. Codice: `frame/Payment.java`.
 - **Giravolta da fermo**: dopo un `tp` di 180° il corpo resta girato fino a una cinquantina di gradi rispetto alla testa. Si raddrizza solo camminando o colpendo, quindi `@tieni w 0.8` e di nuovo lo stesso `tp`.
 - **Telecamera di fronte (F5 due volte)**: sta a quattro blocchi dal giocatore e può finire dentro un telaio piazzato. Prima si sposta il giocatore.
 - **WARN innocuo**: "Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2". Esce due volte per corsa (all'avvio e dopo F3+T) su entrambe le versioni. Non è della mod e sta tra i messaggi innocui del README del client.

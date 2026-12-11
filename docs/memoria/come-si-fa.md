@@ -92,6 +92,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - pacchetto da MERGE_BASE (`git merge-base origin/main HEAD`, con `origin/main` allineato) a HEAD, senza `docs/superpowers` e senza PNG;
    - modello grande, testo `requesting-code-review/code-reviewer.md` (`find / -path '*requesting-code-review/code-reviewer.md' 2>/dev/null`);
    - istruzioni in `final-review-dispatch.md`, con le righe "minor (deferred)" e i ruling. Per ogni Minor il revisore dice "fix before merge", "can stay" o "obsolete".
+   - Con un pacchetto oltre circa 1 MB (la 4b-1 ne aveva 1,25), due revisori in parallelo per area, ognuno col suo pacchetto: il codice; strumenti e documenti. Ha funzionato: nessun doppione, ognuno ha smistato i Minor della sua area.
 2. **L'elenco deciso** è un ruling e va in `final-fix-brief.md`. Un'ondata sola, a un agente nuovo con tutto l'elenco, poi una ri-revisione mirata. I Minor nati dall'ondata vanno al primo task della parte dopo.
 3. **Verifica di chi coordina** sull'HEAD esatto, in background, in un solo log:
    - build e `collectJar` delle quattro varianti, conti JUnit, `check_sources`, `check_jars`, `check_data`, `check_art`, i selftest di `arm_measure.sh` e `client_shot.sh`, `run_gametests.sh`;

@@ -14,7 +14,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - Design, in `docs/superpowers/specs/`:
   - generale, `2026-11-12-redstone-exoframes-design.md`: §7 decisioni del 12/11, §8 milestone, §10 domande;
   - M3, `2026-11-13-m3-telaio-design.md`: §4.6 divisione del lavoro, §4.7 la tuta più grande e le parole del proprietario sull'arte, §7 scelte da mostrare, §8 domande aperte, §10-11 riporti di 3a e 3b, §12 decisioni della 3c, §13 il braccio della 3d;
-  - M4, `2026-11-19-m4-stazione-design.md`: §6 le parti e i "fatta quando", §8 scelte da mostrare, §9 domande (1-13, col valore "intanto"), §10 rischi, §11 tracciabilità (RP-xx), §13-15 riporti di 4a-1, 4c e 4a-2;
+  - M4, `2026-11-19-m4-stazione-design.md`: §6 le parti e i "fatta quando", §8 scelte da mostrare, §9 domande (1-16, col valore "intanto"), §10 rischi, §11 tracciabilità (RP-xx), §13-15 riporti di 4a-1, 4c e 4a-2; §16-18 la 4d; §19 le decisioni della 4b-1 e §20 i suoi riporti;
     - §16 lo strato luminoso, §17 i riporti della grafica 4d, §18 i riporti delle luci della 4d (per M5, per le sequenze, per le checklist di prima, il filo rosso sotto la visiera). §16 decisione 5: se una sequenza fallisce su una variante, la parte si ferma e decide chi coordina; nessun task toglie lo strato da solo;
   - il documento di gioco del 4/11, fonte dei requisiti della M4 (stazione, riparazione e kit, verniciatura, preset, HUD, tasti): il file che finisce in `-doc-2026-11-04-redstone-exoframes.md`. Il suo nome contiene un nome vietato: qui si descrive, non si scrive.
 - Ricognizioni, in `docs/superpowers/specs/ricognizioni/`: M3 GeckoLib e agganci dei loader, M3 GameTest (con patch e script della struttura vuota), 3b grandezza reale (con patch), 3c movimento e dati (con patch), M4 requisiti, codice e piattaforma.
@@ -105,6 +105,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 | 4d schermata, HUD e vignetta | `f5b3ac8` | 27/11 | `m4d-grafica-esecuzione` (`7f93415`) |
 | 4a-2 il banco al lavoro | `3133512` | 27/11 | `m4a2-esecuzione` (`478b590`) |
 | 4d le luci della tuta | `dcbd1f4` | 4/12 | `m4d-luci-esecuzione` (`9c5ff39`) |
+| 4b-1 riparare | `a8d1235` | 11/12 | `m4b1-esecuzione` (`3ec0454`) |
 
 - La data è quella dell'arrivo su `main` (reflog di `main` e di `origin/main`); il commit della 3b è del 14/11. Il lavoro di direzione della 3c è in `m3c-fascicoli` (`44bd1e7`, 15/11).
 
