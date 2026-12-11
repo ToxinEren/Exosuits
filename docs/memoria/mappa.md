@@ -1,6 +1,6 @@
 # Mappa
 
-Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I percorsi sono quelli del ramo `m4-stazione`; "solo sul ramo" vuol dire non ancora su `main`.
+Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I percorsi sono quelli del ramo `m4p1-pesante` (dall'11/12; prima `m4-stazione`); "solo sul ramo" vuol dire non ancora su `main`.
 
 ## La mod
 
@@ -62,7 +62,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 ## Rami
 
-- Sul server: `main`, `m4-stazione` (la M4 in corso, nato il 18/11 da `b82a8da`), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
+- Sul server: `main`, `m4-stazione` (la M4, nato il 18/11 da `b82a8da`; fermo a `2de7530` mentre si fa il pesante), `m4p1-pesante` (il pezzo 4p-1 del pesante, nato l'11/12 da `m4-stazione`), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
 - In locale manca `m3-telaio`. C'è un ramo `worktree-agent-…` a `9660c87`, residuo di uno spike del 13/11, e tre riferimenti `refs/t11/m3-telaio`, `refs/t12/…`, `refs/t13/…` della 3a: non si usano.
 
 ## Ramo d'archivio `archivio/m3c-fascicoli`
