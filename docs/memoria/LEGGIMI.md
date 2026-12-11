@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (11/12, 05:56 UTC)
+## Dove siamo (11/12, 07:20 UTC)
 
 - Ramo `m4-stazione`, sul server: è il ramo di tutta la M4. `main` è a `a8d1235` (avanti veloce della 4b-1, 11/12 alle 05:55 UTC, CI verde). I commit della memoria venuti dopo stanno solo sul ramo, finché la parte dopo non arriva su `main`.
 - **Ultima parte chiusa: M4 "4b-1, Riparare"**: riparare alla stazione ("Repair", "All: N", pagando con il ferro da barra, inventario e seconda mano), le risposte della stazione nella sua schermata (riga dei costi), il kit di riparazione da campo, la mod solo in inglese, le parole del comando di debug in inglese (`bare`, `scrap`, `off`).
@@ -25,9 +25,11 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Design `docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md`, verificato da tre agenti e corretto (`6bfecc6`): corporatura `FrameBuild` nello stato del telaio; il ciclo di un pesante piazzato già nel 4p-1; tre pezzi (4p-1 addosso, 4p-2 nel mondo, 4p-3 l'arte dopo il sì); cinque spike nel client vero prima del piano (il sesto solo se il proprietario chiede la telecamera più lontana).
   - Registro, prompt e rapporti della preparazione in `.superpowers/sdd/pesante-preparazione/` (`registro.md`).
   - Prossimo passo: gli spike, uno alla volta, in un clone a parte nel blocco appunti (`regole.md`, `come-si-fa.md`), poi il piano del 4p-1, con un ramo nuovo da `main` (`mappa.md`).
-  - Spike 1 (GeckoLib disegna il modello del pacchetto) partito l'11/12 alle 05:58 UTC: clone `<scratchpad>/spike-pesante` da `a8d1235`, scatti in `<scratchpad>/spike-pesante-runs/`, rapporto `.superpowers/sdd/pesante-preparazione/spike-1.md`. Gli spike 3, 4 e 5 partono dal suo albero; lo spike 2 è a parte.
+  - Spike 1 (GeckoLib disegna il modello del pacchetto): **passa** (11/12, 07:12 UTC). Risultati nel design §10.1 (`777c25e`); rapporto `.superpowers/sdd/pesante-preparazione/spike-1.md`, scatti in `<scratchpad>/spike-pesante-runs/`.
+    - Il suo clone `<scratchpad>/spike-pesante` (staccato a `a8d1235`, mai committato) resta per gli spike 3, 4 e 5: ha S 3, il sollevamento 36 e i file del pacchetto con la cella accesa, gli strumenti non tracciati `tools/spike1/` e tre opzioni in più in `tools/client/client_shot.sh` (niente ombre, niente ondeggiamento della vista, niente effetti sul campo visivo). Un controllo "su `main`" lì si fa togliendo quelle tre righe, o da un checkout intatto.
+  - Spike 2 (ingombro, occhi e portata, quattro varianti, l'esito letto sul server con RCON) partito l'11/12 alle 07:20 UTC: clone `<scratchpad>/spike-pesante-2` da `a8d1235`, prompt `spike-2-prompt.md`, rapporto `spike-2.md` (nella stessa cartella). Due ruling nel registro della preparazione: i blocchi del pavimento a spostamenti esatti con un margine (a 3,3 il centro è a 5,953 dagli occhi, oltre lo scarto di 5,95), e i criteri di §5.2 letti in piedi. Quando i risultati vanno in §10 si correggono anche §5.2 e §6.1 ("a 3,3").
 - **Aspettano il proprietario**: gli esiti delle checklist PC (da M1 non ne è arrivato nessuno; le nuove sono `m4d-grafica.md` e `m4b1-riparare.md`); le risposte aperte (`mappa.md`), con le domande 14, 15 e 16 del design M4 §9; il sì alle anteprime dell'exoframe pesante (11/12, 00:14 UTC), con le dieci domande del suo design (§3.12, mandate l'11/12): cella, occhi, aspetto, ingombro, portata, pilota dalla finestra, come si ottiene, quanto vale, telecamera, fonte del servizio esterno.
-- **Limite settimanale**: 0,50 alle 04:08 UTC dell'11/12 (0,01 alle 16:03 del 10/12; da 0,05 a 0,07 l'ora con i lavori in corso); prossimo azzeramento il 17/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
+- **Limite settimanale**: 0,54 alle 07:13 UTC dell'11/12 (0,01 alle 16:03 del 10/12; lo spike 1, 74 minuti di un agente, è costato circa 0,02); prossimo azzeramento il 17/12 alle 16:00 UTC. Ci si ferma all'80% (`regole.md`).
 
 ## I file
 
