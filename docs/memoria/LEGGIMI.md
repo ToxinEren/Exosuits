@@ -12,7 +12,14 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 
 ## Dove siamo (11/12, 14:00 UTC)
 
-**In pausa fino all'azzeramento del limite, giovedì 17/12 alle 16:00 UTC.** Alla ripresa: la sonda del limite, poi il Task 1a del piano della 4p-1 (sotto), con la skill subagent-driven-development e il registro `.superpowers/sdd/2026-12-11-m4p1-pesante-dentro-e-fuori/progress.md`.
+**In pausa fino all'azzeramento del limite, giovedì 17/12 alle 16:00 UTC.** Alla ripresa: la sonda del limite, poi il Task 1a del piano della 4p-1 (sotto), con la skill subagent-driven-development e il registro `.superpowers/sdd/2026-12-11-m4p1-pesante-dentro-e-fuori/progress.md`. Un promemoria programmato in questa sessione per il 17/12 alle 16:05 UTC (`trig_01N6y8PKrZqu6CyYyJUZopJx`); se non arriva, il proprietario scrive "riprendi".
+
+**Se alla ripresa la cartella `.superpowers/` non c'è** (contenitore nuovo):
+- Il pre-flight è chiuso a `68406f7` e non si rifà: i 21 rilievi della revisione sono già nel piano (la revisione è costata circa 0,03 del limite). I ruling stanno nelle "Decisioni del piano", in fondo al piano, e nel design del pesante §10; quelli della preparazione degli spike sono riassunti in §10.
+- `progress.md` si ricrea con la prima riga `# SDD ledger — plan: docs/superpowers/plans/2026-12-11-m4p1-pesante-dentro-e-fuori.md`, la seconda il rimando a questa memoria, e una riga che dice che i ruling P1-P15 (del pianificatore) e R1-R2 (della revisione) sono già nel piano.
+- `contesto-comune.md` è il piano senza le sezioni dei task: a `68406f7` le righe 1-202 e 598-fine.
+- Si perdono anche l'albero degli spike nel blocco appunti e il pacchetto: lo spike 5 allora non si fa, basta il cancello della 4p-2 (design §5.5); il prompt dello spike 5 va riscritto solo se il proprietario ricarica il pacchetto.
+- `task-brief` funziona con i numeri con la lettera (`1a`, `1d`: provato l'11/12).
 
 - Ramo `m4p1-pesante`, sul server: il pezzo 4p-1 del pesante, nato l'11/12 da `m4-stazione` a `2de7530` (cioè `main` più soli commit di documenti). Da qui la memoria sta su questo ramo, finché la 4p-1 non arriva su `main`. `m4-stazione` resta a `2de7530`: la 4b-2 lo riprende allineato a `main` (design del pesante §6.4). `main` è a `a8d1235` (avanti veloce della 4b-1, 11/12 alle 05:55 UTC, CI verde).
 - **Ultima parte chiusa: M4 "4b-1, Riparare"**: riparare alla stazione ("Repair", "All: N", pagando con il ferro da barra, inventario e seconda mano), le risposte della stazione nella sua schermata (riga dei costi), il kit di riparazione da campo, la mod solo in inglese, le parole del comando di debug in inglese (`bare`, `scrap`, `off`).
