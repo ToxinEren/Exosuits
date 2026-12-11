@@ -25,8 +25,9 @@ import net.minecraft.world.item.Items;
  * <p>
  * Il materiale risolto sta in un campo statico, come la config, e si legge solo con {@link #scrap(MinecraftServer)},
  * che vuole il server: cosi' il codice del client non lo legge per sbaglio. Su un client collegato a un server
- * dedicato nessun server risolverebbe il campo del client, che resterebbe vuoto, e un primo uso lo risolverebbe con la
- * config del client, che non e' quella del server.
+ * dedicato il campo del client non e' quello del server: e' vuoto, e un primo uso lo risolverebbe con la config del
+ * client, oppure e' quello che vi ha lasciato il server integrato di un mondo in giocatore singolo aperto prima nella
+ * stessa sessione.
  * <p>
  * Il nome del materiale nella risposta della stazione che dice che manca ({@link #nameArg}) e' la chiave che il client
  * traduce, o l'id dove la chiave non sta in una risposta (design M4 §19.3).

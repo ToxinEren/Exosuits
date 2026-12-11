@@ -90,8 +90,10 @@ public final class Piece {
     }
 
     /**
-     * Ripara la frazione {@code fraction} della durabilita' massima (0.25 = kit di riparazione: +25%),
-     * arrotondata all'intero piu' vicino e limitata al massimo.
+     * Ripara la frazione {@code fraction} della durabilita' massima, arrotondata all'intero piu' vicino e limitata al
+     * massimo, senza il minimo di un punto. La mod non la usa piu': la stazione e il kit contano i punti con
+     * {@code RepairRule} (il kit con {@code RepairRule.kitPoints}) e li danno con {@link #repair} (design M4 §19.2,
+     * punto 1, e §19.4, scelta 7).
      */
     public void repairFraction(double fraction) {
         if (!(fraction >= 0.0 && fraction <= 1.0)) {

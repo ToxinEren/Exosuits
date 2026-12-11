@@ -93,8 +93,10 @@ import net.minecraft.world.phys.Vec3;
  * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
  * (parte 4b-1). Il banco dei test della stazione, {@link Bench},
  * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
- * {@link #modMessages}) stanno qui perche' li usano piu' classi: {@code StationActionGameTests},
- * {@code StationMenuGameTests} e {@code RepairGameTests}. Ogni classe ha un
+ * {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti {@code StationActionGameTests}; il banco,
+ * {@link #withPieces}, {@link #assertPress} e {@link #modMessages} {@code RepairGameTests}; {@link #withPieces} e
+ * {@link #placedRecord} {@code StationMenuGameTests}, che conta i messaggi della mod con un suo {@code modMessages},
+ * che da' la lista; {@link #modMessages} {@code RepairKitGameTests}. Ogni classe ha un
  * costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e
  * una riga {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
  * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga

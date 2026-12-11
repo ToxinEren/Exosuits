@@ -264,9 +264,9 @@ final class StationLayout {
     static final Sprite BLOCCO_APERTO_PREMUTO = new Sprite(414, 92, 16, 12);
     /** Il lucchetto (292,3-308,15), aperto, spento. */
     static final Sprite BLOCCO_APERTO_SPENTO = new Sprite(414, 104, 16, 12);
-    /** Il riquadro del materiale (81,52-99,70), quando il giocatore ne ha. */
+    /** Il riquadro del materiale (81,52-99,70), acceso: il giocatore ha materiale o non paga. */
     static final Sprite MATERIALE = new Sprite(432, 68, 18, 18);
-    /** Il riquadro del materiale (81,52-99,70), spento: il giocatore non ne ha. */
+    /** Il riquadro del materiale (81,52-99,70), spento: senza materiale o senza nulla da riparare. */
     static final Sprite MATERIALE_SPENTO = new Sprite(432, 88, 18, 18);
     /** Il velo 16x16 sopra l'icona del materiale spento. */
     static final Sprite MATERIALE_VELO = new Sprite(452, 68, 16, 16);

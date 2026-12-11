@@ -52,8 +52,9 @@ import net.minecraft.world.level.GameType;
  * stessa risposta e nessuna alla riapertura. Montare e smontare passano da {@link FrameFitting}, la regola delle mani;
  * il lucchetto dalla regola di {@code /exoframe lock|unlock} ({@code FramePermissions.canToggleLock}).
  * <p>
- * Come in {@link StationMenuGameTests}, sul banco dei test della stazione ({@link GameTestKit.Bench}): la stazione,
- * posata da {@code placeStation} con il fronte a nord, ha la meta' principale in {@link GameTestKit.Bench#MAIN}; il
+ * Sul banco dei test della stazione ({@link GameTestKit.Bench}), con le posizioni di {@link StationMenuGameTests}, che
+ * non lo usa: la stazione, posata da {@code placeStation} con il fronte a nord, ha la meta' principale in
+ * {@link GameTestKit.Bench#MAIN}; il
  * giocatore A, in sopravvivenza, sta due blocchi a sud ({@link GameTestKit.Bench#STAND}) rivolto a nord, il giocatore
  * B o l'operatore O ({@code GameTests.operatorPlayer}), dove serve, accanto ({@link GameTestKit.Bench#OTHER_STAND}),
  * anche loro in sopravvivenza; il telaio sta sopra la principale ({@code frameOnStation}) e il menu si apre con

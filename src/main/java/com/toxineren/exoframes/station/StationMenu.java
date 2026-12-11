@@ -387,8 +387,9 @@ public final class StationMenu extends AbstractContainerMenu {
      * §5.13): rifatta dal record per chi ha aperto il menu, con la scelta e l'ultima risposta del menu, va al client
      * con il pacchetto {@code station_view} se e' diversa dall'ultima mandata (l'uguaglianza dei record) e se in questo
      * tick non se n'e' mandata un'altra; altrimenti aspetta il tick dopo. Cosi' ogni cambio del telaio, da qualunque
-     * parte venga (un altro giocatore, un comando, un danno), e ogni risposta nuova arrivano al client entro un tick,
-     * senza che nessuno li annunci, e al piu' una volta per tick per menu. Senza record non manda nulla: il telaio non
+     * parte venga (un altro giocatore, un comando, un danno), ogni cambio del materiale che il giocatore ha (il conto
+     * della vista, seconda mano compresa) e ogni risposta nuova arrivano al client entro un tick, senza che nessuno li
+     * annunci, e al piu' una volta per tick per menu. Senza record non manda nulla: il telaio non
      * c'e' piu' e {@link #stillValid} chiude il menu. Se il contatore dei tick del server torna indietro, il limite
      * riparte. Un'eccezione scrive una riga ERROR alla prima volta per menu, e il menu prosegue.
      */
