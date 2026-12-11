@@ -13,6 +13,7 @@ Ogni voce dice cosa succede e come si evita.
 - **Riavvio del contenitore**: i lavori in background (workflow e agenti) si fermano senza risultato e senza ripresa automatica. I file su disco restano: repo, cartella del registro, blocco appunti, il promemoria fuori dal repo in `/home/user`.
   - I risultati già arrivati di un workflow si recuperano dal suo `journal.jsonl` (righe `type: result`, con `agentId` e `result`), nella cartella `subagents/workflows/<run>/` della sessione.
   - Il resto si rilancia con lo stesso prompt e lo stesso pacchetto, chiedendo all'agente di scrivere presto il suo file. I riavvii sono già capitati più volte (riassunti del 15/11; 4/12 alle 00:12).
+  - Non sempre si fermano: il 10/12 alle 23:49 la macchina è ripartita (uptime nuovo, kernel nuovo) con due agenti al lavoro, e tutti e due hanno finito da soli. Prima di rilanciarne uno si guarda se il suo file di uscita cresce ancora (`ls -laL` sul file `tasks/<id>.output` della sessione).
 - **Workflow lenti su questa macchina**: con 4 CPU il tetto è 2 agenti alla volta (min(16, CPU-2)), quindi un workflow di 9 agenti dura ore. Conviene tenerli corti, o usare agenti singoli in parallelo.
   - Il proprietario va avvisato prima: il 13/11 ha chiesto due volte perché fosse tutto fermo.
   - Un workflow può restare più di dieci minuti senza scrivere nel diario: un'attesa che scade non vuol dire che è fermo.
