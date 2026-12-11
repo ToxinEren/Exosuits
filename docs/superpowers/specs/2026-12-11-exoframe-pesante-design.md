@@ -215,7 +215,7 @@ Scelta del progettista: **lo `schema` resta 2.** Perché: alzarlo metterebbe in 
 ### 3.9 Atlante e cubi ruotati (R§5.9)
 
 - **Atlante 1024**, come nel pacchetto. Scelta del progettista: a 1024 un texel del pesante a scala 3 vale 0,044 blocchi, quasi quanto uno del telaio di oggi, 0,048 [stima]; a 512 sarebbe grosso il doppio, e i fori degli spallacci e le lamelle degli stinchi si fonderebbero [pacchetto, R§1.3]. L'aspetto che il proprietario ha visto è a 1024. La regola della dimensione dell'atlante di `ExoframeGeometryTest` (512, `:400-401`) diventa per corporatura; `GlowMaskTest` vuole solo che maschera e atlante abbiano la stessa grandezza, e diventa per corporatura nei suoi due percorsi.
-- **I cubi ruotati restano** (116, di cui 20 nel telaio), ognuno su un asse con il suo perno; nessun osso ruotato. Scelta del progettista: sono la forma del pacchetto, e GeckoLib legge `rotation` e `pivot` dei cubi nelle due versioni, con la stessa matematica [javap, R§1.2]. Dietro lo spike 1; se fallisce, i cubi dritti (§5.1). Il test della geometria li ammette solo nel pesante.
+- **I cubi ruotati restano** (116, di cui 20 nel telaio), ognuno su un asse con il suo perno; nessun osso ruotato. Scelta del progettista: sono la forma del pacchetto, e GeckoLib legge `rotation` e `pivot` dei cubi nelle due versioni, con la stessa matematica [javap, R§1.2]. Lo spike 1 l'ha confermato nel client vero (§10.1). Il test della geometria li ammette solo nel pesante.
 
 ### 3.10 Luci, cella, occhi (R§5.10)
 
@@ -335,7 +335,7 @@ Gli spike (§5) e la 4p-3 usano il pacchetto solo se le impronte coincidono. In 
 
 ## 5. Gli spike nel client vero
 
-Regole comuni: prima del piano della 4p-1; usa-e-getta, in un clone nel blocco appunti fatto da `main` dopo l'unione della 4b-1 (un solo scrittore per checkout, `docs/memoria/regole.md:109`), mai committati né pushati (`regole.md:103`); un client alla volta; `EXO_ACCEPT_EULA=true`; scatti e log restano nel blocco appunti. Possono usare i file del pacchetto (geometria, atlante e maschera, con la cella ridipinta come per le anteprime), se le impronte di §4.6 coincidono, perché nulla si committa. I risultati (numeri, valori scelti, che cosa è fallito) si scrivono in una sezione nuova di questo documento, con un commit. Ordine: 1, poi 3, 4 e 5 sullo stesso albero; il 2 a sé. Lo spike 6 è fuori dai piani (§5.6). Il controllo negativo dice ogni volta che la prova sa vedere il difetto che cerca.
+Regole comuni: prima del piano della 4p-1; usa-e-getta, in un clone nel blocco appunti fatto da `main` dopo l'unione della 4b-1 (un solo scrittore per checkout, `docs/memoria/regole.md:109`), mai committati né pushati (`regole.md:103`); un client alla volta; `EXO_ACCEPT_EULA=true`; scatti e log restano nel blocco appunti. Possono usare i file del pacchetto (geometria, atlante e maschera, con la cella ridipinta come per le anteprime), se le impronte di §4.6 coincidono, perché nulla si committa. I risultati (numeri, valori scelti, che cosa è fallito) si scrivono in §10, con un commit. Ordine: 1, poi 3, 4 e 5 sullo stesso albero; il 2 a sé. Lo spike 6 è fuori dai piani (§5.6). Il controllo negativo dice ogni volta che la prova sa vedere il difetto che cerca.
 
 ### 5.1 Spike 1: il modello del pesante disegnato da GeckoLib
 
@@ -504,3 +504,26 @@ Tre pezzi, ognuno con piano, revisione e unione a `main` propri, come la 4b-1 e 
 | Gli spike 1-6 di R§6 | §5 |
 | Le tre domande delle anteprime dell'11/12 | domande 1-3 |
 | Il pacchetto e le sue misure | §4.5, §4.6 |
+
+## 10. Riporti degli spike
+
+Un paragrafo per spike, con i numeri misurati. Dove una riga qui corregge una sezione sopra, vale questa. Rapporti, scatti e strumenti degli spike restano nel blocco appunti.
+
+### 10.1 Spike 1: passa (11/12)
+
+- **Esito.** Passa su 1.20.1-forge (GeckoLib 4.8.4) e 1.21.1-neoforge (4.9.3), con il pacchetto riconosciuto dalle impronte di §4.6, la cella accesa, S 3 e sollevamento 36. In nove viste per variante (fronte, retro, lato, tre quarti e primo piano, armato e nudo, di giorno e nella scatola chiusa) le sagome coincidono con quelle di una copia del visore con la camera prospettica del gioco: 0 pixel solo nel gioco, al più 6 solo nel riferimento, a 960x540. Nessuna luce fuori dalla maschera. La cella da dietro al buio, a 5 blocchi, è accesa in 588 pixel su 588 (50x21), sul telaio armato e su quello nudo. Log puliti. 1.20.1-fabric e 1.21.1-fabric partono, e il loro scatto coincide al pixel con il riferimento.
+- **Controllo negativo.** Su `main` `m4d_shots.sh` passa sulle due varianti. Un cubo ruotato con l'angolo cambiato di segno (uno spallaccio, uno smusso dell'elmo, un cuneo del piede, un pistone del braccio) fa fallire il confronto.
+- **§3.9 e §7, punto 1.** Rotazioni dei cubi e atlante 1024 tengono sulle due versioni di GeckoLib, che hanno lo stesso codice delle rotazioni (perno con la x negata, angoli (−x, −y, z), poi Z, Y e X): nessun codice per versione. I ripieghi di §5.1 (i cubi dritti, l'atlante 512, i texel accesi fuori dai cubi ruotati) non servono. A 2,3 blocchi i sei fori di ogni spallaccio si distinguono; a 512 si fonderebbero.
+- **§3.10 e §4.4, un fatto del pacchetto.** La maschera del pacchetto non ha texel accesi su cubi ruotati: 0 su 44, e 0 su 128 con la cella. Le luci sui cubi ruotati si provano solo con una coppia atlante e maschera marcata (le facce dei 116 cubi ruotati in magenta acceso); con quella stanno al loro posto.
+- **§4.1, punti 5 e 6.** Le 84 estrazioni della cella stanno all'uscita 11 019 del flusso del generatore comune (numpy, seme 1234). Si ritrovano dall'atlante del pacchetto senza eseguire il generatore, cercando nel flusso la finestra che ridà i texel spenti della faccia della cella (`t = u · 0,6 + 0,4 · (1 − |r − 2,5| / 3)`, spento (26 + 14t, 26 + 14t, 29 + 14t), estrazioni per colonna e poi per riga). Con la formula accesa danno R 159-239, G 24-73, B 14-35.
+  - Il cancello della 4p-3 può controllare anche dove il generatore ripulito fa quelle estrazioni: all'uscita 11 019 il flusso comune fino alla cella è quello del pacchetto; altrove è cambiato qualcosa prima (il generatore o numpy).
+  - I valori derivano dal pacchetto e stanno fuori dal repository; si ricavano di nuovo dal pacchetto con questo metodo.
+- **Gli occhi.** Da terra (occhi del giocatore a 1,62, a 5 blocchi) non si vedono: 0 pixel. All'altezza della visiera, a 5 blocchi: 108 pixel di fronte, 3 a 45 gradi. Una sequenza o una voce della checklist che li guarda li prende dall'altezza della visiera, o dalla vista di fronte della tuta indossata.
+- **Per ogni prova al pixel contro un riferimento calcolato** (le sequenze della 4p, gli spike 3-5):
+  - le gambe dell'armatura di GeckoLib seguono quelle del giocatore, a ±1,9 e non a ±2 (`applyBaseTransformations`, uguale nelle due versioni): ogni gamba si sposta di 0,1 px del modello verso il centro, prima della scala, cioè 0,018 blocchi a S 3, circa un pixel dello schermo a 5 blocchi. Un riferimento che non lo conta fallisce (fino a 238 pixel);
+  - la sagoma da sola non vede un cubo ruotato sbagliato che resta dentro il contorno (il pistone del braccio visto di lato: 681 pixel dell'immagine d'identità cambiano, la sagoma 0-2): per i cubi ruotati servono regioni marcate o un confronto per cubo;
+  - lo spike ha tolto ombre, ondeggiamento della vista ed effetti sul campo visivo (`entityShadows:false`, `bobView:false`, `fovEffectScale:0.0` nelle opzioni di `client_shot.sh`). Come predefinito cambierebbero gli scatti di oggi: in una sequenza committata vanno dietro una variabile o un passo;
+  - il controllo inverso delle luci (texel accesi che nel gioco non si vedono) si fa sui texel a più di un texel dal bordo della faccia: al bordo di una faccia vista di taglio il riferimento campiona il texel vicino (14 pixel nel primo piano al buio, sulle due varianti);
+  - una sequenza che entra nella scatola buia ne esce prima dello scatto finale di `client_shot.sh`, che al buio fallisce.
+- **Tempi**, a cache calde: una sequenza con due siti e la scatola (27 scatti più i tre finali) 240-250 s; la vista degli occhi 118 s; l'avvio con uno scatto circa 90 s.
+- **Strumenti.** Il riferimento prospettico, i passi, il confronto e il verdetto dello spike stanno nel suo clone, fuori dal repository, e servono agli spike 3-5. Scelta del coordinatore: se portare la camera prospettica nel visore della mod lo decide il piano della 4p-3, il solo pezzo che confronta il gioco con la grafica vera.
