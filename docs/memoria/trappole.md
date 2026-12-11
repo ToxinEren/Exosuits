@@ -34,6 +34,7 @@ Ogni voce dice cosa succede e come si evita.
 - **Agenti**:
   - Se l'ambiente rifiuta a un agente la scrittura del suo rapporto, il rapporto arriva nel messaggio finale e lo mette su file chi coordina.
   - L'errore "oauth_org_not_allowed" (18/11, dai riassunti) lo risolve il proprietario; poi ogni agente si riprende con SendMessage al suo id.
+  - Un agente che ha aperto dei monitor (`tail -F` sui suoi log) chiude con la nota "waiting on its own background work": il rapporto è già arrivato, ma i monitor non finiscono da soli. Letto il rapporto, lo si ferma con TaskStop al suo id (11/12, spike 2 del pesante).
 - **Promemoria scaduti**: pulendoli non si toccano i task programmati del proprietario (il 15/11 sono rimasti i suoi due ricorrenti).
 
 ## Processo
@@ -78,6 +79,9 @@ Ogni voce dice cosa succede e come si evita.
 - **Log dei test in mondo**: la coda mostra una variante sola. Si contano le quattro righe OK (lo script di unione della 3c-2 aveva risposto "NO" per questo).
 - **Mondo vecchio di sviluppo**: al primo avvio del server dedicato Forge può dare "Object did not get ID it asked for"; non è della mod. Per questo prima di ogni avvio si toglie `versions/<v>/run/world`.
 - **Server pacifico**: un villico sparisce subito; per una figura accanto alla tuta, un supporto per armature.
+- **Server di prova senza animali**: `client_shot.sh` scrive `spawn-animals=false`, e con quel valore il server elimina al primo tick ogni animale, anche uno evocato con `summon`. Una sequenza con un animale accende gli animali e toglie quelli nati dal mondo (design del pesante §10.2).
+- **Supporto per armature colpito una volta**: in sopravvivenza non lascia nulla che il server sappia leggere. Due colpi entro 5 tick lo rompono, e la prova legge che non c'è più.
+- **Albero di uno spike con la scala del disegno cambiata ma la grandezza di oggi** (spike 1 del pesante: S 3, occhi a 2,673): le viste in terza persona girano attorno agli occhi sbagliati. Disegno e grandezza si cambiano insieme (11/12).
 - **Le righe della mod nel log**: il logger si chiama "Redstone Exoframes" e i messaggi non hanno l'id, quindi una ricerca di `redstone_exoframes` non le trova.
   - Nel cloud (i client di sviluppo di Loom) il nome del logger c'è: `[Redstone Exoframes/]` su Forge e NeoForge, `(Redstone Exoframes)` su Fabric. Lì si cerca `exoframe`, come fa `tools/check_log.py`.
   - Sul PC no, per Fabric: il launcher dà al gioco la sua configurazione del log (`client-1.12.xml`, dal file della versione), che scrive `[ora] [thread/LIVELLO]: messaggio` senza il logger. Forge e NeoForge usano la loro e il nome c'è.
