@@ -49,7 +49,13 @@
 #                   il posto); il puntatore nel punto neutro; 3 s dopo, scatto tutto, da guardare: "Intact" in verde,
 #                   "180 / 180", la barra piena, verde, e il bordo verde dell'elmo; il riquadro e i due pulsanti spenti
 #                   come in riparato
-#   8. chiusura     Escape chiude la schermata
+#   8. chiusura     con la schermata ancora aperta un lingotto torna nella seconda mano ("execute if data" ce lo
+#                   vuole), come all'apertura della schermata, e il client non lo vede: il menu della stazione non
+#                   ha la seconda mano. Escape chiude la schermata, e il menu dell'inventario rimanda al client la
+#                   seconda mano, perche' il server sa che il client l'ha vuota (lo segna il pagamento del passo 6,
+#                   insieme all'invio del posto); 2 s dopo scatto chiusa, da guardare: il lingotto nel posto della
+#                   seconda mano e nella mano sinistra. Poi la seconda mano torna vuota ("execute unless data"),
+#                   come prima, per i passi dopo
 #   9. kit, telaio  in creativa, con il kit in mano e lo sguardo sul telaio (inclinazione -40, come al passo 13 di
 #                   m4a_shots.sh); 11 s dopo il "gamemode" scatto kit-prima; un clic destro ripara il pezzo messo
 #                   peggio, il torso (l'elmo e' integro, gli altri cinque pezzi sono rotti, e a parita' vince il primo
@@ -94,6 +100,10 @@
 #   seconda-mano    fra riparato e rotto almeno OFFHAND_MIN pixel diversi nel posto della seconda mano sotto la
 #                   schermata (OFFHAND_RECT): il lingotto pagato lascia la seconda mano anche sul client, subito, con la
 #                   schermata aperta (senza l'invio del posto della seconda mano resterebbe uguale: 0 pixel)
+#   chiusura        in chiusa almeno CLOSE_MIN pixel bianchi (FFFFFF) nel posto della seconda mano (OFFHAND_RECT): i
+#                   riflessi del lingotto tornato nella seconda mano con la schermata aperta, che il client vede
+#                   dopo la chiusura (senza il posto segnato come mandato dal pagamento il menu dell'inventario non
+#                   lo rimanderebbe, perche' uguale a cio' che aveva mandato prima della schermata: 0 pixel)
 #   tutto           nella barra della durata di tutto almeno TUTTO_MIN pixel verdi (la barra piena) e nessun giallo:
 #                   "All: 3" paga le unita' che servono e porta il pezzo al massimo
 #   icona           in tutto kit-prima nessun pixel magenta: l'icona del kit nella barra degli oggetti e il kit in mano
@@ -135,16 +145,16 @@
 # un materiale diverso nella config e la frazione cambiata; le altre scale dell'interfaccia e il gioco in italiano. Sono
 # nella checklist per il PC della parte, docs/test-in-gioco/m4b1-riparare.md (design M4 §19.5).
 #
-# Dura circa tre minuti: misurati 191 s su 1.21.1-neoforge, 204 s su 1.20.1-forge, 190 s su 1.20.1-fabric e 197 s su
-# 1.21.1-fabric, di cui 173, 186, 170 e 178 s l'esecuzione di client_shot.sh. Le misure sono uguali al pixel sulle
+# Dura circa tre minuti: misurati 196 s su 1.21.1-neoforge, 208 s su 1.20.1-forge, 193 s su 1.20.1-fabric e 197 s su
+# 1.21.1-fabric, di cui 174, 187, 171 e 175 s l'esecuzione di client_shot.sh. Le misure sono uguali al pixel sulle
 # quattro varianti, salvo i pixel del telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune
 # parti di kit-tuta, la mano destra, il primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche
 # decina (i valori accanto alle soglie, piu' sotto).
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, otto controlli tutti
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, nove controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
-# solo se ci sono tutti e otto gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
+# solo se ci sono tutti e nove gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
 # sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non vuoto
 # nella cartella fa fallire anche cosi', e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata,
 # solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e
@@ -248,6 +258,11 @@ MATERIAL_MIN=630
 # I pixel del posto della seconda mano che cambiano quando il lingotto pagato la lascia: seconda-mano (misurati 927,
 # nel riquadro 44x38+240+502: il posto e il lingotto, che spariscono con la seconda mano vuota).
 OFFHAND_MIN=460
+# I pixel bianchi del lingotto nel posto della seconda mano dopo la chiusura: chiusura (misurati 52, nel riquadro
+# 26x8+248+514: i riflessi del lingotto, come nel riquadro del materiale; 0 con la seconda mano vuota sul client). La
+# meta', 26, arrotondata per difetto alla decina. Con la schermata aperta lo sfondo scuro della schermata toglie i
+# bianchi anche al lingotto sotto di lei (0 in rotto): il controllo guarda solo lo scatto dopo la chiusura.
+CLOSE_MIN=20
 # I pixel verdi della barra della durata piena: tutto (misurati 2016, nel riquadro 252x8+326+128: tutta la barra).
 TUTTO_MIN=1000
 # I pixel del telaio piazzato che cambiano quando il kit ripara il torso: kit-telaio (misurati 125208, nel riquadro
@@ -305,8 +320,12 @@ steps=(
     "item replace entity $u hotbar.0 with minecraft:iron_ingot 3"
     "execute if data entity $u Inventory[{Slot:0b,id:\"minecraft:iron_ingot\"}]" "@attendi 3" "@clic 519 160"
     "@attendi 1" "execute unless data entity $u Inventory[{Slot:0b}]" "$NEUTRAL" "@attendi 3" "@scatto tutto"
-    # 8. chiusura
-    "@tieni Escape 0.2" "@attendi 1"
+    # 8. chiusura: con la schermata ancora aperta il lingotto torna nella seconda mano, com'era all'apertura; chiusa la
+    # schermata, il client lo vede nel suo posto; poi la seconda mano torna vuota, come prima, per i passi dopo
+    "item replace entity $u weapon.offhand with minecraft:iron_ingot 1"
+    "execute if data entity $u Inventory[{Slot:-106b,id:\"minecraft:iron_ingot\"}]" "@tieni Escape 0.2" "@attendi 2"
+    "@scatto chiusa" "item replace entity $u weapon.offhand with minecraft:air"
+    "execute unless data entity $u Inventory[{Slot:-106b}]" "@attendi 1"
     # 9. il kit sul telaio, in creativa: ripara il torso e lo dice sulla barra delle azioni
     "gamemode creative $u" "item replace entity $u weapon.mainhand with redstone_exoframes:repair_kit"
     "tp $u 0.5 -60 0.5 0 -40" "@attendi 11" "@scatto kit-prima" "@click destro" "@attendi 1.5" "@scatto kit-telaio"
@@ -324,7 +343,7 @@ steps=(
     # 11. fine, all'aperto per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15"
 )
-shots=(rotto riparato tutto kit-prima kit-telaio kit-telaio-dopo tuta-prima tuta-kit)
+shots=(rotto riparato tutto chiusa kit-prima kit-telaio kit-telaio-dopo tuta-prima tuta-kit)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
@@ -359,7 +378,7 @@ checks() {
     local m1 m2 m3 m4 m5 m6 m7 m8 good got want sum
     local broken="$out/rotto.png" repaired="$out/riparato.png" full="$out/tutto.png" kit_before="$out/kit-prima.png"
     local kit_message="$out/kit-telaio.png" kit_after="$out/kit-telaio-dopo.png" suit_before="$out/tuta-prima.png"
-    local suit_kit="$out/tuta-kit.png"
+    local suit_kit="$out/tuta-kit.png" closed="$out/chiusa.png"
 
     m1=$(take_measure colore "$broken" "$GREEN" "$BAR_RECT")
     m2=$(take_measure colore "$broken" "$YELLOW" "$BAR_RECT")
@@ -389,6 +408,13 @@ checks() {
     want="pixel >= $OFFHAND_MIN in $OFFHAND_RECT: il lingotto pagato lascia la seconda mano anche sul client, con la"
     want+=" schermata aperta"
     verdict seconda-mano "$good" "riparato contro rotto $m1" "$want"
+
+    m1=$(take_measure colore "$closed" "$WHITE" "$OFFHAND_RECT")
+    good=1
+    [ "$(val "$m1" colore)" -ge "$CLOSE_MIN" ] && good=0
+    want="bianco $WHITE >= $CLOSE_MIN in $OFFHAND_RECT: chiusa la schermata, il client vede il lingotto tornato nella"
+    want+=" seconda mano mentre era aperta"
+    verdict chiusura "$good" "chiusa $m1" "$want"
 
     m1=$(take_measure colore "$full" "$GREEN" "$BAR_RECT")
     m2=$(take_measure colore "$full" "$YELLOW" "$BAR_RECT")
