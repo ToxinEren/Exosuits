@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -62,7 +63,11 @@ public final class Payment {
      * scelta 9). Il client applica quel pacchetto con qualunque menu aperto, sulle due versioni; la barra e
      * l'inventario li manda il menu della stazione. Non si manda il menu dell'inventario intero: con un altro menu
      * aperto il client ne scarta i posti 0-35, armatura compresa, che il server segnerebbe comunque come mandati, e un
-     * pezzo d'armatura cambiato durante la stessa schermata resterebbe vecchio sul client anche dopo la chiusura.
+     * pezzo d'armatura cambiato durante la stessa schermata resterebbe vecchio sul client anche dopo la chiusura. Dopo
+     * l'invio il posto della seconda mano risulta mandato nel menu dell'inventario ({@code setRemoteSlot}, posto
+     * {@link InventoryMenu#SHIELD_SLOT}), cosi' alla chiusura della schermata il menu dell'inventario lo rimanda
+     * esattamente quando la seconda mano del server e' diversa da cio' che il client ha ricevuto, anche se nel
+     * frattempo e' tornata com'era all'apertura.
      *
      * @throws NullPointerException se il giocatore o il filtro sono null
      * @throws IllegalArgumentException se {@code amount} e' negativo
@@ -94,8 +99,10 @@ public final class Payment {
             inventory.setChanged();
         }
         if (fromOffhand) {
-            player.connection.send(new ClientboundContainerSetSlotPacket(INVENTORY_SLOT, 0, Inventory.SLOT_OFFHAND,
-                    inventory.getItem(Inventory.SLOT_OFFHAND)));
+            ItemStack sent = inventory.getItem(Inventory.SLOT_OFFHAND);
+            player.connection.send(
+                    new ClientboundContainerSetSlotPacket(INVENTORY_SLOT, 0, Inventory.SLOT_OFFHAND, sent));
+            player.inventoryMenu.setRemoteSlot(InventoryMenu.SHIELD_SLOT, sent);
         }
         return taken;
     }
