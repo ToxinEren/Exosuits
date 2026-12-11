@@ -18,6 +18,7 @@ Ogni voce dice cosa succede e come si evita.
   - Il proprietario va avvisato prima: il 13/11 ha chiesto due volte perché fosse tutto fermo.
   - Un workflow può restare più di dieci minuti senza scrivere nel diario: un'attesa che scade non vuol dire che è fermo.
 - **Ultracode spento** (lo dice un messaggio di sistema): niente strumento Workflow senza una richiesta del proprietario. Si lavora con agenti singoli (Agent), con i prompt lunghi scritti in un file che l'agente legge.
+- **Controllo dei nomi in una catena**: `grep ... file | cut ... && echo TROVATO` stampa sempre TROVATO, perché l'esito è quello di `cut`. Si scrive `if grep -qiE "$P" file; then ...; fi`, oppure con `grep` ultimo della catena (11/12).
 - **Cartella corrente**: dopo molti comandi la shell torna a `/home/user`. Conviene usare percorsi assoluti o `cd /home/user/exosuits &&` in testa.
 - **Edit dopo la compattazione**: un file letto prima della compattazione va riletto prima di modificarlo, altrimenti lo strumento rifiuta.
 - **Uscite lunghe**: il file di uscita di un agente in background non si legge, perché riempie il contesto. Si aspetta la notifica.
@@ -79,6 +80,7 @@ Ogni voce dice cosa succede e come si evita.
 - **Log dei test in mondo**: la coda mostra una variante sola. Si contano le quattro righe OK (lo script di unione della 3c-2 aveva risposto "NO" per questo).
 - **Mondo vecchio di sviluppo**: al primo avvio del server dedicato Forge può dare "Object did not get ID it asked for"; non è della mod. Per questo prima di ogni avvio si toglie `versions/<v>/run/world`.
 - **Server pacifico**: un villico sparisce subito; per una figura accanto alla tuta, un supporto per armature.
+- **Un tipo di entità nuovo su Fabric** scrive all'avvio, a livello ERROR, `No data fixer registered for <id>` (Forge e NeoForge la abbassano a debug): senza la sua riga in `tools/log_allowlist.txt` falliscono test in mondo, client vero e server su Fabric. La revisione del piano della 4p-1 l'ha trovata prima dell'esecuzione (11/12).
 - **Server di prova senza animali**: `client_shot.sh` scrive `spawn-animals=false`, e con quel valore il server elimina al primo tick ogni animale, anche uno evocato con `summon`. Una sequenza con un animale accende gli animali e toglie quelli nati dal mondo (design del pesante §10.2).
 - **Supporto per armature colpito una volta**: in sopravvivenza non lascia nulla che il server sappia leggere. Due colpi entro 5 tick lo rompono, e la prova legge che non c'è più.
 - **Albero di uno spike con la scala del disegno cambiata ma la grandezza di oggi** (spike 1 del pesante: S 3, occhi a 2,673): le viste in terza persona girano attorno agli occhi sbagliati. Disegno e grandezza si cambiano insieme (11/12).
