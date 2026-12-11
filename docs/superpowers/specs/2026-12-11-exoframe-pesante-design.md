@@ -390,6 +390,7 @@ Regole comuni: prima del piano della 4p-1; usa-e-getta, in un clone nel blocco a
 - **Varianti.** 1.20.1-forge e 1.21.1-neoforge.
 - **Passa se** a ogni angolo nessun pixel della tuta tocca le righe e le colonne di bordo del ritaglio, e sopra l'elmo resta almeno 1 pixel dell'interfaccia, cioè 2 pixel dello schermo a 960x540 con la scala 2 (ne restano circa 1,7, cioè 3,4 dello schermo [stima]). Scelta del coordinatore: in pixel dell'interfaccia i 2 pixel della bozza non ci sono per costruzione.
 - **Se fallisce.** 20 pixel per blocco, misurati allo stesso modo.
+- **Quando.** Rimandato a prima del piano della 4p-2 (scelta del coordinatore, 11/12): serve solo alla 4p-2, il cancello della 4p-2 rifà la stessa prova sul segnaposto, che ha gli ingombri veri (§4.5), e il limite settimanale va alla 4p-1. Se allora il pacchetto non c'è più, basta il cancello.
 
 ### 5.6 Spike 6: la distanza della telecamera, fuori dai piani
 
@@ -440,7 +441,7 @@ Tre pezzi, ognuno con piano, revisione e unione a `main` propri, come la 4b-1 e 
 
 ### 6.4 Ordine, ramo, che cosa aspetta
 
-- **Ordine.** 4b-1 su `main`; questo documento e le sue verifiche (fatte); gli spike 1-5; il piano e l'esecuzione della 4p-1; poi la 4p-2. La 4p-3 viene appena arriva il sì e il pezzo in corso è su `main`. Se a fine 4p-2 il sì non c'è, si passa alla 4b-2 e la 4p-3 si fa quando arriva: nessun pezzo aspetta una risposta. Poi la 4e.
+- **Ordine.** 4b-1 su `main`; questo documento e le sue verifiche (fatte); gli spike 1-4; il piano e l'esecuzione della 4p-1; lo spike 5 (§5.5) e poi la 4p-2. La 4p-3 viene appena arriva il sì e il pezzo in corso è su `main`. Se a fine 4p-2 il sì non c'è, si passa alla 4b-2 e la 4p-3 si fa quando arriva: nessun pezzo aspetta una risposta. Poi la 4e.
 - **Ramo.** Uno nuovo da `main` dopo l'unione della 4b-1 (`docs/memoria/mappa.md`); ogni pezzo arriva su `main` con l'avanti veloce; la 4b-2 riprende poi `m4-stazione` allineato a `main`. La memoria segue il ramo del pezzo in corso.
 - **Aspetta il sì del proprietario**: tutta la 4p-3, e le opzioni del generatore che vengono dalle domande 1-3. La 4p-1 e la 4p-2 non aspettano nulla: usano il segnaposto e i valori "intanto". Le risposte alle domande 4-8 arrivano come cambi di costanti o di dati nel primo pezzo che segue la risposta; la 9 apre lo spike 6.
 
