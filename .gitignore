@@ -37,3 +37,4 @@ node_modules/
 
 # grafo di graphify: lo costruisce lo script di setup dell'ambiente cloud (graphify update .), non si committa
 graphify-out/
+.claude/*.graphify-bak
