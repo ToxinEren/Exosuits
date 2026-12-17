@@ -29,12 +29,14 @@ public final class FramePlacement {
 
     /**
      * Piazza un telaio con lo stato dato (che da qui appartiene al registro) con i piedi in {@code feet} e
-     * l'orientamento {@code yaw} in gradi; non cerca il suolo. Rifiuta, senza creare nulla, se il riquadro della tuta
-     * in piedi li' urta blocchi ({@code level.noCollision}) o il riquadro di un altro telaio (due telai nello stesso
-     * punto non si distinguerebbero con un clic), se il punto sta fuori dal bordo del mondo ({@link #insideBorder}: li'
-     * il gioco non lascia cliccare il telaio) e se il dato salvato e' in sola lettura. Giocatori e creature nel
-     * riquadro non contano. Un piazzamento riuscito suona {@link FrameSounds.Sound#PLACE} nel punto (design §12.13);
-     * {@link #spawnView} da solo non suona, perche' lo usano anche l'uscita e il riallineamento.
+     * l'orientamento {@code yaw} in gradi; non cerca il suolo. Rifiuta, senza creare nulla, se il riquadro in piedi
+     * della corporatura dello stato ({@code SuitSize.standingBox(state.build(), feet)}: 0,8 x 2,97 il telaio di oggi,
+     * 0,8 x 4,95 il pesante, design exoframe pesante §3.3) li' urta blocchi ({@code level.noCollision}) o il riquadro
+     * di un altro telaio (due telai nello stesso punto non si distinguerebbero con un clic), se il punto sta fuori dal
+     * bordo del mondo ({@link #insideBorder}: li' il gioco non lascia cliccare il telaio) e se il dato salvato e' in
+     * sola lettura. Giocatori e creature nel riquadro non contano. Un piazzamento riuscito suona
+     * {@link FrameSounds.Sound#PLACE} nel punto (design §12.13); {@link #spawnView} da solo non suona, perche' lo
+     * usano anche l'uscita e il riallineamento.
      *
      * @return l'entita' del telaio piazzato, o vuoto se rifiutato
      */
@@ -42,7 +44,7 @@ public final class FramePlacement {
         Objects.requireNonNull(level, "level must not be null");
         Objects.requireNonNull(state, "state must not be null");
         Objects.requireNonNull(feet, "feet must not be null");
-        AABB box = SuitSize.standingBox(feet);
+        AABB box = SuitSize.standingBox(state.build(), feet);
         if (!insideBorder(level, feet) || !level.noCollision(box)
                 || !level.getEntitiesOfClass(ExoframeEntity.class, box).isEmpty()) {
             return Optional.empty();

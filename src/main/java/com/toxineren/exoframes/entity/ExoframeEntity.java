@@ -7,7 +7,6 @@ import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ModEntities;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.frame.FrameInteractions;
-import com.toxineren.exoframes.frame.SuitSize;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * del record piazzato del registro con la sua stessa identita': l'UUID dell'entita' e' il {@code frameId}, nel suo NBT
  * non c'e' nulla oltre ai dati vanilla, e ai client va solo il riassunto visivo dello stato, come {@link CompoundTag}
  * sincronizzato. Il registro e' la verita': al primo tick sul server l'entita' si confronta con il suo record (vedi
- * {@link #tick}).
+ * {@link #tick}), anche nel tipo, che e' la corporatura del record ({@link #build}): un'entita' dell'altro tipo si
+ * elimina, e il riallineamento la ricrea dal record, del tipo giusto (design exoframe pesante §2.7, §6).
  * <p>
  * Immobile: nessuna gravita', e nessun movimento (il tick non la muove e {@link #move} non fa nulla, quindi nemmeno i
  * pistoni la spostano). Si clicca ({@link #isPickable}), ma non si spinge, non spinge e non blocca il movimento di
@@ -44,9 +44,6 @@ public final class ExoframeEntity extends CompatEntity {
     /** Il riassunto visivo, scritto con {@code FrameStateAccess.writeSummaryTag}. */
     private static final EntityDataAccessor<CompoundTag> SUMMARY =
             SynchedEntityData.defineId(ExoframeEntity.class, EntityDataSerializers.COMPOUND_TAG);
-
-    /** Allargamento orizzontale, per lato, del riquadro di culling: braccia della tuta e un margine per i pezzi. */
-    private static final double CULLING_INFLATE = SuitSize.CULLING_MARGIN + 0.5;
 
     /** Vero dopo il confronto con il registro del primo tick sul server; non si salva. */
     private boolean checkedRegistry;
@@ -100,9 +97,10 @@ public final class ExoframeEntity extends CompatEntity {
 
     /**
      * Al primo tick sul server (l'entita' e' gia' nel livello) si confronta con il registro: senza un record piazzato
-     * con la sua identita', o con il record in un'altra dimensione, si elimina (il riallineamento la ricrea dove
-     * deve stare); altrimenti si porta nel punto e con l'orientamento del record e ne prende il riassunto visivo, che
-     * non sta nell'NBT e dopo un caricamento manca.
+     * con la sua identita', con il record in un'altra dimensione, o con un tipo che non e' quello della corporatura
+     * del record, si elimina (il riallineamento la ricrea dove deve stare, del tipo giusto); altrimenti si porta nel
+     * punto e con l'orientamento del record e ne prende il riassunto visivo, che non sta nell'NBT e dopo un
+     * caricamento manca.
      */
     @Override
     public void tick() {
@@ -115,10 +113,17 @@ public final class ExoframeEntity extends CompatEntity {
         super.tick();
     }
 
-    /** Il confronto con il registro del primo tick; falso se l'entita' si e' eliminata. */
+    /**
+     * Il confronto con il registro del primo tick; falso se l'entita' si e' eliminata: senza il record, con il record
+     * in un'altra dimensione, o con un tipo che non e' quello della corporatura del record ({@link ModEntities#type}).
+     * Il tipo e' la corporatura del telaio piazzato, e il riallineamento ricrea l'entita' dal record, del tipo giusto
+     * (design exoframe pesante §2.7, §6): cosi' si sostituisce anche un'entita' di un jar piu' vecchio, del tipo di
+     * oggi su un record del pesante.
+     */
     private boolean alignToRecord(ServerLevel level) {
         Optional<PlacedFrame> placed = Compat.frameState().placed(level.getServer(), frameId());
-        if (placed.isEmpty() || !placed.get().dimension().equals(level.dimension())) {
+        if (placed.isEmpty() || !placed.get().dimension().equals(level.dimension())
+                || getType() != ModEntities.type(placed.get().state().build()).get()) {
             discard();
             return false;
         }
@@ -190,9 +195,15 @@ public final class ExoframeEntity extends CompatEntity {
         return false;
     }
 
+    /**
+     * Il riquadro di culling: quello dell'entita' allargato in orizzontale, per lato, del margine del telaio piazzato
+     * della sua corporatura ({@link FrameBuild#placedCullingMargin()}: 1,0 per il telaio di oggi, 1,3 per il pesante),
+     * per le braccia della tuta e i pezzi (design exoframe pesante §3.3).
+     */
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(CULLING_INFLATE, 0.0, CULLING_INFLATE);
+        double margin = build().placedCullingMargin();
+        return getBoundingBox().inflate(margin, 0.0, margin);
     }
 
     @Override

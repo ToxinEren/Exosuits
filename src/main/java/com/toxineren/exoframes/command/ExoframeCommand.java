@@ -93,7 +93,9 @@ import net.minecraft.world.item.ItemStack;
  * <ul>
  * <li>{@code /exoframe debug place bare}: telaio vuoto;</li>
  * <li>{@code /exoframe debug place scrap}: i sei pezzi Rottame e una cella carica, fatti con gli oggetti come se li
- * montasse un giocatore.</li>
+ * montasse un giocatore;</li>
+ * <li>{@code /exoframe debug place heavy bare} e {@code /exoframe debug place heavy scrap}: gli stessi, con il pesante
+ * (design exoframe pesante §6.1), che sta solo dove c'e' posto per il suo riquadro (0,8 x 4,95).</li>
  * </ul>
  * Il ramo {@code energy} legge e imposta la carica della cella del telaio indossato ({@link DebugEnergy}; design
  * §12.14), per portarla a {@code LOW} o {@code EMPTY} senza aspettare:
@@ -167,9 +169,18 @@ public final class ExoframeCommand {
                                         .executes(ExoframeCommand::debugRemove)))
                         .then(Commands.literal("place")
                                 .then(Commands.literal("bare")
-                                        .executes(context -> place(context, false, "place.bare")))
+                                        .executes(context -> place(context, FrameBuild.STANDARD, false,
+                                                "place.bare")))
                                 .then(Commands.literal("scrap")
-                                        .executes(context -> place(context, true, "place.scrap"))))
+                                        .executes(context -> place(context, FrameBuild.STANDARD, true,
+                                                "place.scrap")))
+                                .then(Commands.literal("heavy")
+                                        .then(Commands.literal("bare")
+                                                .executes(context -> place(context, FrameBuild.HEAVY, false,
+                                                        "place.heavy_bare")))
+                                        .then(Commands.literal("scrap")
+                                                .executes(context -> place(context, FrameBuild.HEAVY, true,
+                                                        "place.heavy_scrap")))))
                         .then(Commands.literal("energy")
                                 .executes(ExoframeCommand::showEnergy)
                                 .then(Commands.argument(ENERGY, IntegerArgumentType.integer(0))
@@ -436,14 +447,15 @@ public final class ExoframeCommand {
     }
 
     /**
-     * Piazza un telaio con chi esegue come proprietario al suolo sotto i suoi piedi, con il suo orientamento; armato
-     * ({@code scrap}) con un pezzo Rottame per slot e una cella carica. 0 e un errore se li' il telaio non ci sta.
+     * Piazza un telaio della corporatura data con chi esegue come proprietario al suolo sotto i suoi piedi, con il suo
+     * orientamento; armato ({@code scrap}) con un pezzo Rottame per slot e una cella carica. 0 e un errore se li' il
+     * telaio non ci sta ({@link FramePlacement#place} misura il riquadro della corporatura).
      */
-    private static int place(CommandContext<CommandSourceStack> context, boolean scrap, String feedback)
-            throws CommandSyntaxException {
+    private static int place(CommandContext<CommandSourceStack> context, FrameBuild build, boolean scrap,
+            String feedback) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.serverLevel();
-        FrameState state = new FrameState(RedstoneExoframes.config());
+        FrameState state = new FrameState(RedstoneExoframes.config(), build);
         state.setOwner(player.getUUID());
         if (scrap) {
             for (RegistrySupplier<PieceItem> supplier : ModItems.PIECES) {
