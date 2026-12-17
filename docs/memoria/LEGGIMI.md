@@ -10,13 +10,13 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (17/12, 16:30 UTC)
+## Dove siamo (17/12, 17:25 UTC)
 
 **Ripreso il 17/12 dopo l'azzeramento** ("riprendi" del proprietario alle 16:03 UTC; limite a 0 alle 16:04, prossimo azzeramento il 24/12 alle 16:00 UTC). Il contenitore del 16/12 c'è ancora (il ramo locale, il blocco appunti), ma `.superpowers/` è perso.
 
 - **Graphify fatto** (`regole.md`, 16/12 e 17/12): la skill di progetto, gli hook e il file di istruzioni alla radice del repo (`b476a32`, `4dccb09`); il grafo committato su richiesta del proprietario (`97f41a2`), senza cache, manifesto e stato della build; lo script di setup lo costruisce solo se manca. Il file di istruzioni del repo dice anche dove sta questa memoria, e che il grafo lo aggiorna chi coordina dopo ogni task.
 - **`main` è avanzato a `b8316ee`** il 17/12 (prima `a8d1235`): solo documenti, graphify e il grafo, nessun file di codice, con il permesso del proprietario per quel comando preciso (il classificatore l'aveva fermato due volte, `trappole.md`). Così ogni sessione cloud e il pull del proprietario hanno graphify, il grafo e questa memoria. La 4p-1 arriverà su `main` con l'avanti veloce a fine parte, come sempre.
-- **Prossimo: il Task 1a** (sotto), con il registro ricreato.
+- **Task 1a chiuso** (`d8372b4..cafec5d`, revisione pulita; tre Minor di documentazione rimandati al Task 1b, nel registro). Il grafo aggiornato dopo il task. **Prossimo: il Task 1b**, poi 1c e 1d (il cancello nel client vero).
 
 **16/12, 15:40 UTC: contenitore nuovo, limite a 0,94** (sopra l'80%: consumi della settimana fuori da questa sessione). Il proprietario ha chiesto graphify nel repo (`regole.md`, 16/12) e ha scelto di farlo **dopo l'azzeramento**.
 - Fatti già raccolti: il pacchetto PyPI è `graphifyy` (due y), versione 0.9.130 del 13/12/2026, 296 versioni dall'aprile 2026, sorgente `Graphify-Labs/graphify` su GitHub; vuole Python 3.11.5 o più (qui 3.13). Installato senza errori in un venv di prova.
