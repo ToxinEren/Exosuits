@@ -84,6 +84,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - `Budget probe: <valore> at <hh:mm> UTC` (l'ora del `created_at` dell'evento)
   - L'ora si scrive dopo il fatto, presa da `date -u` o da `gh run list`. Il ritorno di un agente: `date -u` appena arriva la notifica, oppure l'ora del lancio più il `duration_ms` della notifica; mai a stima.
 - **Note per i task dopo**: si scrivono subito nel registro e si copiano nell'incarico quando quel task parte.
+- **Il grafo di graphify** (dal 17/12, `regole.md`): dopo ogni task chiuso chi coordina lo rifà con `graphify update .` e lo committa a parte (solo i file tracciati di `graphify-out/`), prima di fissare la BASE del task dopo. Se nel checkout ci sono file a metà, lo costruisce in una copia pulita del ramo in una cartella chiamata `exosuits` (il resoconto porta il nome della cartella e la data) e copia i file. Nell'incarico di ogni implementatore: non lanciare `graphify update .` e non toccare `graphify-out/`.
 - **Unità senza piano** (anteprime, un'integrazione di un solo task): la cartella si crea a mano, `.superpowers/sdd/<unità>/` con `progress.md` e il brief. La revisione del task vale anche come revisione finale. A `review-package` si passa un piano esistente e l'OUTFILE nella cartella dell'unità.
 
 ## Fine di una parte
