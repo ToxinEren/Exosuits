@@ -10,11 +10,15 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (11/12, 14:00 UTC)
+## Dove siamo (17/12, 16:30 UTC)
 
-**In pausa fino all'azzeramento del limite, giovedì 17/12 alle 16:00 UTC.** Alla ripresa: la sonda del limite, poi il Task 1a del piano della 4p-1 (sotto), con la skill subagent-driven-development e il registro `.superpowers/sdd/2026-12-11-m4p1-pesante-dentro-e-fuori/progress.md`. Un promemoria programmato in questa sessione per il 17/12 alle 16:05 UTC (`trig_01N6y8PKrZqu6CyYyJUZopJx`); se non arriva, il proprietario scrive "riprendi".
+**Ripreso il 17/12 dopo l'azzeramento** ("riprendi" del proprietario alle 16:03 UTC; limite a 0 alle 16:04, prossimo azzeramento il 24/12 alle 16:00 UTC). Il contenitore del 16/12 c'è ancora (il ramo locale, il blocco appunti), ma `.superpowers/` è perso.
 
-**16/12, 15:40 UTC: contenitore nuovo, limite a 0,94** (sopra l'80%: consumi della settimana fuori da questa sessione). Il proprietario ha chiesto graphify nel repo (`regole.md`, 16/12) e ha scelto di farlo **dopo l'azzeramento**. Quindi alla ripresa del 17/12, dopo la sonda: **prima graphify, poi il Task 1a**.
+- **Graphify fatto** (`regole.md`, 16/12 e 17/12): la skill di progetto, gli hook e il file di istruzioni alla radice del repo in `b476a32` e `4dccb09` sul ramo `m4p1-pesante` (pushato); `graphify-out/` in `.gitignore`; lo script di setup dell'ambiente, che già installava `graphifyy==0.9.129`, ora costruisce anche il grafo (approvato dal proprietario il 17/12). Il file di istruzioni del repo dice anche dove sta questa memoria.
+- **`main` non è avanzato**: l'avanti veloce di `main` fino al ramo (per dare graphify a ogni sessione cloud, che parte da `main`) l'ha fermato il classificatore dei permessi; lo decide il proprietario (`trappole.md`). Finché `main` non avanza, una sessione nuova trova graphify solo dopo il checkout di `m4p1-pesante`.
+- **Prossimo: il Task 1a** (sotto), con il registro ricreato.
+
+**16/12, 15:40 UTC: contenitore nuovo, limite a 0,94** (sopra l'80%: consumi della settimana fuori da questa sessione). Il proprietario ha chiesto graphify nel repo (`regole.md`, 16/12) e ha scelto di farlo **dopo l'azzeramento**.
 - Fatti già raccolti: il pacchetto PyPI è `graphifyy` (due y), versione 0.9.130 del 13/12/2026, 296 versioni dall'aprile 2026, sorgente `Graphify-Labs/graphify` su GitHub; vuole Python 3.11.5 o più (qui 3.13). Installato senza errori in un venv di prova.
 - Il comando `graphify`: `install [--platform P]`, `update <path>` (rifà il grafo del solo codice, senza IA), `hook install` (un hook git dopo ogni commit), `cluster-only --no-label` (senza nomi delle comunità fatti dall'IA). Documenti e immagini li legge l'IA: si fa il grafo del solo codice (`src/`, `tools/`). Da verificare prima: i flag di `install` per la skill di progetto e che cosa scrive il comando di graphify che lo collega all'assistente (una sezione nel file di istruzioni alla radice del repo e un hook nelle impostazioni del progetto: i nomi esatti sono nelle istruzioni dell'altra chat, nella conversazione del 16/12), il comando esatto per lo script di setup (provato qui, poi proposto con lo strumento dell'ambiente, che il proprietario approva), il contenuto di `graphify-out/` (niente percorsi personali) prima del commit.
 - `.superpowers/` di prima è perso: il registro della 4p-1 si ricrea come qui sotto.

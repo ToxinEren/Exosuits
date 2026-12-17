@@ -18,6 +18,8 @@ Ogni voce dice cosa succede e come si evita.
   - Il proprietario va avvisato prima: il 13/11 ha chiesto due volte perché fosse tutto fermo.
   - Un workflow può restare più di dieci minuti senza scrivere nel diario: un'attesa che scade non vuol dire che è fermo.
 - **Ultracode spento** (lo dice un messaggio di sistema): niente strumento Workflow senza una richiesta del proprietario. Si lavora con agenti singoli (Agent), con i prompt lunghi scritti in un file che l'agente legge.
+- **Avanti veloce di `main` a metà parte**: il 17/12 il classificatore dei permessi ha fermato `git push origin m4p1-pesante:main` (solo documenti e la configurazione di graphify), come azione distruttiva o non voluta. Non si aggira: lo chiede il proprietario, o si aspetta la fine della parte.
+- **Graphify scrive una copia di riserva** delle impostazioni del progetto (`settings.json.graphify-bak`) quando le cambia: è in `.gitignore` dal 17/12; prima di un commit si guarda `git status`.
 - **Controllo dei nomi in una catena**: `grep ... file | cut ... && echo TROVATO` stampa sempre TROVATO, perché l'esito è quello di `cut`. Si scrive `if grep -qiE "$P" file; then ...; fi`, oppure con `grep` ultimo della catena (11/12).
 - **Cartella corrente**: dopo molti comandi la shell torna a `/home/user`. Conviene usare percorsi assoluti o `cd /home/user/exosuits &&` in testa.
 - **Edit dopo la compattazione**: un file letto prima della compattazione va riletto prima di modificarlo, altrimenti lo strumento rifiuta.
