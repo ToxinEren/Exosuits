@@ -91,6 +91,9 @@ Ogni voce dice cosa succede e come si evita.
   - Sul PC no, per Fabric: il launcher dà al gioco la sua configurazione del log (`client-1.12.xml`, dal file della versione), che scrive `[ora] [thread/LIVELLO]: messaggio` senza il logger. Forge e NeoForge usano la loro e il nome c'è.
   - Quindi le checklist PC chiedono tutte le righe `ERROR` e `WARN` (`Select-String` con `'/ERROR\]','/WARN\]'`) e nominano quelle note e innocue, non "quelle che nominano la mod". Dalla revisione del Task 3 della 4d luci.
 - **Test in mondo che salta da solo nella CI**: `hopperBelowTakesOnlyAFullCell` (`ChargerGameTests`) può fallire su una variante perché nella sua area cadono oggetti che nessun test crea (due "Big Dripleaf", CI del 4/12 su un commit della sola memoria; lo stesso codice era verde prima e in locale). Si rilancia la CI (`gh run rerun <id> --failed`) e si guarda il commit dopo. La correzione (contare solo celle e polvere, non ogni oggetto a terra) va a una parte che tocca quei test.
+- **Scatti al buio senza interfaccia** (Task 1d della 4p-1, 17/12): la guardia di `client_shot.sh` (almeno 64 colori) ferma uno scatto quasi tutto nero con F1 (la cella del pesante al buio: 21 colori). Con l'interfaccia visibile sono 224-230; a beccheggio -20 il mirino copre la cella, a -15 no. Gli scatti della cella di `m4p1_shots.sh` tengono l'interfaccia.
+- **Pesante indossato visto da dietro**: a beccheggio 30 i piedi escono dallo schermo (960x540) e l'altezza misurata è falsa; da 34 sono dentro. `m4p1_shots.sh` usa 36 e controlla anche la riga in fondo.
+- **Contenitore nuovo e client vero**: `xdotool` e `glxinfo` possono mancare (il 17/12 mancavano): `apt-get install -y xdotool mesa-utils libgl1-mesa-dri`.
 - **Nebbia e luci**: nelle viste ai bordi della nebbia le spie, a luce piena, restano visibili come un puntino scuro un attimo dopo il corpo della tuta o del telaio; con la cecità la camera in terza persona sta dentro i 5 blocchi della nebbia, quindi tuta e luci si scuriscono ma non spariscono. Il conto `luci` (rosso sopra 0,2) non vede le spie velate.
 
 ## GeckoLib e disegno
@@ -99,6 +102,7 @@ Ogni voce dice cosa succede e come si evita.
   - prende tipo e colore dal renderer;
   - chiama `endBatch` solo con un `MultiBufferSource.BufferSource`.
   Vedi design M4 §16.
+- **Facce complanari di ossa disegnate insieme** (segnaposto del pesante, 17/12): nel client vero si contendono la profondità e si vedono a strisce. Il disegno è fermo dentro un'esecuzione (due scatti a 1,5 s uguali al pixel) e cambia fra due esecuzioni (6471 px): due scatti uguali non bastano a escluderle, si guardano a vista con due colori forti (primario `FF00FF`, secondario `00FF00`). Rimedio: una delle due facce rientra di 0,05 px (design del pesante §4.5).
 - **Errori di disegno**: un errore dentro un disegno della tuta lo prendono `SuitDraw` e `FirstPersonArm`. Lo scrivono una volta sola nel log, "Suit rendering failed…".
 - **Stonecutter**: un ramo spento sta dentro `/* … */`, quindi al suo interno mai un Javadoc `/** … */`: il primo `*/` chiude il blocco.
 - **`check_sources.sh`** (regole 7 e 8): anche un commento o un test che nomina `net.minecraft.client` o `com.mojang.blaze3d` fuori dai quattro pacchetti client e dagli entrypoint client di `platform/` lo fa fallire.

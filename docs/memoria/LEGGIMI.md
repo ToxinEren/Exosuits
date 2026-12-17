@@ -10,13 +10,14 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (17/12, 19:25 UTC)
+## Dove siamo (17/12, 21:25 UTC)
 
 **Ripreso il 17/12 dopo l'azzeramento** ("riprendi" del proprietario alle 16:03 UTC; limite a 0 alle 16:04, prossimo azzeramento il 24/12 alle 16:00 UTC). Il contenitore del 16/12 c'è ancora (il ramo locale, il blocco appunti), ma `.superpowers/` è perso.
 
 - **Graphify fatto** (`regole.md`, 16/12 e 17/12): la skill di progetto, gli hook e il file di istruzioni alla radice del repo (`b476a32`, `4dccb09`); il grafo committato su richiesta del proprietario (`97f41a2`), senza cache, manifesto e stato della build; lo script di setup lo costruisce solo se manca. Il file di istruzioni del repo dice anche dove sta questa memoria, e che il grafo lo aggiorna chi coordina dopo ogni task.
 - **`main` è avanzato a `b8316ee`** il 17/12 (prima `a8d1235`): solo documenti, graphify e il grafo, nessun file di codice, con il permesso del proprietario per quel comando preciso (il classificatore l'aveva fermato due volte, `trappole.md`). Così ogni sessione cloud e il pull del proprietario hanno graphify, il grafo e questa memoria. La 4p-1 arriverà su `main` con l'avanti veloce a fine parte, come sempre.
-- **Task 1a, 1b e 1c chiusi** (`d8372b4..cafec5d`, `650848b..3dcd7dc`, `9a0a97d..35dd0bc`; revisioni pulite; i Minor rimandati e i ruling sono nel registro). Il grafo si aggiorna dopo ogni task. **Prossimo: il Task 1d**, il cancello nel client vero sulle quattro varianti: lì anche le facce complanari del segnaposto (ruling T1b-1).
+- **Task 1a, 1b e 1c chiusi** (`d8372b4..cafec5d`, `650848b..3dcd7dc`, `9a0a97d..35dd0bc`; revisioni pulite; i Minor rimandati e i ruling sono nel registro). Il grafo si aggiorna dopo ogni task.
+- **Task 1d consegnato** (21:19 UTC; BASE `6f3bb47`, commit `c1e0731` bloccato, `defcdd6`, `381e2ff`): il cancello passa sulle quattro varianti dopo le decisioni D1-D5 di chi coordina (registro; testo intero in `task-1d-decisioni.md`): gli scatti della cella con l'interfaccia, quelli indossati a beccheggio 36, la sagoma con i piedi entro 4, il rientro di 0,05 px del segnaposto contro lo sfarfallio (design §4.5, `a3167ea` e `07107e3`). Ruling T1d-1 e T1d-2 nel registro (facce complanari rimaste: checklist PC; documenti indietro: Task 5 e 9). **Revisione del Task 1d in corso**; poi grafo, memoria e il Task 2. Limite 0,26 alle 21:20 UTC.
 
 **16/12, 15:40 UTC: contenitore nuovo, limite a 0,94** (sopra l'80%: consumi della settimana fuori da questa sessione). Il proprietario ha chiesto graphify nel repo (`regole.md`, 16/12) e ha scelto di farlo **dopo l'azzeramento**.
 - Fatti già raccolti: il pacchetto PyPI è `graphifyy` (due y), versione 0.9.130 del 13/12/2026, 296 versioni dall'aprile 2026, sorgente `Graphify-Labs/graphify` su GitHub; vuole Python 3.11.5 o più (qui 3.13). Installato senza errori in un venv di prova.
