@@ -33,9 +33,10 @@ import org.junit.jupiter.api.Test;
  * sostituisce (design exoframe pesante §6.3). Legge dalle risorse della mod la geometria
  * {@code geo/exoframe_heavy.geo.json}, l'atlante e la maschera, scritti da tools/art/heavy_placeholder.py. Le ossa
  * sono quelle della mod, perche' il renderer le cerca per nome e le mette sui perni del modello armatura; ogni osso sta
- * nel suo ingombro e ne tocca i sei lati, cosi' grandezza, ritaglio dell'anteprima e culling sono quelli veri; i
- * quattro stati di un pezzo hanno gli stessi cubi e il lato sinistro e' lo specchio del destro; la cella e' accesa e
- * si vede da dietro.
+ * nel suo ingombro e ne tocca i sei lati, cosi' grandezza, ritaglio dell'anteprima e culling sono quelli veri, salvo le
+ * facce di {@code p2} che starebbero sullo stesso piano di quelle di un altro osso disegnato insieme, che rientrano di
+ * 0,05 px; i quattro stati di un pezzo hanno gli stessi cubi e il lato sinistro e' lo specchio del destro; la cella e'
+ * accesa e si vede da dietro.
  */
 class HeavyPlaceholderGeometryTest {
 
@@ -81,6 +82,22 @@ class HeavyPlaceholderGeometryTest {
 
     /** I nomi dei sei lati di un ingombro, nell'ordine di {x0, y0, z0, x1, y1, z1}. */
     private static final List<String> SIDES = List.of("x min", "y min", "z min", "x max", "y max", "z max");
+
+    /**
+     * L'eccezione alla regola dei sei lati (design exoframe pesante §4.5): le facce di {@code p2} che starebbero sullo
+     * stesso piano di quelle di un altro osso disegnato insieme, e che nel client vero si vedrebbero a strisce,
+     * rientrano di {@link #COPLANAR_INSET} px nel loro ingombro. Sono il davanti del torso (z -5, con p1), il dietro
+     * del torso (z 4,75, con frameBody), il fianco esterno del braccio (x -9,5, con il telaio del braccio) e la suola
+     * della gamba (y 0, con il telaio della gamba): riga degli ingombri -> lati, come in {@link #SIDES}, in ogni stato
+     * del pezzo; a sinistra lo specchio in x.
+     */
+    private static final Map<String, List<String>> COPLANAR_FACES = Map.of(
+            "pieceTorso_s*_p2", List.of("z min", "z max"),
+            "pieceRightArm_s*_p2", List.of("x min"),
+            "pieceRightLeg_s*_p2", List.of("y min"));
+
+    /** Quanto rientra, in pixel del modello, ogni faccia di {@link #COPLANAR_FACES}. */
+    private static final double COPLANAR_INSET = 0.05;
 
     /** Il cubo della cella in {@code frameBody} (design exoframe pesante §4.4, §4.5), {x0, y0, z0, x1, y1, z1}. */
     private static final double[] CELL = {-1.75, 17.5, 2.75, 1.75, 19, 3};
@@ -212,7 +229,8 @@ class HeavyPlaceholderGeometryTest {
 
     /**
      * Ogni osso della tabella (e il suo specchio a sinistra) ha cubi solo dentro il suo ingombro, e insieme lo toccano
-     * sui sei lati; le ossa di primo livello e quelle senza ingombro non hanno cubi.
+     * sui sei lati, salvo le facce di {@link #COPLANAR_FACES}, che ne rientrano di esattamente {@link #COPLANAR_INSET}
+     * px; le ossa di primo livello e quelle senza ingombro non hanno cubi.
      */
     @Test
     void everyBoneStaysInsideItsEnvelopeAndTouchesIt() {
@@ -242,9 +260,16 @@ class HeavyPlaceholderGeometryTest {
                     reached[axis + 3] = Math.max(reached[axis + 3], box[axis + 3]);
                 }
             }
+            List<String> inset = coplanarFaces(name);
             for (int side = 0; side < 6; side++) {
-                assertEquals(envelope[side], reached[side], EPS,
-                        name + " does not touch the " + SIDES.get(side) + " side of its envelope");
+                if (inset.contains(SIDES.get(side))) {
+                    double inward = side < 3 ? envelope[side] + COPLANAR_INSET : envelope[side] - COPLANAR_INSET;
+                    assertEquals(inward, reached[side], EPS, name + " does not inset its " + SIDES.get(side)
+                            + " face by " + COPLANAR_INSET + " px, where it would be coplanar with another bone");
+                } else {
+                    assertEquals(envelope[side], reached[side], EPS,
+                            name + " does not touch the " + SIDES.get(side) + " side of its envelope");
+                }
             }
         }
     }
@@ -304,6 +329,23 @@ class HeavyPlaceholderGeometryTest {
         assertTrue(!right.equals(row) && ENVELOPES.containsKey(right), "no envelope for " + name);
         double[] e = ENVELOPES.get(right);
         return e == null ? null : new double[] {-e[3], e[1], e[2], -e[0], e[4], e[5]};
+    }
+
+    /**
+     * I lati di un osso che {@link #COPLANAR_FACES} fa rientrare, con x min e x max scambiati per il lato sinistro;
+     * nessuno per le altre ossa.
+     */
+    private static List<String> coplanarFaces(String name) {
+        String row = name.replaceFirst("_s[0-3]_", "_s*_");
+        if (COPLANAR_FACES.containsKey(row)) {
+            return COPLANAR_FACES.get(row);
+        }
+        if (!row.contains("Left")) {
+            return List.of();
+        }
+        return COPLANAR_FACES.getOrDefault(row.replace("Left", "Right"), List.of()).stream()
+                .map(side -> side.equals("x min") ? "x max" : side.equals("x max") ? "x min" : side)
+                .toList();
     }
 
     /** Vero se le due scatole hanno interno in comune: due scatole che si toccano su una faccia non si intersecano. */

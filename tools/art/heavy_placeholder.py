@@ -8,6 +8,8 @@ pesante §6.3):
 
     geo/exoframe_heavy.geo.json                   geometria Bedrock 1.12.0, geometry.exoframe_heavy: le 86 ossa
                                                   della mod, ogni osso con le scatole del suo ingombro, tolti i vuoti
+                                                  e rientrate di 0,05 px le facce di p2 che starebbero sullo stesso
+                                                  piano di un altro osso
     textures/entity/exoframe_heavy.png            atlante 1024x1024: quattro campioni di colore e la faccia della
                                                   cella, il resto trasparente
     textures/entity/exoframe_heavy_glowmask.png   maschera luminosa: accesa solo la faccia della cella
@@ -54,7 +56,8 @@ DECALS = {'Body': 'pieceTorso_decal', 'LeftArm': 'pieceLeftArm_decal'}
 # Gli ingombri di design exoframe pesante §4.5, in pixel del modello e coordinate del file (y in alto, il fronte a -z,
 # il lato destro a x negativa): osso -> (minimo, massimo). Una riga di un pezzo (_s*_) vale per i quattro stati; il
 # lato sinistro e' lo specchio in x del destro, tranne pieceLeftArm_decal, che ha il suo; None: l'osso non ha cubi.
-# Ogni osso ha le scatole del suo ingombro, tolti i vuoti, e cosi' ne tocca tutti e sei i lati.
+# Ogni osso ha le scatole del suo ingombro, tolti i vuoti, e cosi' ne tocca tutti e sei i lati, salvo le facce di
+# COPLANAR_FACES (sotto).
 ENVELOPES = {
     'frameHead': ((-1.25, 23.5, -2), (1.25, 26.75, 0.25)),
     'frameBody': ((-5.25, 13.5, -4), (5.25, 26, 4.75)),
@@ -74,6 +77,17 @@ ENVELOPES = {
     'pieceRightLeg_s*_n': None,
     'pieceTorso_decal': ((-2.5, 20.25, -5.25), (-0.5, 22.25, -5)),
     'pieceLeftArm_decal': ((8, 20.25, -1.5), (8.25, 22.5, 0.75)),
+}
+
+# Le facce di p2 che starebbero sullo stesso piano di quelle di un altro osso disegnato insieme rientrano di
+# COPLANAR_INSET px nel loro ingombro (design exoframe pesante §4.5): senza, nel client vero le due facce si contendono
+# la profondita' e si vedono a strisce. I bordi esterni del modello restano gli stessi, perche' l'altro osso li tocca.
+# Riga degli ingombri -> lati che rientrano, verso l'interno della scatola; a sinistra lo specchio in x (vedi boxes()).
+COPLANAR_INSET = 0.05
+COPLANAR_FACES = {
+    'pieceTorso_s*_p2': ('z min', 'z max'),  # il davanti (z -5) con p1, il dietro (z 4,75) con frameBody
+    'pieceRightArm_s*_p2': ('x min',),       # il fianco esterno (x -9,5) con frameRightArm
+    'pieceRightLeg_s*_p2': ('y min',),       # la suola (y 0) con frameRightLeg
 }
 
 # Le ossa in cui il tunnel della cella e' vuoto (vedi tunnel()): il telaio del busto e le zone p1 e p2 del torso.
@@ -138,6 +152,18 @@ def mirror(box):
     return (-x1, y0, z0), (-x0, y1, z1)
 
 
+def inset(box, sides):
+    """La scatola con i lati dati ('z min', 'x max'...) rientrati di COPLANAR_INSET px verso il suo interno."""
+    lo, hi = list(box[0]), list(box[1])
+    for side in sides:
+        axis = 'xyz'.index(side[0])
+        if side.endswith('min'):
+            lo[axis] += COPLANAR_INSET
+        else:
+            hi[axis] -= COPLANAR_INSET
+    return tuple(lo), tuple(hi)
+
+
 def subtract(box, hole):
     """Le parti di `box` fuori da `hole`, scatole allineate agli assi: si taglia prima in x, poi in y, poi in z, e le
     parti escono in quest'ordine, quella dal lato del minimo per prima. Una scatola senza interno in comune con `hole`
@@ -161,8 +187,8 @@ def subtract(box, hole):
 
 
 def boxes(name):
-    """Le scatole di un osso figlio, nell'ordine del file: il suo ingombro meno i vuoti, e nel telaio del busto la
-    cella; a sinistra lo specchio delle scatole dell'osso destro."""
+    """Le scatole di un osso figlio, nell'ordine del file: il suo ingombro, con le facce di COPLANAR_FACES rientrate,
+    meno i vuoti, e nel telaio del busto la cella; a sinistra lo specchio delle scatole dell'osso destro."""
     key = row(name)
     if key not in ENVELOPES:
         if 'Left' not in name:
@@ -171,7 +197,7 @@ def boxes(name):
     envelope = ENVELOPES[key]
     if envelope is None:
         return []
-    out = [envelope]
+    out = [inset(envelope, COPLANAR_FACES.get(key, ()))]
     if key in TUNNEL_BONES:
         out = [part for box in out for part in subtract(box, tunnel(envelope))]
     if key == 'frameBody':
