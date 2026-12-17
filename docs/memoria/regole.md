@@ -15,6 +15,7 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
   - La finestra di cinque ore, quando gli eventi la mostrano, ferma comunque il lavoro se si riempie (`trappole.md`, Il limite).
   - Lo legge l'assistente da sé (15/11): "lo puoi controllare tu come fa la sessione cloud di [un altro progetto]".
   - Vale anche dopo ogni azzeramento: è la lettura che l'assistente ha detto al proprietario il 3/12, non parole sue.
+  - **Questa settimana fino al 90%** (17/12, 22:36 UTC): "Lavora fino al 90% questa settimana". Fino all'azzeramento del 24/12 alle 16:00 UTC ci si ferma vicino a 0,90, a un confine di task, e nessun nuovo implementatore sopra circa 0,85 (lo stesso margine dell'80%). Dopo l'azzeramento torna l'80% (dedotto da "questa settimana").
 - **Vicino al limite** (15/11): mettere in pausa i workflow perché non falliscano, e avvisare il proprietario. Allora aveva anche un azzeramento da applicare lui ("metto il reset [del modello direttore] che ho").
 - **Modelli** (15/11 e 17/11): implementatori, revisori e agenti dei workflow usano il modello grande.
   - 15/11: "quando lanci i workflow usa agenti con [il modello grande]"; 17/11: "vai con [il modello grande]". Del 15/11 vale ancora la parte sugli agenti; quella sulla sessione è superata (in fondo).
