@@ -57,7 +57,9 @@ gametest | fabric=1,forge=0,neoforge=0 | Repair material resolved on first use: 
 # Solo Fabric: il tipo di entita' del telaio non ha un data fixer di vanilla (deciso: vedi docs/compat.md); esattamente
 # una volta per avvio su Fabric, mai su Forge e NeoForge, sul server e sul client.
 gametest | fabric=1,forge=0,neoforge=0 | No data fixer registered for exoframe | avvio del server su Fabric (registrazione dell'entita')
+gametest | fabric=1,forge=0,neoforge=0 | No data fixer registered for heavy_exoframe | avvio del server su Fabric (registrazione dell'entita')
 client | fabric=1,forge=0,neoforge=0 | No data fixer registered for exoframe | avvio del server e del client su Fabric (registrazione dell'entita')
+client | fabric=1,forge=0,neoforge=0 | No data fixer registered for heavy_exoframe | avvio del server e del client su Fabric (registrazione dell'entita')
 # Il server dedicato avviato con un id del materiale che ripara il Rottame che non c'e': il gancio d'avvio del server lo
 # risolve al lingotto di ferro, con il suo WARN, al piu' una volta per avvio. Il WARN del primo uso non e' ammesso qui:
 # in un server dedicato il materiale lo risolve il gancio d'avvio, sulle quattro varianti (design M4 §19.5).

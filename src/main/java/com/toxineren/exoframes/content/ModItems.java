@@ -41,10 +41,13 @@ public final class ModItems {
     // la disegna il suo layer di rendering. Fuori dalla scheda creativa. Esistono solo come ombra di un telaio
     // indossato nel registro (ingresso nel telaio o /exoframe debug wear): l'autoriparazione degli slot
     // (frame/SlotGuard) li tiene negli slot armatura di chi ha un record indossato ed elimina ogni altra copia, anche
-    // quelle date con /give.
+    // quelle date con /give. Il pesante ha il suo segnaposto del torso, che porta la corporatura ai due lati; gli altri
+    // tre sono comuni (design exoframe pesante §2.2).
     public static final RegistrySupplier<Item> EXOFRAME_HELMET = ITEMS.register("exoframe_helmet",
             () -> Compat.armorMaterials().newPlaceholder(ArmorItem.Type.HELMET, new Item.Properties()));
     public static final RegistrySupplier<Item> EXOFRAME_TORSO = ITEMS.register("exoframe_torso",
+            () -> Compat.armorMaterials().newPlaceholder(ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistrySupplier<Item> EXOFRAME_HEAVY_TORSO = ITEMS.register("exoframe_heavy_torso",
             () -> Compat.armorMaterials().newPlaceholder(ArmorItem.Type.CHESTPLATE, new Item.Properties()));
     public static final RegistrySupplier<Item> EXOFRAME_LEGS = ITEMS.register("exoframe_legs",
             () -> Compat.armorMaterials().newPlaceholder(ArmorItem.Type.LEGGINGS, new Item.Properties()));

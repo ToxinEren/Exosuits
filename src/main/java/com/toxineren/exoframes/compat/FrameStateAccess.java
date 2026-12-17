@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.compat;
 
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.List;
 import java.util.Optional;
@@ -66,11 +67,21 @@ public interface FrameStateAccess {
     Optional<FrameState> get(Player p);
 
     /**
-     * Crea lo stato se assente, applica la modifica, segna il dato come da salvare e sincronizza il giocatore. Solo
-     * sul server, sul thread di gioco. Una voce indossata del giocatore che il dato salvato non ha potuto leggere non
-     * viene mai tolta ne' coperta: resta nel file, identica, accanto al record nuovo.
+     * Crea lo stato se assente, del telaio di oggi, applica la modifica, segna il dato come da salvare e sincronizza il
+     * giocatore: {@link #update(ServerPlayer, FrameBuild, Consumer)} con {@link FrameBuild#STANDARD}.
      */
-    void update(ServerPlayer p, Consumer<FrameState> change);
+    default void update(ServerPlayer p, Consumer<FrameState> change) {
+        update(p, FrameBuild.STANDARD, change);
+    }
+
+    /**
+     * Crea lo stato se assente, con la corporatura data, applica la modifica, segna il dato come da salvare e
+     * sincronizza il giocatore. Se lo stato c'e' gia' la corporatura resta la sua, anche se e' un'altra: non cambia mai
+     * (design exoframe pesante §2.2), e chi vuole l'altra passa da {@code DebugWear}, che prima toglie il record
+     * (§6.1). Solo sul server, sul thread di gioco. Una voce indossata del giocatore che il dato salvato non ha potuto
+     * leggere non viene mai tolta ne' coperta: resta nel file, identica, accanto al record nuovo.
+     */
+    void update(ServerPlayer p, FrameBuild build, Consumer<FrameState> change);
 
     /**
      * Se il giocatore ha uno stato, applica la modifica e segna il dato come da salvare (anche se la modifica lancia),

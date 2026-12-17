@@ -21,6 +21,9 @@ import java.util.UUID;
  * Stato mutabile di un telaio: cella, pezzi montati, moduli installati per slot, toggle accesi,
  * rinforzo e proprietario. Gli effetti si calcolano con {@link FrameRules}.
  *
+ * <p>La corporatura ({@link FrameBuild}) nasce con lo stato e non cambia mai (design exoframe pesante §2.2): nessun
+ * metodo la scrive, e montare o smontare pezzi e cella non la tocca.
+ *
  * <p>I moduli appartengono al pezzo montato nel loro slot: smontare o sostituire il pezzo toglie dal telaio
  * i moduli di quello slot (e i loro toggle accesi). Per riportarli sull'oggetto del pezzo, il livello di
  * piattaforma chiama {@link #takeModules(PieceSlot)} prima di {@link #unmount(PieceSlot)}.
@@ -32,6 +35,7 @@ import java.util.UUID;
 public final class FrameState {
 
     private final ExoframesConfig cfg;
+    private final FrameBuild build;
     private final ModuleInstaller installer;
     private final Map<PieceSlot, Piece> pieces = new EnumMap<>(PieceSlot.class);
     private final Map<PieceSlot, List<ModuleType>> modules = new EnumMap<>(PieceSlot.class);
@@ -43,13 +47,24 @@ public final class FrameState {
     private UUID owner;
     private boolean unlocked;
 
-    /**
-     * La config viene conservata per riferimento: l'installazione dei moduli legge {@code pieces.baseModuleSlots};
-     * gli effetti si calcolano con {@link FrameRules}.
-     */
+    /** Uno stato del telaio di oggi: {@link #FrameState(ExoframesConfig, FrameBuild)} con {@code STANDARD}. */
     public FrameState(ExoframesConfig cfg) {
+        this(cfg, FrameBuild.STANDARD);
+    }
+
+    /**
+     * Uno stato della corporatura data, che resta la sua per sempre. La config viene conservata per riferimento:
+     * l'installazione dei moduli legge {@code pieces.baseModuleSlots}; gli effetti si calcolano con {@link FrameRules}.
+     */
+    public FrameState(ExoframesConfig cfg, FrameBuild build) {
         this.cfg = Objects.requireNonNull(cfg, "cfg");
+        this.build = Objects.requireNonNull(build, "build");
         this.installer = new ModuleInstaller(cfg.pieces);
+    }
+
+    /** La corporatura del telaio, fissata quando lo stato e' nato (design exoframe pesante §2.2). */
+    public FrameBuild build() {
+        return build;
     }
 
     /** Cella inserita, oppure null. */

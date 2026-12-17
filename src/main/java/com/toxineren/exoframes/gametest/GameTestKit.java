@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.FrameStateAccess;
+import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.NbtKeys;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.StowedStack;
@@ -20,6 +21,7 @@ import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugWear;
@@ -48,6 +50,7 @@ import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -56,6 +59,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,9 +93,10 @@ import net.minecraft.world.phys.Vec3;
  * {@code DamageGameTests}, {@code MovementGameTests} e {@code CellGameTests} la parte 3c-1, {@code ChargerGameTests},
  * {@code DataGameTests} e {@code SurvivalGameTests} la parte 3c-2, {@code StationMenuGameTests} il menu della stazione
  * e {@code StationBlockGameTests} il suo blocco di due meta' (parte 4a-1), {@code StationActionGameTests} i suoi
- * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2), e
+ * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2),
  * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
- * (parte 4b-1). Il banco dei test della stazione, {@link Bench},
+ * (parte 4b-1), e {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe pesante §6.1). Il banco dei
+ * test della stazione, {@link Bench},
  * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
  * {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti {@code StationActionGameTests}; il banco,
  * {@link #withPieces}, {@link #assertPress} e {@link #modMessages} {@code RepairGameTests}; {@link #withPieces} e
@@ -215,6 +220,15 @@ final class GameTestKit {
             case LEGS -> ModItems.EXOFRAME_LEGS.get();
             default -> ModItems.EXOFRAME_BOOTS.get();
         });
+    }
+
+    /**
+     * Il segnaposto dello slot per la corporatura, come lo darebbe {@code /give}: senza riassunto; nel petto del
+     * pesante {@code exoframe_heavy_torso}.
+     */
+    static ItemStack placeholderFor(FrameBuild build, EquipmentSlot slot) {
+        return build == FrameBuild.HEAVY && slot == EquipmentSlot.CHEST
+                ? new ItemStack(ModItems.EXOFRAME_HEAVY_TORSO.get()) : placeholderFor(slot);
     }
 
     /**
@@ -436,19 +450,30 @@ final class GameTestKit {
 
     /** Crea l'entita' telaio con l'identita' data nel punto e con l'orientamento dati e la aggiunge al livello. */
     static ExoframeEntity spawnFrame(ServerLevel level, UUID frameId, Vec3 feet, float yaw) {
-        ExoframeEntity frame = new ExoframeEntity(ModEntities.EXOFRAME.get(), level);
+        return spawnFrame(level, frameId, feet, yaw, FrameBuild.STANDARD);
+    }
+
+    /**
+     * Crea l'entita' telaio del tipo della corporatura data ({@code ModEntities.type}) con l'identita' data, nel punto
+     * e con l'orientamento dati, e la aggiunge al livello.
+     */
+    static ExoframeEntity spawnFrame(ServerLevel level, UUID frameId, Vec3 feet, float yaw, FrameBuild build) {
+        ExoframeEntity frame = new ExoframeEntity(ModEntities.type(build).get(), level);
         frame.setUUID(frameId);
         frame.moveTo(feet.x, feet.y, feet.z, yaw, 0f);
         level.addFreshEntity(frame);
         return frame;
     }
 
-    /** Piazza nel registro un telaio con lo stato dato e ne aggiunge l'entita' nel punto relativo alla struttura. */
+    /**
+     * Piazza nel registro un telaio con lo stato dato e ne aggiunge l'entita', del tipo della corporatura dello stato,
+     * nel punto relativo alla struttura.
+     */
     static ExoframeEntity placeFrame(GameTestHelper helper, FrameState state, Vec3 relativeFeet, float yaw) {
         Vec3 feet = helper.absoluteVec(relativeFeet);
         UUID frameId = Compat.frameState().place(helper.getLevel(), state, feet, yaw);
         helper.assertTrue(frameId != null, "place returned no frame id");
-        return spawnFrame(helper.getLevel(), frameId, feet, yaw);
+        return spawnFrame(helper.getLevel(), frameId, feet, yaw, state.build());
     }
 
     /** Lo stato vivo del record piazzato del telaio. */
@@ -507,7 +532,12 @@ final class GameTestKit {
 
     /** Uno stato vuoto con il giocatore come proprietario. */
     static FrameState ownedBy(ServerPlayer player) {
-        FrameState state = new FrameState(RedstoneExoframes.config());
+        return ownedBy(player, FrameBuild.STANDARD);
+    }
+
+    /** Uno stato vuoto della corporatura data con il giocatore come proprietario. */
+    static FrameState ownedBy(ServerPlayer player, FrameBuild build) {
+        FrameState state = new FrameState(RedstoneExoframes.config(), build);
         state.setOwner(player.getUUID());
         return state;
     }
@@ -655,6 +685,29 @@ final class GameTestKit {
                 "slot " + slot + " holds " + player.getItemBySlot(slot) + ", expected " + item));
     }
 
+    /**
+     * Verifica che i quattro slot armatura abbiano ciascuno, da solo, il segnaposto della corporatura, per id: nel
+     * petto {@code exoframe_torso} per il telaio di oggi ed {@code exoframe_heavy_torso} per il pesante. Gli id e non
+     * un predicato sui segnaposto: uno che dimenticasse il torso del pesante farebbe passare la prova a vuoto (design
+     * exoframe pesante §6.1).
+     */
+    static void assertPlaceholdersWorn(GameTestHelper helper, ServerPlayer player, FrameBuild build) {
+        Map<EquipmentSlot, String> expected = Map.of(
+                EquipmentSlot.HEAD, "exoframe_helmet",
+                EquipmentSlot.CHEST, switch (build) {
+                    case STANDARD -> "exoframe_torso";
+                    case HEAVY -> "exoframe_heavy_torso";
+                },
+                EquipmentSlot.LEGS, "exoframe_legs",
+                EquipmentSlot.FEET, "exoframe_boots");
+        expected.forEach((slot, path) -> {
+            ItemStack stack = player.getItemBySlot(slot);
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            helper.assertTrue(id.equals(Ids.of(path)) && stack.getCount() == 1,
+                    "slot " + slot + " holds " + stack + " (" + id + "), expected one " + Ids.of(path));
+        });
+    }
+
     /** Quanti segnaposto ha il giocatore in tutto l'inventario (slot armatura e mano secondaria compresi). */
     static int countPlaceholders(ServerPlayer player) {
         int count = 0;
@@ -761,7 +814,12 @@ final class GameTestKit {
 
     /** Telaio del giocatore con sei pezzi Rottame nuovi e una cella della capacita' in config con {@code stored} RE. */
     static FrameState scrapState(ServerPlayer owner, int stored) {
-        FrameState state = ownedBy(owner);
+        return scrapState(owner, stored, FrameBuild.STANDARD);
+    }
+
+    /** Come {@link #scrapState(ServerPlayer, int)}, con un telaio della corporatura data. */
+    static FrameState scrapState(ServerPlayer owner, int stored, FrameBuild build) {
+        FrameState state = ownedBy(owner, build);
         for (PieceSlot slot : PieceSlot.values()) {
             state.mount(scrapPiece(slot));
         }

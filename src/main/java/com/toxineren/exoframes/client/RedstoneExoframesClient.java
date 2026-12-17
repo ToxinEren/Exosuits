@@ -23,6 +23,7 @@ public final class RedstoneExoframesClient {
         ClientCompat.renderHooks().addPlayerLayer(SuitLayer::new);
         SuitHud.register();
         EntityRendererRegistry.register(ModEntities.EXOFRAME, ExoframeEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.HEAVY_EXOFRAME, ExoframeEntityRenderer::new);
         ExitKey.register();
         CellSwapKey.register();
         // Le preferenze si leggono prima dei tasti che le cambiano.

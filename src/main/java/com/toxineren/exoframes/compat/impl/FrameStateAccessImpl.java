@@ -7,6 +7,7 @@ import com.toxineren.exoframes.compat.FrameStateAccess;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.StowedStack;
 import com.toxineren.exoframes.compat.SuitSummary;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.common.PlayerEvent;
@@ -72,15 +73,17 @@ public final class FrameStateAccessImpl implements FrameStateAccess {
     }
 
     @Override
-    public void update(ServerPlayer p, Consumer<FrameState> change) {
+    public void update(ServerPlayer p, FrameBuild build, Consumer<FrameState> change) {
+        Objects.requireNonNull(build, "build must not be null");
         FrameStateSavedData data = FrameStateSavedData.get(p.server);
         if (data.readOnly()) {
             data.logRefusedChange();
             return;
         }
         try {
-            // il dato si segna da salvare anche se la modifica lancia a meta': disco e client allineati alla memoria
-            data.updateWorn(p.getUUID(), () -> new FrameState(RedstoneExoframes.config()), change);
+            // il dato si segna da salvare anche se la modifica lancia a meta': disco e client allineati alla memoria;
+            // un record che c'e' gia' tiene la sua corporatura
+            data.updateWorn(p.getUUID(), () -> new FrameState(RedstoneExoframes.config(), build), change);
         } finally {
             syncTo(p);
         }

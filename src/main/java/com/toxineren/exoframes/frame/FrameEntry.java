@@ -8,6 +8,7 @@ import com.toxineren.exoframes.compat.StowedStack;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ExoframeItem;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,10 +97,10 @@ public final class FrameEntry {
      * telaio (quella lasciata dal proprietario morendo) resta nel record e torna all'uscita come il resto, quindi
      * entrare non consegna nulla e nulla cade a terra; l'armatura indossata che non e' un segnaposto si stiva nel
      * record con il suo slot (accanto a quella gia' stivata: due voci per lo stesso slot vanno bene) e solo dopo lascia
-     * gli slot; {@link #dress} con il riassunto dello stato; il giocatore scende da cio' che cavalca e va nel punto del
-     * telaio con il suo yaw (il pitch resta il suo); l'entita' si elimina; il punto del telaio diventa la prima
-     * posizione sicura del giocatore ({@link SafeSpots}); infine {@link WornState#changed} (evento "entered"), dopo il
-     * teletrasporto, cosi' l'ingombro si calcola nel punto del telaio; il suono dell'ingresso
+     * gli slot; {@link #dress} con la corporatura e il riassunto dello stato; il giocatore scende da cio' che cavalca e
+     * va nel punto del telaio con il suo yaw (il pitch resta il suo); l'entita' si elimina; il punto del telaio diventa
+     * la prima posizione sicura del giocatore ({@link SafeSpots}); infine {@link WornState#changed} (evento "entered"),
+     * dopo il teletrasporto, cosi' l'ingombro si calcola nel punto del telaio; il suono dell'ingresso
      * ({@link FrameSounds.Sound#ENTER}, design §12.13); per ultima, al primo ingresso della sessione, la riga dei tasti
      * in chat ({@link EntryHints#onEntered}). Gli slot armatura cambiano in silenzio
      * ({@link Placeholders#setArmorSlot}).
@@ -149,7 +150,7 @@ public final class FrameEntry {
             return false;
         }
         stowWornArmor(player, frames);
-        dress(player, SuitSummary.of(record.state()));
+        dress(player, record.state().build(), SuitSummary.of(record.state()));
         player.stopRiding();
         player.teleportTo(level, spot.x, spot.y, spot.z, record.yaw(), player.getXRot());
         frame.discard();
@@ -243,14 +244,22 @@ public final class FrameEntry {
                 (packet, player) -> exit(player));
     }
 
-    /**
-     * La parte comune della vestizione: i quattro segnaposto negli slot armatura e {@code summary} sullo stack del
-     * torso. Non cancella mai un oggetto vero: cio' che trova ancora in uno slot armatura e non e' un segnaposto va al
-     * giocatore con {@link Handouts#give}; i segnaposto gia' indossati si sostituiscono. Gli slot cambiano in
-     * silenzio ({@link Placeholders#setArmorSlot}). Non ricalcola le dimensioni: lo fa chi chiama, alla fine.
-     */
+    /** {@link #dress(ServerPlayer, FrameBuild, SuitSummary)} con il telaio di oggi ({@link FrameBuild#STANDARD}). */
     public static void dress(ServerPlayer player, SuitSummary summary) {
+        dress(player, FrameBuild.STANDARD, summary);
+    }
+
+    /**
+     * La parte comune della vestizione: i quattro segnaposto della corporatura negli slot armatura (il torso del
+     * pesante e' il suo, design exoframe pesante §2.2) e {@code summary} sullo stack del torso. Non cancella mai un
+     * oggetto vero: cio' che trova ancora in uno slot armatura e non e' un segnaposto va al giocatore con
+     * {@link Handouts#give}; i segnaposto gia' indossati, di una corporatura qualunque, si sostituiscono. Gli slot
+     * cambiano in silenzio ({@link Placeholders#setArmorSlot}). Non ricalcola le dimensioni: lo fa chi chiama, alla
+     * fine.
+     */
+    public static void dress(ServerPlayer player, FrameBuild build, SuitSummary summary) {
         Objects.requireNonNull(player, "player must not be null");
+        Objects.requireNonNull(build, "build must not be null");
         Objects.requireNonNull(summary, "summary must not be null");
         List<ItemStack> displaced = new ArrayList<>();
         for (EquipmentSlot slot : Placeholders.ARMOR_SLOTS) {
@@ -258,7 +267,7 @@ public final class FrameEntry {
             if (!old.isEmpty() && !Placeholders.isPlaceholder(old)) {
                 displaced.add(old);
             }
-            Placeholders.setArmorSlot(player, slot, Placeholders.create(slot, summary));
+            Placeholders.setArmorSlot(player, slot, Placeholders.create(build, slot, summary));
         }
         for (ItemStack stack : displaced) {
             Handouts.give(player, stack);

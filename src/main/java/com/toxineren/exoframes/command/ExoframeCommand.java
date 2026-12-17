@@ -24,6 +24,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.energy.EnergyState;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugEnergy;
@@ -75,12 +76,17 @@ import net.minecraft.world.item.ItemStack;
  * <li>{@code /exoframe debug wear scrap [state 0..3] [primary RRGGBB] [secondary RRGGBB]}: sei pezzi
  * {@link Tier#SCRAP} nella condizione data (0 intatto, 1 danneggiato, 2 critico, 3 rotto; 0 se omessa) e con i
  * colori dati in esadecimale senza {@code #} (non dipinti se omessi);</li>
+ * <li>{@code /exoframe debug wear heavy bare} e
+ * {@code /exoframe debug wear heavy scrap [state 0..3] [primary RRGGBB] [secondary RRGGBB]}: gli stessi, con il
+ * pesante (design exoframe pesante §6.1);</li>
  * <li>{@code /exoframe debug wear off}: elimina il telaio che il giocatore indossa, comunque ci sia entrato (anche uno
  * entrato da un telaio piazzato, con i suoi pezzi e la sua cella): l'armatura stivata gli torna, il record si toglie
  * dal registro e i segnaposto se ne vanno.</li>
  * </ul>
  * {@code bare} e {@code scrap} creano il record indossato se il giocatore non ne ha uno, altrimenti ne sostituiscono
- * pezzi e cella (quelli che c'erano si eliminano), sempre con una cella carica; l'armatura stivata non si tocca. Il
+ * pezzi e cella (quelli che c'erano si eliminano), sempre con una cella carica; l'armatura stivata non si tocca. Se il
+ * giocatore indossa un telaio dell'altra corporatura, prima lo eliminano come {@code off} e poi ne creano uno nuovo
+ * ({@link DebugWear#wear}): la corporatura di un record non cambia mai. Il
  * ramo {@code place} piazza un telaio nel mondo ({@link FramePlacement}) al suolo sotto i piedi di chi lo esegue, con il
  * suo orientamento e lui come proprietario (rifiutato, come l'oggetto telaio, se li' il telaio non ci sta o se il punto
  * e' fuori dal bordo del mondo):
@@ -149,8 +155,14 @@ public final class ExoframeCommand {
                         .requires(source -> source.hasPermission(OPERATOR_LEVEL))
                         .then(Commands.literal("wear")
                                 .then(Commands.literal("bare")
-                                        .executes(context -> wear(context, SuitSummary.BARE, "wear.bare")))
-                                .then(scrapBranch())
+                                        .executes(context -> wear(context, FrameBuild.STANDARD, SuitSummary.BARE,
+                                                "wear.bare")))
+                                .then(scrapBranch(FrameBuild.STANDARD))
+                                .then(Commands.literal("heavy")
+                                        .then(Commands.literal("bare")
+                                                .executes(context -> wear(context, FrameBuild.HEAVY,
+                                                        SuitSummary.BARE, "wear.heavy_bare")))
+                                        .then(scrapBranch(FrameBuild.HEAVY)))
                                 .then(Commands.literal("off")
                                         .executes(ExoframeCommand::debugRemove)))
                         .then(Commands.literal("place")
@@ -168,17 +180,20 @@ public final class ExoframeCommand {
                                                 BoolArgumentType.getBool(context, VALUE)))))));
     }
 
-    /** {@code scrap [state] [primary] [secondary]}: ogni argomento opzionale e' ammesso solo dopo i precedenti. */
-    private static LiteralArgumentBuilder<CommandSourceStack> scrapBranch() {
+    /**
+     * {@code scrap [state] [primary] [secondary]} per la corporatura data: ogni argomento opzionale e' ammesso solo
+     * dopo i precedenti.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> scrapBranch(FrameBuild build) {
         return Commands.literal("scrap")
-                .executes(context -> wearScrap(context, 0, null, null))
+                .executes(context -> wearScrap(context, build, 0, null, null))
                 .then(Commands.argument(STATE, IntegerArgumentType.integer(0, 3))
-                        .executes(context -> wearScrap(context, state(context), null, null))
+                        .executes(context -> wearScrap(context, build, state(context), null, null))
                         .then(Commands.argument(PRIMARY, StringArgumentType.word())
-                                .executes(context -> wearScrap(context, state(context),
+                                .executes(context -> wearScrap(context, build, state(context),
                                         StringArgumentType.getString(context, PRIMARY), null))
                                 .then(Commands.argument(SECONDARY, StringArgumentType.word())
-                                        .executes(context -> wearScrap(context, state(context),
+                                        .executes(context -> wearScrap(context, build, state(context),
                                                 StringArgumentType.getString(context, PRIMARY),
                                                 StringArgumentType.getString(context, SECONDARY))))));
     }
@@ -188,24 +203,30 @@ public final class ExoframeCommand {
     }
 
     /**
-     * Sei pezzi {@link Tier#SCRAP}; {@code state} e' l'indice in {@link PieceCondition}, gia' limitato a 0..3
-     * dall'argomento. I colori si leggono prima di toccare l'inventario: un colore malformato non cambia nulla.
+     * Sei pezzi {@link Tier#SCRAP} sul telaio della corporatura data; {@code state} e' l'indice in
+     * {@link PieceCondition}, gia' limitato a 0..3 dall'argomento. I colori si leggono prima di toccare l'inventario:
+     * un colore malformato non cambia nulla.
      */
-    private static int wearScrap(CommandContext<CommandSourceStack> context, int state, String primary,
-            String secondary) throws CommandSyntaxException {
+    private static int wearScrap(CommandContext<CommandSourceStack> context, FrameBuild build, int state,
+            String primary, String secondary) throws CommandSyntaxException {
         Appearance appearance = new Appearance(parseColor(primary), parseColor(secondary), List.of());
         PieceLook look = new PieceLook(Tier.SCRAP, PieceCondition.values()[state], appearance);
         Map<PieceSlot, PieceLook> pieces = new EnumMap<>(PieceSlot.class);
         for (PieceSlot slot : PieceSlot.values()) {
             pieces.put(slot, look);
         }
-        return wear(context, new SuitSummary(pieces), "wear.scrap");
+        String feedback = switch (build) {
+            case STANDARD -> "wear.scrap";
+            case HEAVY -> "wear.heavy_scrap";
+        };
+        return wear(context, build, new SuitSummary(pieces), feedback);
     }
 
-    private static int wear(CommandContext<CommandSourceStack> context, SuitSummary summary, String feedback)
-            throws CommandSyntaxException {
+    /** Veste chi esegue con un telaio della corporatura data ({@link DebugWear#wear}) e lo dice. */
+    private static int wear(CommandContext<CommandSourceStack> context, FrameBuild build, SuitSummary summary,
+            String feedback) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        DebugWear.wear(player, summary);
+        DebugWear.wear(player, build, summary);
         context.getSource().sendSuccess(() -> Component.translatable(LANG + feedback), false);
         return 1;
     }

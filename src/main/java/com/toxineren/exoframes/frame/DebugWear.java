@@ -10,6 +10,7 @@ import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.Map;
 import java.util.Objects;
@@ -28,25 +29,41 @@ public final class DebugWear {
     private DebugWear() {
     }
 
-    /**
-     * Crea il record indossato del giocatore se non ne ha uno, con lui come proprietario, oppure ne sostituisce pezzi
-     * e cella, cosi' che il riassunto dello stato sia esattamente {@code summary}: per ogni slot del riassunto un
-     * pezzo nuovo del suo livello, con la durabilita' piu' alta che da' la sua condizione e con il suo aspetto; gli
-     * altri slot vuoti (i pezzi che c'erano si eliminano); una cella carica. L'armatura stivata nel record non si
-     * tocca. Poi lo veste ({@link FrameEntry#dress}): cio' che occupava gli slot armatura va nell'inventario, o a
-     * terra ai piedi del giocatore se non entra ({@link Handouts#give}). Infine {@link WornState#changed} (evento
-     * "worn by debug command", nel punto del giocatore).
-     */
+    /** {@link #wear(ServerPlayer, FrameBuild, SuitSummary)} con il telaio di oggi ({@link FrameBuild#STANDARD}). */
     public static void wear(ServerPlayer player, SuitSummary summary) {
+        wear(player, FrameBuild.STANDARD, summary);
+    }
+
+    /**
+     * Crea il record indossato del giocatore se non ne ha uno, con la corporatura data e lui come proprietario, oppure
+     * ne sostituisce pezzi e cella, cosi' che il riassunto dello stato sia esattamente {@code summary}: per ogni slot
+     * del riassunto un pezzo nuovo del suo livello, con la durabilita' piu' alta che da' la sua condizione e con il suo
+     * aspetto; gli altri slot vuoti (i pezzi che c'erano si eliminano); una cella carica. L'armatura stivata nel record
+     * non si tocca. Poi lo veste con i segnaposto della corporatura del record ({@link FrameEntry#dress}): cio' che
+     * occupava gli slot armatura va nell'inventario, o a terra ai piedi del giocatore se non entra
+     * ({@link Handouts#give}). Infine {@link WornState#changed} (evento "worn by debug command", nel punto del
+     * giocatore).
+     * <p>
+     * Il cambio di corporatura (design exoframe pesante §6.1): la corporatura di un record non cambia mai, quindi se il
+     * giocatore indossa un telaio dell'altra corporatura prima fa cio' che fa {@link #remove} (segnaposto tolti,
+     * armatura stivata restituita, record cancellato, {@link WornState#changed}), e il record nuovo nasce con quella
+     * data. Con la stessa corporatura il record resta lo stesso.
+     */
+    public static void wear(ServerPlayer player, FrameBuild build, SuitSummary summary) {
         Objects.requireNonNull(player, "player must not be null");
+        Objects.requireNonNull(build, "build must not be null");
         Objects.requireNonNull(summary, "summary must not be null");
         FrameStateAccess frames = Compat.frameState();
-        frames.update(player, state -> rebuild(state, player, summary));
+        Optional<FrameState> worn = frames.get(player);
+        if (worn.isPresent() && worn.get().build() != build) {
+            remove(player);
+        }
+        frames.update(player, build, state -> rebuild(state, player, summary));
         FrameState state = frames.get(player).orElseThrow(
                 () -> new IllegalStateException("no worn frame for " + player.getUUID() + " after update"));
         UUID frameId = frames.wornFrameId(player).orElseThrow(
                 () -> new IllegalStateException("no worn frame id for " + player.getUUID() + " after update"));
-        FrameEntry.dress(player, SuitSummary.of(state));
+        FrameEntry.dress(player, state.build(), SuitSummary.of(state));
         // grandezza reale nello stesso tick, senza aspettare SuitSize.tick
         WornState.changed(player, "worn by debug command", frameId, player.serverLevel(), player.position());
     }

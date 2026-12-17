@@ -3,6 +3,7 @@ package com.toxineren.exoframes.frame;
 import com.google.common.collect.MapMaker;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.SuitSummary;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.PlayerEvent;
@@ -22,10 +23,11 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Slot armatura bloccati per autoriparazione (design, par. 4.3 e 5.5): il registro e' la verita' (par. 4.5) e i
  * segnaposto ne sono l'ombra. A ogni tick del server, per ogni giocatore: con un record indossato i quattro segnaposto
- * stanno nei loro slot armatura e in nessun altro posto, e il torso porta il riassunto dello stato; senza record non
- * c'e' nessun segnaposto, da nessuna parte. Cosi' valgono anche il rientro nel gioco (stato senza segnaposto: si
- * rimettono; segnaposto senza stato: si tolgono) e qualunque cosa abbiano fatto il giocatore o altre mod. Vale in ogni
- * modalita' di gioco. Difetto noto: cliccando uno slot armatura il segnaposto lampeggia sul cursore per un tick.
+ * della sua corporatura stanno nei loro slot armatura e in nessun altro posto, e il torso porta il riassunto dello
+ * stato; senza record non c'e' nessun segnaposto, da nessuna parte. Cosi' valgono anche il rientro nel gioco (stato
+ * senza segnaposto: si rimettono; segnaposto senza stato: si tolgono) e qualunque cosa abbiano fatto il giocatore o
+ * altre mod. Vale in ogni modalita' di gioco. Difetto noto: cliccando uno slot armatura il segnaposto lampeggia sul
+ * cursore per un tick.
  * <p>
  * Per un giocatore con tuta e slot in ordine il tick non decodifica dati degli stack e non scrive nulla: ricorda, per
  * giocatore, gli stack che ha visto o scritto negli slot armatura e il riassunto del torso, e li confronta per
@@ -75,10 +77,12 @@ public final class SlotGuard {
     /**
      * Riallinea i segnaposto del giocatore al registro ({@link Compat#frameState()}).
      * <ul>
-     * <li>Con un record indossato: ogni slot armatura ha il suo segnaposto; uno mancante si rimette, un segnaposto
-     * sbagliato si elimina e si sostituisce, un oggetto vero trovato li' va al giocatore con {@link Handouts#give}. Il
-     * riassunto sul torso e' quello dello stato, e si riscrive solo se e' diverso. Le copie dei segnaposto altrove
-     * (inventario, mano secondaria, cursore, griglia di fabbricazione, menu aperto) si eliminano.</li>
+     * <li>Con un record indossato: ogni slot armatura ha il suo segnaposto, quello della corporatura del record (il
+     * torso del pesante e' il suo, design exoframe pesante §2.2); uno mancante si rimette, un segnaposto sbagliato
+     * (anche il torso dell'altra corporatura) si elimina e si sostituisce, un oggetto vero trovato li' va al giocatore
+     * con {@link Handouts#give}. Il riassunto sul torso e' quello dello stato, e si riscrive solo se e' diverso. Le
+     * copie dei segnaposto altrove (inventario, mano secondaria, cursore, griglia di fabbricazione, menu aperto) si
+     * eliminano.</li>
      * <li>Senza record indossato: i segnaposto negli slot armatura si eliminano a ogni tick
      * ({@link Placeholders#removeFromArmor}), quelli in ogni altro posto quando il contatore dei tick del giocatore e'
      * un multiplo di {@link #FULL_SCAN_TICKS} ({@link Placeholders#removeAll}).</li>
@@ -97,6 +101,7 @@ public final class SlotGuard {
             }
             return;
         }
+        FrameBuild build = state.get().build();
         SuitSummary summary = SuitSummary.of(state.get());
         Dressed last = DRESSED.get(player);
         ItemStack[] seen = new ItemStack[Placeholders.ARMOR_SLOTS.size()];
@@ -105,7 +110,7 @@ public final class SlotGuard {
         for (int i = 0; i < seen.length; i++) {
             EquipmentSlot slot = Placeholders.ARMOR_SLOTS.get(i);
             ItemStack current = player.getInventory().armor.get(slot.getIndex());
-            if (Placeholders.isPlaceholderOf(slot, current)) {
+            if (Placeholders.isPlaceholderOf(build, slot, current)) {
                 // il riassunto si legge dal torso solo se lo stack non e' quello gia' visto dal tick
                 boolean summaryOk = slot != EquipmentSlot.CHEST || summary.equals(
                         last != null && current == last.stacks[i] ? last.summary
@@ -118,7 +123,7 @@ public final class SlotGuard {
             if (!current.isEmpty() && !Placeholders.isPlaceholder(current)) {
                 displaced.add(current);
             }
-            seen[i] = Placeholders.create(slot, summary);
+            seen[i] = Placeholders.create(build, slot, summary);
             Placeholders.setArmorSlot(player, slot, seen[i]);
             changed = true;
         }

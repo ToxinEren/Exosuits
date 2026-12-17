@@ -4,6 +4,8 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.CompatEntity;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.SuitSummary;
+import com.toxineren.exoframes.content.ModEntities;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.SuitSize;
 import java.util.Objects;
@@ -59,6 +61,14 @@ public final class ExoframeEntity extends CompatEntity {
     /** L'identita' del telaio: l'UUID dell'entita'. */
     public UUID frameId() {
         return getUUID();
+    }
+
+    /**
+     * La corporatura del telaio, dal tipo dell'entita' ({@link ModEntities#buildOf}): arriva ai client con il pacchetto
+     * di spawn, e il client la legge solo da qui (design exoframe pesante §2.2, §2.4).
+     */
+    public FrameBuild build() {
+        return ModEntities.buildOf(getType());
     }
 
     /**

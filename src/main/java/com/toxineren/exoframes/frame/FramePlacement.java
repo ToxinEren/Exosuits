@@ -94,8 +94,9 @@ public final class FramePlacement {
     }
 
     /**
-     * Crea e aggiunge al livello l'entita' di un record piazzato che esiste gia': con il suo UUID, nel suo punto, con
-     * il suo orientamento e con il riassunto del suo stato, giusto fin dal primo pacchetto ai client.
+     * Crea e aggiunge al livello l'entita' di un record piazzato che esiste gia': del tipo della corporatura del record
+     * ({@link ModEntities#type}, design exoframe pesante §2.2), con il suo UUID, nel suo punto, con il suo orientamento
+     * e con il riassunto del suo stato, giusta fin dal primo pacchetto ai client.
      *
      * @throws IllegalArgumentException se il record e' piazzato in un'altra dimensione
      */
@@ -106,7 +107,7 @@ public final class FramePlacement {
             throw new IllegalArgumentException("frame " + frame.frameId() + " is placed in " + frame.dimension()
                     + ", not in " + level.dimension());
         }
-        ExoframeEntity entity = new ExoframeEntity(ModEntities.EXOFRAME.get(), level);
+        ExoframeEntity entity = new ExoframeEntity(ModEntities.type(frame.state().build()).get(), level);
         entity.setUUID(frame.frameId());
         Vec3 spot = frame.position();
         entity.moveTo(spot.x, spot.y, spot.z, frame.yaw(), 0f);
