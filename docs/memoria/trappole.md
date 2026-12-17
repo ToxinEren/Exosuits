@@ -102,7 +102,8 @@ Ogni voce dice cosa succede e come si evita.
 - **Errori di disegno**: un errore dentro un disegno della tuta lo prendono `SuitDraw` e `FirstPersonArm`. Lo scrivono una volta sola nel log, "Suit rendering failed…".
 - **Stonecutter**: un ramo spento sta dentro `/* … */`, quindi al suo interno mai un Javadoc `/** … */`: il primo `*/` chiude il blocco.
 - **`check_sources.sh`** (regole 7 e 8): anche un commento o un test che nomina `net.minecraft.client` o `com.mojang.blaze3d` fuori dai quattro pacchetti client e dagli entrypoint client di `platform/` lo fa fallire.
-- **Mixin nuovi**: il design M3 §3 li ammette solo dove nessun evento basta. Ognuno va nel design, in `docs/compat.md` ("Mixin") e nelle liste del controllo (e2) di `tools/check_jars.sh`, altrimenti quel controllo fallisce.
+- **Mixin nuovi**: il design M3 §3 li ammette solo dove nessun evento basta. Ognuno va nel design, in `docs/compat.md` ("Mixin") e nelle liste del controllo (e2) di `tools/check_jars.sh`, altrimenti quel controllo fallisce. Un mixin della configurazione solo di Fabric (`redstone_exoframes.fabric.mixins.json`, dalla 4p-1) va invece nel controllo (e3), che (e2) non vede.
+- **Build con avvertenze di Kotlin**: `build.gradle.kts:82-99` (`loom.runs`) dà avvertenze di deprecazione quando lo script si ricompila. Sono preesistenti, non di un task (17/12).
 - **Giocatore finto dei test in mondo**: `isCreative()` è sempre vero, ma su 1.20.1-forge non ha instabuild. `GameTests.operatorPlayer` segue la modalità di gioco. Ogni test imposta da sé la modalità che gli serve (`docs/compat.md`, voce GameTests).
 
 ## Rete, build, git
