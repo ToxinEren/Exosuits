@@ -1,0 +1,50 @@
+package com.toxineren.exoframes.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import org.junit.jupiter.api.Test;
+
+/**
+ * I numeri del solo disegno per corporatura (design exoframe pesante §2.3): il telaio di oggi tiene le costanti di
+ * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5).
+ */
+class BuildLookTest {
+
+    @Test
+    void standardKeepsTodaysDrawingNumbers() {
+        BuildLook look = BuildLook.STANDARD;
+
+        assertEquals(SuitScale.S, look.scale(), "scale");
+        assertEquals(SuitScale.PILOT_RAISE_PX, look.pilotRaisePx(), "pilot raise");
+        assertEquals(FirstPersonArm.SUIT_PALM_OUT_PX, look.palmOutPx(), "palm out");
+        assertEquals(FirstPersonArm.SUIT_PALM_DOWN_PX, look.palmDownPx(), "palm down");
+        assertEquals(0f, look.palmZPx(), "palm z");
+        assertEquals(PilotPose.HAND_OFFSET_OUT_PX, look.gripOutPx(), "grip out");
+        assertEquals(PilotPose.HAND_OFFSET_DOWN_PX, look.gripDownPx(), "grip down");
+        assertEquals(0f, look.gripZPx(), "grip z");
+        assertEquals(FirstPersonArm.SCALE, look.armScale(), "first person arm scale");
+        assertEquals(FirstPersonArm.SIDE_SHIFT_PX, look.armShiftPx(), "first person arm shift");
+        assertEquals(Float.POSITIVE_INFINITY, look.headDownLimitDeg(), "no head limit");
+        assertSame(look, BuildLook.of(FrameBuild.STANDARD));
+    }
+
+    @Test
+    void heavyHasTheDrawingNumbersOfTheDesign() {
+        BuildLook look = BuildLook.HEAVY;
+
+        assertEquals(3f, look.scale(), "scale");
+        assertEquals(36f, look.pilotRaisePx(), "pilot raise");
+        assertEquals(2.125f, look.palmOutPx(), "palm out");
+        assertEquals(8.875f, look.palmDownPx(), "palm down");
+        assertEquals(-0.125f, look.palmZPx(), "palm z");
+        assertEquals(0.75f, look.gripOutPx(), "grip out");
+        assertEquals(0f, look.gripDownPx(), "grip down");
+        assertEquals(0.75f, look.gripZPx(), "grip z");
+        assertEquals(1.3f, look.armScale(), "first person arm scale");
+        assertEquals(0f, look.armShiftPx(), "first person arm shift");
+        assertEquals(20f, look.headDownLimitDeg(), "head down limit");
+        assertSame(look, BuildLook.of(FrameBuild.HEAVY));
+    }
+}

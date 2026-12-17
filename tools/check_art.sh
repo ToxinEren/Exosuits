@@ -4,7 +4,9 @@
 # e animazioni in una cartella temporanea e li confronta con i file committati in
 # src/main/resources/assets/redstone_exoframes: byte per byte i JSON; per le PNG (atlante e maschera) blocchi, IHDR e
 # pixel decompressi (tools/art/compare_png.py), perche' i byte compressi dipendono dalla build di zlib. Poi rigenera
-# allo stesso modo la stazione di manutenzione nella direzione scelta dal proprietario (tools/art/station.py
+# allo stesso modo il segnaposto del telaio pesante (tools/art/heavy_placeholder.py, design exoframe pesante §4.5:
+# geometria, atlante e maschera luminosa) e lo confronta come i file di build.py. Poi rigenera allo stesso modo la
+# stazione di manutenzione nella direzione scelta dal proprietario (tools/art/station.py
 # --direction officina: i modelli delle due meta', le texture e l'icona) e la confronta con i file committati, JSON
 # byte per byte e PNG con compare_png.py; ogni modello o texture della stazione committato deve essere uno di quelli
 # generati. Poi rigenera allo stesso modo le tre texture dell'interfaccia nello stile A (tools/art/gui.py --kit: la
@@ -52,6 +54,31 @@ for f in "${files[@]}"; do
         fi
     elif ! cmp -s "$tmp/$f" "$assets/$f"; then
         echo "FAIL: $assets/$f diverso da quello generato (rigenerare con python3 tools/art/build.py)" >&2
+        fail=1
+    fi
+done
+
+# segnaposto del telaio pesante (design exoframe pesante §4.5), fino alla sua grafica: tools/art/heavy_placeholder.py
+# scrive gli stessi percorsi relativi agli asset del mod, in una sottocartella sua, e i tre file si confrontano come
+# quelli di build.py
+heavy_files=(geo/exoframe_heavy.geo.json textures/entity/exoframe_heavy.png textures/entity/exoframe_heavy_glowmask.png)
+heavy_regen="python3 -I tools/art/heavy_placeholder.py"
+if ! python3 -I tools/art/heavy_placeholder.py --out "$tmp/heavy" >"$tmp/heavy.log" 2>&1; then
+    cat "$tmp/heavy.log" >&2
+    echo "FAIL: tools/art/heavy_placeholder.py non e' riuscito" >&2
+    exit 1
+fi
+for f in "${heavy_files[@]}"; do
+    if [ ! -f "$assets/$f" ]; then
+        echo "FAIL: manca $assets/$f (rigenerare con $heavy_regen)" >&2
+        fail=1
+    elif [ "${f##*.}" = png ]; then
+        if ! python3 tools/art/compare_png.py "$tmp/heavy/$f" "$assets/$f"; then
+            echo "FAIL: $assets/$f diverso da quello generato (rigenerare con $heavy_regen)" >&2
+            fail=1
+        fi
+    elif ! cmp -s "$tmp/heavy/$f" "$assets/$f"; then
+        echo "FAIL: $assets/$f diverso da quello generato (rigenerare con $heavy_regen)" >&2
         fail=1
     fi
 done

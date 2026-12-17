@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.content.ModItems;
+import com.toxineren.exoframes.frame.Placeholders;
 import com.toxineren.exoframes.frame.SuitSize;
 import java.util.Map;
 import net.minecraft.client.model.PlayerModel;
@@ -17,12 +18,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Layer del renderer del giocatore che disegna la tuta: se il giocatore la indossa ({@link SuitSize#wearsSuit}: il
- * segnaposto {@link ModItems#EXOFRAME_TORSO} nello slot del petto) e il segnaposto ha un riassunto visivo leggibile,
- * costruisce la {@link SuitView} ({@link SuitDraw#view}) e la disegna con {@link SuitDraw#draw}, annullando il
- * sollevamento del pilota. In ogni altro caso non disegna nulla, e non lancia mai: un errore si scrive nel log una
- * volta per caricamento dei renderer (vedi {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una tuta
- * incompleta.
+ * Layer del renderer del giocatore che disegna la tuta: se il giocatore la indossa ({@link SuitSize#wearsSuit}: uno
+ * dei due segnaposto del torso, {@link ModItems#EXOFRAME_TORSO} o {@link ModItems#EXOFRAME_HEAVY_TORSO}, nello slot
+ * del petto) e il segnaposto ha un riassunto visivo leggibile, costruisce la {@link SuitView} con la corporatura che
+ * dice il segnaposto ({@link Placeholders#torsoBuild}, {@link SuitDraw#view}) e la disegna con {@link SuitDraw#draw},
+ * annullando il sollevamento del pilota della stessa corporatura (design exoframe pesante §2.4, §3.1). In ogni altro
+ * caso non disegna nulla, e non lancia mai: un errore si scrive nel log una volta per caricamento dei renderer (vedi
+ * {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una tuta incompleta.
  * <p>
  * Il riassunto si decodifica una volta per stack, non a ogni fotogramma (vedi {@link #view(Player)}).
  */
@@ -46,9 +48,10 @@ public final class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         SuitView view = suitView(player);
         if (view != null) {
             // Il disegno del giocatore e' sollevato nello spazio del modello dal mixin del renderer (PilotPose, in coda
-            // a PlayerRenderer.scale): la tuta non lo segue, cosi' i suoi piedi restano sul corpo a terra in ogni posa.
+            // a PlayerRenderer.scale), di quanto dice la corporatura della stessa vista: la tuta non lo segue, cosi' i
+            // suoi piedi restano sul corpo a terra in ogni posa.
             SuitDraw.draw(player, getParentModel(), pose, buffers, packedLight, partialTick, view,
-                    SuitScale.PILOT_RAISE_PX);
+                    BuildLook.of(view.build()).pilotRaisePx());
         }
     }
 
@@ -100,12 +103,21 @@ public final class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         return cached.view();
     }
 
+    /**
+     * La vista dello stack del petto, con la corporatura del segnaposto del torso: dipende solo dallo stack, che la
+     * cache confronta con la sua copia (oggetto compreso).
+     */
     private static Decoded decode(ItemStack stack) {
-        SuitView view = Compat.itemData().suitSummary(stack).map(SuitDraw::view).orElse(null);
+        SuitView view = Placeholders.torsoBuild(stack)
+                .flatMap(build -> Compat.itemData().suitSummary(stack).map(summary -> SuitDraw.view(summary, build)))
+                .orElse(null);
         return new Decoded(stack.copy(), view);
     }
 
-    /** Copia dello stack al momento della decodifica e vista che ne risulta (null: riassunto assente o illeggibile). */
+    /**
+     * Copia dello stack al momento della decodifica e vista che ne risulta (null: riassunto assente o illeggibile, o
+     * uno stack che non e' un segnaposto del torso).
+     */
     private record Decoded(ItemStack snapshot, SuitView view) {
     }
 }

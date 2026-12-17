@@ -15,15 +15,17 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Il pilota dentro la tuta (design, par. 4.7 e 5.2): il disegno del giocatore che indossa la tuta si solleva di
- * {@link SuitScale#PILOT_RAISE_PX} pixel del modello, perde le gambe (sempre) e le parti coperte da un pezzo montato,
- * e l'oggetto impugnato passa nella mano della tuta, ingrandito di {@link SuitScale#S}.
+ * Il pilota dentro la tuta (design, par. 4.7 e 5.2): il disegno del giocatore che indossa la tuta si solleva del
+ * sollevamento della corporatura della tuta ({@link BuildLook#pilotRaisePx}: {@link SuitScale#PILOT_RAISE_PX} pixel del
+ * modello nel telaio di oggi, 36 nel pesante, design exoframe pesante §3.1), perde le gambe (sempre) e le parti coperte
+ * da un pezzo montato, e l'oggetto impugnato passa nella mano della tuta, ingrandito di {@link SuitScale#S}.
  * <p>
  * Il sollevamento e' nello spazio del modello, dopo le rotazioni della posa (sdraiato, nuoto, caduta della morte) e
  * dopo l'attributo {@code scale} di 1.21.1: pilota e tuta (che lo annulla in {@link SuitLayer}, nello stesso spazio)
  * restano allineati tra loro e con il corpo a terra in ogni posa. L'etichetta del nome si disegna fuori da quello
  * spazio e il sollevamento non la sposta: la porta sopra la testa della tuta la grandezza reale
- * ({@link com.toxineren.exoframes.frame.SuitSize}), perche' sta all'altezza dell'ingombro piu' 0,5, cioe' a 3,47.
+ * ({@link com.toxineren.exoframes.frame.SuitSize}), perche' sta all'altezza dell'ingombro piu' 0,5, cioe' a 3,47 con il
+ * telaio di oggi e a 5,45 con il pesante.
  * <p>
  * La logica del pilota sta qui. I due mixin client ({@code mixin/client/PlayerRendererMixin} e
  * {@code mixin/client/ItemInHandLayerMixin}) non hanno stato e fanno una sola chiamata per aggancio: gli agganci del
@@ -105,12 +107,17 @@ public final class PilotPose {
         return SuitLayer.wearsSuit(player) && !player.isSpectator();
     }
 
-    /**
-     * Solleva il disegno del pilota di {@link SuitScale#PILOT_RAISE_PX} pixel, nello spazio del modello (y verso il
-     * basso, unita' di 16 pixel): va applicato dopo la scala del modello del giocatore.
-     */
+    /** Solleva il disegno del pilota quanto nel telaio di oggi: {@link #raise(PoseStack, float)} con il suo numero. */
     public static void raise(PoseStack pose) {
-        pose.translate(0f, -SuitScale.PILOT_RAISE_PX / 16f, 0f);
+        raise(pose, BuildLook.STANDARD.pilotRaisePx());
+    }
+
+    /**
+     * Solleva il disegno del pilota di {@code raisePx} pixel, nello spazio del modello (y verso il basso, unita' di 16
+     * pixel): va applicato dopo la scala del modello del giocatore.
+     */
+    public static void raise(PoseStack pose, float raisePx) {
+        pose.translate(0f, -raisePx / 16f, 0f);
     }
 
     /** Spegne le parti date e il loro secondo strato della skin. */
@@ -176,12 +183,17 @@ public final class PilotPose {
 
     /**
      * In coda a {@code PlayerRenderer.scale(AbstractClientPlayer, PoseStack, float)}, che
-     * {@code LivingEntityRenderer.render} chiama dentro il proprio push/pop dopo rotazioni e ribaltamento: il
-     * sollevamento sparisce con quel pop.
+     * {@code LivingEntityRenderer.render} chiama dentro il proprio push/pop dopo rotazioni e ribaltamento: solleva il
+     * pilota di quanto dice la corporatura della vista ({@link BuildLook#pilotRaisePx}, design exoframe pesante §3.1),
+     * lo stesso sollevamento che {@link SuitLayer} annulla per la tuta; il sollevamento sparisce con quel pop. Stesse
+     * condizioni di {@link #applies}.
      */
     public static void onScale(AbstractClientPlayer player, PoseStack pose) {
-        if (applies(player)) {
-            raise(pose);
+        if (!player.isSpectator()) {
+            SuitView view = SuitLayer.suitView(player);
+            if (view != null) {
+                raise(pose, BuildLook.of(view.build()).pilotRaisePx());
+            }
         }
     }
 

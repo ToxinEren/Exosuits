@@ -356,6 +356,25 @@ file) e che si piega poco verso l'alto nei due segmenti successivi (+5 gradi). T
 sopra e sotto comprese, facce specchiate (`uv_size` negativo) specchiate. La texture d'esempio e' animata
 (64x192, tre fotogrammi): se il visore la mostra stirata, ha perso la gestione dei fotogrammi.
 
+## Segnaposto del telaio pesante (design exoframe pesante §4.5)
+
+Finche' il proprietario non dice si' alla grafica del pesante, il pesante si disegna con un segnaposto: scatole a tinte
+piatte con le misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Lo scrive
+`heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a ogni esecuzione):
+`geo/exoframe_heavy.geo.json` (`geometry.exoframe_heavy`: le 86 ossa della mod con i loro perni, ogni osso con le
+scatole del suo ingombro, tolto il tunnel della cella, e la cella nel telaio del busto),
+`textures/entity/exoframe_heavy.png` (atlante 1024x1024: quattro campioni di 8x8 texel, grigio medio per il telaio,
+grigio chiaro per le zone `p1` e `p2`, grigio scuro per le `n`, trasparente per le decalcomanie, e la faccia dietro
+della cella in rosso a UV (357, 25), 14x6; il resto trasparente) e `textures/entity/exoframe_heavy_glowmask.png`
+(accesa solo la faccia della cella). `check_art.sh` lo rigenera in una cartella temporanea e confronta i tre file come
+quelli di `build.py`; `HeavyPlaceholderGeometryTest` e `GlowMaskTest` ne provano le regole. La grafica del pesante,
+quando arriva, sostituisce gli stessi tre file.
+
+    python3 -I tools/art/heavy_placeholder.py  rigenera i tre file in
+                                               src/main/resources/assets/redstone_exoframes/
+    python3 -I tools/art/heavy_placeholder.py --out <dir>
+                                               li scrive in <dir>/geo e <dir>/textures/entity
+
 ## Stazione di manutenzione (parte 4d)
 
 Genera la grafica del blocco stazione (design M4, §5.1) in una delle direzioni proposte al proprietario: i modelli di

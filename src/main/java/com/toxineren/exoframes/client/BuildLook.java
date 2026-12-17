@@ -1,0 +1,51 @@
+package com.toxineren.exoframes.client;
+
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import java.util.Objects;
+
+/**
+ * I numeri del solo disegno di una corporatura (design exoframe pesante §2.3): la tabella del client accanto a
+ * {@link FrameBuild}, che tiene i numeri che servono al server o ai due lati. Java puro, senza classi di Minecraft:
+ * le costanti di oggi che {@link #STANDARD} prende dalle loro classi sono costanti di compilazione. {@link #STANDARD}
+ * ha le costanti di oggi, che non cambiano (design exoframe pesante §2.6); {@link #HEAVY} i valori del design. Le
+ * distanze sono in pixel del modello, quelle del braccio e della mano in pixel della tuta non scalata, come le
+ * costanti di oggi.
+ *
+ * @param scale la scala della tuta attorno ai piedi, e dell'oggetto nella sua mano
+ * @param pilotRaisePx il sollevamento del pilota nello spazio del modello del giocatore
+ * @param palmOutPx il centro del palmo della tuta verso l'esterno, dal perno del braccio
+ * @param palmDownPx il centro del palmo lungo il braccio, dal perno
+ * @param palmZPx il centro del palmo in profondita', dal perno
+ * @param gripOutPx l'oggetto impugnato verso l'esterno, dal punto d'impugnatura del gioco base
+ * @param gripDownPx l'oggetto impugnato lungo il braccio, verso la mano
+ * @param gripZPx l'oggetto impugnato in profondita'
+ * @param armScale la grandezza K del braccio della tuta in prima persona
+ * @param armShiftPx lo spostamento del palmo in prima persona lungo la direzione laterale
+ * @param headDownLimitDeg di quanti gradi al piu' la testa della tuta guarda in giu'; infinito: nessun limite
+ */
+public record BuildLook(float scale, float pilotRaisePx, float palmOutPx, float palmDownPx, float palmZPx,
+        float gripOutPx, float gripDownPx, float gripZPx, float armScale, float armShiftPx, float headDownLimitDeg) {
+
+    /** Il telaio di oggi: le costanti di oggi, e la testa senza limite. */
+    public static final BuildLook STANDARD = new BuildLook(SuitScale.S, SuitScale.PILOT_RAISE_PX,
+            FirstPersonArm.SUIT_PALM_OUT_PX, FirstPersonArm.SUIT_PALM_DOWN_PX, 0f, PilotPose.HAND_OFFSET_OUT_PX,
+            PilotPose.HAND_OFFSET_DOWN_PX, 0f, FirstPersonArm.SCALE, FirstPersonArm.SIDE_SHIFT_PX,
+            Float.POSITIVE_INFINITY);
+
+    /**
+     * Il pesante: scala 3 e il pilota sollevato di 12 volte la scala, 36 px (design exoframe pesante §3.1); il palmo
+     * sul centro del palmo della mano, (-7,125; 13,125; -0,125) con il perno in (-5, 22, 0) (§3.5, §4.5); l'impugnatura
+     * che porta il punto del gioco base dentro la base di una colonna di dita della mano (§3.5, §10.4); il braccio in
+     * prima persona a K 1,3 senza spostamento (§3.5); la testa al piu' 20 gradi in giu' (§3.2).
+     */
+    public static final BuildLook HEAVY = new BuildLook(3f, 36f, 2.125f, 8.875f, -0.125f, 0.75f, 0f, 0.75f, 1.3f,
+            0f, 20f);
+
+    /** La riga della corporatura. */
+    public static BuildLook of(FrameBuild build) {
+        return switch (Objects.requireNonNull(build, "build must not be null")) {
+            case STANDARD -> STANDARD;
+            case HEAVY -> HEAVY;
+        };
+    }
+}

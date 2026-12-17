@@ -5,6 +5,7 @@ import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.compat.client.ClientCompat;
 import com.toxineren.exoframes.compat.client.SuitView;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
@@ -12,11 +13,11 @@ import net.minecraft.world.entity.Entity;
 /**
  * Il disegno della tuta comune ai suoi due chiamanti, la tuta indossata ({@link SuitLayer}) e il telaio piazzato
  * ({@link ExoframeEntityRenderer}): la conversione dal riassunto visivo alla {@link SuitView} ({@link #view}) e il
- * disegno in scala {@link SuitScale#S} attorno ai piedi ({@link #draw}), cosi' i due sono lo stesso oggetto sullo
- * schermo (design §4.2 B). Nessuno dei due lancia: un errore si scrive nel log una volta per caricamento dei renderer
- * delle entita' ({@link #resetFailureLog}) e il fotogramma prosegue senza la tuta o con una tuta incompleta: un errore
- * che arriva dopo il disegno della tuta, per esempio nella passata delle luci (design M4 §16), la lascia sullo schermo
- * senza cio' che doveva seguire.
+ * disegno attorno ai piedi nella scala della corporatura della vista ({@link #draw}, {@link BuildLook#scale}), cosi' i
+ * due sono lo stesso oggetto sullo schermo (design §4.2 B; design exoframe pesante §2.3). Nessuno dei due lancia: un
+ * errore si scrive nel log una volta per caricamento dei renderer delle entita' ({@link #resetFailureLog}) e il
+ * fotogramma prosegue senza la tuta o con una tuta incompleta: un errore che arriva dopo il disegno della tuta, per
+ * esempio nella passata delle luci (design M4 §16), la lascia sullo schermo senza cio' che doveva seguire.
  */
 public final class SuitDraw {
     /**
@@ -37,22 +38,30 @@ public final class SuitDraw {
     }
 
     /**
-     * La vista da disegnare per un riassunto visivo, con i colori non verniciati di {@link TierPalette}: l'unica
-     * conversione, per la tuta indossata e per il telaio piazzato. I chiamanti la tengono in cache e la rifanno solo
-     * quando il riassunto cambia.
+     * La vista da disegnare per un riassunto visivo del telaio di oggi, con i colori non verniciati di
+     * {@link TierPalette}: vale {@link #view(SuitSummary, FrameBuild)} con {@link FrameBuild#STANDARD}.
      */
     public static SuitView view(SuitSummary summary) {
         return SuitView.of(summary, TierPalette::primary, TierPalette::secondary);
     }
 
     /**
-     * Disegna la tuta con {@link ClientCompat#suitRenderer()} nella posa del modello umanoide {@code base}, S volte piu'
-     * grande attorno ai piedi. {@code pose} e' nello spazio del modello del giocatore come lo prepara
-     * {@code LivingEntityRenderer} (ribaltato, piedi a y = {@link #FEET_Y}); {@code undoRaisePx} e' il sollevamento,
-     * in pixel del modello, che il chiamante ha gia' applicato al disegno e che la tuta non deve seguire (quello del
-     * pilota per la tuta indossata, 0 per il telaio piazzato). Non lancia: {@code RuntimeException} e
-     * {@code LinkageError} (un GeckoLib diverso da quello atteso) vanno nel log una volta per caricamento dei
-     * renderer, e {@code pose} resta com'era.
+     * La vista da disegnare per un riassunto visivo e la corporatura del telaio, con i colori non verniciati di
+     * {@link TierPalette}: l'unica conversione, per la tuta indossata e per il telaio piazzato. I chiamanti la tengono
+     * in cache e la rifanno solo quando il riassunto cambia.
+     */
+    public static SuitView view(SuitSummary summary, FrameBuild build) {
+        return view(summary).withBuild(build);
+    }
+
+    /**
+     * Disegna la tuta con {@link ClientCompat#suitRenderer()} nella posa del modello umanoide {@code base}, piu' grande
+     * attorno ai piedi della scala della corporatura della vista ({@link BuildLook#scale}). {@code pose} e' nello
+     * spazio del modello del giocatore come lo prepara {@code LivingEntityRenderer} (ribaltato, piedi a y =
+     * {@link #FEET_Y}); {@code undoRaisePx} e' il sollevamento, in pixel del modello, che il chiamante ha gia'
+     * applicato al disegno e che la tuta non deve seguire (quello del pilota per la tuta indossata, 0 per il telaio
+     * piazzato). Non lancia: {@code RuntimeException} e {@code LinkageError} (un GeckoLib diverso da quello atteso)
+     * vanno nel log una volta per caricamento dei renderer, e {@code pose} resta com'era.
      */
     public static void draw(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
             int packedLight, float partialTick, SuitView view, float undoRaisePx) {
@@ -69,9 +78,10 @@ public final class SuitDraw {
             // Il sollevamento si annulla nello spazio del modello in cui e' stato applicato (y cresce verso il basso),
             // cosi' i piedi della tuta restano a terra in ogni posa.
             local.translate(0f, undoRaisePx / 16f, 0f);
-            // Tuta S volte piu' grande attorno ai piedi.
+            // Tuta piu' grande attorno ai piedi, della scala della sua corporatura.
+            float scale = BuildLook.of(view.build()).scale();
             local.translate(0f, FEET_Y, 0f);
-            local.scale(SuitScale.S, SuitScale.S, SuitScale.S);
+            local.scale(scale, scale, scale);
             local.translate(0f, -FEET_Y, 0f);
             ClientCompat.suitRenderer().render(entity, base, local, buffers, packedLight, partialTick, view);
         } catch (RuntimeException | LinkageError e) {

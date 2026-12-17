@@ -1,22 +1,35 @@
 package com.toxineren.exoframes.compat.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.toxineren.exoframes.compat.impl.client.ClientRenderHooksImpl;
 import com.toxineren.exoframes.compat.impl.client.GuiEntityScaleImpl;
 import com.toxineren.exoframes.compat.impl.client.SuitRendererImpl;
+import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Objects;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Punto di accesso alle cuciture solo client, con lo stesso idioma del holder di
- * {@link com.toxineren.exoframes.compat.Compat}: ogni accessor restituisce il singleton dell'unica implementazione in
- * compat/impl/client, creato alla prima chiamata. Un server dedicato non deve mai caricare questa classe: la
- * referenziano solo i package client e gli entrypoint client di platform/ (regola 7 di tools/check_sources.sh).
+ * {@link com.toxineren.exoframes.compat.Compat}: ogni accessor restituisce un singleton creato alla prima chiamata,
+ * l'unica implementazione in compat/impl/client o, per il renderer della tuta, quello che sceglie il renderer della
+ * corporatura (vedi {@link #suitRenderer}). Un server dedicato non deve mai caricare questa classe: la referenziano
+ * solo i package client e gli entrypoint client di platform/ (regola 7 di tools/check_sources.sh).
  */
 public final class ClientCompat {
     private ClientCompat() {
     }
 
     /**
-     * Il renderer della tuta. La prima chiamata costruisce il renderer GeckoLib, che prende i modelli delle entita'
-     * da Minecraft: va fatta sul thread di rendering, dopo il caricamento delle risorse (per esempio al primo disegno).
+     * Il renderer della tuta. A ogni chiamata di {@code render} e {@code renderArm} sceglie dalla corporatura della
+     * vista ({@link SuitView#build}) il renderer GeckoLib di quella corporatura, uno per corporatura con il suo modello
+     * e la sua maschera (design exoframe pesante §2.3). Ciascuno nasce al primo disegno della sua corporatura e prende
+     * i modelli delle entita' da Minecraft: i disegni vanno fatti sul thread di rendering, dopo il caricamento delle
+     * risorse.
      */
     public static SuitRenderer suitRenderer() {
         return SuitRendererHolder.INSTANCE;
@@ -33,7 +46,7 @@ public final class ClientCompat {
     }
 
     private static final class SuitRendererHolder {
-        static final SuitRenderer INSTANCE = new SuitRendererImpl();
+        static final SuitRenderer INSTANCE = new ByBuild();
     }
 
     private static final class RenderHooksHolder {
@@ -42,5 +55,34 @@ public final class ClientCompat {
 
     private static final class GuiEntityScaleHolder {
         static final GuiEntityScale INSTANCE = new GuiEntityScaleImpl();
+    }
+
+    /**
+     * Il renderer della tuta che passa ogni disegno al {@link SuitRendererImpl} della corporatura della vista, creato
+     * al suo primo uso. Lo chiama solo il thread di rendering, quindi la mappa non ha bisogno di sincronizzazione.
+     * Rifiuta una vista null e uno slot che non e' un braccio prima di scegliere, come chiede {@link SuitRenderer}.
+     */
+    private static final class ByBuild implements SuitRenderer {
+        private final Map<FrameBuild, SuitRenderer> renderers = new EnumMap<>(FrameBuild.class);
+
+        @Override
+        public void render(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
+                int packedLight, float partialTick, SuitView view) {
+            rendererOf(view).render(entity, base, pose, buffers, packedLight, partialTick, view);
+        }
+
+        @Override
+        public void renderArm(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
+                int packedLight, float partialTick, SuitView view, PieceSlot arm) {
+            if (arm != PieceSlot.RIGHT_ARM && arm != PieceSlot.LEFT_ARM) {
+                throw new IllegalArgumentException("not an arm slot: " + arm);
+            }
+            rendererOf(view).renderArm(entity, base, pose, buffers, packedLight, partialTick, view, arm);
+        }
+
+        private SuitRenderer rendererOf(SuitView view) {
+            Objects.requireNonNull(view, "view must not be null");
+            return renderers.computeIfAbsent(view.build(), SuitRendererImpl::new);
+        }
     }
 }

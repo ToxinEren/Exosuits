@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -19,7 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/** Scala della tuta e sollevamento del pilota (design, par. 4.7). */
+/** Scala della tuta e sollevamento del pilota (design, par. 4.7; per il pesante design exoframe pesante §3.1). */
 class SuitScaleTest {
 
     /** La geometria generata della tuta. */
@@ -38,6 +39,22 @@ class SuitScaleTest {
     @Test
     void raiseIsFifteenPointSixPixels() {
         assertEquals(15.6f, SuitScale.PILOT_RAISE_PX, 1e-4);
+    }
+
+    /**
+     * Nel pesante il pilota sta con i piedi al bacino della tuta, nell'abitacolo: il sollevamento e' 12 volte la scala,
+     * 36 px, e non i 24 (S - 1) = 48 px che allineano i perni della testa come nel telaio di oggi, con cui il pilota
+     * toccherebbe il modello da fermo (design exoframe pesante §3.1).
+     */
+    @Test
+    void heavyRaiseIsTwelveTimesTheScaleNotTheHeadAlignment() {
+        BuildLook heavy = BuildLook.HEAVY;
+        float headAlignment = 24f * (heavy.scale() - 1f);
+
+        assertEquals(36f, heavy.pilotRaisePx());
+        assertEquals(12f * heavy.scale(), heavy.pilotRaisePx());
+        assertEquals(48f, headAlignment);
+        assertNotEquals(headAlignment, heavy.pilotRaisePx(), "the heavy raise is not the head alignment");
     }
 
     @Test

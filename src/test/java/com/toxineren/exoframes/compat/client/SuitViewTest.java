@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.compat.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,6 +12,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -94,5 +96,24 @@ class SuitViewTest {
         assertThrows(IllegalArgumentException.class, () -> new PieceView(-1, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new PieceView(4, 0, 0));
         assertThrows(NullPointerException.class, () -> new SuitView(null));
+    }
+
+    /**
+     * La vista porta la corporatura del telaio che disegna (design exoframe pesante §2.3): chi la costruisce come oggi
+     * ha il telaio di oggi, e {@code withBuild} cambia solo la corporatura.
+     */
+    @Test
+    void viewCarriesTheBuildStandardByDefault() {
+        assertEquals(FrameBuild.STANDARD, new SuitView(Map.of()).build());
+        SuitView standard = SuitView.of(new SuitSummary(Map.of(PieceSlot.TORSO,
+                new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, Appearance.DEFAULT))), PRIMARY, SECONDARY);
+        assertEquals(FrameBuild.STANDARD, standard.build());
+
+        SuitView heavy = standard.withBuild(FrameBuild.HEAVY);
+
+        assertEquals(FrameBuild.HEAVY, heavy.build());
+        assertEquals(standard.pieces(), heavy.pieces());
+        assertNotEquals(standard, heavy, "the same pieces in another build are another view");
+        assertThrows(NullPointerException.class, () -> new SuitView(Map.of(), null));
     }
 }

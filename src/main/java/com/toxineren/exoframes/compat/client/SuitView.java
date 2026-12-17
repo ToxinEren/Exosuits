@@ -6,6 +6,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -14,13 +15,16 @@ import java.util.function.ToIntFunction;
 
 /**
  * Cio' che il {@link SuitRenderer} disegna, senza tipi di versione: per ogni slot con un pezzo montato lo stato
- * visivo e i due colori gia' risolti. Uno slot assente e' uno slot senza pezzo; la mappa vuota e' il telaio nudo.
- * La mappa e' una copia non modificabile, ordinata per slot.
+ * visivo e i due colori gia' risolti, e la corporatura del telaio (design exoframe pesante §2.3), da cui il renderer
+ * sceglie modello e numeri del disegno. Uno slot assente e' uno slot senza pezzo; la mappa vuota e' il telaio nudo.
+ * La mappa e' una copia non modificabile, ordinata per slot. Chi costruisce la vista senza corporatura
+ * ({@link #SuitView(Map)}, {@link #of}) ha il telaio di oggi; {@link #withBuild} da' un'altra corporatura.
  */
-public record SuitView(Map<PieceSlot, PieceView> pieces) {
+public record SuitView(Map<PieceSlot, PieceView> pieces, FrameBuild build) {
 
     public SuitView {
         Objects.requireNonNull(pieces, "pieces must not be null");
+        Objects.requireNonNull(build, "build must not be null");
         Map<PieceSlot, PieceView> copy = new EnumMap<>(PieceSlot.class);
         for (Map.Entry<PieceSlot, PieceView> entry : pieces.entrySet()) {
             copy.put(Objects.requireNonNull(entry.getKey(), "slot must not be null"),
@@ -29,9 +33,20 @@ public record SuitView(Map<PieceSlot, PieceView> pieces) {
         pieces = Collections.unmodifiableMap(copy);
     }
 
+    /** La vista dei pezzi dati sul telaio di oggi ({@link FrameBuild#STANDARD}). */
+    public SuitView(Map<PieceSlot, PieceView> pieces) {
+        this(pieces, FrameBuild.STANDARD);
+    }
+
+    /** La stessa vista, con gli stessi pezzi, sul telaio della corporatura data. */
+    public SuitView withBuild(FrameBuild build) {
+        return new SuitView(pieces, build);
+    }
+
     /**
-     * La vista di un riassunto visivo: lo stato visivo e' quello della condizione ({@link #visualState}); un colore
-     * {@link Appearance#UNPAINTED} prende il colore predefinito del livello del pezzo dalla funzione della sua regione.
+     * La vista di un riassunto visivo, sul telaio di oggi: lo stato visivo e' quello della condizione
+     * ({@link #visualState}); un colore {@link Appearance#UNPAINTED} prende il colore predefinito del livello del pezzo
+     * dalla funzione della sua regione. Per un'altra corporatura, {@link #withBuild}.
      */
     public static SuitView of(SuitSummary summary, ToIntFunction<Tier> primaryDefault,
             ToIntFunction<Tier> secondaryDefault) {

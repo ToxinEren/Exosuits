@@ -10,6 +10,7 @@ import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.compat.impl.SuitModelItem;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -42,7 +43,9 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * Implementazione di {@link SuitRenderer}: un {@code DyeableGeoArmorRenderer} di GeckoLib guidato a mano con uno
  * stack fittizio dell'item modello ({@link ModItems#SUIT_MODEL}) nello slot del torso, come fa GeckoLib dentro il
  * layer armatura vanilla (ricognizione M3, §3). Il renderer copia dal modello umanoide di base la posa delle sei
- * ossa di primo livello; la visibilita' e i colori delle ossa li decide la {@link SuitView} del disegno in corso.
+ * ossa di primo livello; la visibilita' e i colori delle ossa li decide la {@link SuitView} del disegno in corso. Ce
+ * n'e' uno per corporatura (design exoframe pesante §2.3), ciascuno con il modello ({@link SuitModel}) e la maschera
+ * della sua; quello di una vista lo sceglie {@code ClientCompat.suitRenderer()}.
  * <p>
  * Comportamento: due passate sullo stesso modello in posa. La prima disegna la tuta con l'atlante; la seconda,
  * {@link GlowLayer}, la ridisegna con la maschera luminosa a luce piena, cosi' cella, spie e vetro della visiera
@@ -63,18 +66,29 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  */
 public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelItem> implements SuitRenderer {
     private static final SuitView BARE = new SuitView(Map.of());
-    private static final ResourceLocation GLOW_TEXTURE = Ids.of("textures/entity/exoframe_glowmask.png");
 
+    /** La corporatura che questo renderer disegna (design exoframe pesante §2.3). */
+    private final FrameBuild build;
     private final ItemStack stack;
     private final Set<String> reportedMissing = new HashSet<>();
     private SuitView view = BARE;
     private PieceSlot arm; // null: la tuta intera
 
-    public SuitRendererImpl() {
-        super(new SuitModel());
+    /** Il renderer della tuta di una corporatura, con il suo modello ({@link SuitModel}) e la sua maschera. */
+    public SuitRendererImpl(FrameBuild build) {
+        super(new SuitModel(build));
+        this.build = build;
         // resta l'ultimo strato: uno strato nuovo va aggiunto prima di questa riga (vedi GlowLayer)
-        addRenderLayer(new GlowLayer(this));
+        addRenderLayer(new GlowLayer(this, glowTexture(build)));
         this.stack = new ItemStack(ModItems.SUIT_MODEL.get());
+    }
+
+    /** La maschera luminosa della corporatura, accanto al suo atlante (design exoframe pesante §2.3). */
+    private static ResourceLocation glowTexture(FrameBuild build) {
+        return switch (build) {
+            case STANDARD -> Ids.of("textures/entity/exoframe_glowmask.png");
+            case HEAVY -> Ids.of("textures/entity/exoframe_heavy_glowmask.png");
+        };
     }
 
     @Override
@@ -177,8 +191,11 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
      * ({@code Suit rendering failed}); la tuta resta, senza le luci o con una parte di esse.
      */
     private static final class GlowLayer extends GeoRenderLayer<SuitModelItem> {
-        GlowLayer(GeoRenderer<SuitModelItem> renderer) {
+        private final ResourceLocation texture;
+
+        GlowLayer(GeoRenderer<SuitModelItem> renderer, ResourceLocation texture) {
             super(renderer);
+            this.texture = texture;
         }
 
         @Override
@@ -188,7 +205,7 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
             if (renderType == null) {
                 return; // GeckoLib non ha disegnato la tuta: niente luci
             }
-            RenderType glow = getRenderer().getRenderType(animatable, GLOW_TEXTURE, bufferSource, partialTick);
+            RenderType glow = getRenderer().getRenderType(animatable, texture, bufferSource, partialTick);
             Color color = getRenderer().getRenderColor(animatable, partialTick, packedLight);
             //? if >=1.21 {
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, glow, bufferSource.getBuffer(glow),

@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Scrive il segnaposto del telaio pesante: geometria, atlante e maschera luminosa (design exoframe pesante §4.5).
+
+Finche' il proprietario non dice si' alla grafica del pesante, il pesante si disegna con questo segnaposto: scatole a
+tinte piatte, non la sua grafica, con le misure del design, cosi' grandezza, ritaglio e culling sono gia' quelli veri
+(design exoframe pesante §4.5). La grafica vera, quando arriva, sostituisce gli stessi tre file (design exoframe
+pesante §6.3):
+
+    geo/exoframe_heavy.geo.json                   geometria Bedrock 1.12.0, geometry.exoframe_heavy: le 86 ossa
+                                                  della mod, ogni osso con le scatole del suo ingombro, tolti i vuoti
+    textures/entity/exoframe_heavy.png            atlante 1024x1024: quattro campioni di colore e la faccia della
+                                                  cella, il resto trasparente
+    textures/entity/exoframe_heavy_glowmask.png   maschera luminosa: accesa solo la faccia della cella
+
+Uso, dalla radice del repository (serve numpy, versione in tools/art/requirements.txt):
+    python3 -I tools/art/heavy_placeholder.py               rigenera i tre file in
+                                                            src/main/resources/assets/redstone_exoframes/
+    python3 -I tools/art/heavy_placeholder.py --out <dir>   li scrive in <dir>/geo e <dir>/textures/entity
+
+Non legge nessun file: le ossa vengono dalle regole dei nomi della mod, le misure dalle tabelle qui sotto. Stesso
+input, stessi byte (JSON e PNG scritti da exo.py). tools/check_art.sh lo rigenera in una cartella temporanea e
+confronta i tre file con quelli committati.
+"""
+import argparse
+import os
+import re
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from exo import FACES, TOP_BONES, dumps_json, mirror_name, write_png, write_text  # noqa: E402
+
+DEFAULT_OUT = os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'redstone_exoframes')
+GEO = os.path.join('geo', 'exoframe_heavy.geo.json')
+TEXTURE = os.path.join('textures', 'entity', 'exoframe_heavy.png')
+GLOWMASK = os.path.join('textures', 'entity', 'exoframe_heavy_glowmask.png')
+
+ATLAS_SIZE = 1024
+
+# --- ossa --------------------------------------------------------------------------------------------------
+# Le ossa della mod, come nella geometria del telaio di oggi: per ogni osso di primo livello (exo.TOP_BONES, senza
+# cubi) l'osso del telaio, poi i pezzi stato per stato e zona per zona, poi la decalcomania della parte se c'e'; ogni
+# figlio ha il perno del padre e nessuna rotazione.
+STATES = 4
+ZONES = ('p1', 'p2', 'n')
+# il pezzo di ogni parte (il nome dopo "armor"), se non ha lo stesso nome della parte
+PIECES = {'Head': 'Helmet', 'Body': 'Torso'}
+DECALS = {'Body': 'pieceTorso_decal', 'LeftArm': 'pieceLeftArm_decal'}
+
+# --- misure ------------------------------------------------------------------------------------------------
+# Gli ingombri di design exoframe pesante §4.5, in pixel del modello e coordinate del file (y in alto, il fronte a -z,
+# il lato destro a x negativa): osso -> (minimo, massimo). Una riga di un pezzo (_s*_) vale per i quattro stati; il
+# lato sinistro e' lo specchio in x del destro, tranne pieceLeftArm_decal, che ha il suo; None: l'osso non ha cubi.
+# Ogni osso ha le scatole del suo ingombro, tolti i vuoti, e cosi' ne tocca tutti e sei i lati.
+ENVELOPES = {
+    'frameHead': ((-1.25, 23.5, -2), (1.25, 26.75, 0.25)),
+    'frameBody': ((-5.25, 13.5, -4), (5.25, 26, 4.75)),
+    'frameRightArm': ((-9.5, 10.75, -3.625), (-3.547, 23.5, 2.75)),
+    'frameRightLeg': ((-6.25, 0, -3.5), (-0.75, 15, 2)),
+    'pieceHelmet_s*_p1': ((-1.75, 24.25, -3), (1.75, 28, 1)),
+    'pieceHelmet_s*_p2': ((-1.5, 24.25, -2.5), (1.5, 27.75, 0.5)),
+    'pieceHelmet_s*_n': ((-1.5, 25.25, -2.25), (1.5, 26, -2)),
+    'pieceTorso_s*_p1': ((-4.5, 13, -5), (4.5, 24, 4.25)),
+    'pieceTorso_s*_p2': ((-6.75, 15, -5), (6.75, 25.311, 4.75)),
+    'pieceTorso_s*_n': ((-2, 24, -3), (2, 24.25, 1.25)),
+    'pieceRightArm_s*_p1': ((-8.5, 14.25, -2.5), (-4.75, 23.25, 2.5)),
+    'pieceRightArm_s*_p2': ((-9.5, 12.75, -2.25), (-5, 20, 2.25)),
+    'pieceRightArm_s*_n': ((-9.5, 14.75, -2.75), (-7, 15.5, -1.75)),
+    'pieceRightLeg_s*_p1': ((-5.5, 1.25, -3.25), (-1, 15, 2.25)),
+    'pieceRightLeg_s*_p2': ((-5.25, 0, -5), (-1.25, 9.862, 3.75)),
+    'pieceRightLeg_s*_n': None,
+    'pieceTorso_decal': ((-2.5, 20.25, -5.25), (-0.5, 22.25, -5)),
+    'pieceLeftArm_decal': ((8, 20.25, -1.5), (8.25, 22.5, 0.75)),
+}
+
+# Le ossa in cui il tunnel della cella e' vuoto (vedi tunnel()): il telaio del busto e le zone p1 e p2 del torso.
+TUNNEL_BONES = ('frameBody', 'pieceTorso_s*_p1', 'pieceTorso_s*_p2')
+
+# La cella: un cubo di frameBody in fondo al tunnel, con la faccia sud (dietro, +z) dipinta del rosso della lampada e
+# accesa nella maschera, perche' lo strato delle luci del pesante abbia qualcosa da accendere (design exoframe pesante
+# §4.4, §4.5). La faccia, 3,5 x 1,5 px, prende 14x6 texel: 4 per pixel, come la grafica vera nell'atlante 1024.
+CELL = ((-1.75, 17.5, 2.75), (1.75, 19, 3))
+CELL_FACE_UV = (357, 25)
+CELL_FACE_SIZE = (14, 6)
+CELL_RGB = (0xC8, 0x1E, 0x14)
+
+# Nessun pezzo di scatola piu' sottile dello spessore piu' piccolo degli ingombri.
+MIN_THICKNESS = 0.25
+EPS = 1e-9
+
+# --- colori ------------------------------------------------------------------------------------------------
+# Campioni piatti di 8x8 texel nell'angolo dell'atlante: ogni faccia di un cubo prende quello del suo osso.
+SWATCH_SIZE = 8
+SWATCHES = {
+    'frame': ((0, 0), (0x6E, 0x6E, 0x6E)),   # grigio medio, le ossa del telaio
+    'light': ((8, 0), (0xB4, 0xB4, 0xB4)),   # grigio chiaro, le zone p1 e p2 dei pezzi
+    'dark': ((16, 0), (0x3C, 0x3C, 0x3C)),   # grigio scuro, le zone n
+    'decal': ((24, 0), None),                # trasparente, le due decalcomanie
+}
+
+
+def child_bones(part):
+    """Le ossa figlie di una parte, nell'ordine della geometria della mod."""
+    piece = PIECES.get(part, part)
+    names = ['frame' + part]
+    names += [f'piece{piece}_s{state}_{zone}' for state in range(STATES) for zone in ZONES]
+    if part in DECALS:
+        names.append(DECALS[part])
+    return names
+
+
+def row(name):
+    """La riga degli ingombri di un osso: i quattro stati di un pezzo ne hanno una sola."""
+    return re.sub(r'_s[0-3]_', '_s*_', name)
+
+
+def swatch(name):
+    """Il campione di colore delle facce di un osso."""
+    if name.startswith('frame'):
+        return 'frame'
+    if name.endswith('_decal'):
+        return 'decal'
+    return 'dark' if name.endswith('_n') else 'light'
+
+
+def tunnel(envelope):
+    """Il tunnel della cella dentro un ingombro (design exoframe pesante §4.4, §4.5): x +-1,75, y 17,5..19, da z 2,75
+    alla faccia dietro dell'ingombro, cosi' la cella si vede da dietro."""
+    return (-1.75, 17.5, 2.75), (1.75, 19, envelope[1][2])
+
+
+def mirror(box):
+    """Lo specchio in x di una scatola (minimo, massimo)."""
+    (x0, y0, z0), (x1, y1, z1) = box
+    return (-x1, y0, z0), (-x0, y1, z1)
+
+
+def subtract(box, hole):
+    """Le parti di `box` fuori da `hole`, scatole allineate agli assi: si taglia prima in x, poi in y, poi in z, e le
+    parti escono in quest'ordine, quella dal lato del minimo per prima. Una scatola senza interno in comune con `hole`
+    resta intera."""
+    lo, hi = list(box[0]), list(box[1])
+    if any(hole[0][axis] >= hi[axis] or hole[1][axis] <= lo[axis] for axis in range(3)):
+        return [box]
+    parts = []
+    for axis in range(3):
+        if hole[0][axis] > lo[axis]:
+            below_hi = list(hi)
+            below_hi[axis] = hole[0][axis]
+            parts.append((tuple(lo), tuple(below_hi)))
+            lo[axis] = hole[0][axis]
+        if hole[1][axis] < hi[axis]:
+            above_lo = list(lo)
+            above_lo[axis] = hole[1][axis]
+            parts.append((tuple(above_lo), tuple(hi)))
+            hi[axis] = hole[1][axis]
+    return parts
+
+
+def boxes(name):
+    """Le scatole di un osso figlio, nell'ordine del file: il suo ingombro meno i vuoti, e nel telaio del busto la
+    cella; a sinistra lo specchio delle scatole dell'osso destro."""
+    key = row(name)
+    if key not in ENVELOPES:
+        if 'Left' not in name:
+            raise ValueError(f'osso {name}: nessun ingombro')
+        return [mirror(box) for box in boxes(mirror_name(name))]
+    envelope = ENVELOPES[key]
+    if envelope is None:
+        return []
+    out = [envelope]
+    if key in TUNNEL_BONES:
+        out = [part for box in out for part in subtract(box, tunnel(envelope))]
+    if key == 'frameBody':
+        out.append(CELL)
+    for lo, hi in out:
+        if min(h - l for l, h in zip(lo, hi)) < MIN_THICKNESS - EPS:
+            raise ValueError(f'osso {name}: scatola {lo} -> {hi} piu\' sottile di {MIN_THICKNESS} px')
+    return out
+
+
+def cube(name, box):
+    """Un cubo del file: origine, misure e, per ogni faccia, il campione del suo osso; la faccia dietro della cella ha
+    il suo rettangolo."""
+    lo, hi = box
+    uv = SWATCHES[swatch(name)][0]
+    faces = {face: {'uv': list(uv), 'uv_size': [SWATCH_SIZE, SWATCH_SIZE]} for face in FACES}
+    if name == 'frameBody' and box == CELL:
+        faces['south'] = {'uv': list(CELL_FACE_UV), 'uv_size': list(CELL_FACE_SIZE)}
+    return {'origin': list(lo), 'size': [h - l for l, h in zip(lo, hi)], 'uv': faces}
+
+
+def geometry():
+    """La geometria del segnaposto, nella forma di exo.Model.to_geo."""
+    bones = []
+    for top, pivot in TOP_BONES:
+        bones.append({'name': top, 'pivot': list(pivot)})
+        for name in child_bones(top[len('armor'):]):
+            bones.append({'name': name, 'parent': top, 'pivot': list(pivot),
+                          'cubes': [cube(name, box) for box in boxes(name)]})
+    return {
+        'format_version': '1.12.0',
+        'minecraft:geometry': [{
+            'description': {
+                'identifier': 'geometry.exoframe_heavy',
+                'texture_width': ATLAS_SIZE,
+                'texture_height': ATLAS_SIZE,
+                'visible_bounds_width': 4,
+                'visible_bounds_height': 6,
+                'visible_bounds_offset': [0, 3, 0],
+            },
+            'bones': bones,
+        }],
+    }
+
+
+def textures():
+    """L'atlante (i campioni e la faccia della cella, il resto trasparente) e la maschera (la sola faccia della cella,
+    con i colori dell'atlante e opaca)."""
+    atlas = np.zeros((ATLAS_SIZE, ATLAS_SIZE, 4), dtype=np.uint8)
+    for (u, v), rgb in SWATCHES.values():
+        if rgb is not None:
+            atlas[v:v + SWATCH_SIZE, u:u + SWATCH_SIZE] = (*rgb, 255)
+    (u, v), (w, h) = CELL_FACE_UV, CELL_FACE_SIZE
+    atlas[v:v + h, u:u + w] = (*CELL_RGB, 255)
+    mask = np.zeros_like(atlas)
+    mask[v:v + h, u:u + w] = atlas[v:v + h, u:u + w]
+    return atlas, mask
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--out', default=DEFAULT_OUT, help='cartella delle risorse della mod (assets/redstone_exoframes)')
+    args = ap.parse_args()
+
+    # tutto calcolato prima di scrivere: un errore non lascia file a meta'
+    geo = geometry()
+    atlas, mask = textures()
+    out = os.path.normpath(args.out)
+    write_text(os.path.join(out, GEO), dumps_json(geo))
+    write_png(os.path.join(out, TEXTURE), atlas)
+    write_png(os.path.join(out, GLOWMASK), mask)
+    bones = geo['minecraft:geometry'][0]['bones']
+    print(f'{len(bones)} ossa, {sum(len(bone.get("cubes", ())) for bone in bones)} cubi')
+
+
+if __name__ == '__main__':
+    main()

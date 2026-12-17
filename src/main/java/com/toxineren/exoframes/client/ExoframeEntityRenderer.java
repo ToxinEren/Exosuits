@@ -18,7 +18,8 @@ import net.minecraft.world.entity.LivingEntity;
 /**
  * Il renderer del telaio piazzato (design §4.2 B, §5.4): lo stesso disegno della tuta indossata ({@link SuitDraw}),
  * cosi' un telaio piazzato e la tuta di un giocatore sono lo stesso oggetto sullo schermo, stessa grandezza e stessi
- * pezzi e colori. La vista viene dal riassunto sincronizzato dell'entita'.
+ * pezzi e colori. La vista viene dal riassunto sincronizzato dell'entita', con la corporatura del suo tipo: lo stesso
+ * renderer disegna i due tipi del telaio piazzato (design exoframe pesante §2.3).
  * <p>
  * La posa e' quella di riposo: un {@link HumanoidModel} del giocatore appena costruito, mai animato e mai disegnato
  * (in piedi, braccia lungo i fianchi, testa avanti, nessun passo ne' respiro). Lo spazio del modello e' quello che
@@ -78,13 +79,17 @@ public final class ExoframeEntityRenderer extends EntityRenderer<ExoframeEntity>
         return TEXTURE;
     }
 
-    /** La vista dell'entita' dalla cache, o null dopo un errore (scritto nel log da {@link SuitDraw}). */
+    /**
+     * La vista dell'entita' dalla cache, con la corporatura del suo tipo ({@link ExoframeEntity#build}, design
+     * exoframe pesante §2.4), o null dopo un errore (scritto nel log da {@link SuitDraw}). La cache resta per entita':
+     * la corporatura di un'entita' non cambia.
+     */
     private SuitView view(ExoframeEntity entity) {
         try {
             SuitSummary summary = entity.summary();
             Decoded cached = views.get(entity);
             if (cached == null || cached.summary() != summary) {
-                cached = new Decoded(summary, SuitDraw.view(summary));
+                cached = new Decoded(summary, SuitDraw.view(summary, entity.build()));
                 views.put(entity, cached);
             }
             return cached.view();
