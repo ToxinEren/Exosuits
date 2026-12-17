@@ -52,7 +52,8 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * restano accesi anche al buio (design M4 §16). Visibilita' e colori delle ossa li decide {@link SuitBoneRules}, qui
  * solo applicati, e valgono per le due passate: ossa di primo livello e del telaio sempre visibili, del pezzo di ogni
  * slot solo le tre dello stato dato, decalcomanie nascoste; {@code _p1} e {@code _p2} con i colori del pezzo,
- * {@code _n} bianca. Un osso che la geometria non ha si salta, e il suo nome va nel log una volta sola per sessione.
+ * {@code _n} bianca. Un osso che la geometria non ha si salta, e il suo nome va nel log una volta sola per sessione
+ * e per corporatura.
  * {@link #renderArm} passa dallo stesso disegno con la regola di un braccio solo
  * ({@link SuitBoneRules#visibleForArm}); la visibilita' si decide a ogni disegno per tutte le ossa di
  * {@link SuitBoneRules#BONES}, quindi nessun disegno eredita ossa accese o spente da quello di prima.

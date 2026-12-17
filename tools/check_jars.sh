@@ -245,6 +245,98 @@ sys.exit(0 if any(m.get("config") == sys.argv[1] for m in tomllib.load(sys.stdin
                 || err "$name" "neoforge.mods.toml non dichiara $mixins in [[mixins]]" ;;
     esac
 
+    # (e3) mixin solo di Fabric (design exoframe pesante §3.4 e §10.2): la seconda configurazione,
+    #      redstone_exoframes.fabric.mixins.json, che (e2) non guarda. Nei due jar Fabric e' alla radice, elencata in
+    #      "mixins" di fabric.mod.json, richiesta, con defaultRequire 1, il compatibilityLevel della versione, senza
+    #      refmap, e il suo package e' quello della cartella com/toxineren/exoframes/mixin/client/fabric/; su 1.20.1 le
+    #      sezioni mixins e server sono vuote, la sezione client e' esattamente ["GameRendererReachMixin"] e in quella
+    #      cartella del jar c'e' esattamente GameRendererReachMixin.class, con il bersaglio GameRenderer.pick(F)V nei
+    #      nomi intermediary (Lnet/minecraft/class_757; e method_3190(F)V) e senza i nomi Mojang (pick(F)V,
+    #      net/minecraft/client/renderer/GameRenderer); su 1.21.1, dove la mira legge gli attributi, tutte le sezioni
+    #      sono vuote e la cartella non ha classi. Nei jar Forge e NeoForge, che leggono solo la configurazione comune,
+    #      ne' questa configurazione ne' classi in quella cartella (le esclude build.gradle.kts), e il manifest,
+    #      mods.toml e neoforge.mods.toml non la nominano.
+    fabric_mixins=redstone_exoframes.fabric.mixins.json
+    problems=$(python3 - "$jar" "$fabric_mixins" "$loader" "$mc" "$level" <<'PY'
+import json, sys, zipfile
+jar, cfg_name, loader, mc, level = sys.argv[1:]
+FOLDER = "com/toxineren/exoframes/mixin/client/fabric/"
+PACKAGE = FOLDER.rstrip("/").replace("/", ".")
+MIXIN = "GameRendererReachMixin"
+CLASS = FOLDER + MIXIN + ".class"
+# Il bersaglio GameRenderer.pick(F)V di 1.20.1 nei nomi intermediary (dopo remapJar) e nei nomi Mojang (prima).
+INTERMEDIARY = (b"Lnet/minecraft/class_757;", b"method_3190(F)V")
+MOJANG = (b"pick(F)V", b"net/minecraft/client/renderer/GameRenderer")
+with zipfile.ZipFile(jar) as z:
+    files = {n for n in z.namelist() if not n.endswith("/")}
+    classes = sorted(n for n in files if n.startswith(FOLDER) and n.endswith(".class"))
+    if loader != "fabric":
+        if cfg_name in files:
+            print(f"{cfg_name} in un jar {loader}: la legge solo Fabric (va esclusa in build.gradle.kts)")
+        if classes:
+            print(f"classi del mixin solo di Fabric in un jar {loader}: {', '.join(classes)} "
+                  f"(vanno escluse in build.gradle.kts)")
+        for meta in ("META-INF/MANIFEST.MF", "META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
+            if meta not in files:
+                continue
+            text = z.read(meta).decode("utf-8", "replace").replace("\r\n", "\n")
+            if meta.endswith(".MF"):
+                text = text.replace("\n ", "")  # il manifest spezza le righe a 72 byte: si riuniscono
+            if cfg_name in text:
+                print(f"{meta} nomina {cfg_name}, che legge solo Fabric")
+        sys.exit()
+    if cfg_name not in files:
+        print(f"manca {cfg_name} alla radice")
+    else:
+        try:
+            cfg = json.loads(z.read(cfg_name))
+        except ValueError as e:
+            cfg = None
+            print(f"{cfg_name} non e' JSON valido: {e}")
+        if cfg is not None:
+            if cfg.get("required") is not True:
+                print(f"{cfg_name}: required deve essere true")
+            if cfg.get("injectors", {}).get("defaultRequire") != 1:
+                print(f"{cfg_name}: injectors.defaultRequire deve essere 1")
+            if cfg.get("compatibilityLevel") != level:
+                print(f"{cfg_name}: compatibilityLevel {cfg.get('compatibilityLevel')} invece di {level}")
+            if "refmap" in cfg:
+                print(f"{cfg_name}: dichiara il refmap {cfg['refmap']}, che nessun loader richiede (vedi (e))")
+            if cfg.get("package") != PACKAGE:
+                print(f"{cfg_name}: package {cfg.get('package')} invece di {PACKAGE} (la cartella {FOLDER})")
+            wanted = {"mixins": [], "client": [MIXIN] if mc == "1.20.1" else [], "server": []}
+            for section, want in wanted.items():
+                got = cfg.get(section)
+                if (got if got is not None else []) != want:
+                    print(f"{cfg_name}: sezione {section} {got} invece di {want}")
+    try:
+        declared = json.loads(z.read("fabric.mod.json")).get("mixins", [])
+    except (KeyError, ValueError):
+        declared = []
+    if not isinstance(declared, list) or cfg_name not in declared:
+        print(f"fabric.mod.json non dichiara {cfg_name} in \"mixins\"")
+    if mc != "1.20.1":
+        if classes:
+            print(f"classi in {FOLDER} in un jar Fabric {mc}: {', '.join(classes)} "
+                  f"(la classe sta solo nel jar di 1.20.1-fabric)")
+        sys.exit()
+    extra = [c for c in classes if c != CLASS]
+    if extra:
+        print(f"classi in piu' in {FOLDER}: {', '.join(extra)} (ci va solo {MIXIN}.class)")
+    if CLASS not in files:
+        print(f"manca {CLASS}, il mixin della mira elencato nella sezione client di {cfg_name}")
+    else:
+        data = z.read(CLASS)
+        for marker in INTERMEDIARY:
+            if marker not in data:
+                print(f"{CLASS}: manca il nome intermediary {marker.decode()} del bersaglio GameRenderer.pick")
+        for marker in MOJANG:
+            if marker in data:
+                print(f"{CLASS}: nome Mojang {marker.decode()} nelle annotazioni, non rimappato in intermediary")
+PY
+) || problems="controllo della configurazione dei mixin solo di Fabric non eseguito"
+    [ -z "$problems" ] || while IFS= read -r p; do err "$name" "$p"; done <<< "$problems"
+
     # (f) icona del mod alla radice del jar (referenziata da icon/logoFile).
     echo "$listing" | grep -qx 'icon.png' || err "$name" "manca icon.png alla radice"
 

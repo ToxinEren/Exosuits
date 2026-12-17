@@ -106,9 +106,11 @@ loom {
 // Mixin (la grandezza reale, l'usura e l'acqua su tutti e due i lati, il disegno e lo scatto solo sul client: vedi
 // docs/compat.md, "Mixin (mixin/ e mixin/client/)"). Fabric e NeoForge leggono la configurazione dai metadati
 // (fabric.mod.json, neoforge.mods.toml); Forge 1.20.1 dall'attributo MixinConfigs del manifest, che Loom scrive nel
-// jar da forge.mixinConfigs e passa anche alle esecuzioni di sviluppo. Nessun refmap: con questa Loom il processore di
-// annotazioni dei mixin e' spento (useLegacyMixinAp = false), e remapJar riscrive direttamente i nomi nelle
-// annotazioni dei mixin (estensione mixin di tiny-remapper) verso intermediary su Fabric e SRG su Forge.
+// jar da forge.mixinConfigs e passa anche alle esecuzioni di sviluppo. La seconda configurazione, solo di Fabric
+// (redstone_exoframes.fabric.mixins.json, la mira del pesante solo sul client di Fabric 1.20.1, design exoframe
+// pesante §3.4), la elenca solo fabric.mod.json. Nessun refmap: con questa Loom il processore di annotazioni dei
+// mixin e' spento (useLegacyMixinAp = false), e remapJar riscrive direttamente i nomi nelle annotazioni dei mixin
+// (estensione mixin di tiny-remapper) verso intermediary su Fabric e SRG su Forge.
 if (loader == "forge") {
     loom.forge.mixinConfig("${project.property("mod.id")}.mixins.json")
 }
@@ -178,9 +180,10 @@ java {
 
 // Risorse per versione di Minecraft: src/main/resources-mc<versione> (es. resources-mc1.20.1) si aggiunge alle risorse
 // comuni delle varianti di quella versione. La cartella puo' mancare: Gradle ignora una srcDir inesistente. Oggi porta
-// la configurazione dei mixin della sua versione (redstone_exoframes.mixins.json), i dati della sua versione (ricette,
-// avanzamenti di sblocco, tabella di bottino e tag del caricatore, scritti da tools/gen_data.py) e, solo su 1.20.1, le
-// texture trasparenti del layer armatura vanilla per il materiale "frame".
+// le due configurazioni dei mixin della sua versione (redstone_exoframes.mixins.json e quella solo di Fabric,
+// redstone_exoframes.fabric.mixins.json), i dati della sua versione (ricette, avanzamenti di sblocco, tabella di
+// bottino e tag del caricatore, scritti da tools/gen_data.py) e, solo su 1.20.1, le texture trasparenti del layer
+// armatura vanilla per il materiale "frame".
 sourceSets.main {
     resources.srcDir(rootProject.file("src/main/resources-mc$mc"))
     // Grandezza reale (design par. 4.8): un mixin di Player per versione del gioco, senza direttive. Si compila solo
@@ -188,13 +191,20 @@ sourceSets.main {
     // e farebbe stampare a remapJar un "Cannot remap" a ogni build, lo stesso messaggio di un bersaglio sbagliato vero.
     val otherSizeMixin = if (mc == "1.20.1") "PlayerSize121Mixin" else "PlayerSize120Mixin"
     java.exclude("com/toxineren/exoframes/mixin/$otherSizeMixin.java")
+    // La mira del pesante (design exoframe pesante §3.4): il mixin di GameRenderer.pick serve solo su Fabric 1.20.1,
+    // dove la portata non ha attributi, e si compila solo in quella variante. Nelle altre tre non finirebbe mai
+    // caricato (su 1.21.1-fabric la configurazione solo di Fabric e' vuota, Forge e NeoForge non la leggono): il
+    // controllo (e3) di tools/check_jars.sh vuole la classe solo nel jar di 1.20.1-fabric.
+    if (variant != "1.20.1-fabric") java.exclude("com/toxineren/exoframes/mixin/client/fabric/**")
 }
 
 tasks.processResources {
-    // Ogni jar porta solo i metadati del proprio loader.
+    // Ogni jar porta solo i metadati del proprio loader, e la configurazione dei mixin solo di Fabric (design exoframe
+    // pesante §3.4) solo i jar Fabric: la elenca fabric.mod.json, e Forge e NeoForge non la leggono.
     if (loader != "fabric") exclude("fabric.mod.json")
     if (loader != "forge") exclude("META-INF/mods.toml")
     if (loader != "neoforge") exclude("META-INF/neoforge.mods.toml")
+    if (loader != "fabric") exclude("redstone_exoframes.fabric.mixins.json")
 
     val props = mapOf(
         "version" to project.version.toString(),
