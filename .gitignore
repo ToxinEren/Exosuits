@@ -35,6 +35,8 @@ __pycache__/
 node_modules/
 /tools/art/preview/out/
 
-# grafo di graphify: lo costruisce lo script di setup dell'ambiente cloud (graphify update .), non si committa
-graphify-out/
+# grafo di graphify: si committa il grafo, non la cache, il manifesto con le ore dei file e lo stato della build
+graphify-out/cache/
+graphify-out/manifest.json
+graphify-out/.graphify_build_state.json
 .claude/*.graphify-bak

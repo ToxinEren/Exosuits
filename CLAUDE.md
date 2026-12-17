@@ -12,4 +12,5 @@ Rules:
 ## Progetto (Redstone Exoframes)
 
 - Chi coordina il lavoro, dopo ogni compattazione o ripresa, legge prima `docs/memoria/LEGGIMI.md` e `docs/memoria/regole.md` (regola del proprietario del 3/12). La memoria sta sul ramo della parte in corso finché la parte non arriva su `main`, e `LEGGIMI.md` dice quale. Un sotto-agente con un incarico preciso segue il suo incarico.
-- `graphify-out/` non si committa (sta in `.gitignore`): lo costruisce lo script di setup dell'ambiente cloud con `graphify update .`, solo sul codice, senza IA, in pochi secondi. Dopo aver cambiato codice si rifà con lo stesso comando. Documenti e immagini non entrano nel grafo.
+- Il grafo in `graphify-out/` si committa (richiesta del proprietario del 17/12: lo vuole anche sul suo PC), senza la cache, il manifesto e lo stato della build (`.gitignore`). Lo costruisce `graphify update .`, sul codice e sui titoli dei documenti, senza IA, in pochi secondi; lo script di setup dell'ambiente cloud lo costruisce solo se manca.
+- Lo aggiorna e lo committa chi coordina, a parte, dopo ogni task chiuso. Un implementatore non lancia `graphify update .` e non committa nulla in `graphify-out/`: se il grafo è indietro rispetto al codice, lo dice nel rapporto.
