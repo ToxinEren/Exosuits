@@ -73,6 +73,8 @@ steps=(
 echo "=== $variant regole"
 # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi di un'altra esecuzione
 rm -f "$out/log-check.txt"
+# Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
+unset EXO_SHOT_PLAIN_VIEW
 EXO_SHOT_SERVER_CONFIG="$out/server-config.json" bash "$here/client_shot.sh" "$variant" "$out" "${steps[@]}"
 code=$?
 if [ "$code" -eq 0 ]; then

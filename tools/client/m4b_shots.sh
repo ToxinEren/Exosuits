@@ -170,6 +170,8 @@ unset EXO_SHOT_SERVER_CONFIG
 unset EXO_SHOT_CLIENT_PREFS
 # E con la mano principale predefinita, la destra: un EXO_SHOT_MAIN_HAND ereditato sposterebbe l'HUD della tuta.
 unset EXO_SHOT_MAIN_HAND
+# Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
+unset EXO_SHOT_PLAIN_VIEW
 
 here=$(cd "$(dirname "$0")" && pwd)
 measure="$here/arm_measure.sh"

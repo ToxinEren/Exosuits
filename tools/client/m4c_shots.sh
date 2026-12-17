@@ -143,6 +143,8 @@
 set -u
 # La config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente cambierebbe le regole del server.
 unset EXO_SHOT_SERVER_CONFIG
+# Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
+unset EXO_SHOT_PLAIN_VIEW
 
 here=$(cd "$(dirname "$0")" && pwd)
 measure="$here/arm_measure.sh"

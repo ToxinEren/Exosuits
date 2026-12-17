@@ -53,7 +53,9 @@
 # toglie il file delle preferenze del client (config/redstone_exoframes-client.json): ogni esecuzione parte con l'HUD
 # visibile e la vignetta accesa, salvo EXO_SHOT_CLIENT_PREFS, il cui file si copia li' al posto di quello tolto. In
 # options.txt il tasto della vignetta, che la mod lascia senza tasto, e' J (key_key.redstone_exoframes.vignette), e la
-# prima riga e' la versione dei dati del gioco della variante (version), senza la quale il gioco scarta tutto il file.
+# prima riga e' la versione dei dati del gioco della variante (version), senza la quale il gioco scarta tutto il file;
+# con EXO_SHOT_PLAIN_VIEW=true vi si spengono anche ombre, ondeggiamento della vista ed effetti sul campo visivo
+# (sotto).
 # Una sola esecuzione per variante alla volta (lucchetto sulla cartella del server); esecuzioni su varianti diverse
 # in parallelo vogliono porte diverse (EXO_SHOT_PORT).
 #
@@ -81,13 +83,20 @@
 #                     left o right, default right: la mano principale del giocatore (mainHand in options.txt del
 #                     client); con left il gioco disegna a sinistra il braccio della prima persona. Un altro valore
 #                     ferma lo script prima di avviare qualunque cosa
+#   EXO_SHOT_PLAIN_VIEW
+#                     true o false, default false: con true options.txt ha in piu' entityShadows:false, bobView:false
+#                     e fovEffectScale:0.0, cioe' niente ombre, niente ondeggiamento della vista e niente effetti sul
+#                     campo visivo (design exoframe pesante §10.1). Senza ombre un confronto con il giocatore
+#                     invisibile, che non ha ombra, non vede l'ombra; senza ondeggiamento ed effetti sul campo visivo
+#                     due scatti della stessa scena coincidono. Con false le opzioni sono quelle di sempre, che le
+#                     sequenze di prima presuppongono. Un altro valore ferma lo script prima di avviare qualunque cosa
 #
 # Uscite: 0 scatti salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando rifiutato,
 # passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt); 2 uso o ambiente sbagliati (variante,
 # passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG o di
-# EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, porta occupata, Xvfb che non parte,
-# OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice cosa
-# non e' andato. Istruzioni complete in tools/client/README.md.
+# EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW che non e' true ne'
+# false, porta occupata, Xvfb che non parte, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su
+# stderr una riga "ERRORE: ..." che dice cosa non e' andato. Istruzioni complete in tools/client/README.md.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -279,6 +288,13 @@ case "$main_hand" in
     left | right) ;;
     *) fatal "EXO_SHOT_MAIN_HAND: si scrive left oppure right, non '$main_hand'" ;;
 esac
+# Vista piatta (design exoframe pesante §10.1): con true tre opzioni in piu' in options.txt; un valore scritto male non
+# deve valere false in silenzio.
+plain_view=${EXO_SHOT_PLAIN_VIEW:-false}
+case "$plain_view" in
+    true | false) ;;
+    *) fatal "EXO_SHOT_PLAIN_VIEW: si scrive true oppure false, non '$plain_view'" ;;
+esac
 # Config del solo server: il percorso si rende assoluto appena letto (piu' sotto lo script copia il file da un'altra
 # cartella), e un file che non c'e' ferma qui, prima di toccare la cartella degli scatti e di avviare qualunque cosa.
 server_config=${EXO_SHOT_SERVER_CONFIG:-}
@@ -402,6 +418,12 @@ autoJump:false
 mainHand:"$main_hand"
 key_key.redstone_exoframes.vignette:key.keyboard.j
 EOF
+# La vista piatta di EXO_SHOT_PLAIN_VIEW (design exoframe pesante §10.1), in fondo al file e scritta come la scrive il
+# gioco: niente ombre delle entita' (un giocatore invisibile non ne ha), niente ondeggiamento della vista e nessun
+# effetto sul campo visivo, cosi' due scatti della stessa scena coincidono.
+if [ "$plain_view" = true ]; then
+    printf '%s\n' entityShadows:false bobView:false fovEffectScale:0.0 >>"$cdir/options.txt"
+fi
 
 # --- chiusura -------------------------------------------------------------------------------------------------------
 xpid=""

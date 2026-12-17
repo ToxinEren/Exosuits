@@ -95,6 +95,8 @@ unset EXO_SHOT_SERVER_CONFIG
 # E con le preferenze del client predefinite: con un EXO_SHOT_CLIENT_PREFS ereditato che nasconde l'HUD i controlli
 # fallirebbero senza una ragione scritta.
 unset EXO_SHOT_CLIENT_PREFS
+# Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
+unset EXO_SHOT_PLAIN_VIEW
 
 here=$(cd "$(dirname "$0")" && pwd)
 measure="$here/arm_measure.sh"
