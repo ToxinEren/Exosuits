@@ -15,6 +15,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.Arrays;
 import java.util.List;
@@ -531,6 +532,47 @@ class FrameStateSavedDataTest {
         assertNull(data.placed(FRAME_A));
         assertEquals(List.of(FRAME_B), data.placedIn("minecraft:overworld"));
         assertEquals(original.getCompound(NbtKeys.PLACED), data.write(new CompoundTag()).getCompound(NbtKeys.PLACED));
+    }
+
+    /**
+     * Un registro scritto da una versione con una corporatura che questa non conosce (design exoframe pesante §2.7):
+     * di due voci piazzate con lo stesso stato, quella con {@code build: "heavy"} si legge, con la corporatura del
+     * pesante, e quella con {@code build: "giant"} resta grezza, con l'armatura stivata che ha dentro. Salvato di
+     * nuovo, il file ha la voce sconosciuta identica, tag per tag, e il pesante con {@code build: "heavy"}; e cosi' al
+     * salvataggio dopo.
+     */
+    @Test
+    void unknownBuildIdKeepsTheEntryUnread() {
+        CompoundTag heavyState = stateTag();
+        heavyState.putString(NbtKeys.BUILD, "heavy");
+        CompoundTag heavyRecord = placedRecordTag(heavyState);
+        CompoundTag giantState = stateTag();
+        giantState.putString(NbtKeys.BUILD, "giant");
+        CompoundTag giantRecord = placedRecordTag(giantState);
+        ListTag stowed = new ListTag();
+        stowed.add(stowedEntry("head", "minecraft:iron_helmet"));
+        giantRecord.put(NbtKeys.STOWED, stowed);
+        CompoundTag placed = new CompoundTag();
+        placed.put(FRAME_A.toString(), heavyRecord);
+        placed.put(FRAME_B.toString(), giantRecord);
+        CompoundTag root = new CompoundTag();
+        root.putInt(NbtKeys.SCHEMA, 2);
+        root.put(NbtKeys.PLACED, placed);
+        CompoundTag heavyBefore = heavyRecord.copy();
+        CompoundTag giantBefore = giantRecord.copy();
+
+        FrameStateSavedData data = FrameStateSavedData.load(root, FrameStateCodec::read);
+        assertEquals(FrameBuild.HEAVY, data.placed(FRAME_A).state().build());
+        assertNull(data.placed(FRAME_B));
+        assertEquals(List.of(FRAME_A), data.placedIn("minecraft:overworld"));
+
+        CompoundTag written = data.write(new CompoundTag());
+        CompoundTag writtenPlaced = written.getCompound(NbtKeys.PLACED);
+        assertEquals(giantBefore, writtenPlaced.get(FRAME_B.toString()));
+        assertEquals(StringTag.valueOf("heavy"),
+                writtenPlaced.getCompound(FRAME_A.toString()).getCompound(NbtKeys.STATE).get(NbtKeys.BUILD));
+        assertEquals(heavyBefore, writtenPlaced.get(FRAME_A.toString()));
+        assertEquals(written, FrameStateSavedData.load(written.copy(), FrameStateCodec::read).write(new CompoundTag()));
     }
 
     @Test

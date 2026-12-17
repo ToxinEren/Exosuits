@@ -3,6 +3,7 @@ package com.toxineren.exoframes.compat.impl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.compat.NbtKeys;
@@ -13,6 +14,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.module.ModuleInstaller;
 import com.toxineren.exoframes.core.module.ModuleType;
@@ -22,8 +24,10 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Round trip e lettura tollerante dello schema NBT dello stato del telaio (solo classi NBT, nessun bootstrap). */
@@ -32,7 +36,12 @@ class FrameStateCodecTest {
     private final ExoframesConfig cfg = ExoframesConfig.defaults();
 
     private FrameState populated() {
-        FrameState state = new FrameState(cfg);
+        return populated(FrameBuild.STANDARD);
+    }
+
+    /** Lo stato con pezzi, moduli, riporti, cella, toggle e bandierine, della corporatura data. */
+    private FrameState populated(FrameBuild build) {
+        FrameState state = new FrameState(cfg, build);
         state.mount(new Piece(PieceSlot.HELMET, Tier.ARMORED, 400, 321));
         state.mount(new Piece(PieceSlot.TORSO, Tier.ARMORED, 500, 17));
         state.mount(new Piece(PieceSlot.LEFT_LEG, Tier.SCRAP, 100, 100));
@@ -52,6 +61,7 @@ class FrameStateCodecTest {
     }
 
     private static void assertSameState(FrameState expected, FrameState actual) {
+        assertEquals(expected.build(), actual.build());
         assertEquals(expected.pieces().keySet(), actual.pieces().keySet());
         for (Map.Entry<PieceSlot, Piece> e : expected.pieces().entrySet()) {
             Piece a = actual.pieces().get(e.getKey());
@@ -106,6 +116,126 @@ class FrameStateCodecTest {
         assertSameState(state, read);
         assertTrue(read.pieces().isEmpty());
         assertNull(read.owner());
+    }
+
+    /**
+     * Il tag che la versione di prima del pesante scriveva per {@link #populated()}, scritto a mano chiave per chiave,
+     * con le chiavi e gli id come stanno sul disco: il telaio di oggi deve scriverlo ancora identico (design exoframe
+     * pesante §2.6).
+     */
+    private static CompoundTag populatedTagBeforeTheHeavy() {
+        CompoundTag pieces = new CompoundTag();
+        pieces.put("helmet", pieceTagBeforeTheHeavy("armored", 321, 400, List.of("night_vision", "scanner"), 250));
+        pieces.put("torso", pieceTagBeforeTheHeavy("armored", 17, 500, List.of("energy_shield"), 999));
+        pieces.put("left_leg", pieceTagBeforeTheHeavy("scrap", 100, 100, List.of("servos"), 0));
+        CompoundTag cell = new CompoundTag();
+        cell.putInt("energy", 4_321);
+        cell.putInt("capacity", 10_000);
+        CompoundTag root = new CompoundTag();
+        root.put("pieces", pieces);
+        root.put("cell", cell);
+        root.put("active", stringList(List.of("night_vision", "energy_shield")));
+        root.putBoolean("reinforced", true);
+        root.put("owner", new IntArrayTag(new int[] {0x12345678, 0x9abcdef0, 0x12345678, 0x9abcdef0}));
+        root.putBoolean("unlocked", true);
+        return root;
+    }
+
+    /** La voce di un pezzo senza colori ne' decalcomanie, come la scriveva la versione di prima del pesante. */
+    private static CompoundTag pieceTagBeforeTheHeavy(String tier, int durability, int maxDurability,
+            List<String> modules, int carryMilli) {
+        CompoundTag piece = new CompoundTag();
+        piece.putString("tier", tier);
+        piece.putInt("durability", durability);
+        piece.putInt("max_durability", maxDurability);
+        piece.put("modules", stringList(modules));
+        piece.putInt("carry_milli", carryMilli);
+        return piece;
+    }
+
+    private static ListTag stringList(List<String> values) {
+        ListTag list = new ListTag();
+        for (String value : values) {
+            list.add(StringTag.valueOf(value));
+        }
+        return list;
+    }
+
+    /**
+     * Un record scritto prima del pesante, senza la chiave {@code build}, e' il telaio di oggi: si legge con
+     * {@code STANDARD} e con tutto il resto, con {@code read} e con {@code readTrusted} (design exoframe pesante §2.3).
+     */
+    @Test
+    void recordWithoutBuildKeyIsStandard() {
+        CompoundTag before = populatedTagBeforeTheHeavy();
+        assertFalse(before.contains(NbtKeys.BUILD));
+        FrameState read = FrameStateCodec.read(before, cfg);
+        FrameState trusted = FrameStateCodec.readTrusted(before, cfg);
+        assertEquals(FrameBuild.STANDARD, read.build());
+        assertEquals(FrameBuild.STANDARD, trusted.build());
+        assertSameState(populated(), read);
+        assertSameState(populated(), trusted);
+    }
+
+    /**
+     * Il telaio di oggi scrive il tag di prima del pesante, chiave per chiave e senza {@code build} (design exoframe
+     * pesante §2.6); il pesante con lo stesso contenuto scrive in piu' solo {@code build: "heavy"}, e va e torna con la
+     * sua corporatura (§2.3), con {@code read} e con {@code readTrusted}, anche nel record del registro con l'armatura
+     * stivata, che sta accanto allo stato.
+     */
+    @Test
+    void heavyBuildRoundTripsAndStandardWritesNoKey() {
+        CompoundTag standard = FrameStateCodec.write(populated());
+        assertFalse(standard.contains(NbtKeys.BUILD));
+        assertEquals(populatedTagBeforeTheHeavy(), standard);
+
+        FrameState heavy = populated(FrameBuild.HEAVY);
+        CompoundTag tag = FrameStateCodec.write(heavy);
+        assertEquals(StringTag.valueOf("heavy"), tag.get(NbtKeys.BUILD));
+        CompoundTag withoutBuild = tag.copy();
+        withoutBuild.remove(NbtKeys.BUILD);
+        assertEquals(standard, withoutBuild);
+        assertSameState(heavy, FrameStateCodec.read(tag, cfg));
+        assertSameState(heavy, FrameStateCodec.readTrusted(tag, cfg));
+
+        // l'armatura stivata non e' nello stato: la conserva il record del registro, accanto allo stato
+        CompoundTag item = new CompoundTag();
+        item.putString("id", "minecraft:iron_helmet");
+        item.putInt("count", 1);
+        CompoundTag helmet = new CompoundTag();
+        helmet.putString(NbtKeys.SLOT, "head");
+        helmet.putInt(NbtKeys.DATA_VERSION, 3955);
+        helmet.put(NbtKeys.ITEM, item);
+        UUID frameId = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+        FrameStateSavedData data = FrameStateSavedData.createEmpty();
+        data.place(new FrameRecord(frameId, heavy, List.of(helmet)),
+                new PlacedSpot("minecraft:overworld", 1.5, 64.0, -2.25, 90.0F));
+        FrameRecord again = FrameStateSavedData.load(data.write(new CompoundTag()), FrameStateCodec::read)
+                .placed(frameId);
+        assertSameState(heavy, again.state());
+        assertEquals(List.of(helmet), again.stowed());
+    }
+
+    /**
+     * Un id di corporatura che questa versione non conosce, anche vuoto, o un valore che non e' una stringa: la
+     * lettura lancia, con il valore nel messaggio, invece di leggere il telaio come uno di oggi, che il salvataggio
+     * dopo cambierebbe per sempre (design exoframe pesante §2.7).
+     */
+    @Test
+    void unknownBuildIdIsRefused() {
+        assertBuildRefused(StringTag.valueOf("giant"), "unknown frame build: giant");
+        assertBuildRefused(StringTag.valueOf(""), "unknown frame build: ");
+        assertBuildRefused(IntTag.valueOf(3), "unknown frame build: 3");
+    }
+
+    /** Lo stato del pesante con {@code value} sotto {@code build}: {@code read} e {@code readTrusted} lanciano. */
+    private void assertBuildRefused(Tag value, String message) {
+        CompoundTag tag = FrameStateCodec.write(populated(FrameBuild.HEAVY));
+        tag.put(NbtKeys.BUILD, value);
+        assertEquals(message, assertThrows(IllegalArgumentException.class,
+                () -> FrameStateCodec.read(tag, cfg)).getMessage());
+        assertEquals(message, assertThrows(IllegalArgumentException.class,
+                () -> FrameStateCodec.readTrusted(tag, cfg)).getMessage());
     }
 
     @Test

@@ -4,7 +4,9 @@ import static com.toxineren.exoframes.gametest.GameTestKit.*;
 
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.FrameStateAccess;
+import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.Ids;
+import com.toxineren.exoframes.compat.NbtKeys;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.StowedStack;
 import com.toxineren.exoframes.compat.SuitSummary;
@@ -20,6 +22,8 @@ import com.toxineren.exoframes.frame.DebugWear;
 import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.SlotGuard;
 import com.toxineren.exoframes.frame.SuitSize;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -31,6 +35,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,12 +53,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Test in gioco del pesante dentro e fuori (design exoframe pesante §6.1): la grandezza di chi lo indossa, la guardia
- * degli slot con i due torsi, il cambio di corporatura con il comando di debug e il tipo dell'entita' piazzata
- * all'uscita. Le prove dei segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed
- * {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso
- * del pesante le farebbe passare a vuoto. Ogni test mette i suoi giocatori in sopravvivenza e toglie cio' che ha messo
- * anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick}) si chiamano a mano, come dice
- * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
+ * degli slot con i due torsi, il cambio di corporatura con il comando di debug, il tipo dell'entita' piazzata
+ * all'uscita e il registro salvato e riletto. Le prove dei segnaposto nominano gli id dei due torsi
+ * ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un predicato
+ * che dimenticasse il torso del pesante le farebbe passare a vuoto. Ogni test mette i suoi giocatori in sopravvivenza e
+ * toglie cio' che ha messo anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick}) si
+ * chiamano a mano, come dice {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
 public final class HeavyFrameGameTests {
     /** Dove stanno i piedi di un giocatore, relativo alla struttura. */
@@ -64,6 +69,12 @@ public final class HeavyFrameGameTests {
 
     /** Dove sta il pesante indossato e poi lasciato, relativo alla struttura ({@code wearFrameAt} posa la pietra). */
     private static final Vec3 FRAME_FEET = new Vec3(4.5, 1.0, 5.5);
+
+    /** Dove sta il pesante piazzato del test del registro, relativo alla struttura. */
+    private static final Vec3 PLACED_HEAVY_FEET = new Vec3(1.5, 1.0, 6.5);
+
+    /** Dove sta il telaio di oggi piazzato del test del registro, relativo alla struttura. */
+    private static final Vec3 PLACED_TODAY_FEET = new Vec3(6.5, 1.0, 1.5);
 
     /** Il segnaposto del torso del telaio di oggi. */
     private static final ResourceLocation TORSO = Ids.of("exoframe_torso");
@@ -84,6 +95,7 @@ public final class HeavyFrameGameTests {
         add(tests, "strayHeavyTorsoIsRemovedWithoutAFrame", HeavyFrameGameTests::strayHeavyTorsoIsRemovedWithoutAFrame);
         add(tests, "debugWearSwitchesBuildsBothWays", HeavyFrameGameTests::debugWearSwitchesBuildsBothWays);
         add(tests, "heavyExitPlacesTheHeavyType", HeavyFrameGameTests::heavyExitPlacesTheHeavyType);
+        add(tests, "heavyRecordIsSavedAndReadBack", HeavyFrameGameTests::heavyRecordIsSavedAndReadBack);
         return tests;
     }
 
@@ -322,6 +334,47 @@ public final class HeavyFrameGameTests {
         helper.succeed();
     }
 
+    /**
+     * Il registro salvato e riletto con il pesante (design exoframe pesante §2.3, §2.7): un pesante indossato, un
+     * pesante piazzato e un telaio di oggi piazzato, ciascuno con sei pezzi e la cella. Il salvataggio del gioco
+     * ({@code GameTests.saveRegistry}) scrive il file del mondo, e un secondo {@code DimensionDataStorage} sulla stessa
+     * cartella lo rilegge con la factory della mod ({@code GameTests.readRegistry}): nel file e riletti, i due pesanti
+     * hanno {@code build: "heavy"} e il telaio di oggi non ha la chiave, e ogni voce riletta e' quella del file. Il
+     * test guarda solo le sue voci, perche' gli altri test usano lo stesso registro, e toglie i suoi telai anche se
+     * fallisce.
+     */
+    private static void heavyRecordIsSavedAndReadBack(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        GameTests tests = Compat.gameTests();
+        try {
+            wearFrameAt(helper, player, scrapState(player, 5_000, FrameBuild.HEAVY), FRAME_FEET);
+            UUID heavyId = placeFrame(helper, scrapState(player, 4_000, FrameBuild.HEAVY), PLACED_HEAVY_FEET, 0f)
+                    .frameId();
+            UUID todayId = placeFrame(helper, scrapState(player, 3_000), PLACED_TODAY_FEET, 0f).frameId();
+
+            Path file = tests.saveRegistry(server);
+            CompoundTag saved = tests.registryContents(server);
+            helper.assertTrue(Files.isRegularFile(file), "registry file not written: " + file);
+            Optional<CompoundTag> read = tests.readRegistry(server, file.getParent());
+            helper.assertTrue(read.isPresent(), "registry file not read back: " + file);
+
+            assertSavedAndReadBack(helper, saved, read.get(), NbtKeys.WORN, player.getStringUUID(), FrameBuild.HEAVY,
+                    "the worn heavy");
+            assertSavedAndReadBack(helper, saved, read.get(), NbtKeys.PLACED, heavyId.toString(), FrameBuild.HEAVY,
+                    "the placed heavy");
+            assertSavedAndReadBack(helper, saved, read.get(), NbtKeys.PLACED, todayId.toString(),
+                    FrameBuild.STANDARD, "today's placed frame");
+        } finally {
+            cleanUp(player);
+            for (ExoframeEntity frame : level.getEntitiesOfClass(ExoframeEntity.class, structureBox(helper))) {
+                removeFrame(server, frame);
+            }
+        }
+        helper.succeed();
+    }
+
     /** Un giocatore finto in sopravvivenza, in piedi nel punto relativo alla struttura, rivolto a nord. */
     private static ServerPlayer player(GameTestHelper helper, Vec3 feet) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
@@ -349,6 +402,31 @@ public final class HeavyFrameGameTests {
                         + " of " + kept + " on the player");
         helper.assertTrue(SuitSize.build(player).equals(Optional.of(build)),
                 when + ": build read from the chest " + SuitSize.build(player));
+    }
+
+    /**
+     * La voce {@code key} della sezione del registro, come la scrive il salvataggio nel file ({@code saved}) e come la
+     * rilegge un secondo {@code DimensionDataStorage} ({@code read}): in tutti e due lo stato ha sei pezzi e la cella e
+     * la chiave {@code build} della corporatura data, con l'id per il pesante e assente per il telaio di oggi (design
+     * exoframe pesante §2.3); la voce riletta e' uguale a quella del file.
+     */
+    private static void assertSavedAndReadBack(GameTestHelper helper, CompoundTag saved, CompoundTag read,
+            String section, String key, FrameBuild build, String what) {
+        CompoundTag inFile = saved.getCompound(section).getCompound(key);
+        CompoundTag readBack = read.getCompound(section).getCompound(key);
+        for (Map.Entry<String, CompoundTag> seen : List.of(Map.entry("in the file", inFile),
+                Map.entry("read back", readBack))) {
+            String where = what + " " + seen.getKey();
+            CompoundTag state = seen.getValue().getCompound(NbtKeys.STATE);
+            helper.assertTrue(state.getCompound(NbtKeys.PIECES).size() == PieceSlot.values().length
+                    && state.contains(NbtKeys.CELL), where + " lacks its six pieces or its cell: " + seen.getValue());
+            boolean written = build == FrameBuild.STANDARD ? !state.contains(NbtKeys.BUILD)
+                    : build.id().equals(state.getString(NbtKeys.BUILD));
+            helper.assertTrue(written, where + " has build " + state.get(NbtKeys.BUILD) + ", expected "
+                    + (build == FrameBuild.STANDARD ? "no build key" : build.id()));
+        }
+        helper.assertTrue(readBack.equals(inFile), what + " read back differs from the file: " + readBack
+                + ", in the file " + inFile);
     }
 
     /** Nello slot del petto c'e' uno stack, da uno, dell'oggetto con l'id dato. */

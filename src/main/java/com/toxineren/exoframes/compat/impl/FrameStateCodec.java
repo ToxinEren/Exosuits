@@ -6,6 +6,7 @@ import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.module.Activation;
 import com.toxineren.exoframes.core.module.ModuleInstaller;
@@ -13,6 +14,7 @@ import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -32,15 +34,20 @@ import net.minecraft.nbt.Tag;
  * = nessuna cella; {@link NbtKeys#CAPACITY} si scrive ancora per compatibilita' con i registri della 3b, e il
  * caricamento sul server la legge solo per una cella che tiene piu' della capacita' della config di chi carica: le
  * altre prendono quella della config, design §12.10); {@link NbtKeys#ACTIVE}; {@link NbtKeys#REINFORCED};
- * {@link NbtKeys#OWNER} (assente = nessun proprietario); {@link NbtKeys#UNLOCKED}. L'armatura stivata
- * ({@link NbtKeys#STOWED}) non fa parte dello stato: la scrive e la legge il registro dei telai
- * ({@link FrameStateSavedData}), accanto allo stato di ogni record.
+ * {@link NbtKeys#OWNER} (assente = nessun proprietario); {@link NbtKeys#UNLOCKED}; {@link NbtKeys#BUILD}, l'id della
+ * corporatura, dopo le altre e solo per il pesante (assente = il telaio di oggi, il cui tag resta cosi' quello di prima
+ * del pesante: design exoframe pesante §2.3, §2.6). L'armatura stivata ({@link NbtKeys#STOWED}) non fa parte dello
+ * stato: la scrive e la legge il registro dei telai ({@link FrameStateSavedData}), accanto allo stato di ogni record.
  * <p>
  * La lettura e' tollerante: id sconosciuti di slot, livello o modulo vengono ignorati con un solo avviso per id
  * (conversioni condivise con gli item in {@link SchemaIds}); un proprietario malformato vale assente;
  * valori fuori intervallo vengono riportati nell'intervallo valido o, se non recuperabili, scartati con un avviso
  * (una volta per chiave, come gli id sconosciuti). Un toggle acceso si ripristina solo se il modulo ha attivazione
- * {@link Activation#TOGGLE} ed e' installato in qualche slot.
+ * {@link Activation#TOGGLE} ed e' installato in qualche slot. Fa eccezione la corporatura (design exoframe pesante
+ * §2.7): un id che questa versione non conosce, o un valore che non e' una stringa, fa lanciare la lettura invece di
+ * valere il telaio di oggi, che il primo salvataggio scriverebbe per sempre al posto dell'altra corporatura; il
+ * registro salta allora il record e lo conserva grezzo ({@link FrameRegistryFormat}). Il client non riceve mai un id
+ * che il server non conosce.
  */
 final class FrameStateCodec {
     private FrameStateCodec() {
@@ -76,6 +83,10 @@ final class FrameStateCodec {
             root.put(NbtKeys.OWNER, NbtUtils.createUUID(state.owner()));
         }
         root.putBoolean(NbtKeys.UNLOCKED, state.unlocked());
+        if (state.build() != FrameBuild.STANDARD) {
+            // solo un'altra corporatura scrive la chiave: il tag del telaio di oggi resta quello di prima del pesante
+            root.putString(NbtKeys.BUILD, state.build().id());
+        }
         return root;
     }
 
@@ -109,7 +120,7 @@ final class FrameStateCodec {
     }
 
     private static FrameState read(CompoundTag root, ExoframesConfig cfg, boolean trusted) {
-        FrameState state = new FrameState(cfg);
+        FrameState state = new FrameState(cfg, readBuild(root));
         CompoundTag piecesTag = root.getCompound(NbtKeys.PIECES);
         Map<PieceSlot, CompoundTag> mounted = new EnumMap<>(PieceSlot.class);
         Map<PieceSlot, PieceData> pieceData = new EnumMap<>(PieceSlot.class);
@@ -173,6 +184,23 @@ final class FrameStateCodec {
         state.setOwner(SchemaIds.readUuid(root, NbtKeys.OWNER).orElse(null));
         state.setUnlocked(root.getBoolean(NbtKeys.UNLOCKED));
         return state;
+    }
+
+    /**
+     * La corporatura scritta nello stato (design exoframe pesante §2.3, §2.7): senza la chiave {@link NbtKeys#BUILD}
+     * il telaio di oggi; una stringa con l'id di una corporatura, quella. Un valore che non e' una stringa, o un id che
+     * questa versione non conosce, fa lanciare {@link IllegalArgumentException} con il valore nel messaggio (reso
+     * sicuro per il log), prima che lo stato nasca.
+     */
+    private static FrameBuild readBuild(CompoundTag root) {
+        Tag value = root.get(NbtKeys.BUILD);
+        if (value == null) {
+            return FrameBuild.STANDARD;
+        }
+        Optional<FrameBuild> build = value.getId() == Tag.TAG_STRING ? FrameBuild.byId(value.getAsString())
+                : Optional.empty();
+        return build.orElseThrow(() -> new IllegalArgumentException(
+                "unknown frame build: " + SchemaIds.safeId(value.getAsString())));
     }
 
     /** Installa i moduli validandoli; quelli rifiutati si scartano con un avviso (una volta per motivo). */

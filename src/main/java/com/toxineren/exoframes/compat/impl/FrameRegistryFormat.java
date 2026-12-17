@@ -54,7 +54,10 @@ import net.minecraft.resources.ResourceLocation;
  * questa versione non conosce si scarta alla lettura (con un avviso) e il salvataggio successivo lo cancella. Percio'
  * una versione della mod che aggiunge un livello, uno slot o un id di modulo deve alzare
  * {@link FrameStateSavedData#CURRENT_SCHEMA}: cosi' una versione piu' vecchia apre il file in sola lettura invece di
- * perdere quei pezzi.
+ * perdere quei pezzi. Lo stesso vale per una corporatura (design exoframe pesante §2.7): chi ne aggiunge una alza lo
+ * schema. Il pesante e' arrivato senza alzarlo, per scelta: un jar che non lo conosce lo legge come un telaio di oggi.
+ * Un id di corporatura che questa versione non conosce ({@link NbtKeys#BUILD}) non si scarta come un pezzo: fa
+ * lanciare il lettore dello stato, e il record diventa una voce che non si legge, conservata grezza come le altre.
  */
 final class FrameRegistryFormat {
     /** Sezione dello schema 1: uno stato per giocatore, chiave = UUID in forma testuale. */

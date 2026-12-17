@@ -11,9 +11,9 @@ package com.toxineren.exoframes.compat;
  * <p>
  * Lo stato del telaio per giocatore (FrameStateCodec in compat/impl) riusa le stesse chiavi e gli stessi tipi per
  * pezzi (aspetto compreso), cella, proprietario e flag, cosi' i due codec restano allineati; le chiavi {@link #CAPACITY},
- * {@link #ACTIVE} e {@link #CARRY_MILLI} esistono solo nello stato del telaio. Il registro dei telai del dato salvato
- * (FrameStateSavedData) ha le sue chiavi, dalla radice del file: {@link #SCHEMA}, {@link #WORN}, {@link #PLACED} e
- * quelle dei record.
+ * {@link #ACTIVE}, {@link #CARRY_MILLI} e {@link #BUILD} esistono solo nello stato del telaio. Il registro dei telai
+ * del dato salvato (FrameStateSavedData) ha le sue chiavi, dalla radice del file: {@link #SCHEMA}, {@link #WORN},
+ * {@link #PLACED} e quelle dei record.
  * <p>
  * Le chiavi del caricatore ({@code CHARGER_*}) non stanno sotto {@link #ROOT}: stanno alla radice del tag della sua
  * block entity, nei dati del chunk, accanto a {@code id}, {@code x}, {@code y} e {@code z} del gioco.
@@ -117,6 +117,13 @@ public final class NbtKeys {
      * {@link #PIECES} dello stato del telaio; assente vale 0.
      */
     public static final String CARRY_MILLI = "carry_milli";
+    /**
+     * Corporatura del telaio (string, l'id di FrameBuild), nello stato del telaio, scritta solo per il pesante
+     * ({@code heavy}): assente = il telaio di oggi, il cui stato resta quello di prima del pesante. Un id che questa
+     * versione non conosce, o un valore che non e' una stringa, fa del record del registro una voce che non si legge,
+     * conservata grezza (design exoframe pesante §2.3, §2.7).
+     */
+    public static final String BUILD = "build";
 
     /**
      * Riassunto visivo del telaio indossato (compound con {@link #PIECES}: una voce per id di PieceSlot in minuscolo
