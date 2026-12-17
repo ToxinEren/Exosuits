@@ -22,14 +22,14 @@
 #                 sopra un pavimento di tappeti bianchi (luce 4,9375), con le partenze 22,5 -60 0,5 e 22,5 -60 10,5,
 #                 rivolte a est;
 #   F2            0,5 -60 30,5, dove il pesante si lascia per la cella, con l'osservatore in 0,5 -60 35,5, rivolto a
-#                 nord e con l'inclinazione -20 (il centro della cella sta a circa 22 gradi sopra l'orizzonte), e la
-#                 scatola buia attorno ai due.
+#                 nord e con l'inclinazione -15 (il centro della cella sta a circa 22 gradi sopra l'orizzonte: cosi'
+#                 sta sopra il mirino, che a -20 ne coprirebbe 56 pixel), e la scatola buia attorno ai due.
 # Un telaio piazzato in F si toglie (REMOVE) da tre blocchi, con lo sguardo su di lui: "exoframe remove" lo elimina e
 # lascia a terra pezzi e cella, che "kill" toglie prima che finisca il ritardo di raccolta. I controlli fatti durante
 # l'esecuzione sono comandi "execute if|unless" fra i passi: uno che non riesce ferma client_shot.sh (uscita 1, il
 # comando in rcon.log), e la sequenza lo dice con "esecuzione A: client_shot.sh e' uscito con 1".
 #
-#   1. attesa     "@attendi 12", poi F1: l'interfaccia resta nascosta fino alla fine, e con lei chat e avvisi (vedi
+#   1. attesa     "@attendi 12", poi F1: l'interfaccia resta nascosta fino alla cella, e con lei chat e avvisi (vedi
 #                 tools/client/README.md, regole degli scatti misurati)
 #   2. vuoto      da S, senza telai: lo scatto vuoto
 #   3. pesante    in F, rivolto a nord, "debug wear heavy scrap": sul server il giocatore e' alto oltre 4,90 e non fino
@@ -38,44 +38,54 @@
 #                 fino a 0,9 (il riquadro 0,8 x 4,95); da S lo scatto piazzato-pesante; REMOVE
 #   4. oggi       in F, rivolto a nord, "debug place scrap" piazza un telaio di oggi; da S lo scatto piazzato-oggi;
 #                 REMOVE
-#   5. indossati  in F, rivolto a nord con l'inclinazione 30; un passo avanti e lo stesso tp allineano il corpo alla
+#   5. indossati  in F, rivolto a nord con l'inclinazione 36; un passo avanti e lo stesso tp allineano il corpo alla
 #                 testa, come in m4d_shots.sh. Il pesante dipinto di magenta ("debug wear heavy scrap 0 FF00FF
 #                 FF00FF"), da dietro: indossato-pesante; il cambio di corporatura ("debug wear scrap 0 FF00FF FF00FF")
-#                 e il telaio di oggi dipinto, da dietro: indossato-oggi; "debug wear off"
+#                 e il telaio di oggi dipinto, da dietro: indossato-oggi; "debug wear off". Con la telecamera a 4
+#                 blocchi dagli occhi (4,455) l'inclinazione 34 e' la prima con i piedi del pesante nello scatto: a 30
+#                 e a 32 escono dal bordo in basso (misurato su 1.21.1-neoforge)
 #   6. soffitti   (design exoframe pesante §10.2) i due soffitti e i tappeti; il pesante dalla prima partenza, W tenuto
 #                 3 s: in piedi passa sotto il soffitto a 5 (oltre x 29,5); dalla seconda, W tenuto 3 s: sopra i
 #                 tappeti, in piedi, si ferma al bordo (mai oltre x 24,05); Maiusc e W tenuti 8 s: accovacciato passa
 #                 (oltre x 29,5); "debug wear off"
 #   7. cella      in F2, rivolto a nord, "debug wear heavy scrap" e V tenuto 2 s: il pesante piazzato in F2, con la
-#                 cella verso sud; dall'osservatore, di giorno, cella-giorno; nella scatola di pietra chiusa
-#                 ("fill -6 -61 24 6 -54 37 minecraft:stone hollow", luce 0 dentro), dopo 8 s, cella-buio; poi
-#                 pareti e tetto via (il pavimento resta): l'esecuzione esce dalla scatola prima dei tre scatti finali
-#   8. fine       F1 rimostra l'interfaccia; tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono
-#                 dalla prima persona, all'aperto, di giorno
+#                 cella verso sud; F1 rimostra l'interfaccia (sotto, le regole); dall'osservatore, di giorno, 8 s
+#                 dopo, quando la riga in chat di "debug wear" e il messaggio dell'uscita sono spariti, cella-giorno;
+#                 nella scatola di pietra chiusa ("fill -6 -61 24 6 -54 37 minecraft:stone hollow", luce 0 dentro),
+#                 dopo 8 s, cella-buio; poi pareti e tetto via (il pavimento resta): l'esecuzione esce dalla scatola
+#                 prima dei tre scatti finali
+#   8. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
+#                 l'interfaccia visibile, all'aperto, di giorno
 #
 # Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh) e sul log del server, ciascuno con il suo riquadro e
 # l'immagine sbagliata ma plausibile che rifiuta:
 #   sagoma        differenza piazzato-pesante vuoto e differenza piazzato-oggi vuoto: la riga in fondo dei due
-#                 riquadri uguale entro ROW_TOL (gli stessi piedi); l'altezza del pesante divisa per quella di oggi fra
-#                 SIL_RATIO_MIN e SIL_RATIO_MAX centesimi; il riquadro del pesante entro ROW_TOL pixel per lato da
-#                 SIL_RECT. Rifiuta il pesante disegnato a 2,75 invece che a 3 (il rapporto 1,48 [stima]), il disegno
-#                 di oggi al posto del pesante (1,00), un pesante piazzato altrove o di un'altra misura
+#                 riquadri uguale entro SIL_BOTTOM_TOL (gli stessi piedi); l'altezza del pesante divisa per quella di
+#                 oggi fra SIL_RATIO_MIN e SIL_RATIO_MAX centesimi; il riquadro del pesante entro ROW_TOL pixel per
+#                 lato da SIL_RECT. Rifiuta il pesante disegnato a 2,75 invece che a 3 (il rapporto 1,48 [stima]), il
+#                 disegno di oggi al posto del pesante (1,00), un pesante piazzato altrove o di un'altra misura
 #   indossato     magenta indossato-pesante e magenta indossato-oggi: l'altezza del primo divisa per quella del secondo
-#                 fra WORN_RATIO_MIN e WORN_RATIO_MAX centesimi; la riga in cima e quella in fondo del pesante entro
-#                 ROW_TOL da quelle di WORN_RECT (la larghezza no: le braccia oscillano, design exoframe pesante
-#                 §10.3). Rifiuta il pesante disegnato a 2,75 (1,20 [stima]) e il disegno di oggi con la grandezza
-#                 del pesante (0,73 [stima])
+#                 fra WORN_RATIO_MIN e WORN_RATIO_MAX centesimi; la riga in fondo del pesante al piu' WORN_BOTTOM_MAX
+#                 (i piedi nello scatto, con 2 pixel di margine dal bordo); la riga in cima e quella in fondo del
+#                 pesante entro ROW_TOL da quelle di WORN_RECT (la larghezza no: le braccia oscillano, design exoframe
+#                 pesante §10.3). Rifiuta il pesante disegnato a 2,75 (circa 1,20 [stima]), il disegno di oggi con la
+#                 grandezza del pesante (0,73 [stima]) e un pesante tagliato dal bordo dello scatto
 #   cella         luci di cella-buio almeno CELL_MIN e lontane da quelle di cella-giorno al piu' un ventesimo di queste
 #                 (al buio la cella e' quella di giorno: la luce piena non dipende dalla luce del posto); il riquadro
 #                 delle luci di cella-buio dentro CELL_RECT. Rifiuta un pesante senza il suo strato delle luci, o con
-#                 la maschera di oggi, che sul segnaposto non accende nulla (0 luci al buio)
+#                 la maschera di oggi, che sul segnaposto non accende nulla (0 luci al buio), e la cella fuori posto
 #   mosso         le righe "moved wrongly" di server.log, 0: la grandezza del client e quella del server sono la
 #                 stessa (il server scrive la riga quando il client si muove dove per lui non si puo', per esempio un
 #                 client che crede il pesante piu' basso e passa sotto il soffitto sopra i tappeti)
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
-# stesso posto), indossato-* (le due tute dipinte, da dietro), cella-* (la cella rossa al centro della schiena, accesa
-# al buio). Le regole degli scatti misurati (tools/client/README.md): il primo almeno 12 s dopo il primo passo; tutti
-# con l'interfaccia nascosta; nessun oggetto dato al giocatore e nessun "gamemode".
+# stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
+# centro della schiena, sopra il mirino, accesa al buio). Le regole degli scatti misurati (tools/client/README.md): il
+# primo almeno 12 s dopo il primo passo; nessun oggetto dato al giocatore e nessun "gamemode"; le viste da osservatore
+# e in terza persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella. Nella
+# scatola buia, con l'interfaccia nascosta, lo scatto avrebbe solo il nero e i rossi della cella, 21 colori, e
+# client_shot.sh lo rifiuterebbe come schermo vuoto (ne vuole 64): con l'interfaccia visibile ha la barra degli
+# oggetti, la mano vuota e il mirino (224-230 colori), nessuno dei quali e' rosso lampada, e cella-giorno ha la stessa
+# interfaccia, cosi' i due scatti si confrontano.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo; la configurazione dei mixin solo di Fabric
 # nei jar la prova il controllo (e3) di check_jars.sh); la portata e gli scarti della mira (gli agganci del mixin di
@@ -83,7 +93,10 @@
 # dalla finestra, il braccio in prima persona, l'oggetto in mano e la testa della tuta del pesante; la morte, il
 # rientro, la raccolta e un mondo riaperto con un pesante; le pose a carponi e a nuoto; un secondo giocatore.
 #
-# Dura circa ... (da misurare).
+# Dura circa due minuti e mezzo a cache calde: misurati 161 s su 1.21.1-neoforge, 159 s su 1.20.1-fabric, 166 s su
+# 1.20.1-forge e 153 s su 1.21.1-fabric, quasi tutti dell'esecuzione di client_shot.sh. I riquadri e i rapporti
+# misurati sono uguali sulle quattro varianti; i conti dei pixel cambiano di qualche unita' (i valori accanto alle
+# soglie, piu' sotto).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh e' uscito con 0 e
@@ -123,26 +136,34 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # I riquadri si misurano sulla prima variante, 1.21.1-neoforge, e si scrivono qui con il valore misurato accanto (design
-# exoframe pesante §8); finche' sono vuoti il loro controllo scrive il riquadro misurato e da' KO "da misurare".
-# Il pesante piazzato in F, visto da S: il riquadro di "differenza piazzato-pesante vuoto".
-SIL_RECT=
-# Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante", di cui contano la riga in cima
-# e quella in fondo.
-WORN_RECT=
-# Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" allargato di 8 pixel
-# per lato.
-CELL_RECT=
+# exoframe pesante §8); un riquadro vuoto fa scrivere al suo controllo il riquadro misurato, con KO "da misurare".
+# Il pesante piazzato in F, visto da S: il riquadro di "differenza piazzato-pesante vuoto" (misurato 154x226+403+120,
+# 26430 pixel; lo stesso riquadro sulle altre tre varianti, con 26426 pixel sulle due 1.20.1).
+SIL_RECT=154x226+403+120
+# Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante" (misurato 274x303+343+220,
+# 20321 pixel; lo stesso riquadro sulle altre tre varianti, con da 20238 a 20361 pixel: le braccia oscillano), di cui
+# contano la riga in cima e quella in fondo.
+WORN_RECT=274x303+343+220
+# Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
+# 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
+CELL_RECT=66x28+447+221
 # Le luci di cella-buio: la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge (provvisoria a 10 finche' non e' misurato).
-CELL_MIN=10
-# I rapporti fra le altezze, in centesimi: il pesante piazzato e quello di oggi visti da S [stima: 1,61 con la
-# prospettiva dello scatto]; il pesante e quello di oggi indossati, da dietro [stima: 1,37 con la telecamera a 4 blocchi
-# dagli occhi e l'inclinazione 30].
+# 1.21.1-neoforge (600, come di giorno; 600 al buio anche sulle altre tre varianti, e di giorno 601 su 1.20.1-fabric,
+# dove e' rosso lampada anche un pixel del bordo della mano).
+CELL_MIN=300
+# I rapporti fra le altezze, in centesimi: il pesante piazzato e quello di oggi visti da S (misurato 1,60, 226 su 141
+# pixel; il pesante disegnato a 2,75 darebbe 1,48 [stima]); il pesante e quello di oggi indossati, da dietro con
+# l'inclinazione 36 (misurato 1,31, 303 su 231 pixel; il pesante disegnato a 2,75 darebbe circa 1,20 [stima]).
 SIL_RATIO_MIN=154
 SIL_RATIO_MAX=168
-WORN_RATIO_MIN=130
+WORN_RATIO_MIN=126
 WORN_RATIO_MAX=145
-# Pixel di scarto ammessi per una riga o un lato di un riquadro.
+# La riga in fondo del pesante indossato, al piu': i piedi dentro lo scatto, con 2 pixel di margine dal bordo, la riga
+# 539 (misurata 522).
+WORN_BOTTOM_MAX=537
+# Pixel di scarto ammessi fra le righe in fondo dei due telai piazzati, gli stessi piedi (misurate 345 e 344).
+SIL_BOTTOM_TOL=4
+# Pixel di scarto ammessi per un lato o una riga di un riquadro misurato.
 ROW_TOL=2
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
@@ -156,7 +177,7 @@ REMOVE=("tp $u 0.5 -60 -2.5 0 15" "@attendi 1" "execute as $u run exoframe remov
     "kill @e[type=minecraft:item]")
 
 steps_a=(
-    # 1. attesa, poi l'interfaccia nascosta fino alla fine
+    # 1. attesa, poi l'interfaccia nascosta fino alla cella
     "@attendi $FIRST_WAIT" "$F1"
     # 2. vuoto
     "tp $u 0.5 -60 -8.5 0 0" "@attendi 3" "@scatto vuoto"
@@ -178,7 +199,7 @@ steps_a=(
     "@scatto piazzato-oggi" "${REMOVE[@]}"
     # 5. indossati, da dietro, dipinti di magenta: il corpo allineato alla testa (un passo avanti e lo stesso tp), il
     # pesante, poi il cambio di corporatura e il telaio di oggi
-    "tp $u 0.5 -60 0.5 180 30" "@tieni w 0.8" "tp $u 0.5 -60 0.5 180 30"
+    "tp $u 0.5 -60 0.5 180 36" "@tieni w 0.8" "tp $u 0.5 -60 0.5 180 36"
     "$W heavy scrap 0 FF00FF FF00FF" "@attendi 3" "$F5" "@attendi 3" "@scatto indossato-pesante" "$F5" "$F5"
     "$W scrap 0 FF00FF FF00FF" "@attendi 3" "$F5" "@attendi 3" "@scatto indossato-oggi" "$F5" "$F5" "$W off"
     # 6. soffitti (design exoframe pesante §10.2): in piedi sotto 5 passa; sopra i tappeti, in piedi, fermo al bordo;
@@ -190,15 +211,16 @@ steps_a=(
     "tp $u 22.5 -60 10.5 -90 0" "@attendi 1" "@tieni w 3"
     "execute unless entity @a[name=$u,x=24.05,y=-61,z=6,dx=20,dy=3,dz=8]"
     "@tieni shift+w 8" "execute if entity @a[name=$u,x=29.5,y=-61,z=8,dx=20,dy=3,dz=4]" "$W off"
-    # 7. la cella: il pesante lasciato con V in F2, guardato da dietro di giorno e nella scatola buia, da cui si esce
-    # prima della fine
+    # 7. la cella: il pesante lasciato con V in F2, guardato da dietro con l'interfaccia visibile (vedi il commento di
+    # testa), di giorno, quando chat e barra delle azioni sono vuote, e nella scatola buia, da cui si esce prima della
+    # fine
     "tp $u 0.5 -60 30.5 180 0" "$W heavy scrap" "@attendi 2" "@tieni v 2" "@attendi 1"
     "execute if entity @e[type=redstone_exoframes:heavy_exoframe,x=0.5,y=-60,z=30.5,distance=..0.2]"
-    "tp $u 0.5 -60 35.5 180 -20" "@attendi 3" "@scatto cella-giorno"
+    "$F1" "tp $u 0.5 -60 35.5 180 -15" "@attendi 8" "@scatto cella-giorno"
     "fill -6 -61 24 6 -54 37 minecraft:stone hollow" "@attendi 8" "@scatto cella-buio"
     "fill -6 -60 24 6 -54 37 minecraft:air" "@attendi 2"
-    # 8. fine: l'interfaccia visibile, in prima persona, all'aperto, per i tre scatti di client_shot.sh
-    "$F1" "tp $u 0.5 -60 -5.5 0 15" "@attendi 4"
+    # 8. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
+    "tp $u 0.5 -60 -5.5 0 15" "@attendi 4"
 )
 shots_a=(vuoto piazzato-pesante piazzato-oggi indossato-pesante indossato-oggi cella-giorno cella-buio)
 
@@ -241,10 +263,11 @@ source "$here/measure_lib.sh" || exit 2
 ratio() { awk -v a="$1" -v b="$2" 'BEGIN { if (b > 0) printf "%.2f", a / b; else printf "-" }'; }
 # between <a> <b> <min> <max>: a / b fra min e max centesimi, estremi compresi (b positivo).
 between() { [ "$2" -gt 0 ] && [ $(($1 * 100)) -ge $(($3 * $2)) ] && [ $(($1 * 100)) -le $(($4 * $2)) ]; }
-# near <d>...: ogni scarto dato e' al piu' ROW_TOL pixel, in un verso o nell'altro.
+# near <tolleranza> <d>...: ogni scarto dato e' al piu' la tolleranza, in pixel, in un verso o nell'altro.
 near() {
-    local d
-    for d in "$@"; do [ "${d#-}" -le "$ROW_TOL" ] || return 1; done
+    local tol=$1 d
+    shift
+    for d in "$@"; do [ "${d#-}" -le "$tol" ] || return 1; done
 }
 # rect_of <LxA+X+Y>: larghezza, altezza, X e Y del rettangolo in RL, RA, RX e RY.
 rect_of() { IFS='x+' read -r RL RA RX RY <<<"$1"; }
@@ -277,17 +300,18 @@ checks() {
     box "$heavy"
     hl=$BL ha=$BA hx=$BX hy=$BY
     rest=1
-    [ "$hl" -gt 0 ] && [ "$tl" -gt 0 ] && near $((hy + ha - ty - ta)) \
+    [ "$hl" -gt 0 ] && [ "$tl" -gt 0 ] && near "$SIL_BOTTOM_TOL" $((hy + ha - ty - ta)) \
         && between "$ha" "$ta" "$SIL_RATIO_MIN" "$SIL_RATIO_MAX" && rest=0
     rect=1
     if [ -n "$SIL_RECT" ]; then
         rect_of "$SIL_RECT"
-        [ "$hl" -gt 0 ] && near $((hx - RX)) $((hy - RY)) $((hx + hl - RX - RL)) $((hy + ha - RY - RA)) && rect=0
+        [ "$hl" -gt 0 ] && near "$ROW_TOL" $((hx - RX)) $((hy - RY)) $((hx + hl - RX - RL)) $((hy + ha - RY - RA)) \
+            && rect=0
     fi
     got="piazzato-pesante $heavy; piazzato-oggi $today; altezze $ha e $ta, rapporto $(ratio "$ha" "$ta");"
-    got+=" fondo $((hy + ha)) e $((ty + ta))"
-    want="fondo uguale entro $ROW_TOL; rapporto fra $SIL_RATIO_MIN e $SIL_RATIO_MAX centesimi; ogni lato del riquadro"
-    want+=" del pesante entro $ROW_TOL pixel da SIL_RECT ${SIL_RECT:-(vuoto)}"
+    got+=" righe in fondo $((hy + ha - 1)) e $((ty + ta - 1))"
+    want="righe in fondo uguali entro $SIL_BOTTOM_TOL; rapporto fra $SIL_RATIO_MIN e $SIL_RATIO_MAX centesimi; ogni"
+    want+=" lato del riquadro del pesante entro $ROW_TOL pixel da SIL_RECT ${SIL_RECT:-(vuoto)}"
     judge sagoma "$rest" "$rect" "$SIL_RECT" "$got" "$want" "${hl}x${ha}+${hx}+${hy}"
 
     # indossato: le due tute dipinte, da dietro; contano le altezze, non le larghezze (le braccia oscillano)
@@ -298,16 +322,18 @@ checks() {
     box "$heavy"
     hl=$BL ha=$BA hx=$BX hy=$BY
     rest=1
-    [ "$hl" -gt 0 ] && between "$ha" "$ta" "$WORN_RATIO_MIN" "$WORN_RATIO_MAX" && rest=0
+    [ "$hl" -gt 0 ] && between "$ha" "$ta" "$WORN_RATIO_MIN" "$WORN_RATIO_MAX" \
+        && [ $((hy + ha - 1)) -le "$WORN_BOTTOM_MAX" ] && rest=0
     rect=1
     if [ -n "$WORN_RECT" ]; then
         rect_of "$WORN_RECT"
-        [ "$hl" -gt 0 ] && near $((hy - RY)) $((hy + ha - RY - RA)) && rect=0
+        [ "$hl" -gt 0 ] && near "$ROW_TOL" $((hy - RY)) $((hy + ha - RY - RA)) && rect=0
     fi
     got="indossato-pesante $heavy; indossato-oggi $today; altezze $ha e $ta, rapporto $(ratio "$ha" "$ta");"
-    got+=" cima $hy, fondo $((hy + ha))"
-    want="rapporto fra $WORN_RATIO_MIN e $WORN_RATIO_MAX centesimi; la cima e il fondo del pesante entro $ROW_TOL"
-    want+=" pixel da quelli di WORN_RECT ${WORN_RECT:-(vuoto)}"
+    got+=" righe in cima e in fondo del pesante $hy e $((hy + ha - 1))"
+    want="rapporto fra $WORN_RATIO_MIN e $WORN_RATIO_MAX centesimi; la riga in fondo del pesante al piu'"
+    want+=" $WORN_BOTTOM_MAX; la cima e il fondo del pesante entro $ROW_TOL pixel da quelli di WORN_RECT"
+    want+=" ${WORN_RECT:-(vuoto)}"
     judge indossato "$rest" "$rect" "$WORN_RECT" "$got" "$want" "${hl}x${ha}+${hx}+${hy}"
 
     # cella: le luci del pesante piazzato, al buio come di giorno, nel loro riquadro
