@@ -4,6 +4,7 @@ import static com.toxineren.exoframes.gametest.GameTestKit.*;
 
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
+import com.toxineren.exoframes.compat.FrameAttributes;
 import com.toxineren.exoframes.compat.FrameStateAccess;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.Ids;
@@ -28,6 +29,7 @@ import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FrameRealign;
 import com.toxineren.exoframes.frame.SlotGuard;
 import com.toxineren.exoframes.frame.SuitSize;
+import com.toxineren.exoframes.frame.SuitTick;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -38,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -73,9 +76,10 @@ import net.minecraft.world.phys.Vec3;
  * il riquadro del pesante, la raccolta che da' l'oggetto del pesante e l'oggetto che piazza un pesante (design
  * exoframe pesante §3.3, §6). Le prove dei segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed
  * {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso
- * del pesante le farebbe passare a vuoto. Ogni test mette i suoi giocatori in sopravvivenza e toglie cio' che ha messo
- * anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick}) si chiamano a mano, come dice
- * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
+ * del pesante le farebbe passare a vuoto. Infine la portata, che segue la corporatura con i modificatori degli
+ * attributi (design exoframe pesante §3.4). Ogni test mette i suoi giocatori in sopravvivenza e toglie cio' che ha
+ * messo anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick}, {@link SuitTick#tick}) si
+ * chiamano a mano, come dice {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
 public final class HeavyFrameGameTests {
     /** Dove stanno i piedi di un giocatore, relativo alla struttura. */
@@ -150,6 +154,7 @@ public final class HeavyFrameGameTests {
                 HeavyFrameGameTests::heavyExitIsRefusedWhereTheHeavyBoxTouchesAFrame);
         add(tests, "heavyPickUpGivesAHeavyItem", HeavyFrameGameTests::heavyPickUpGivesAHeavyItem);
         add(tests, "heavyItemPlacesAHeavyFrame", HeavyFrameGameTests::heavyItemPlacesAHeavyFrame);
+        add(tests, "reachModifiersFollowTheBuild", HeavyFrameGameTests::reachModifiersFollowTheBuild);
         return tests;
     }
 
@@ -768,6 +773,65 @@ public final class HeavyFrameGameTests {
             removeFramesAndDrops(helper);
         }
         helper.succeed();
+    }
+
+    /**
+     * La portata segue la corporatura (design exoframe pesante §3.4), cambiandola piu' volte con il comando di debug:
+     * {@code debug wear heavy scrap}, {@code debug wear scrap}, di nuovo {@code debug wear heavy scrap}, ciascuno con
+     * un tick dell'energia a mano ({@link SuitTick#tick}, che mette gli attributi), poi {@code debug wear off}. La
+     * portata letta dagli attributi ({@code FrameAttributes.reach}) e' 5,75 sui blocchi e 3,85 sulle entita' con il
+     * pesante, 4,5 e 3,0 con il telaio di oggi e senza telaio: nessun modificatore della portata resta. Su Fabric
+     * 1.20.1, che non ha attributi della portata (li' la porta il mixin della mira del client), e' vuota in ogni passo.
+     * L'operatore finto in sopravvivenza ha {@code isCreative()} che segue la modalita' di gioco: con un altro
+     * giocatore finto, che dice sempre di essere in creativa, il tick del giocatore di 1.21.1 aggiungerebbe alla
+     * portata i modificatori della creativa.
+     */
+    private static void reachModifiersFollowTheBuild(GameTestHelper helper) {
+        ServerPlayer player = Compat.gameTests().operatorPlayer(helper);
+        player.setGameMode(GameType.SURVIVAL);
+        standFacingNorth(helper, player, STAND);
+        boolean noReachAttributes = "fabric".equals(Compat.platform().loaderName())
+                && SharedConstants.getCurrentVersion().getName().startsWith("1.20");
+        long t0 = now(helper);
+        try {
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
+                    "debug wear heavy scrap failed");
+            SuitTick.tick(player, t0);
+            assertReach(helper, player, noReachAttributes, 5.75, 3.85, "wearing the heavy");
+
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear scrap") == 1, "debug wear scrap failed");
+            SuitTick.tick(player, t0 + 1);
+            assertReach(helper, player, noReachAttributes, 4.5, 3.0, "wearing today's frame after the heavy");
+
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
+                    "debug wear heavy scrap failed after today's frame");
+            SuitTick.tick(player, t0 + 2);
+            assertReach(helper, player, noReachAttributes, 5.75, 3.85, "wearing the heavy again");
+
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear off") == 4,
+                    "debug wear off did not remove the four placeholders");
+            assertReach(helper, player, noReachAttributes, 4.5, 3.0, "after debug wear off");
+        } finally {
+            cleanUp(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * La portata letta dagli attributi: vuota dove non ci sono attributi della portata (Fabric 1.20.1), altrimenti
+     * {@code block} sui blocchi ed {@code entity} sulle entita'.
+     */
+    private static void assertReach(GameTestHelper helper, ServerPlayer player, boolean noReachAttributes, double block,
+            double entity, String when) {
+        Optional<FrameAttributes.Reach> reach = Compat.attributes().reach(player);
+        if (noReachAttributes) {
+            helper.assertTrue(reach.isEmpty(), when + ": reach read on Fabric 1.20.1, which has no reach attributes: "
+                    + reach);
+            return;
+        }
+        helper.assertTrue(reach.isPresent() && Math.abs(reach.get().block() - block) < 1e-9
+                && Math.abs(reach.get().entity() - entity) < 1e-9,
+                when + ": reach " + reach + ", expected " + block + " on blocks and " + entity + " on entities");
     }
 
     /** Un giocatore finto in sopravvivenza, in piedi nel punto relativo alla struttura, rivolto a nord. */

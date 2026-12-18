@@ -1,12 +1,14 @@
 package com.toxineren.exoframes.compat;
 
 import com.toxineren.exoframes.core.frame.FrameEffects;
+import java.util.Optional;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /**
  * Gli effetti del telaio che passano dagli attributi vanilla dell'entita': velocita' di movimento, resistenza al
- * contraccolpo, armatura e robustezza dell'armatura, e su 1.21.1 il gradino della tuta (passo di un blocco).
+ * contraccolpo, armatura e robustezza dell'armatura, su 1.21.1 il gradino della tuta (passo di un blocco), e su
+ * 1.21.1 e Forge 1.20.1 la portata del pesante.
  * <p>
  * I modificatori sono transitori (non salvati con l'entita') e hanno id stabili: un oggetto giocatore nuovo (ingresso
  * nel server, rinascita, ritorno dall'End) ha i soli valori base degli attributi. Li applica il tick dell'energia
@@ -19,12 +21,33 @@ import net.minecraft.world.entity.player.Player;
  * Il gradino: su 1.21.1 e' il quinto modificatore di {@link #apply} ({@code frame_step}, +0,4 su
  * {@code generic.step_height}), che il client riceve con gli attributi; su 1.20.1 il passo e' un campo dell'entita',
  * il {@code ServerPlayer} ha gia' 1,0 e lo alza per il solo giocatore locale {@link #localStep}.
+ * <p>
+ * La portata (design exoframe pesante §3.4): due modificatori addendi, {@code frame_block_reach} ed
+ * {@code frame_entity_reach}, con il bonus della corporatura degli effetti (+1,25 sui blocchi e +0,85 sulle entita' per
+ * il pesante), su {@code BLOCK_INTERACTION_RANGE} ed {@code ENTITY_INTERACTION_RANGE} su 1.21.1 e su
+ * {@code ForgeMod.BLOCK_REACH} ed {@code ENTITY_REACH} su Forge 1.20.1; il gioco li manda al client, che mira con
+ * quegli attributi, e il server li usa nei suoi controlli. Ci sono solo con un bonus diverso da 0: per il telaio di
+ * oggi {@link #apply} non li mette, e gli attributi mandati al client restano quelli di oggi (design exoframe pesante
+ * §2.6). Fabric 1.20.1 non ha attributi della portata: li' la portata del pesante la porta il mixin della mira del
+ * client ({@code client/HeavyReach}), e {@link #reach} e' vuota.
  */
 public interface FrameAttributes {
     /**
+     * La portata di un giocatore letta dagli attributi, in blocchi dagli occhi.
+     *
+     * @param block la portata sui blocchi
+     * @param entity la portata sulle entita'
+     */
+    record Reach(double block, double entity) {
+    }
+
+    /**
      * Imposta i modificatori del telaio dagli effetti dati: velocita' come "moltiplica totale" di
      * {@code speedMultiplier - 1}; contraccolpo, armatura ({@link FrameEffects#armorPoints()}) e robustezza come
-     * addendi; su 1.21.1 anche il gradino, {@code redstone_exoframes:frame_step}, +0,4 su {@code generic.step_height}.
+     * addendi; su 1.21.1 anche il gradino, {@code redstone_exoframes:frame_step}, +0,4 su {@code generic.step_height};
+     * su 1.21.1 e Forge 1.20.1 la portata, {@code redstone_exoframes:frame_block_reach} e {@code frame_entity_reach},
+     * addendi di {@link FrameEffects#blockReachBonus()} ed {@link FrameEffects#entityReachBonus()}, ciascuno solo con
+     * un bonus diverso da 0 e altrimenti tolto.
      * <p>
      * Idempotente: un modificatore gia' presente con lo stesso importo e la stessa operazione non si tocca, cosi' una
      * applicazione senza cambi non fa reinviare nulla al client; uno diverso si toglie e si rimette. Lo chiama il tick
@@ -32,7 +55,7 @@ public interface FrameAttributes {
      */
     void apply(LivingEntity e, FrameEffects fx);
 
-    /** Rimuove i modificatori del telaio (su 1.21.1 anche il gradino), se presenti. */
+    /** Rimuove i modificatori del telaio (su 1.21.1 anche il gradino, e la portata dove c'e'), se presenti. */
     void clear(LivingEntity e);
 
     /**
@@ -43,4 +66,11 @@ public interface FrameAttributes {
      * non e' mai stato alzato. Su 1.21.1 non fa nulla: il passo e' il quinto modificatore di {@link #apply}.
      */
     void localStep(Player player, boolean wearing);
+
+    /**
+     * La portata del giocatore letta dai due attributi della portata, con tutti i loro modificatori (su 1.21.1 anche
+     * quelli che il gioco mette in creativa; su Forge 1.20.1 senza il di piu' della creativa, che Forge aggiunge fuori
+     * dagli attributi). Vuota su Fabric 1.20.1, che non ha attributi della portata.
+     */
+    Optional<Reach> reach(Player player);
 }

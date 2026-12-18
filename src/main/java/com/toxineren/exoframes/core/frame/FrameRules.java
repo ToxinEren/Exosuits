@@ -52,6 +52,10 @@ public final class FrameRules {
     /**
      * Calcola gli effetti attuali del telaio. Senza cella lo stato energetico e' EMPTY. Un modulo passivo o toggle
      * e' abilitato (e consuma) solo se la sua {@link ModuleCondition} e' soddisfatta dal contesto.
+     * <p>
+     * Il bonus della portata e' quello della corporatura dello stato ({@link FrameBuild#blockReachBonus()},
+     * {@link FrameBuild#entityReachBonus()}), qualunque siano energia e pezzi (design exoframe pesante §3.4): sta
+     * negli effetti perche' la regola che rimette gli attributi quando gli effetti cambiano lo metta e lo tolga.
      */
     public FrameEffects evaluate(FrameState s, FrameContext ctx) {
         Objects.requireNonNull(ctx, "ctx");
@@ -104,7 +108,9 @@ public final class FrameRules {
                 enabled,
                 moduleMilli,
                 consumption,
-                energy);
+                energy,
+                s.build().blockReachBonus(),
+                s.build().entityReachBonus());
     }
 
     /**

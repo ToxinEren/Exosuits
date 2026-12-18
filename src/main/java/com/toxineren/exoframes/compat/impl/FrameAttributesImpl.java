@@ -3,6 +3,7 @@ package com.toxineren.exoframes.compat.impl;
 import com.toxineren.exoframes.compat.FrameAttributes;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.core.frame.FrameEffects;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -16,6 +17,9 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;*/
 //?}
+//? if forge {
+/*import net.minecraftforge.common.ForgeMod;
+*///?}
 
 /**
  * Implementazione di {@link FrameAttributes}.
@@ -35,10 +39,19 @@ import java.util.UUID;*/
  * attributi, e {@code localStep} non fa nulla. Su 1.20.1 il passo e' un campo dell'entita' e il {@code ServerPlayer}
  * ha gia' 1,0: niente quinto modificatore, e {@code localStep} alza il campo del solo giocatore locale mentre indossa.
  * <p>
- * Le differenze di versione sono chiuse in {@code key}, {@code modifier}, {@code same}, {@code applyStep},
- * {@code clearStep} e {@code localStep}: su 1.21.1 l'id del modificatore e' il ResourceLocation stesso; su 1.20.1 e'
- * un UUID derivato dal ResourceLocation con {@code UUID.nameUUIDFromBytes}, quindi uguale a ogni avvio, calcolato una
- * volta sola in un campo statico per ciascuno dei quattro modificatori.
+ * La portata (design exoframe pesante §3.4): {@code frame_block_reach} e {@code frame_entity_reach}, addendi del bonus
+ * della corporatura degli effetti, su {@code BLOCK_INTERACTION_RANGE} ed {@code ENTITY_INTERACTION_RANGE} su 1.21.1 e
+ * su {@code ForgeMod.BLOCK_REACH} ed {@code ENTITY_REACH} su Forge 1.20.1, dentro {@code apply} e {@code clear}.
+ * {@code apply} li mette solo con un bonus diverso da 0 e altrimenti li toglie: il telaio di oggi non ne ha, e i suoi
+ * attributi restano quelli di oggi (design exoframe pesante §2.6). Fabric 1.20.1 non ha attributi della portata: li'
+ * {@code applyReach} e {@code clearReach} non fanno nulla, {@code reach} e' vuota, e la portata del pesante la porta il
+ * mixin della mira del client.
+ * <p>
+ * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same}, {@code applyStep},
+ * {@code clearStep}, {@code localStep}, {@code applyReach}, {@code clearReach} e {@code reach}: su 1.21.1 l'id del
+ * modificatore e' il ResourceLocation stesso; su 1.20.1 e' un UUID derivato dal ResourceLocation con
+ * {@code UUID.nameUUIDFromBytes}, quindi uguale a ogni avvio, calcolato una volta sola in un campo statico per
+ * ciascuno dei sei modificatori (i due della portata servono solo su Forge).
  */
 public final class FrameAttributesImpl implements FrameAttributes {
     private static final ResourceLocation SPEED = Ids.of("frame_speed");
@@ -46,6 +59,8 @@ public final class FrameAttributesImpl implements FrameAttributes {
     private static final ResourceLocation ARMOR = Ids.of("frame_armor");
     private static final ResourceLocation TOUGHNESS = Ids.of("frame_toughness");
     private static final ResourceLocation STEP = Ids.of("frame_step");
+    private static final ResourceLocation BLOCK_REACH = Ids.of("frame_block_reach");
+    private static final ResourceLocation ENTITY_REACH = Ids.of("frame_entity_reach");
 
     /** Quanto il gradino della tuta aggiunge al passo vanilla (0,6) su 1.21.1: 1,0 esatto in {@code double}. */
     private static final double STEP_BONUS = 0.4;
@@ -58,6 +73,7 @@ public final class FrameAttributesImpl implements FrameAttributes {
         set(e.getAttribute(Attributes.ARMOR), ARMOR, false, fx.armorPoints());
         set(e.getAttribute(Attributes.ARMOR_TOUGHNESS), TOUGHNESS, false, fx.toughness());
         applyStep(e);
+        applyReach(e, fx);
     }
 
     @Override
@@ -67,6 +83,7 @@ public final class FrameAttributesImpl implements FrameAttributes {
         remove(e.getAttribute(Attributes.ARMOR), ARMOR);
         remove(e.getAttribute(Attributes.ARMOR_TOUGHNESS), TOUGHNESS);
         clearStep(e);
+        clearReach(e);
     }
 
     @Override
@@ -113,6 +130,18 @@ public final class FrameAttributesImpl implements FrameAttributes {
         }
     }
 
+    /**
+     * Un modificatore addendo della portata: c'e' solo con un bonus diverso da 0 ({@link #set}); con 0 si toglie, cosi'
+     * per il telaio di oggi l'attributo resta quello del gioco.
+     */
+    private static void setBonus(AttributeInstance inst, ResourceLocation id, double bonus) {
+        if (bonus != 0.0) {
+            set(inst, id, false, bonus);
+        } else {
+            remove(inst, id);
+        }
+    }
+
     //? if >=1.21 {
     /** L'id con cui l'istanza dell'attributo conosce il modificatore: su 1.21.1 il ResourceLocation stesso. */
     private static ResourceLocation key(ResourceLocation id) {
@@ -141,11 +170,14 @@ public final class FrameAttributesImpl implements FrameAttributes {
         remove(e.getAttribute(Attributes.STEP_HEIGHT), STEP);
     }
     //?} else {
-    /*// Gli UUID dei quattro modificatori su 1.20.1, derivati una volta sola dai ResourceLocation.
+    /*// Gli UUID dei sei modificatori su 1.20.1, derivati una volta sola dai ResourceLocation; i due della portata
+    // servono solo su Forge (Fabric 1.20.1 non ha attributi della portata).
     private static final UUID SPEED_UUID = uuidOf(SPEED);
     private static final UUID KNOCKBACK_UUID = uuidOf(KNOCKBACK);
     private static final UUID ARMOR_UUID = uuidOf(ARMOR);
     private static final UUID TOUGHNESS_UUID = uuidOf(TOUGHNESS);
+    private static final UUID BLOCK_REACH_UUID = uuidOf(BLOCK_REACH);
+    private static final UUID ENTITY_REACH_UUID = uuidOf(ENTITY_REACH);
 
     // Un UUID stabile derivato dal nome: uguale a ogni avvio.
     private static UUID uuidOf(ResourceLocation id) {
@@ -162,6 +194,10 @@ public final class FrameAttributesImpl implements FrameAttributes {
             return ARMOR_UUID;
         } else if (id == TOUGHNESS) {
             return TOUGHNESS_UUID;
+        } else if (id == BLOCK_REACH) {
+            return BLOCK_REACH_UUID;
+        } else if (id == ENTITY_REACH) {
+            return ENTITY_REACH_UUID;
         }
         throw new IllegalArgumentException("Unknown frame attribute id: " + id);
     }
@@ -194,5 +230,57 @@ public final class FrameAttributesImpl implements FrameAttributes {
     // SuitSize.LAST_SEEN: Entity.equals confronta gli id). Un LocalPlayer nuovo (rinascita, cambio di dimensione) non
     // c'e'.
     private static final Set<Player> RAISED = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
+    *///?}
+
+    //? if >=1.21 {
+    /** La portata: i due modificatori del bonus della corporatura, ciascuno solo se il bonus non e' 0. */
+    private static void applyReach(LivingEntity e, FrameEffects fx) {
+        setBonus(e.getAttribute(Attributes.BLOCK_INTERACTION_RANGE), BLOCK_REACH, fx.blockReachBonus());
+        setBonus(e.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), ENTITY_REACH, fx.entityReachBonus());
+    }
+
+    /** Toglie i due modificatori della portata, se ci sono. */
+    private static void clearReach(LivingEntity e) {
+        remove(e.getAttribute(Attributes.BLOCK_INTERACTION_RANGE), BLOCK_REACH);
+        remove(e.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), ENTITY_REACH);
+    }
+
+    @Override
+    public Optional<Reach> reach(Player player) {
+        return Optional.of(new Reach(player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE),
+                player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE)));
+    }
+    //?} else if forge {
+    /*// La portata su Forge 1.20.1: i due modificatori del bonus della corporatura sugli attributi della portata di
+    // Forge, ciascuno solo se il bonus non e' 0.
+    private static void applyReach(LivingEntity e, FrameEffects fx) {
+        setBonus(e.getAttribute(ForgeMod.BLOCK_REACH.get()), BLOCK_REACH, fx.blockReachBonus());
+        setBonus(e.getAttribute(ForgeMod.ENTITY_REACH.get()), ENTITY_REACH, fx.entityReachBonus());
+    }
+
+    // Toglie i due modificatori della portata, se ci sono.
+    private static void clearReach(LivingEntity e) {
+        remove(e.getAttribute(ForgeMod.BLOCK_REACH.get()), BLOCK_REACH);
+        remove(e.getAttribute(ForgeMod.ENTITY_REACH.get()), ENTITY_REACH);
+    }
+
+    // Gli attributi, non getBlockReach e getEntityReach, che in creativa aggiungono un di piu' fuori dagli attributi.
+    @Override
+    public Optional<Reach> reach(Player player) {
+        return Optional.of(new Reach(player.getAttributeValue(ForgeMod.BLOCK_REACH.get()),
+                player.getAttributeValue(ForgeMod.ENTITY_REACH.get())));
+    }
+    *///?} else {
+    /*// Fabric 1.20.1 non ha attributi della portata: la portata del pesante la porta il mixin della mira del client.
+    private static void applyReach(LivingEntity e, FrameEffects fx) {
+    }
+
+    private static void clearReach(LivingEntity e) {
+    }
+
+    @Override
+    public Optional<Reach> reach(Player player) {
+        return Optional.empty();
+    }
     *///?}
 }

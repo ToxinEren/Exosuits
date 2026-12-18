@@ -8,6 +8,11 @@ import java.util.Set;
  * Effetti del telaio sul portatore, calcolati da {@link FrameRules#evaluate(FrameState, FrameContext)}.
  * {@code enabledModules} contiene solo i moduli attivi per tick (passivi e toggle accesi); i moduli a evento
  * ({@code HOLD}, {@code ON_LANDING}, {@code ON_ATTACK}) non compaiono mai.
+ * <p>
+ * {@code blockReachBonus} ed {@code entityReachBonus} sono il bonus della portata della corporatura (design exoframe
+ * pesante §3.4), in blocchi: la portata sui blocchi e sulle entita' meno quella del gioco
+ * ({@link FrameBuild#blockReachBonus()}, {@link FrameBuild#entityReachBonus()}), indipendente da energia e pezzi; 0
+ * per il telaio di oggi.
  */
 public record FrameEffects(
         double speedMultiplier,
@@ -20,7 +25,9 @@ public record FrameEffects(
         Set<ModuleType> enabledModules,
         int moduleMilliRePerTick,
         double consumptionMultiplier,
-        EnergyState energyState) {
+        EnergyState energyState,
+        double blockReachBonus,
+        double entityReachBonus) {
 
     public FrameEffects {
         enabledModules = Set.copyOf(enabledModules);

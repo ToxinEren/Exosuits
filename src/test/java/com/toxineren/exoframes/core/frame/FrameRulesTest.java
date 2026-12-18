@@ -19,6 +19,7 @@ import com.toxineren.exoframes.core.module.ModuleInstaller;
 import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class FrameRulesTest {
@@ -523,5 +524,52 @@ class FrameRulesTest {
         EnergyMeter meter = new EnergyMeter(EnergyRates.from(cfg.energy));
         assertEquals(0, rules.tick(s, Activity.SPRINT, meter));
         assertEquals(0, run(rules, s, Activity.WALK, meter, 20));
+    }
+
+    /**
+     * Il bonus della portata e' della corporatura, qualunque siano energia e pezzi (design exoframe pesante §3.4):
+     * senza pezzi ne' cella, con sei pezzi e la cella vuota e con sei pezzi e la cella carica il pesante ha 1,25 sui
+     * blocchi e 0,85 sulle entita', il telaio di oggi 0 e 0, e gli altri undici componenti sono gli stessi.
+     */
+    @Test
+    void heavyAddsTheReachBonusWhateverTheEnergyAndPieces() {
+        assertOnlyTheReachBonusDiffers("no pieces nor cell", s -> {
+        });
+        assertOnlyTheReachBonusDiffers("six pieces and an empty cell", s -> {
+            for (PieceSlot slot : PieceSlot.values()) {
+                s.mount(scrap(slot));
+            }
+            s.insertCell(EnergyCell.empty(cfg.energy.cellCapacity));
+        });
+        assertOnlyTheReachBonusDiffers("six pieces and a charged cell", s -> {
+            for (PieceSlot slot : PieceSlot.values()) {
+                s.mount(scrap(slot));
+            }
+            s.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
+        });
+    }
+
+    /**
+     * Un pesante e un telaio di oggi preparati allo stesso modo: il pesante ha il bonus della portata, il telaio di
+     * oggi 0 esatto (con un bonus diverso da 0 i suoi attributi non sarebbero piu' quelli di oggi), e per il resto gli
+     * effetti sono uguali.
+     */
+    private void assertOnlyTheReachBonusDiffers(String what, Consumer<FrameState> prepare) {
+        FrameState heavy = new FrameState(cfg, FrameBuild.HEAVY);
+        FrameState today = new FrameState(cfg, FrameBuild.STANDARD);
+        prepare.accept(heavy);
+        prepare.accept(today);
+        FrameEffects heavyFx = rules.evaluate(heavy);
+        FrameEffects todayFx = rules.evaluate(today);
+        assertEquals(1.25, heavyFx.blockReachBonus(), EPS, what + ": heavy block reach bonus");
+        assertEquals(0.85, heavyFx.entityReachBonus(), EPS, what + ": heavy entity reach bonus");
+        assertEquals(0.0, todayFx.blockReachBonus(), what + ": block reach bonus of today's frame");
+        assertEquals(0.0, todayFx.entityReachBonus(), what + ": entity reach bonus of today's frame");
+        FrameEffects todayWithTheHeavyBonus = new FrameEffects(todayFx.speedMultiplier(), todayFx.canSprint(),
+                todayFx.fallDamageImmune(), todayFx.knockbackResistance(), todayFx.canSwim(),
+                todayFx.protectionPoints(), todayFx.toughness(), todayFx.enabledModules(),
+                todayFx.moduleMilliRePerTick(), todayFx.consumptionMultiplier(), todayFx.energyState(),
+                heavyFx.blockReachBonus(), heavyFx.entityReachBonus());
+        assertEquals(todayWithTheHeavyBonus, heavyFx, what + ": the heavy's effects differ beyond the reach bonus");
     }
 }
