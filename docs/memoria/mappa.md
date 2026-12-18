@@ -106,6 +106,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 | 4a-2 il banco al lavoro | `3133512` | 27/11 | `m4a2-esecuzione` (`478b590`) |
 | 4d le luci della tuta | `dcbd1f4` | 4/12 | `m4d-luci-esecuzione` (`9c5ff39`) |
 | 4b-1 riparare | `a8d1235` | 11/12 | `m4b1-esecuzione` (`3ec0454`) |
+| 4p-1, prima metà (il pesante: corporatura, tipo, grandezza, entrare, uscire, morire, raccogliere) | `8594e14` | 18/12 | alla fine della 4p-1 |
 
 - La data è quella dell'arrivo su `main` (reflog di `main` e di `origin/main`); il commit della 3b è del 14/11. Il lavoro di direzione della 3c è in `m3c-fascicoli` (`44bd1e7`, 15/11).
 
@@ -120,7 +121,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - **Domande più vecchie**: design M3 §8 (punti 3-12) e in fondo alle checklist (`m3b` §7, `m3c` §22, `m3d` §5, `m4a1` §6, `m4a` §7, `m4c` §6).
   - Fra queste il clic destro tenuto sul caricatore (domanda 13 di `m3c-giocarci.md`, passo 113): nessuna correzione finché non risponde.
 - **Gli strati del gioco base sopra o sotto HUD e vignetta** (ruling R20 della 4c): su NeoForge 1.21.1 stanno sopra, su Fabric 1.21.1 e su 1.20.1 l'HUD li copre. Il design la tiene come differenza voluta (M4 §10 e §14); la guarda la prova sul PC.
-- **Esiti delle checklist PC**: da M1 in poi non ne è arrivato nessuno.
+- **Esiti delle checklist PC**: da M1 in poi non ne è arrivato nessuno. Dal 18/12 c'è anche `m4p1-pesante-dentro-e-fuori.md` (la prima metà del pesante, jar di `main` a `8594e14`).
 - **Pulizia dei documenti storici** e nome del file del documento iniziale (ruling R23 della 4c): la domanda al proprietario forse non è mai stata fatta. Finché non decide, i nomi restano (`regole.md`).
   - Il 4/12 su `main`: il suo nome in 8 documenti storici di `docs/superpowers/`; quello dell'assistente sul PC in 2 documenti storici e in testa a cinque checklist vecchie; due nomi di file (il documento iniziale e l'audit); il suo handle è anche il nome del pacchetto Java.
 - **Domande della 3a** (13/11): se i piedi vanno bene, l'oscillazione degli arti, il colore secondario delle gambe, l'ingombro 0,8, i tubi di scarico, i vecchi commit non firmati (consigliato di lasciarli). Nelle fonti nessuna risposta.
