@@ -42,6 +42,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -56,6 +57,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -782,6 +785,9 @@ public final class HeavyFrameGameTests {
      * portata letta dagli attributi ({@code FrameAttributes.reach}) e' 5,75 sui blocchi e 4,5 sulle entita' con il
      * pesante, 4,5 e 3,0 con il telaio di oggi e senza telaio: nessun modificatore della portata resta. Su Fabric
      * 1.20.1, che non ha attributi della portata (li' la porta il mixin della mira del client), e' vuota in ogni passo.
+     * Prima del pesante, con il telaio di oggi e dopo averlo tolto, su Forge 1.20.1 il giocatore non ha istanze degli
+     * attributi della portata di Forge ({@link #assertNoForgeReachInstances}); dopo un pesante le due istanze restano,
+     * senza modificatori, e per questo il controllo viene prima.
      * L'operatore finto in sopravvivenza ha {@code isCreative()} che segue la modalita' di gioco: con un altro
      * giocatore finto, che dice sempre di essere in creativa, il tick del giocatore di 1.21.1 aggiungerebbe alla
      * portata i modificatori della creativa.
@@ -792,20 +798,30 @@ public final class HeavyFrameGameTests {
         standFacingNorth(helper, player, STAND);
         boolean noReachAttributes = "fabric".equals(Compat.platform().loaderName())
                 && SharedConstants.getCurrentVersion().getName().startsWith("1.20");
+        boolean forgeReachAttributes = "forge".equals(Compat.platform().loaderName())
+                && SharedConstants.getCurrentVersion().getName().startsWith("1.20");
         long t0 = now(helper);
         try {
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear scrap") == 1,
+                    "debug wear scrap failed before the heavy");
+            SuitTick.tick(player, t0);
+            assertNoForgeReachInstances(helper, player, forgeReachAttributes, "wearing today's frame before the heavy");
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear off") == 4,
+                    "debug wear off did not remove the four placeholders of today's frame");
+            assertNoForgeReachInstances(helper, player, forgeReachAttributes, "after debug wear off of today's frame");
+
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
                     "debug wear heavy scrap failed");
-            SuitTick.tick(player, t0);
+            SuitTick.tick(player, t0 + 1);
             assertReach(helper, player, noReachAttributes, 5.75, 4.5, "wearing the heavy");
 
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear scrap") == 1, "debug wear scrap failed");
-            SuitTick.tick(player, t0 + 1);
+            SuitTick.tick(player, t0 + 2);
             assertReach(helper, player, noReachAttributes, 4.5, 3.0, "wearing today's frame after the heavy");
 
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
                     "debug wear heavy scrap failed after today's frame");
-            SuitTick.tick(player, t0 + 2);
+            SuitTick.tick(player, t0 + 3);
             assertReach(helper, player, noReachAttributes, 5.75, 4.5, "wearing the heavy again");
 
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear off") == 4,
@@ -832,6 +848,35 @@ public final class HeavyFrameGameTests {
         helper.assertTrue(reach.isPresent() && Math.abs(reach.get().block() - block) < 1e-9
                 && Math.abs(reach.get().entity() - entity) < 1e-9,
                 when + ": reach " + reach + ", expected " + block + " on blocks and " + entity + " on entities");
+    }
+
+    /**
+     * Su Forge 1.20.1, dove la portata e' un attributo di Forge, il giocatore non ha istanze di
+     * {@code forge:block_reach} ne' di {@code forge:entity_reach} fra quelle che il gioco sincronizza: un'istanza nasce
+     * quando qualcuno la chiede, e una in piu' andrebbe al client e nel salvataggio del giocatore, contro gli attributi
+     * di oggi (design exoframe pesante §2.6). Altrove non controlla nulla.
+     */
+    private static void assertNoForgeReachInstances(GameTestHelper helper, ServerPlayer player,
+            boolean forgeReachAttributes, String when) {
+        if (!forgeReachAttributes) {
+            return;
+        }
+        List<String> ids = player.getAttributes().getSyncableAttributes().stream()
+                .map(HeavyFrameGameTests::attributeId).toList();
+        helper.assertTrue(!ids.contains("forge:block_reach") && !ids.contains("forge:entity_reach"),
+                when + ": today's frame created reach attribute instances: " + ids);
+    }
+
+    /**
+     * L'id dell'attributo di un'istanza: l'attributo e' un {@code Attribute} su 1.20.1 e un {@code Holder} su 1.21.1, e
+     * i test non hanno direttive.
+     */
+    private static String attributeId(AttributeInstance instance) {
+        Object attribute = instance.getAttribute();
+        if (attribute instanceof Holder<?> holder) {
+            return holder.unwrapKey().map(key -> key.location().toString()).orElse("");
+        }
+        return String.valueOf(BuiltInRegistries.ATTRIBUTE.getKey((Attribute) attribute));
     }
 
     /** Un giocatore finto in sopravvivenza, in piedi nel punto relativo alla struttura, rivolto a nord. */
