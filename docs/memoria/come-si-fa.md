@@ -9,7 +9,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - `unifiedWindows.seven_day.utilization` è l'uso (0,30 = 30%);
    - `resetsAt` è l'azzeramento in secondi epoch (1796918400 = 10/12 alle 16:00 UTC);
    - `five_hour.utilization`, quando c'è, è la finestra di cinque ore (`trappole.md`);
-   - `usageScopes.others.<id>.utilization`, con `at_limit`, è un secondo contatore settimanale, che il 18/12 cresce circa 1,2 volte più del generale (0,69 con il generale a 0,63 alle 07:03 UTC, 0,78 con 0,70 alle 08:31). Il tetto del proprietario resta sul generale; ma se questo contatore arriva a 1 il lavoro può fermarsi comunque, anche a metà di un task: chi coordina non fa partire un implementatore che lo porterebbe vicino a 1 (stima: un task costa sul generale da 0,05 a 0,10).
+   - `usageScopes.others.<id>.utilization`, con `at_limit`, è un secondo contatore settimanale, che il 18/12 è salito da 0,69 (07:03 UTC, generale 0,63) a 0,78 (08:31, generale 0,70) e poi è rimasto a 0,78 fino alle 10:33, mentre il generale passava da 0,70 a 0,74 con il lavoro di questa sessione: sembra contare consumi fuori da questa sessione (dedotto). Il tetto del proprietario resta sul generale; ma se questo contatore arriva a 1 il lavoro può fermarsi comunque, anche a metà di un task: chi coordina non fa partire un implementatore che lo porterebbe vicino a 1 (stima: un task costa sul generale da 0,05 a 0,10).
 3. Con `kinds` il filtro si applica dopo aver letto la pagina, quindi serve `limit=100`: con 12 o 30 la pagina può non avere eventi. Subito dopo l'invio l'evento nuovo può non esserci ancora; si rilegge dopo un'altra azione.
    - Un evento nuovo esce al massimo ogni 5 minuti circa: prima si legge, e se l'ultimo ha al massimo 6 minuti si usa quello. L'ora dell'evento è il suo `created_at`, in UTC; il 4/12 gli eventi mostrano solo `seven_day`.
 4. Quando sondare: prima di ogni nuovo implementatore, di un workflow e di un gruppo di agenti lanciati insieme. Il valore va scritto nel registro (`Budget probe: 0.31 at 23:00 UTC.`). Ogni "ok" dopo una pausa costa: mai a raffica.
@@ -176,6 +176,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 - **Comandi lunghi negli agenti**: in primo piano col timeout più lungo (600000 ms), con l'uscita in un file di cui si legge la coda. Oltre i dieci minuti: in background con l'uscita in un file, e in primo piano `timeout 590 tail --pid=<PID> -f /dev/null`, ripetuto. Mai chiudere il turno con un lavoro in corso.
 - **Aspettare**: la notifica di fine dell'agente; niente `sleep` in primo piano. Per svegliarsi più tardi: un comando Bash in background che dorme e torna. I promemoria programmati (`send_later`) fallivano dal 14 al 19/11 (da verificare).
 - **Con il Workflow spento**: agenti singoli (Agent, modello grande, in background), con i prompt lunghi scritti in un file che l'agente legge.
+- **Un agente fermato dall'app non si riprende**: SendMessage risponde "was stopped and won't be resumed" (18/12: il proprietario l'aveva interrotto per sbaglio, "per sbaglio ho interrotto la task 6 riprendila"). Parte un implementatore nuovo con un file di ripresa (`task-6-ripresa.md` nel registro della 4p-1): lo stato ereditato nell'albero di lavoro, prima la verifica e il commit di ciò che è già verde, poi il resto; stesso rapporto, in coda. Il Task 6 ripreso così (65 minuti) è costato circa 0,02 del limite.
 - **Workflow**:
   - Prima di uno script lungo: `node --check` su un file vero, poi una prova a secco.
   - Lo script salvato e il diario stanno nella cartella del progetto della sessione: `workflows/scripts/<nome>-<run>.js` e `subagents/workflows/<run>/journal.jsonl`. Si trovano con `find / -path '*workflows/scripts/*.js' 2>/dev/null` e si riusano come modelli.
@@ -183,7 +184,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - Il risultato arriva in un file `.output`, un JSON con `summary`, `agentCount`, `logs` e `result`: il valore dello script sta sotto `result` (dai riassunti del 16/11).
   - Gli agenti di un workflow non ricevono notifiche: nei loro prompt, "mai fermarsi ad aspettare, chiamare strumenti fino alla fine".
 - **Messaggi all'assistente sul PC**: `send_message` alla sua sessione, con l'approvazione di fiducia del proprietario (data il 12/11). Il suo id non è scritto qui: si cerca con `list_sessions` (da verificare). Col PC spento i messaggi restano in coda e le risposte possono non arrivare (dai riassunti del 12/11, da verificare).
-- **Arrivati al limite**, a un confine di task: fermare workflow e agenti (TaskStop; dopo, un agente si riprende con SendMessage al suo id, un workflow si rilancia), commit e push del lavoro finito, lo stato scritto in questa cartella, poi il messaggio al proprietario.
+- **Arrivati al limite**, a un confine di task: fermare workflow e agenti (TaskStop; dopo, un agente si riprende con SendMessage al suo id, da verificare: quello fermato dall'app il 18/12 non si è ripreso; un workflow si rilancia), commit e push del lavoro finito, lo stato scritto in questa cartella, poi il messaggio al proprietario.
 
 ## Parlare col proprietario
 
