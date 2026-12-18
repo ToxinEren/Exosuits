@@ -23,7 +23,8 @@
 #                 rivolte a est;
 #   F2            0,5 -60 30,5, dove il pesante si lascia per la cella, con l'osservatore in 0,5 -60 35,5, rivolto a
 #                 nord e con l'inclinazione -15 (il centro della cella sta a circa 22 gradi sopra l'orizzonte: cosi'
-#                 sta sopra il mirino, che a -20 ne coprirebbe 56 pixel), e la scatola buia attorno ai due.
+#                 sta sopra il mirino, che a -20 ne coprirebbe 56 pixel), e la scatola buia attorno ai due;
+#   P             0,5 -60 -20,5, il pilota.
 # Un telaio piazzato in F si toglie (REMOVE) da tre blocchi, con lo sguardo su di lui: "exoframe remove" lo elimina e
 # lascia a terra pezzi e cella, che "kill" toglie prima che finisca il ritardo di raccolta. I controlli fatti durante
 # l'esecuzione sono comandi "execute if|unless" fra i passi: uno che non riesce ferma client_shot.sh (uscita 1, il
@@ -54,7 +55,14 @@
 #                 nella scatola di pietra chiusa ("fill -6 -61 24 6 -54 37 minecraft:stone hollow", luce 0 dentro),
 #                 dopo 8 s, cella-buio; poi pareti e tetto via (il pavimento resta): l'esecuzione esce dalla scatola
 #                 prima dei tre scatti finali
-#   8. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
+#   8. pilota     (design exoframe pesante §3.2, §10.3) in P, rivolto a nord con l'inclinazione 15; un passo avanti e
+#                 lo stesso tp allineano il corpo alla testa. "debug wear heavy bare", F1 nasconde l'interfaccia e
+#                 F5 due volte porta la telecamera di fronte: finestra, il pilota dalla finestra del telaio nudo; lo
+#                 stesso con il pilota invisibile ("effect give ... invisibility 30 0 true", particelle nascoste,
+#                 come in m3d_shots.sh), finestra-invisibile; tolto l'effetto, "debug wear heavy scrap": torso, e lo
+#                 stesso con il pilota invisibile, torso-invisibile; F5 e F1 riportano la prima persona e
+#                 l'interfaccia; "debug wear off"
+#   9. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
 #                 l'interfaccia visibile, all'aperto, di giorno
 #
 # Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh), ciascuno con il suo riquadro e l'immagine sbagliata ma
@@ -74,11 +82,24 @@
 #                 (al buio la cella e' quella di giorno: la luce piena non dipende dalla luce del posto); il riquadro
 #                 delle luci di cella-buio dentro CELL_RECT. Rifiuta un pesante senza il suo strato delle luci, o con
 #                 la maschera di oggi, che sul segnaposto non accende nulla (0 luci al buio), e la cella fuori posto
+#   finestra      differenza finestra finestra-invisibile in WINDOW_RECT, le colonne fra i due bracci della tuta (le
+#                 braccia oscillano da ferme, design exoframe pesante §10.3, e lo scatto intero ne avrebbe la
+#                 differenza anche con la finestra chiusa): almeno PILOT_MIN pixel, il pilota senza torso. Rifiuta un
+#                 segnaposto con la finestra chiusa (0 pixel del pilota) e un pilota nascosto senza torso (una regola
+#                 che lo nasconde comunque)
+#   torso         differenza torso torso-invisibile in TORSO_RECT, le colonne di WINDOW_RECT dalla riga 0 al fondo di
+#                 WINDOW_RECT (il busto e la testa della tuta, senza le braccia): al piu' TORSO_MAX pixel, due scatti
+#                 identici (design exoframe pesante §10.3): con il torso il pilota non si vede. Rifiuta un pilota
+#                 visibile con il torso (una finestra che il torso non chiude) e un pilota che esce dal torso o dalla
+#                 testa della tuta, disegnato invece che nascosto (con il sollevamento di 48 lo toccherebbe, design
+#                 exoframe pesante §3.1). La riga dice anche la differenza nello scatto intero, che con le braccia fa
+#                 migliaia di pixel: il riquadro le esclude
 # Il riquadro del client in movimento non ha ancora un controllo che possa fallire: in creativa il server non scrive
 # mai "moved wrongly" e rimanda indietro in silenzio un client che urta (design exoframe pesante §11).
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
-# centro della schiena, sopra il mirino, accesa al buio). Le regole degli scatti misurati (tools/client/README.md): il
+# centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra) e
+# torso (il torso chiuso, nessun pezzo del pilota fuori). Le regole degli scatti misurati (tools/client/README.md): il
 # primo almeno 12 s dopo il primo passo; nessun oggetto dato al giocatore e nessun "gamemode"; le viste da osservatore
 # e in terza persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella. Nella
 # scatola buia, con l'interfaccia nascosta, lo scatto avrebbe solo il nero e i rossi della cella, 21 colori, e
@@ -90,18 +111,21 @@
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo; la configurazione dei mixin solo di Fabric
 # nei jar la prova il controllo (e3) di check_jars.sh); la portata e gli scarti della mira (gli agganci del mixin di
 # Fabric 1.20.1 non cambiano ancora nulla, design exoframe pesante §3.4); le ombre, spente nell'esecuzione A; il pilota
-# dalla finestra, il braccio in prima persona, l'oggetto in mano e la testa della tuta del pesante; la morte, il
+# accovacciato, camminando, da dietro e con il solo elmo o le sole braccia (la regola del pesante e' provata in
+# PilotPoseTest); il braccio in prima persona, l'oggetto in mano e la testa della tuta del pesante; la morte, il
 # rientro, la raccolta e un mondo riaperto con un pesante; le pose a carponi e a nuoto; un secondo giocatore.
 #
-# Dura circa due minuti e mezzo a cache calde: misurati 161 s su 1.21.1-neoforge, 159 s su 1.20.1-fabric, 166 s su
-# 1.20.1-forge e 153 s su 1.21.1-fabric, quasi tutti dell'esecuzione di client_shot.sh. I riquadri e i rapporti
-# misurati sono uguali sulle quattro varianti in cio' che i controlli ne leggono (di WORN_RECT la riga in cima e quella
-# in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i valori accanto alle soglie, piu' sotto).
+# Dura circa tre minuti a cache calde: misurati 188 s su 1.21.1-neoforge e 196 s su 1.20.1-forge, con la compilazione
+# della variante dopo un cambio del codice, quasi tutti dell'esecuzione di client_shot.sh (prima del passo del pilota
+# 161 s su 1.21.1-neoforge, 159 s su 1.20.1-fabric, 166 s su 1.20.1-forge e 153 s su 1.21.1-fabric). I riquadri e i
+# rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne leggono (di WORN_RECT la riga in cima
+# e quella in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i valori accanto alle soglie, piu'
+# sotto).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh e' uscito con 0 e
 # ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano solo se ci sono
-# tutti e sette gli scatti. Con M4P1_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli sugli scatti
+# tutti e undici gli scatti. Con M4P1_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli sugli scatti
 # che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella
 # cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata al controllo dei log), e la riga
 # finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato,
@@ -165,15 +189,30 @@ WORN_RATIO_MAX=145
 WORN_BOTTOM_MAX=537
 # Pixel di scarto ammessi fra le righe in fondo dei due telai piazzati, gli stessi piedi (misurate 345 e 344).
 SIL_BOTTOM_TOL=4
+# Il pilota dalla finestra del pesante nudo, di fronte: il riquadro della differenza finestra finestra-invisibile nelle
+# colonne fra i due bracci della tuta, allargato di 4 pixel per lato dentro quelle colonne (misurato 91x121+434+314,
+# 8871 pixel, nelle colonne da 370 a 589, e lo stesso con 12 pixel di margine per lato, 0,6 px del modello: la
+# differenza delle braccia, che oscillano, finisce alla colonna 369 e comincia alla 590, al bordo del busto, che di
+# fronte copre il resto del braccio).
+WINDOW_RECT=99x129+430+310
+# I pixel del pilota in WINDOW_RECT, almeno: la meta', arrotondata per difetto alla decina, del valore misurato su
+# 1.21.1-neoforge (8871).
+PILOT_MIN=4430
+# Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
+# (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
+# cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia).
+TORSO_MAX=8
 # Pixel di scarto ammessi per un lato o una riga di un riquadro misurato.
 ROW_TOL=2
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
 # --- passi ----------------------------------------------------------------------------------------------------------
-W="execute as $u run exoframe debug wear" # seguito da "heavy scrap", "scrap" o "off"
+W="execute as $u run exoframe debug wear" # seguito da "heavy scrap", "heavy bare", "scrap" o "off"
 F1="@tieni F1 0.2"                        # nasconde o rimostra l'interfaccia
 F5="@tieni F5 0.2"                        # la telecamera: prima persona, da dietro, di fronte, di nuovo prima persona
+INV="effect give $u minecraft:invisibility 30 0 true" # il pilota invisibile, senza particelle
+VIS="effect clear $u minecraft:invisibility"
 # Toglie il telaio piazzato in F (vedi il commento di testa).
 REMOVE=("tp $u 0.5 -60 -2.5 0 15" "@attendi 1" "execute as $u run exoframe remove" "@attendi 0.5"
     "kill @e[type=minecraft:item]")
@@ -221,10 +260,17 @@ steps_a=(
     "$F1" "tp $u 0.5 -60 35.5 180 -15" "@attendi 8" "@scatto cella-giorno"
     "fill -6 -61 24 6 -54 37 minecraft:stone hollow" "@attendi 8" "@scatto cella-buio"
     "fill -6 -60 24 6 -54 37 minecraft:air" "@attendi 2"
-    # 8. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
+    # 8. il pilota, di fronte, con l'interfaccia nascosta: dalla finestra del pesante nudo, poi con il torso, ogni volta
+    # anche invisibile (design exoframe pesante §3.2, §10.3)
+    "tp $u 0.5 -60 -20.5 180 15" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 15" "$W heavy bare" "@attendi 3"
+    "$F1" "$F5" "$F5" "@attendi 3" "@scatto finestra" "$INV" "@attendi 1" "@scatto finestra-invisibile" "$VIS"
+    "$W heavy scrap" "@attendi 3" "@scatto torso" "$INV" "@attendi 1" "@scatto torso-invisibile" "$VIS"
+    "$F5" "$F1" "$W off"
+    # 9. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15" "@attendi 4"
 )
-shots_a=(vuoto piazzato-pesante piazzato-oggi indossato-pesante indossato-oggi cella-giorno cella-buio)
+shots_a=(vuoto piazzato-pesante piazzato-oggi indossato-pesante indossato-oggi cella-giorno cella-buio finestra
+    finestra-invisibile torso torso-invisibile)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
@@ -296,7 +342,7 @@ judge() {
 }
 
 checks() {
-    local heavy today dark day hl ha hx hy tl ta tx ty rest rect got want measured
+    local heavy today dark day hl ha hx hy tl ta tx ty rest rect got want measured pilot torso_rect same whole n
 
     # sagoma: i due telai piazzati in F visti da S, ciascuno per differenza con lo scatto vuoto
     heavy=$(take_measure differenza "$out/piazzato-pesante.png" "$out/vuoto.png")
@@ -357,6 +403,38 @@ checks() {
     [ "$BL" -gt 0 ] && measured="${BL}x${BA}+${BX}+${BY}, allargato di 8 pixel per lato"
     [ "$BL" -gt 0 ] && measured+=" $((BL + 16))x$((BA + 16))+$((BX - 8))+$((BY - 8))"
     judge cella "$rest" "$rect" "$CELL_RECT" "$got" "$want" "$measured"
+
+    # finestra: senza torso il pilota si vede dalla finestra, nelle colonne fra i due bracci della tuta; con WINDOW_RECT
+    # ancora vuoto la differenza dello scatto intero, braccia comprese, da cui si misura
+    if [ -n "$WINDOW_RECT" ]; then
+        pilot=$(take_measure differenza "$out/finestra.png" "$out/finestra-invisibile.png" "$WINDOW_RECT")
+    else
+        pilot=$(take_measure differenza "$out/finestra.png" "$out/finestra-invisibile.png")
+    fi
+    box "$pilot"
+    rest=1
+    [ "$(val "$pilot" pixel)" -ge "$PILOT_MIN" ] && rest=0
+    got="finestra $pilot"
+    want="pixel del pilota >= $PILOT_MIN in WINDOW_RECT ${WINDOW_RECT:-(vuoto)}"
+    measured="${BL}x${BA}+${BX}+${BY} nello scatto intero, braccia comprese"
+    judge finestra "$rest" 0 "$WINDOW_RECT" "$got" "$want" "$measured"
+
+    # torso: con il torso il pilota non si vede, nel busto e nella testa della tuta (TORSO_RECT, senza le braccia)
+    whole=$(take_measure differenza "$out/torso.png" "$out/torso-invisibile.png")
+    torso_rect=
+    same=$whole
+    if [ -n "$WINDOW_RECT" ]; then
+        rect_of "$WINDOW_RECT"
+        torso_rect="${RL}x$((RY + RA))+${RX}+0"
+        same=$(take_measure differenza "$out/torso.png" "$out/torso-invisibile.png" "$torso_rect")
+    fi
+    box "$same"
+    rest=1
+    n=$(val "$same" pixel)
+    [ "$n" -ge 0 ] && [ "$n" -le "$TORSO_MAX" ] && rest=0
+    got="torso $same; nello scatto intero $(val "$whole" pixel) pixel, braccia comprese"
+    want="al piu' $TORSO_MAX pixel diversi in TORSO_RECT ${torso_rect:-(da WINDOW_RECT, vuoto)}"
+    judge torso "$rest" 0 "$WINDOW_RECT" "$got" "$want" "${BL}x${BA}+${BX}+${BY} nello scatto intero"
 }
 
 if [ "${#missing[@]}" -eq 0 ]; then

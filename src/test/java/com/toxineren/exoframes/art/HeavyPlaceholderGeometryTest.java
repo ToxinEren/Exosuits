@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,10 +23,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,8 +36,9 @@ import org.junit.jupiter.api.Test;
  * sono quelle della mod, perche' il renderer le cerca per nome e le mette sui perni del modello armatura; ogni osso sta
  * nel suo ingombro e ne tocca i sei lati, cosi' grandezza, ritaglio dell'anteprima e culling sono quelli veri, salvo le
  * facce di {@code p2} che starebbero sullo stesso piano di quelle di un altro osso disegnato insieme, che rientrano di
- * 0,05 px; i quattro stati di un pezzo hanno gli stessi cubi e il lato sinistro e' lo specchio del destro; la cella e'
- * accesa e si vede da dietro.
+ * 0,05 px, e lo riempie tolti i vuoti: l'abitacolo, la finestra, il tunnel della cella, e nel braccio la mano del
+ * pacchetto e l'avambraccio non piu' largo di quello vero. I quattro stati di un pezzo hanno gli stessi cubi e il lato
+ * sinistro e' lo specchio del destro; la cella e' accesa e si vede da dietro.
  */
 class HeavyPlaceholderGeometryTest {
 
@@ -57,27 +59,29 @@ class HeavyPlaceholderGeometryTest {
      * {@code _s*_} per i quattro stati di un pezzo) -> {x0, y0, z0, x1, y1, z1}. Il lato sinistro e' lo specchio in x
      * del destro; un ingombro null e' un osso senza cubi.
      */
-    private static final Map<String, double[]> ENVELOPES = new LinkedHashMap<>();
+    private static final Map<String, double[]> ENVELOPES = envelopes();
 
-    static {
-        ENVELOPES.put("frameHead", new double[] {-1.25, 23.5, -2, 1.25, 26.75, 0.25});
-        ENVELOPES.put("frameBody", new double[] {-5.25, 13.5, -4, 5.25, 26, 4.75});
-        ENVELOPES.put("frameRightArm", new double[] {-9.5, 10.75, -3.625, -3.547, 23.5, 2.75});
-        ENVELOPES.put("frameRightLeg", new double[] {-6.25, 0, -3.5, -0.75, 15, 2});
-        ENVELOPES.put("pieceHelmet_s*_p1", new double[] {-1.75, 24.25, -3, 1.75, 28, 1});
-        ENVELOPES.put("pieceHelmet_s*_p2", new double[] {-1.5, 24.25, -2.5, 1.5, 27.75, 0.5});
-        ENVELOPES.put("pieceHelmet_s*_n", new double[] {-1.5, 25.25, -2.25, 1.5, 26, -2});
-        ENVELOPES.put("pieceTorso_s*_p1", new double[] {-4.5, 13, -5, 4.5, 24, 4.25});
-        ENVELOPES.put("pieceTorso_s*_p2", new double[] {-6.75, 15, -5, 6.75, 25.311, 4.75});
-        ENVELOPES.put("pieceTorso_s*_n", new double[] {-2, 24, -3, 2, 24.25, 1.25});
-        ENVELOPES.put("pieceRightArm_s*_p1", new double[] {-8.5, 14.25, -2.5, -4.75, 23.25, 2.5});
-        ENVELOPES.put("pieceRightArm_s*_p2", new double[] {-9.5, 12.75, -2.25, -5, 20, 2.25});
-        ENVELOPES.put("pieceRightArm_s*_n", new double[] {-9.5, 14.75, -2.75, -7, 15.5, -1.75});
-        ENVELOPES.put("pieceRightLeg_s*_p1", new double[] {-5.5, 1.25, -3.25, -1, 15, 2.25});
-        ENVELOPES.put("pieceRightLeg_s*_p2", new double[] {-5.25, 0, -5, -1.25, 9.862, 3.75});
-        ENVELOPES.put("pieceRightLeg_s*_n", null);
-        ENVELOPES.put("pieceTorso_decal", new double[] {-2.5, 20.25, -5.25, -0.5, 22.25, -5});
-        ENVELOPES.put("pieceLeftArm_decal", new double[] {8, 20.25, -1.5, 8.25, 22.5, 0.75});
+    private static Map<String, double[]> envelopes() {
+        Map<String, double[]> envelopes = new LinkedHashMap<>();
+        envelopes.put("frameHead", new double[] {-1.25, 23.5, -2, 1.25, 26.75, 0.25});
+        envelopes.put("frameBody", new double[] {-5.25, 13.5, -4, 5.25, 26, 4.75});
+        envelopes.put("frameRightArm", new double[] {-9.5, 10.75, -3.625, -3.547, 23.5, 2.75});
+        envelopes.put("frameRightLeg", new double[] {-6.25, 0, -3.5, -0.75, 15, 2});
+        envelopes.put("pieceHelmet_s*_p1", new double[] {-1.75, 24.25, -3, 1.75, 28, 1});
+        envelopes.put("pieceHelmet_s*_p2", new double[] {-1.5, 24.25, -2.5, 1.5, 27.75, 0.5});
+        envelopes.put("pieceHelmet_s*_n", new double[] {-1.5, 25.25, -2.25, 1.5, 26, -2});
+        envelopes.put("pieceTorso_s*_p1", new double[] {-4.5, 13, -5, 4.5, 24, 4.25});
+        envelopes.put("pieceTorso_s*_p2", new double[] {-6.75, 15, -5, 6.75, 25.311, 4.75});
+        envelopes.put("pieceTorso_s*_n", new double[] {-2, 24, -3, 2, 24.25, 1.25});
+        envelopes.put("pieceRightArm_s*_p1", new double[] {-8.5, 14.25, -2.5, -4.75, 23.25, 2.5});
+        envelopes.put("pieceRightArm_s*_p2", new double[] {-9.5, 12.75, -2.25, -5, 20, 2.25});
+        envelopes.put("pieceRightArm_s*_n", new double[] {-9.5, 14.75, -2.75, -7, 15.5, -1.75});
+        envelopes.put("pieceRightLeg_s*_p1", new double[] {-5.5, 1.25, -3.25, -1, 15, 2.25});
+        envelopes.put("pieceRightLeg_s*_p2", new double[] {-5.25, 0, -5, -1.25, 9.862, 3.75});
+        envelopes.put("pieceRightLeg_s*_n", null);
+        envelopes.put("pieceTorso_decal", new double[] {-2.5, 20.25, -5.25, -0.5, 22.25, -5});
+        envelopes.put("pieceLeftArm_decal", new double[] {8, 20.25, -1.5, 8.25, 22.5, 0.75});
+        return Collections.unmodifiableMap(envelopes);
     }
 
     /** I nomi dei sei lati di un ingombro, nell'ordine di {x0, y0, z0, x1, y1, z1}. */
@@ -108,28 +112,77 @@ class HeavyPlaceholderGeometryTest {
     /** Dietro la cella, fino oltre la schiena: vuoto, perche' la cella si veda da dietro. */
     private static final double[] BEHIND_CELL = {-1.75, 17.5, 3, 1.75, 19, 10};
 
+    /** L'abitacolo (design exoframe pesante §4.5), vuoto in ogni osso: ci sta il pilota. */
+    private static final double[] COCKPIT = {-2.75, 15.75, -1.5, 2.75, 23, 1.5};
+
+    /** La finestra davanti all'abitacolo: vuota nel telaio del busto, chiusa davanti dai pezzi del torso. */
+    private static final double[] WINDOW = {-2.25, 16.5, -4, 2.25, 22.5, -1.5};
+
+    /**
+     * La mano del braccio destro (design exoframe pesante §4.5): i 12 cubi della mano del pacchetto, dritti, nel telaio
+     * del braccio. Le quattro colonne di dita, ciascuna con la punta e la base, il pollice in due cubi, il palmo e il
+     * polso.
+     */
+    private static final List<double[]> HAND = List.of(
+            new double[] {-8.5, 10.75, -1.25, -8, 11.75, 0.5},
+            new double[] {-8.5, 11.75, -1.5, -8, 12.5, 0.25},
+            new double[] {-7.75, 10.75, -1.25, -7.25, 11.75, 0.5},
+            new double[] {-7.75, 11.75, -1.5, -7.25, 12.5, 0.25},
+            new double[] {-7, 10.75, -1.25, -6.5, 11.75, 0.5},
+            new double[] {-7, 11.75, -1.5, -6.5, 12.5, 0.25},
+            new double[] {-6.25, 10.75, -1.25, -5.75, 11.75, 0.5},
+            new double[] {-6.25, 11.75, -1.5, -5.75, 12.5, 0.25},
+            new double[] {-6.5, 11.25, -2, -6, 11.75, -1.5},
+            new double[] {-6.5, 11.75, -2.25, -6, 13.25, -1.5},
+            new double[] {-8.5, 12.5, -1.5, -5.75, 13.75, 1.25},
+            new double[] {-8.5, 13.75, -1.75, -6, 14, 1.75});
+
+    /** Il taglio della mano: i cubi del telaio del braccio che finiscono a quest'altezza o sotto sono la mano. */
+    private static final double HAND_TOP = 14.25;
+
+    /** Il polso, dove la mano finisce e l'avambraccio comincia, e il gomito, dove l'avambraccio finisce. */
+    private static final double WRIST_Y = 14;
+    private static final double ELBOW_Y = 17.75;
+
+    /** L'avambraccio del telaio del braccio destro, dal polso al gomito: non piu' largo di quello vero. */
+    private static final double[] FRAME_FOREARM = {-8.25, WRIST_Y, -1.5, -6.25, ELBOW_Y, 1.5};
+
+    /** Lo spazio dei pezzi del braccio destro sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero. */
+    private static final double[] PIECE_FOREARM = {-9.5, Double.NEGATIVE_INFINITY, -2.75, -5.75, ELBOW_Y, 2};
+
+    /**
+     * L'eccezione nell'avambraccio, come {@link #COPLANAR_FACES} (design exoframe pesante §4.5): dal polso al gomito le
+     * facce di p2 del braccio che starebbero sullo stesso piano di quelle di p1 rientrano di {@link #COPLANAR_INSET},
+     * cioe' il fianco interno (x -5,75), il dietro (z 2) e il gradino del gomito (y 17,75), in ogni stato del pezzo; a
+     * sinistra lo specchio. Lo spazio di p2 dal polso al gomito e' {@link #COPLANAR_FOREARM_SPACE}.
+     */
+    private static final String COPLANAR_FOREARM = "pieceRightArm_s*_p2";
+    private static final double[] COPLANAR_FOREARM_SPACE = {-9.5, WRIST_Y, -2.75, -5.75 - COPLANAR_INSET,
+            ELBOW_Y + COPLANAR_INSET, 2 - COPLANAR_INSET};
+
+    /** Le righe degli ingombri in cui il tunnel della cella e' vuoto: il telaio del busto e le zone p1 e p2 del torso. */
+    private static final Set<String> TUNNEL_ROWS = Set.of("frameBody", "pieceTorso_s*_p1", "pieceTorso_s*_p2");
+
+    /** I pezzi del braccio: piece<Lato>Arm_s<stato>_<zona>. */
+    private static final Pattern ARM_PIECE = Pattern.compile("piece(Right|Left)Arm_s[0-3]_(p1|p2|n)");
+
     /** Osso del primo stato di un pezzo: piece<Slot>_s0_<zona>. */
     private static final Pattern FIRST_STATE = Pattern.compile("piece([A-Za-z]+)_s0_(p1|p2|n)");
 
-    private static JsonObject description;
-    private static final List<JsonObject> HEAVY_BONES = new ArrayList<>();
-    private static final Map<String, JsonObject> BONES = new LinkedHashMap<>();
-    private static final List<JsonObject> MOD_BONES = new ArrayList<>();
-
-    @BeforeAll
-    static void load() throws IOException {
-        JsonObject geometry = geometry(GEO, REGENERATE);
-        description = geometry.getAsJsonObject("description");
-        assertEquals("geometry.exoframe_heavy", description.get("identifier").getAsString(), "identifier");
-        for (JsonElement element : geometry.getAsJsonArray("bones")) {
-            JsonObject bone = element.getAsJsonObject();
-            HEAVY_BONES.add(bone);
-            assertNull(BONES.put(bone.get("name").getAsString(), bone), "duplicate bone " + bone.get("name"));
-        }
-        for (JsonElement element : geometry(MOD_GEO, "python3 tools/art/build.py").getAsJsonArray("bones")) {
-            MOD_BONES.add(element.getAsJsonObject());
-        }
-    }
+    /**
+     * La geometria del segnaposto, letta una volta, quando la classe si carica: questa e le collezioni qui sotto non
+     * cambiano dopo, e nessun test ne aggiunge o ne toglie.
+     */
+    private static final JsonObject GEOMETRY = geometry(GEO, "geometry.exoframe_heavy", REGENERATE);
+    /** La sua descrizione: identificatore, atlante, limiti visibili. */
+    private static final JsonObject DESCRIPTION = GEOMETRY.getAsJsonObject("description");
+    /** Le ossa del segnaposto, nell'ordine del file. */
+    private static final List<JsonObject> HEAVY_BONES = bones(GEOMETRY);
+    /** Le stesse, per nome. */
+    private static final Map<String, JsonObject> BONES = byName(HEAVY_BONES);
+    /** Le ossa della geometria del telaio di oggi, nell'ordine del file. */
+    private static final List<JsonObject> MOD_BONES =
+            bones(geometry(MOD_GEO, "geometry.exoframe", "python3 tools/art/build.py"));
 
     /** Le 86 ossa della mod, con i nomi, i genitori, i perni e l'ordine della geometria del telaio di oggi. */
     @Test
@@ -148,8 +201,8 @@ class HeavyPlaceholderGeometryTest {
 
     @Test
     void atlasIs1024AndEveryUvStaysInside() throws IOException {
-        assertEquals(ATLAS_SIZE, description.get("texture_width").getAsInt(), "texture_width");
-        assertEquals(ATLAS_SIZE, description.get("texture_height").getAsInt(), "texture_height");
+        assertEquals(ATLAS_SIZE, DESCRIPTION.get("texture_width").getAsInt(), "texture_width");
+        assertEquals(ATLAS_SIZE, DESCRIPTION.get("texture_height").getAsInt(), "texture_height");
         BufferedImage atlas = image(ATLAS);
         assertEquals(ATLAS_SIZE, atlas.getWidth(), "atlas width");
         assertEquals(ATLAS_SIZE, atlas.getHeight(), "atlas height");
@@ -230,10 +283,12 @@ class HeavyPlaceholderGeometryTest {
     /**
      * Ogni osso della tabella (e il suo specchio a sinistra) ha cubi solo dentro il suo ingombro, e insieme lo toccano
      * sui sei lati, salvo le facce di {@link #COPLANAR_FACES}, che ne rientrano di esattamente {@link #COPLANAR_INSET}
-     * px; le ossa di primo livello e quelle senza ingombro non hanno cubi.
+     * px; le ossa di primo livello e quelle senza ingombro non hanno cubi. E i cubi lo riempiono, senza sovrapporsi,
+     * tolti i vuoti di design exoframe pesante §4.5 ({@link #wanted}): un buco non voluto, un cubo di troppo o un
+     * rientro mancato fanno fallire la prova.
      */
     @Test
-    void everyBoneStaysInsideItsEnvelopeAndTouchesIt() {
+    void everyBoneFillsItsEnvelopeExceptTheVoids() {
         for (Map.Entry<String, JsonObject> entry : BONES.entrySet()) {
             String name = entry.getKey();
             List<JsonObject> cubes = cubes(entry.getValue());
@@ -271,6 +326,7 @@ class HeavyPlaceholderGeometryTest {
                             name + " does not touch the " + SIDES.get(side) + " side of its envelope");
                 }
             }
+            assertFillsItsShape(name, cubes);
         }
     }
 
@@ -317,6 +373,232 @@ class HeavyPlaceholderGeometryTest {
     }
 
     /**
+     * La mano (design exoframe pesante §4.5): i cubi del telaio del braccio destro che finiscono a y 14,25 o sotto
+     * sono esattamente i 12 cubi della mano del pacchetto, quelli del sinistro il loro specchio, cosi' il palmo e
+     * l'impugnatura cadono dove cadono nella geometria vera; nessun cubo dei pezzi del braccio entra nella mano.
+     */
+    @Test
+    void handIsTheTwelveCubesOfThePackage() {
+        for (String side : List.of("Right", "Left")) {
+            List<double[]> want = new ArrayList<>();
+            for (double[] cube : HAND) {
+                want.add(side.equals("Left") ? mirror(cube) : cube);
+            }
+            List<double[]> hand = new ArrayList<>();
+            for (JsonObject cube : cubes(bone("frame" + side + "Arm"))) {
+                double[] box = box(cube);
+                if (box[4] <= HAND_TOP + EPS) {
+                    hand.add(box);
+                }
+            }
+            want.sort(Arrays::compare);
+            hand.sort(Arrays::compare);
+            assertEquals(want.size(), hand.size(), "cubes of frame" + side + "Arm ending at y <= " + HAND_TOP);
+            for (int i = 0; i < want.size(); i++) {
+                for (int c = 0; c < 6; c++) {
+                    assertEquals(want.get(i)[c], hand.get(i)[c], EPS, "hand cube of frame" + side + "Arm: expected "
+                            + Arrays.toString(want.get(i)) + " but was " + Arrays.toString(hand.get(i)));
+                }
+            }
+            int pieces = 0;
+            for (Map.Entry<String, JsonObject> entry : BONES.entrySet()) {
+                Matcher m = ARM_PIECE.matcher(entry.getKey());
+                if (!m.matches() || !m.group(1).equals(side)) {
+                    continue;
+                }
+                for (JsonObject cube : cubes(entry.getValue())) {
+                    for (double[] finger : want) {
+                        assertFalse(intersects(box(cube), finger), entry.getKey() + " enters the hand: "
+                                + Arrays.toString(box(cube)) + " against " + Arrays.toString(finger));
+                    }
+                }
+                pieces++;
+            }
+            assertEquals(12, pieces, "arm piece bones on the " + side + " side");
+        }
+    }
+
+    /**
+     * L'avambraccio (design exoframe pesante §4.5), fino al gomito, non e' piu' largo di quello vero, cosi' il braccio
+     * in prima persona non e' piu' grosso: ogni cubo del telaio del braccio che non e' della mano e scende sotto il
+     * gomito sta nell'avambraccio del telaio in x e in z, ogni cubo dei pezzi del braccio che scende sotto il gomito
+     * sta nello spazio dei pezzi; a sinistra lo specchio.
+     */
+    @Test
+    void forearmIsNoWiderThanTheRealOne() {
+        for (String side : List.of("Right", "Left")) {
+            boolean left = side.equals("Left");
+            double[] frameForearm = left ? mirror(FRAME_FOREARM) : FRAME_FOREARM;
+            double[] pieceForearm = left ? mirror(PIECE_FOREARM) : PIECE_FOREARM;
+            int frame = 0;
+            for (JsonObject cube : cubes(bone("frame" + side + "Arm"))) {
+                double[] box = box(cube);
+                if (box[4] > HAND_TOP + EPS && box[1] < ELBOW_Y - EPS) {
+                    assertTrue(withinXZ(box, frameForearm), "frame" + side + "Arm below the elbow is wider than the"
+                            + " forearm " + Arrays.toString(frameForearm) + ": " + Arrays.toString(box));
+                    frame++;
+                }
+            }
+            assertTrue(frame > 0, "frame" + side + "Arm has no forearm cube");
+            int pieces = 0;
+            for (Map.Entry<String, JsonObject> entry : BONES.entrySet()) {
+                Matcher m = ARM_PIECE.matcher(entry.getKey());
+                if (!m.matches() || !m.group(1).equals(side)) {
+                    continue;
+                }
+                for (JsonObject cube : cubes(entry.getValue())) {
+                    double[] box = box(cube);
+                    if (box[1] < ELBOW_Y - EPS) {
+                        assertTrue(withinXZ(box, pieceForearm), entry.getKey() + " below the elbow is wider than "
+                                + Arrays.toString(pieceForearm) + ": " + Arrays.toString(box));
+                        pieces++;
+                    }
+                }
+            }
+            assertTrue(pieces > 0, "no " + side + " arm piece reaches below the elbow");
+        }
+    }
+
+    /**
+     * L'abitacolo e la finestra (design exoframe pesante §4.5): nessun cubo di nessun osso entra nell'abitacolo,
+     * nessun cubo del telaio del busto entra nella finestra, e in ogni stato la zona p1 del torso ha un cubo che chiude
+     * tutta la finestra davanti al telaio (davanti a z -4), cosi' con il torso il pilota non si vede.
+     */
+    @Test
+    void cockpitIsEmptyAndTheWindowOpen() {
+        for (Map.Entry<String, JsonObject> entry : BONES.entrySet()) {
+            for (JsonObject cube : cubes(entry.getValue())) {
+                assertFalse(intersects(box(cube), COCKPIT),
+                        entry.getKey() + " enters the cockpit: " + Arrays.toString(box(cube)));
+            }
+        }
+        for (JsonObject cube : cubes(bone("frameBody"))) {
+            assertFalse(intersects(box(cube), WINDOW), "frameBody closes the window: " + Arrays.toString(box(cube)));
+        }
+        for (int state = 0; state < 4; state++) {
+            String name = "pieceTorso_s" + state + "_p1";
+            boolean closed = false;
+            for (JsonObject cube : cubes(bone(name))) {
+                double[] box = box(cube);
+                closed |= box[0] <= WINDOW[0] + EPS && box[3] >= WINDOW[3] - EPS && box[1] <= WINDOW[1] + EPS
+                        && box[4] >= WINDOW[4] - EPS && box[2] < WINDOW[2] - EPS;
+            }
+            assertTrue(closed, name + " has no cube covering the window " + Arrays.toString(WINDOW)
+                    + " in front of z " + WINDOW[2]);
+        }
+    }
+
+    /**
+     * I cubi di un osso riempiono esattamente la forma che il segnaposto vuole ({@link #wanted}): ogni punto della
+     * forma sta in un cubo solo, ogni punto fuori in nessuno. Si provano i centri delle celle della griglia fatta dalle
+     * coordinate dei cubi, dell'ingombro e delle scatole dei vuoti, cosi' ogni cella e' tutta dentro o tutta fuori da
+     * ogni scatola e la prova e' esatta. Un osso sinistro senza riga sua si prova specchiato, con la riga del destro.
+     */
+    private static void assertFillsItsShape(String name, List<JsonObject> cubes) {
+        String row = name.replaceFirst("_s[0-3]_", "_s*_");
+        boolean left = !ENVELOPES.containsKey(row);
+        if (left) {
+            row = row.replace("Left", "Right");
+        }
+        double[] envelope = ENVELOPES.get(row);
+        List<double[]> boxes = new ArrayList<>();
+        for (JsonObject cube : cubes) {
+            boxes.add(left ? mirror(box(cube)) : box(cube));
+        }
+        List<double[]> bounds = new ArrayList<>(boxes);
+        bounds.addAll(List.of(envelope, COCKPIT, WINDOW, tunnel(envelope), CELL, FRAME_FOREARM, PIECE_FOREARM,
+                COPLANAR_FOREARM_SPACE));
+        bounds.addAll(HAND);
+        double[][] grid = new double[3][];
+        for (int axis = 0; axis < 3; axis++) {
+            List<Double> coords = new ArrayList<>();
+            for (double[] box : bounds) {
+                for (double v : new double[] {box[axis], box[axis + 3]}) {
+                    if (v >= envelope[axis] - EPS && v <= envelope[axis + 3] + EPS) {
+                        coords.add(v);
+                    }
+                }
+            }
+            Collections.sort(coords);
+            // un valore solo per ogni coordinata, anche se il file e le tabelle la arrotondano in modo diverso
+            List<Double> distinct = new ArrayList<>();
+            for (double v : coords) {
+                if (distinct.isEmpty() || v - distinct.get(distinct.size() - 1) > 1e-6) {
+                    distinct.add(v);
+                }
+            }
+            grid[axis] = distinct.stream().mapToDouble(Double::doubleValue).toArray();
+        }
+        for (int i = 0; i + 1 < grid[0].length; i++) {
+            for (int j = 0; j + 1 < grid[1].length; j++) {
+                for (int k = 0; k + 1 < grid[2].length; k++) {
+                    double[] p = {(grid[0][i] + grid[0][i + 1]) / 2, (grid[1][j] + grid[1][j + 1]) / 2,
+                            (grid[2][k] + grid[2][k + 1]) / 2};
+                    int covering = 0;
+                    for (double[] box : boxes) {
+                        covering += inside(box, p) ? 1 : 0;
+                    }
+                    boolean want = wanted(row, envelope, p);
+                    assertEquals(want ? 1 : 0, covering, () -> name + (left ? " (mirrored)" : "") + " at "
+                            + Arrays.toString(p) + ": cubes covering the point, where the placeholder wants "
+                            + (want ? "one" : "none"));
+                }
+            }
+        }
+    }
+
+    /**
+     * Vero se il punto, nelle coordinate del file e dal lato destro, sta nella forma che il segnaposto vuole per l'osso
+     * della riga data (design exoframe pesante §4.5): l'ingombro, con le facce di {@link #COPLANAR_FACES} rientrate,
+     * fuori dall'abitacolo; nel telaio del busto anche fuori dalla finestra e dal tunnel, con la cella; nel torso fuori
+     * dal tunnel; nel telaio del braccio, sotto il gomito, solo l'avambraccio e la mano; nei pezzi del braccio, sotto il
+     * gomito, solo nello spazio dei pezzi ({@link #inPieceForearm}) e fuori dalla mano.
+     */
+    private static boolean wanted(String row, double[] envelope, double[] p) {
+        if (row.equals("frameBody") && inside(CELL, p)) {
+            return true;
+        }
+        double[] shape = envelope.clone();
+        for (String side : COPLANAR_FACES.getOrDefault(row, List.of())) {
+            int i = SIDES.indexOf(side);
+            shape[i] += i < 3 ? COPLANAR_INSET : -COPLANAR_INSET;
+        }
+        if (!inside(shape, p) || inside(COCKPIT, p)) {
+            return false;
+        }
+        boolean hand = HAND.stream().anyMatch(cube -> inside(cube, p));
+        boolean tunnel = TUNNEL_ROWS.contains(row) && inside(tunnel(envelope), p);
+        return switch (row) {
+            case "frameBody" -> !inside(WINDOW, p) && !tunnel;
+            case "frameRightArm" -> p[1] > ELBOW_Y || inside(FRAME_FOREARM, p) || hand;
+            case "pieceRightArm_s*_p1", "pieceRightArm_s*_p2", "pieceRightArm_s*_n" ->
+                    !hand && inPieceForearm(row, p);
+            default -> !tunnel;
+        };
+    }
+
+    /**
+     * Vero se il punto sta nello spazio dei pezzi del braccio destro: sopra il gomito tutto, sotto
+     * {@link #PIECE_FOREARM}; per p2, dal polso al gomito rientrato, {@link #COPLANAR_FOREARM_SPACE}.
+     */
+    private static boolean inPieceForearm(String row, double[] p) {
+        if (row.equals(COPLANAR_FOREARM) && p[1] > WRIST_Y) {
+            return p[1] > COPLANAR_FOREARM_SPACE[4] || inside(COPLANAR_FOREARM_SPACE, p);
+        }
+        return p[1] > ELBOW_Y || inside(PIECE_FOREARM, p);
+    }
+
+    /** Il tunnel della cella in un ingombro: x +-1,75, y 17,5..19, da z 2,75 alla faccia dietro dell'ingombro. */
+    private static double[] tunnel(double[] envelope) {
+        return new double[] {-1.75, 17.5, 2.75, 1.75, 19, envelope[5]};
+    }
+
+    /** Vero se il punto sta dentro la scatola (i punti provati non stanno mai su una faccia). */
+    private static boolean inside(double[] box, double[] p) {
+        return box[0] < p[0] && p[0] < box[3] && box[1] < p[1] && p[1] < box[4] && box[2] < p[2] && p[2] < box[5];
+    }
+
+    /**
      * L'ingombro di un osso dalla tabella, specchiato in x per il lato sinistro; null per un osso senza cubi. Fallisce
      * per un osso che la tabella non copre.
      */
@@ -346,6 +628,17 @@ class HeavyPlaceholderGeometryTest {
         return COPLANAR_FACES.getOrDefault(row.replace("Left", "Right"), List.of()).stream()
                 .map(side -> side.equals("x min") ? "x max" : side.equals("x max") ? "x min" : side)
                 .toList();
+    }
+
+    /** Lo specchio in x di una scatola {x0, y0, z0, x1, y1, z1}. */
+    private static double[] mirror(double[] box) {
+        return new double[] {-box[3], box[1], box[2], -box[0], box[4], box[5]};
+    }
+
+    /** Vero se la scatola sta in x e in z dentro lo spazio dato (in y no). */
+    private static boolean withinXZ(double[] box, double[] space) {
+        return box[0] >= space[0] - EPS && box[3] <= space[3] + EPS && box[2] >= space[2] - EPS
+                && box[5] <= space[5] + EPS;
     }
 
     /** Vero se le due scatole hanno interno in comune: due scatole che si toccano su una faccia non si intersecano. */
@@ -408,8 +701,8 @@ class HeavyPlaceholderGeometryTest {
         return new double[] {array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble()};
     }
 
-    /** La geometria del file, dopo averne controllato il formato. */
-    private static JsonObject geometry(String path, String regenerate) throws IOException {
+    /** La geometria del file, dopo averne controllato il formato e l'identificatore. */
+    private static JsonObject geometry(String path, String identifier, String regenerate) {
         try (InputStream in = HeavyPlaceholderGeometryTest.class.getResourceAsStream(path)) {
             assertNotNull(in, "missing resource: " + path + " (regenerate with " + regenerate + ")");
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
@@ -417,9 +710,28 @@ class HeavyPlaceholderGeometryTest {
                 assertEquals("1.12.0", root.get("format_version").getAsString(), "format_version of " + path);
                 JsonArray geometries = root.getAsJsonArray("minecraft:geometry");
                 assertEquals(1, geometries.size(), "geometries in " + path);
-                return geometries.get(0).getAsJsonObject();
+                JsonObject geometry = geometries.get(0).getAsJsonObject();
+                assertEquals(identifier, geometry.getAsJsonObject("description").get("identifier").getAsString(),
+                        "identifier of " + path);
+                return geometry;
             }
+        } catch (IOException e) {
+            throw new UncheckedIOException("unreadable resource: " + path, e);
         }
+    }
+
+    /** Le ossa di una geometria, nell'ordine del file, in una lista che non si modifica. */
+    private static List<JsonObject> bones(JsonObject geometry) {
+        return geometry.getAsJsonArray("bones").asList().stream().map(JsonElement::getAsJsonObject).toList();
+    }
+
+    /** Le ossa per nome, nell'ordine del file, in una mappa che non si modifica; fallisce per un nome ripetuto. */
+    private static Map<String, JsonObject> byName(List<JsonObject> bones) {
+        Map<String, JsonObject> byName = new LinkedHashMap<>();
+        for (JsonObject bone : bones) {
+            assertNull(byName.put(bone.get("name").getAsString(), bone), "duplicate bone " + bone.get("name"));
+        }
+        return Collections.unmodifiableMap(byName);
     }
 
     private static BufferedImage image(String path) throws IOException {

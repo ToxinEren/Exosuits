@@ -5,6 +5,7 @@ import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -17,8 +18,10 @@ import net.minecraft.world.entity.LivingEntity;
 /**
  * Il pilota dentro la tuta (design, par. 4.7 e 5.2): il disegno del giocatore che indossa la tuta si solleva del
  * sollevamento della corporatura della tuta ({@link BuildLook#pilotRaisePx}: {@link SuitScale#PILOT_RAISE_PX} pixel del
- * modello nel telaio di oggi, 36 nel pesante, design exoframe pesante §3.1), perde le gambe (sempre) e le parti coperte
- * da un pezzo montato, e l'oggetto impugnato passa nella mano della tuta, ingrandito di {@link SuitScale#S}.
+ * modello nel telaio di oggi, 36 nel pesante, design exoframe pesante §3.1), perde le gambe (sempre) e le parti che la
+ * regola della corporatura copre ({@link #hiddenParts}: nel telaio di oggi ogni pezzo montato la sua, nel pesante il
+ * torso tutto il pilota, design exoframe pesante §3.2), e l'oggetto impugnato passa nella mano della tuta, ingrandito
+ * di {@link SuitScale#S}.
  * <p>
  * Il sollevamento e' nello spazio del modello, dopo le rotazioni della posa (sdraiato, nuoto, caduta della morte) e
  * dopo l'attributo {@code scale} di 1.21.1: pilota e tuta (che lo annulla in {@link SuitLayer}, nello stesso spazio)
@@ -66,24 +69,38 @@ public final class PilotPose {
     }
 
     /**
-     * Le parti del pilota da non disegnare: le gambe sempre (stanno nelle cosce della tuta), la testa con l'elmo, il
-     * busto con il torso, ogni braccio con il suo pezzo. Conta solo la presenza del pezzo, non la sua condizione: un
-     * pezzo rotto copre come uno integro. L'insieme restituito non si modifica.
+     * Le parti del pilota da non disegnare, con la regola della corporatura della vista ({@link SuitView#build}, che il
+     * client legge dal segnaposto del torso, design exoframe pesante §2.4). Le gambe sempre. Nel telaio di oggi la
+     * testa con l'elmo, il busto con il torso, ogni braccio con il suo pezzo. Nel pesante testa, busto e tutte e due le
+     * braccia solo con il torso montato, perche' elmo e braccia non coprono il pilota: senza torso si vede dalla
+     * finestra, anche con l'elmo e le braccia montati (design exoframe pesante §3.2; e' la domanda 6 di §3.12, ancora
+     * aperta, e "sempre nascosto" sarebbe una riga). Conta solo la presenza del pezzo, non la sua condizione: un pezzo
+     * rotto copre come uno integro. L'insieme restituito non si modifica.
      */
     public static Set<BodyPart> hiddenParts(SuitView view) {
+        Map<PieceSlot, ?> pieces = view.pieces();
         Set<BodyPart> parts = EnumSet.of(BodyPart.LEGS);
-        if (view.pieces().containsKey(PieceSlot.HELMET)) {
-            parts.add(BodyPart.HEAD);
-        }
-        if (view.pieces().containsKey(PieceSlot.TORSO)) {
-            parts.add(BodyPart.BODY);
-        }
-        if (view.pieces().containsKey(PieceSlot.LEFT_ARM)) {
-            parts.add(BodyPart.LEFT_ARM);
-        }
-        if (view.pieces().containsKey(PieceSlot.RIGHT_ARM)) {
-            parts.add(BodyPart.RIGHT_ARM);
-        }
+        parts.addAll(switch (view.build()) {
+            case STANDARD -> {
+                Set<BodyPart> covered = EnumSet.noneOf(BodyPart.class);
+                if (pieces.containsKey(PieceSlot.HELMET)) {
+                    covered.add(BodyPart.HEAD);
+                }
+                if (pieces.containsKey(PieceSlot.TORSO)) {
+                    covered.add(BodyPart.BODY);
+                }
+                if (pieces.containsKey(PieceSlot.LEFT_ARM)) {
+                    covered.add(BodyPart.LEFT_ARM);
+                }
+                if (pieces.containsKey(PieceSlot.RIGHT_ARM)) {
+                    covered.add(BodyPart.RIGHT_ARM);
+                }
+                yield covered;
+            }
+            case HEAVY -> pieces.containsKey(PieceSlot.TORSO)
+                    ? EnumSet.of(BodyPart.HEAD, BodyPart.BODY, BodyPart.LEFT_ARM, BodyPart.RIGHT_ARM)
+                    : EnumSet.noneOf(BodyPart.class);
+        });
         return Collections.unmodifiableSet(parts);
     }
 

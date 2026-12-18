@@ -12,6 +12,7 @@ import com.toxineren.exoframes.client.PilotPose.BodyPart;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.compat.client.SuitView.PieceView;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -77,6 +78,30 @@ class PilotPoseTest {
             all.put(slot, INTACT);
         }
         assertEquals(EnumSet.allOf(BodyPart.class), PilotPose.hiddenParts(new SuitView(all)));
+    }
+
+    /**
+     * Nel pesante (design exoframe pesante §3.2, domanda 6) le gambe sempre, e testa, busto e le due braccia solo con
+     * il torso montato: senza torso il pilota si vede dalla finestra, anche con l'elmo e le braccia. Il telaio di oggi
+     * tiene la sua regola.
+     */
+    @Test
+    void heavyHidesTheHeadBodyAndArmsOnlyWithTheTorso() {
+        Set<BodyPart> legs = EnumSet.of(BodyPart.LEGS);
+        Set<BodyPart> wholePilot = EnumSet.of(BodyPart.LEGS, BodyPart.HEAD, BodyPart.BODY, BodyPart.LEFT_ARM,
+                BodyPart.RIGHT_ARM);
+        assertEquals(legs, heavy(Map.of()), "bare heavy frame");
+        assertEquals(legs, heavy(Map.of(PieceSlot.HELMET, INTACT, PieceSlot.LEFT_ARM, INTACT, PieceSlot.RIGHT_ARM,
+                INTACT)), "heavy frame with the helmet and both arms, without the torso");
+        assertEquals(wholePilot, heavy(Map.of(PieceSlot.TORSO, INTACT)), "heavy frame with only the torso");
+        Map<PieceSlot, PieceView> all = new EnumMap<>(PieceSlot.class);
+        for (PieceSlot slot : PieceSlot.values()) {
+            all.put(slot, INTACT);
+        }
+        assertEquals(wholePilot, heavy(all), "heavy frame with every piece");
+        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.HEAD),
+                PilotPose.hiddenParts(new SuitView(Map.of(PieceSlot.HELMET, INTACT), FrameBuild.STANDARD)),
+                "standard frame with only the helmet");
     }
 
     @Test
@@ -176,5 +201,9 @@ class PilotPoseTest {
 
     private static Set<BodyPart> hidden(PieceSlot slot, PieceView piece) {
         return PilotPose.hiddenParts(new SuitView(Map.of(slot, piece)));
+    }
+
+    private static Set<BodyPart> heavy(Map<PieceSlot, PieceView> pieces) {
+        return PilotPose.hiddenParts(new SuitView(pieces, FrameBuild.HEAVY));
     }
 }

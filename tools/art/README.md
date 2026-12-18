@@ -362,9 +362,12 @@ Finche' il proprietario non dice si' alla grafica del pesante, il pesante si dis
 piatte con le misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Lo scrive
 `heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a ogni esecuzione):
 `geo/exoframe_heavy.geo.json` (`geometry.exoframe_heavy`: le 86 ossa della mod con i loro perni, ogni osso con le
-scatole del suo ingombro, tolto il tunnel della cella e rientrate di 0,05 px le quattro facce di `p2` che starebbero
-sullo stesso piano di un altro osso disegnato insieme, cioe' il davanti e il dietro del torso, il fianco esterno del
-braccio e la suola della gamba (design exoframe pesante §4.5), e la cella nel telaio del busto),
+scatole del suo ingombro, tolti i vuoti, cioe' l'abitacolo in ogni osso, la finestra nel telaio del busto e il tunnel
+della cella; nel braccio la mano del pacchetto, 12 cubi dritti nel telaio e vuota nei pezzi, e sotto il gomito
+l'avambraccio non piu' largo di quello vero; rientrate di 0,05 px le facce di `p2` che starebbero sullo stesso piano
+di un altro osso disegnato insieme, cioe' il davanti e il dietro del torso, il fianco esterno del braccio e la suola
+della gamba, e dal polso al gomito il fianco interno, il dietro e il gradino del gomito dell'avambraccio (design
+exoframe pesante §4.5); e la cella nel telaio del busto),
 `textures/entity/exoframe_heavy.png` (atlante 1024x1024: quattro campioni di 8x8 texel, grigio medio per il telaio,
 grigio chiaro per le zone `p1` e `p2`, grigio scuro per le `n`, trasparente per le decalcomanie, e la faccia dietro
 della cella in rosso a UV (357, 25), 14x6; il resto trasparente) e `textures/entity/exoframe_heavy_glowmask.png`

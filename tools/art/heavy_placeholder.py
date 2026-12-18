@@ -8,8 +8,9 @@ pesante §6.3):
 
     geo/exoframe_heavy.geo.json                   geometria Bedrock 1.12.0, geometry.exoframe_heavy: le 86 ossa
                                                   della mod, ogni osso con le scatole del suo ingombro, tolti i vuoti
-                                                  e rientrate di 0,05 px le facce di p2 che starebbero sullo stesso
-                                                  piano di un altro osso
+                                                  (l'abitacolo, la finestra, il tunnel della cella), con la mano e
+                                                  l'avambraccio del pacchetto nel braccio, e rientrate di 0,05 px le
+                                                  facce di p2 che starebbero sullo stesso piano di un altro osso
     textures/entity/exoframe_heavy.png            atlante 1024x1024: quattro campioni di colore e la faccia della
                                                   cella, il resto trasparente
     textures/entity/exoframe_heavy_glowmask.png   maschera luminosa: accesa solo la faccia della cella
@@ -92,6 +93,40 @@ COPLANAR_FACES = {
 
 # Le ossa in cui il tunnel della cella e' vuoto (vedi tunnel()): il telaio del busto e le zone p1 e p2 del torso.
 TUNNEL_BONES = ('frameBody', 'pieceTorso_s*_p1', 'pieceTorso_s*_p2')
+
+# L'abitacolo, vuoto in ogni osso: ci sta il pilota (design exoframe pesante §3.1, §4.5).
+COCKPIT = ((-2.75, 15.75, -1.5), (2.75, 23, 1.5))
+# La finestra davanti all'abitacolo, vuota nel telaio del busto: senza torso il pilota si vede da li' (design exoframe
+# pesante §3.2). I pezzi del torso non la tolgono e la chiudono davanti.
+WINDOW = ((-2.25, 16.5, -4), (2.25, 22.5, -1.5))
+
+# Il braccio destro sotto il gomito (design exoframe pesante §4.5): la mano fino al polso e l'avambraccio fino al
+# gomito, non piu' largo di quello vero, cosi' il braccio in prima persona non e' piu' grosso; sopra il gomito il
+# braccio del telaio e i pezzi stanno nei loro ingombri. Il braccio sinistro e' lo specchio (vedi boxes()).
+WRIST_Y = 14
+ELBOW_Y = 17.75
+INF = float('inf')
+# La mano nel telaio del braccio: i 12 cubi della mano del pacchetto, dritti, cosi' il palmo, le dita e l'impugnatura
+# cadono dove cadono nella geometria vera. Per ogni colonna di dita la punta e la base, poi il pollice in due cubi, il
+# palmo e il polso. Nei pezzi del braccio la mano e' un vuoto (vedi voids()).
+FINGERS = ((-8.5, -8), (-7.75, -7.25), (-7, -6.5), (-6.25, -5.75))
+HAND = tuple(box for x0, x1 in FINGERS
+             for box in (((x0, 10.75, -1.25), (x1, 11.75, 0.5)), ((x0, 11.75, -1.5), (x1, 12.5, 0.25)))) + (
+    ((-6.5, 11.25, -2), (-6, 11.75, -1.5)),      # il pollice
+    ((-6.5, 11.75, -2.25), (-6, 13.25, -1.5)),
+    ((-8.5, 12.5, -1.5), (-5.75, 13.75, 1.25)),  # il palmo
+    ((-8.5, 13.75, -1.75), (-6, WRIST_Y, 1.75)),  # il polso
+)
+# L'avambraccio del telaio, dal polso al gomito.
+FRAME_FOREARM = ((-8.25, WRIST_Y, -1.5), (-6.25, ELBOW_Y, 1.5))
+# Lo spazio dei pezzi del braccio sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero.
+PIECE_FOREARM = ((-9.5, -INF, -2.75), (-5.75, ELBOW_Y, 2))
+# Dal polso al gomito le facce di p2 dell'avambraccio starebbero sullo stesso piano di quelle di p1 e le coprirebbero
+# in parte: il fianco interno (x -5,75), il dietro (z 2) e il gradino del gomito (y 17,75). Rientrano di
+# COPLANAR_INSET, come quelle di COPLANAR_FACES (design exoframe pesante §4.5): li' p2 sta fino a x -5,8 e a z 1,95, e
+# sopra il gomito comincia a y 17,8. Sotto il polso p1 non c'e', e accanto al pollice e al polso p2 e' spesso proprio
+# MIN_THICKNESS: li' resta su PIECE_FOREARM.
+COPLANAR_FOREARM = 'pieceRightArm_s*_p2'
 
 # La cella: un cubo di frameBody in fondo al tunnel, con la faccia sud (dietro, +z) dipinta del rosso della lampada e
 # accesa nella maschera, perche' lo strato delle luci del pesante abbia qualcosa da accendere (design exoframe pesante
@@ -186,9 +221,48 @@ def subtract(box, hole):
     return parts
 
 
+def clip(box, lo, hi):
+    """La parte di `box` dentro la scatola (lo, hi), o None se non ha interno."""
+    a = tuple(max(v, w) for v, w in zip(box[0], lo))
+    b = tuple(min(v, w) for v, w in zip(box[1], hi))
+    return (a, b) if all(h - l > EPS for l, h in zip(a, b)) else None
+
+
+def arm(key, box):
+    """Le scatole di un osso destro dal suo ingombro gia' rientrato: per il braccio, sopra il gomito l'ingombro e sotto
+    le zone del design (design exoframe pesante §4.5): nel telaio l'avambraccio e la mano, in un pezzo l'ingombro dentro
+    PIECE_FOREARM, fino al polso e dal polso al gomito, con le facce di COPLANAR_FOREARM rientrate dal polso in su. Ogni
+    altro osso resta una scatola."""
+    if key == 'frameRightArm':
+        return [clip(box, (-INF, ELBOW_Y, -INF), (INF, INF, INF)), FRAME_FOREARM, *HAND]
+    if not key.startswith('pieceRightArm_'):
+        return [box]
+    (x0, _, z0), (x1, _, z1) = PIECE_FOREARM
+    d = COPLANAR_INSET if key == COPLANAR_FOREARM else 0
+    zones = (clip(box, (x0, -INF, z0), (x1, WRIST_Y, z1)),
+             clip(box, (x0, WRIST_Y, z0), (x1 - d, ELBOW_Y + d, z1 - d)),
+             clip(box, (-INF, ELBOW_Y + d, -INF), (INF, INF, INF)))
+    return [zone for zone in zones if zone is not None]
+
+
+def voids(key, envelope):
+    """I vuoti di un osso destro, nell'ordine in cui si tolgono: l'abitacolo, da ogni osso; la finestra, dal telaio del
+    busto; il tunnel della cella, dalle ossa di TUNNEL_BONES; la mano, dai pezzi del braccio. L'abitacolo si toglie
+    prima del tunnel, cosi' p1 e p2 del torso hanno un cubo intero davanti all'abitacolo, che chiude la finestra."""
+    holes = [COCKPIT]
+    if key == 'frameBody':
+        holes.append(WINDOW)
+    if key in TUNNEL_BONES:
+        holes.append(tunnel(envelope))
+    if key.startswith('pieceRightArm_'):
+        holes += HAND
+    return holes
+
+
 def boxes(name):
-    """Le scatole di un osso figlio, nell'ordine del file: il suo ingombro, con le facce di COPLANAR_FACES rientrate,
-    meno i vuoti, e nel telaio del busto la cella; a sinistra lo specchio delle scatole dell'osso destro."""
+    """Le scatole di un osso figlio, nell'ordine del file: il suo ingombro, con le facce di COPLANAR_FACES rientrate e
+    il braccio nelle sue zone (arm()), meno i vuoti (voids()), e nel telaio del busto la cella; a sinistra lo specchio
+    delle scatole dell'osso destro."""
     key = row(name)
     if key not in ENVELOPES:
         if 'Left' not in name:
@@ -197,9 +271,9 @@ def boxes(name):
     envelope = ENVELOPES[key]
     if envelope is None:
         return []
-    out = [inset(envelope, COPLANAR_FACES.get(key, ()))]
-    if key in TUNNEL_BONES:
-        out = [part for box in out for part in subtract(box, tunnel(envelope))]
+    out = arm(key, inset(envelope, COPLANAR_FACES.get(key, ())))
+    for hole in voids(key, envelope):
+        out = [part for box in out for part in subtract(box, hole)]
     if key == 'frameBody':
         out.append(CELL)
     for lo, hi in out:
