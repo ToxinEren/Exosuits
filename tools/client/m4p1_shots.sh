@@ -178,12 +178,14 @@
 # grandezze dell'interfaccia; la morte, il rientro, la raccolta e un mondo riaperto con un pesante; le pose a carponi e
 # a nuoto; un secondo giocatore.
 #
-# Dura circa tre minuti a cache calde: misurati 188 s su 1.21.1-neoforge e 196 s su 1.20.1-forge, con la compilazione
-# della variante dopo un cambio del codice, quasi tutti dell'esecuzione di client_shot.sh (prima del passo del pilota
-# 161 s su 1.21.1-neoforge, 159 s su 1.20.1-fabric, 166 s su 1.20.1-forge e 153 s su 1.21.1-fabric). I riquadri e i
-# rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne leggono (di WORN_RECT la riga in cima
-# e quella in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i valori accanto alle soglie, piu'
-# sotto).
+# Dura circa sei minuti a cache calde, quasi tutti delle due esecuzioni di client_shot.sh: misurate 216 s la A e 86 s
+# la B su 1.21.1-neoforge, 258 e 95 s su 1.20.1-forge, 213 e 87 s su 1.20.1-fabric, 224 e 85 s su 1.21.1-fabric, con la
+# compilazione della variante dopo un cambio del codice; i controlli circa 25 s (prima del braccio, del pugno e della
+# B, 188 s su 1.21.1-neoforge e 196 s su 1.20.1-forge; prima del passo del pilota 161 s su 1.21.1-neoforge, 159 s su
+# 1.20.1-fabric, 166 s su 1.20.1-forge e 153 s su 1.21.1-fabric). I riquadri e i rapporti misurati sono uguali sulle
+# quattro varianti in cio' che i controlli ne leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i
+# conti dei pixel cambiano di qualche unita' (i valori accanto alle soglie, piu' sotto), e quelli del braccio in prima
+# persona, della mappa e del mancino sono uguali al pixel.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le due esecuzioni sono uscite con
@@ -238,7 +240,9 @@ SIL_RECT=154x226+403+120
 # 21932 a 22296 pixel su 1.20.1-forge: la cima e il fondo sempre queste, e piu' magenta, perche' sotto il gomito il
 # dietro dei pezzi non e' piu' coperto dal telaio del braccio. Con il limite della testa della tuta (design exoframe
 # pesante §3.2) la cima e' l'elmo, fermo a 20 gradi in giu' invece dei 36 dell'inclinazione, e sale di 5 righe:
-# misurato 288x308+336+215, 22706 pixel, su 1.21.1-neoforge, con la riga in fondo 522 come prima.
+# misurato 288x308+336+215, 22706 pixel, su 1.21.1-neoforge, con la riga in fondo 522 come prima; in una seconda
+# esecuzione 294x308+332+215 (22981 pixel) su 1.21.1-neoforge, 293x308+332+215 (23120) su 1.20.1-forge,
+# 292x308+333+215 (22845) su 1.20.1-fabric e 295x308+331+215 (22952) su 1.21.1-fabric: la cima e il fondo uguali.
 WORN_RECT=288x308+336+215
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
 # 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
@@ -264,15 +268,16 @@ SIL_BOTTOM_TOL=4
 # 8871 pixel, nelle colonne da 370 a 589, e lo stesso con 12 pixel di margine per lato, 0,6 px del modello: la
 # differenza delle braccia, che oscillano, finisce alla colonna 369 e comincia alla 590, al bordo del busto, che di
 # fronte copre il resto del braccio). Nelle esecuzioni dopo, il pilota in 91x121+434+314 o 92x121+434+314, da 8765 a
-# 8881 pixel sulle due varianti provate: le sue braccia oscillano.
+# 8882 pixel su 1.21.1-neoforge e 1.20.1-forge, e 8870 in 91x121+434+314 su 1.20.1-fabric e su 1.21.1-fabric: le sue
+# braccia oscillano.
 WINDOW_RECT=99x129+430+310
 # I pixel del pilota in WINDOW_RECT, almeno: la meta', arrotondata per difetto alla decina, del valore misurato su
 # 1.21.1-neoforge (8871).
 PILOT_MIN=4430
 # Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
 # (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
-# cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia; nelle esecuzioni dopo 0, con
-# lo scatto intero da 4540 a 8574).
+# cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia; nelle esecuzioni dopo 0 sulle
+# quattro varianti, con lo scatto intero da 4540 a 9044).
 TORSO_MAX=8
 # Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
 # arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
@@ -285,11 +290,16 @@ COVER_MAX=1400
 # Il braccio del gioco, se fosse disegnato insieme a quello della tuta, lascerebbe uguali allo scatto senza tuta i
 # pixel della sua sagoma che la tuta non copre: se ne ammette al piu' uno su venti, come in m3d_shots.sh.
 SAME_FACTOR=20
-# Mappa a due mani: il magenta di ciascuna meta' dello schermo, almeno (provvisoria, da misurare).
-MAP_MIN_HALF=10
-# Il braccio del pesante in prima persona: il riquadro di "sagoma braccio-pesante tuta-senza destra" (da misurare;
-# con la geometria vera 231x170+670+370, design exoframe pesante §10.4).
-ARM_RECT=
+# Mappa a due mani: il magenta di ciascuna meta' dello schermo, almeno: la meta', arrotondata per difetto alla decina,
+# della meta' con meno magenta misurata su 1.21.1-neoforge (11542 a sinistra, nel riquadro 254x133+59+407, e 12290 a
+# destra, in 260x139+637+401). Un braccio solo ne lascerebbe una a zero.
+MAP_MIN_HALF=5770
+# Il braccio del pesante in prima persona: il riquadro di "sagoma braccio-pesante tuta-senza destra", misurato su
+# 1.21.1-neoforge (28777 pixel, copertura 5,55 %). Con la geometria vera 231x170+670+370 (design exoframe pesante
+# §10.4): il segnaposto, con le scatole piene, e' piu' largo verso destra, e comincia alla stessa colonna 670, quella
+# del telaio nudo (190x170+670+370), perche' davanti i pezzi dell'avambraccio non vanno oltre z -2 (design exoframe
+# pesante §10.4: la scatola del segnaposto che entra nella barra si stringe, e K resta).
+ARM_RECT=249x170+670+370
 # Il braccio del mancino e' lo specchio del destro: il magenta fra l'80 % e il 120 % di quello del destro e il riquadro
 # specchiato (X' = 960 - X - L) entro 12 pixel per lato da ARM_RECT, come in m3d_shots.sh.
 MIRROR_MIN_PCT=80
