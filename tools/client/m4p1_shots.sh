@@ -86,14 +86,16 @@
 #                 braccia oscillano da ferme, design exoframe pesante §10.3, e lo scatto intero ne avrebbe la
 #                 differenza anche con la finestra chiusa): almeno PILOT_MIN pixel, il pilota senza torso. Rifiuta un
 #                 segnaposto con la finestra chiusa (0 pixel del pilota) e un pilota nascosto senza torso (una regola
-#                 che lo nasconde comunque)
+#                 che lo nasconde comunque). Con il telaio nudo e con tutti i pezzi la regola del pesante e quella di
+#                 oggi nascondono le stesse parti: l'elmo e le braccia senza torso li prova PilotPoseTest
 #   torso         differenza torso torso-invisibile in TORSO_RECT, le colonne di WINDOW_RECT dalla riga 0 al fondo di
 #                 WINDOW_RECT (il busto e la testa della tuta, senza le braccia): al piu' TORSO_MAX pixel, due scatti
-#                 identici (design exoframe pesante §10.3): con il torso il pilota non si vede. Rifiuta un pilota
-#                 visibile con il torso (una finestra che il torso non chiude) e un pilota che esce dal torso o dalla
-#                 testa della tuta, disegnato invece che nascosto (con il sollevamento di 48 lo toccherebbe, design
-#                 exoframe pesante §3.1). La riga dice anche la differenza nello scatto intero, che con le braccia fa
-#                 migliaia di pixel: il riquadro le esclude
+#                 identici (design exoframe pesante §10.3): con il torso il pilota non si vede. Con tutti i pezzi la
+#                 regola nasconde tutto il pilota, quindi rifiuta una parte del pilota, o il suo secondo strato della
+#                 skin, che resta disegnata e si vede: fuori dal torso o dalla testa della tuta (con il sollevamento di
+#                 48 il pilota li toccherebbe, design exoframe pesante §3.1) o da una finestra che il torso non chiude
+#                 (che da sola, con il pilota nascosto, la prova HeavyPlaceholderGeometryTest). La riga dice anche la
+#                 differenza nello scatto intero, che con le braccia fa migliaia di pixel: il riquadro le esclude
 # Il riquadro del client in movimento non ha ancora un controllo che possa fallire: in creativa il server non scrive
 # mai "moved wrongly" e rimanda indietro in silenzio un client che urta (design exoframe pesante §11).
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
@@ -163,12 +165,15 @@ u=${EXO_SHOT_USER:-Exo}
 # I riquadri si misurano sulla prima variante, 1.21.1-neoforge, e si scrivono qui con il valore misurato accanto (design
 # exoframe pesante §8); un riquadro vuoto fa scrivere al suo controllo il riquadro misurato, con KO "da misurare".
 # Il pesante piazzato in F, visto da S: il riquadro di "differenza piazzato-pesante vuoto" (misurato 154x226+403+120,
-# 26430 pixel; lo stesso riquadro sulle altre tre varianti, con 26426 pixel sulle due 1.20.1).
+# 26430 pixel; lo stesso riquadro sulle altre tre varianti, con 26426 pixel sulle due 1.20.1). Con il segnaposto intero
+# (design exoframe pesante §4.5) lo stesso riquadro, con 25846 pixel su 1.21.1-neoforge e 25842 su 1.20.1-forge.
 SIL_RECT=154x226+403+120
 # Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante" (misurato 274x303+343+220,
 # 20321 pixel; poi, sulle quattro varianti, da 20232 a 20361 pixel, con la riga in cima e quella in fondo sempre
 # queste, e una volta su 1.21.1-fabric 284x303+333+220, 20232 pixel, per un pixel del braccio sinistro: le braccia
-# oscillano), di cui il controllo legge solo la riga in cima e quella in fondo.
+# oscillano), di cui il controllo legge solo la riga in cima e quella in fondo. Con il segnaposto intero
+# 295x303+331+220, 22382 pixel, su 1.21.1-neoforge e 285x303+338+220, 21932 pixel, su 1.20.1-forge: la cima e il fondo
+# sempre queste, e piu' magenta, perche' sotto il gomito il dietro dei pezzi non e' piu' coperto dal telaio del braccio.
 WORN_RECT=274x303+343+220
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
 # 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
