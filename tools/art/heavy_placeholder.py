@@ -58,7 +58,7 @@ DECALS = {'Body': 'pieceTorso_decal', 'LeftArm': 'pieceLeftArm_decal'}
 # il lato destro a x negativa): osso -> (minimo, massimo). Una riga di un pezzo (_s*_) vale per i quattro stati; il
 # lato sinistro e' lo specchio in x del destro, tranne pieceLeftArm_decal, che ha il suo; None: l'osso non ha cubi.
 # Ogni osso ha le scatole del suo ingombro, tolti i vuoti, e cosi' ne tocca tutti e sei i lati, salvo le facce di
-# COPLANAR_FACES (sotto).
+# COPLANAR_FACES e il davanti della zona n del braccio, che sta tutta sotto il gomito (FOREARM_FRONTS, sotto).
 ENVELOPES = {
     'frameHead': ((-1.25, 23.5, -2), (1.25, 26.75, 0.25)),
     'frameBody': ((-5.25, 13.5, -4), (5.25, 26, 4.75)),
@@ -119,8 +119,22 @@ HAND = tuple(box for x0, x1 in FINGERS
 )
 # L'avambraccio del telaio, dal polso al gomito.
 FRAME_FOREARM = ((-8.25, WRIST_Y, -1.5), (-6.25, ELBOW_Y, 1.5))
-# Lo spazio dei pezzi del braccio sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero.
-PIECE_FOREARM = ((-9.5, -INF, -2.75), (-5.75, ELBOW_Y, 2))
+# Lo spazio dei pezzi del braccio sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero, e davanti non
+# oltre z -2. Con l'ingombro intero, in prima persona a K 1,3 le facce davanti dei pezzi dell'avambraccio entravano nel
+# rettangolo della barra degli oggetti: una scatola del segnaposto che ci entra si stringe, e K resta (design exoframe
+# pesante §10.4). Cosi' il bordo del braccio armato verso la barra e' quello del telaio nudo, il pollice.
+PIECE_FOREARM = ((-9.5, -INF, -2), (-5.75, ELBOW_Y, 2))
+# La faccia davanti di ogni zona dei pezzi sotto il gomito. Le zone vi si scalano nell'ordine del pacchetto, n davanti,
+# poi p1, poi p2, cosi' due zone non hanno mai la faccia davanti sullo stesso piano dove si coprono (design exoframe
+# pesante §4.5): n sul davanti dello spazio dei pezzi, spessa MIN_THICKNESS fino al suo dietro (z -1,75); p1
+# COPLANAR_INSET dietro n; p2 a z -1,75, dove sotto il polso le sue lastre davanti al palmo e accanto al pollice restano
+# spesse MIN_THICKNESS. Fra -2 e -1,75 quelle davanti al polso, che finisce a z -1,75, sarebbero piu' sottili; a -1,75
+# non ci sono piu'.
+FOREARM_FRONTS = {
+    'pieceRightArm_s*_n': PIECE_FOREARM[0][2],
+    'pieceRightArm_s*_p1': PIECE_FOREARM[0][2] + COPLANAR_INSET,
+    'pieceRightArm_s*_p2': -1.75,
+}
 # Le facce di p2 dell'avambraccio che starebbero sullo stesso piano di quelle di un altro osso e le coprirebbero in
 # parte rientrano di COPLANAR_INSET, come quelle di COPLANAR_FACES (design exoframe pesante §4.5). Dal polso al gomito
 # il fianco interno (x -5,75) e il gradino del gomito (y 17,75), sul piano di quelli di p1 e del telaio del braccio:
@@ -235,14 +249,15 @@ def clip(box, lo, hi):
 def arm(key, box):
     """Le scatole di un osso destro dal suo ingombro gia' rientrato: per il braccio, sopra il gomito l'ingombro e sotto
     le zone del design (design exoframe pesante §4.5): nel telaio l'avambraccio e la mano, in un pezzo l'ingombro dentro
-    PIECE_FOREARM, fino al polso e dal polso al gomito, con il fianco interno e il gradino del gomito di
-    COPLANAR_FOREARM rientrati dal polso in su (il dietro lo rientra inset_back()). Ogni altro osso resta una
-    scatola."""
+    PIECE_FOREARM, con la faccia davanti della sua zona (FOREARM_FRONTS, design exoframe pesante §10.4), fino al polso e
+    dal polso al gomito, con il fianco interno e il gradino del gomito di COPLANAR_FOREARM rientrati dal polso in su (il
+    dietro lo rientra inset_back()). Ogni altro osso resta una scatola."""
     if key == 'frameRightArm':
         return [clip(box, (-INF, ELBOW_Y, -INF), (INF, INF, INF)), FRAME_FOREARM, *HAND]
     if not key.startswith('pieceRightArm_'):
         return [box]
-    (x0, _, z0), (x1, _, z1) = PIECE_FOREARM
+    (x0, _, _), (x1, _, z1) = PIECE_FOREARM
+    z0 = FOREARM_FRONTS[key]
     d = COPLANAR_INSET if key == COPLANAR_FOREARM else 0
     zones = (clip(box, (x0, -INF, z0), (x1, WRIST_Y, z1)),
              clip(box, (x0, WRIST_Y, z0), (x1 - d, ELBOW_Y + d, z1)),
@@ -275,8 +290,8 @@ def voids(key, envelope):
 
 def boxes(name):
     """Le scatole di un osso figlio, nell'ordine del file: il suo ingombro, con le facce di COPLANAR_FACES rientrate e
-    il braccio nelle sue zone (arm()), meno i vuoti (voids()), e nel telaio del busto la cella; a sinistra lo specchio
-    delle scatole dell'osso destro."""
+    il braccio nelle sue zone (arm()), meno i vuoti (voids()), in COPLANAR_FOREARM con il dietro rientrato sotto il
+    gomito (inset_back()), e nel telaio del busto la cella; a sinistra lo specchio delle scatole dell'osso destro."""
     key = row(name)
     if key not in ENVELOPES:
         if 'Left' not in name:

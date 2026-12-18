@@ -36,9 +36,10 @@ import org.junit.jupiter.api.Test;
  * sono quelle della mod, perche' il renderer le cerca per nome e le mette sui perni del modello armatura; ogni osso sta
  * nel suo ingombro e ne tocca i sei lati, cosi' grandezza, ritaglio dell'anteprima e culling sono quelli veri, salvo le
  * facce di {@code p2} che starebbero sullo stesso piano di quelle di un altro osso disegnato insieme, che rientrano di
- * 0,05 px, e lo riempie tolti i vuoti: l'abitacolo, la finestra, il tunnel della cella, e nel braccio la mano del
- * pacchetto e l'avambraccio non piu' largo di quello vero. I quattro stati di un pezzo hanno gli stessi cubi e il lato
- * sinistro e' lo specchio del destro; la cella e' accesa e si vede da dietro.
+ * 0,05 px, e il davanti della zona {@code n} del braccio, stretto con l'avambraccio (design exoframe pesante §10.4), e
+ * lo riempie tolti i vuoti: l'abitacolo, la finestra, il tunnel della cella, e nel braccio la mano del pacchetto e
+ * l'avambraccio non piu' largo di quello vero, e davanti non oltre z -2. I quattro stati di un pezzo hanno gli stessi
+ * cubi e il lato sinistro e' lo specchio del destro; la cella e' accesa e si vede da dietro.
  */
 class HeavyPlaceholderGeometryTest {
 
@@ -147,8 +148,36 @@ class HeavyPlaceholderGeometryTest {
     /** L'avambraccio del telaio del braccio destro, dal polso al gomito: non piu' largo di quello vero. */
     private static final double[] FRAME_FOREARM = {-8.25, WRIST_Y, -1.5, -6.25, ELBOW_Y, 1.5};
 
-    /** Lo spazio dei pezzi del braccio destro sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero. */
-    private static final double[] PIECE_FOREARM = {-9.5, Double.NEGATIVE_INFINITY, -2.75, -5.75, ELBOW_Y, 2};
+    /**
+     * Lo spazio dei pezzi del braccio destro sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero, e
+     * davanti non oltre z -2. Con l'ingombro intero, in prima persona a K 1,3 le facce davanti dei pezzi
+     * dell'avambraccio entravano nel rettangolo della barra degli oggetti: una scatola del segnaposto che ci entra si
+     * stringe, e K resta (design exoframe pesante §10.4). Cosi' il bordo del braccio armato verso la barra e' quello
+     * del telaio nudo, il pollice. La zona n ci sta con la faccia davanti a z -2.
+     */
+    private static final double[] PIECE_FOREARM = {-9.5, Double.NEGATIVE_INFINITY, -2, -5.75, ELBOW_Y, 2};
+
+    /**
+     * La faccia davanti di p1 e quella di p2 sotto il gomito. Le tre zone vi si scalano nell'ordine del pacchetto, n
+     * davanti, poi p1, poi p2, cosi' due zone non hanno mai la faccia davanti sullo stesso piano dove si coprono
+     * (design exoframe pesante §4.5): p1 {@link #COPLANAR_INSET} dietro n; p2 a z -1,75, dove sotto il polso le sue
+     * lastre davanti al palmo e accanto al pollice restano spesse 0,25 px (fra -2 e -1,75 quelle davanti al polso, che
+     * finisce a z -1,75, sarebbero piu' sottili, e a -1,75 non ci sono piu').
+     */
+    private static final double P1_FOREARM_FRONT = PIECE_FOREARM[2] + COPLANAR_INSET;
+    private static final double P2_FOREARM_FRONT = -1.75;
+
+    /** Lo spazio di p1 sotto il gomito: {@link #PIECE_FOREARM} con la faccia davanti di p1. */
+    private static final String P1_FOREARM_ROW = "pieceRightArm_s*_p1";
+    private static final double[] P1_FOREARM = {-9.5, Double.NEGATIVE_INFINITY, P1_FOREARM_FRONT, -5.75, ELBOW_Y, 2};
+
+    /**
+     * Le ossa che non toccano il davanti del loro ingombro: la zona n dei pezzi del braccio, in ogni stato e dai due
+     * lati, che l'ingombro porta davanti fino a z -2,75 e che sta tutta sotto il gomito, quindi si ferma alla faccia
+     * davanti di {@link #PIECE_FOREARM} (design exoframe pesante §10.4: la scatola del segnaposto che entra nella barra
+     * si stringe, e K resta). p1 e p2 toccano ancora il loro davanti sopra il gomito.
+     */
+    private static final Pattern SHRUNK_FRONT = Pattern.compile("piece(Right|Left)Arm_s[0-3]_n");
 
     /**
      * L'eccezione nell'avambraccio, come {@link #COPLANAR_FACES} (design exoframe pesante §4.5), in ogni stato di p2
@@ -156,13 +185,14 @@ class HeavyPlaceholderGeometryTest {
      * rientrano di {@link #COPLANAR_INSET}. Dal polso al gomito il fianco interno (x -5,75) e il gradino del gomito
      * (y 17,75), contro p1 e il telaio del braccio: li' p2 sta in {@link #COPLANAR_FOREARM_SPACE}. Sotto il gomito
      * anche il dietro (z 2), contro p1 e, sotto il polso, contro il telaio della gamba: sotto il polso p2 sta in
-     * {@link #COPLANAR_HAND_SPACE}, piu' {@link #BEHIND_THE_WRIST}.
+     * {@link #COPLANAR_HAND_SPACE}, piu' {@link #BEHIND_THE_WRIST}. Davanti, nei due spazi, p2 comincia a
+     * {@link #P2_FOREARM_FRONT}.
      */
     private static final String COPLANAR_FOREARM = "pieceRightArm_s*_p2";
-    private static final double[] COPLANAR_FOREARM_SPACE = {-9.5, WRIST_Y, -2.75, -5.75 - COPLANAR_INSET,
+    private static final double[] COPLANAR_FOREARM_SPACE = {-9.5, WRIST_Y, P2_FOREARM_FRONT, -5.75 - COPLANAR_INSET,
             ELBOW_Y + COPLANAR_INSET, 2 - COPLANAR_INSET};
-    private static final double[] COPLANAR_HAND_SPACE = {-9.5, Double.NEGATIVE_INFINITY, -2.75, -5.75, WRIST_Y,
-            2 - COPLANAR_INSET};
+    private static final double[] COPLANAR_HAND_SPACE = {-9.5, Double.NEGATIVE_INFINITY, P2_FOREARM_FRONT, -5.75,
+            WRIST_Y, 2 - COPLANAR_INSET};
 
     /**
      * Cio' che la regola lascia: la lastra di p2 dietro il polso, fra la faccia dietro del polso (z 1,75) e il dietro
@@ -172,7 +202,9 @@ class HeavyPlaceholderGeometryTest {
      */
     private static final double[] BEHIND_THE_WRIST = {-8.5, 13.75, 1.75, -6, WRIST_Y, 2};
 
-    /** Le righe degli ingombri in cui il tunnel della cella e' vuoto: il telaio del busto e le zone p1 e p2 del torso. */
+    /**
+     * Le righe degli ingombri in cui il tunnel della cella e' vuoto: il telaio del busto e le zone p1 e p2 del torso.
+     */
     private static final Set<String> TUNNEL_ROWS = Set.of("frameBody", "pieceTorso_s*_p1", "pieceTorso_s*_p2");
 
     /** I pezzi del braccio: piece<Lato>Arm_s<stato>_<zona>. */
@@ -295,9 +327,12 @@ class HeavyPlaceholderGeometryTest {
     /**
      * Ogni osso della tabella (e il suo specchio a sinistra) ha cubi solo dentro il suo ingombro, e insieme lo toccano
      * sui sei lati, salvo le facce di {@link #COPLANAR_FACES}, che ne rientrano di esattamente {@link #COPLANAR_INSET}
-     * px; le ossa di primo livello e quelle senza ingombro non hanno cubi. E i cubi lo riempiono, senza sovrapporsi,
-     * tolti i vuoti di design exoframe pesante §4.5 ({@link #wanted}): un buco non voluto, un cubo di troppo o un
-     * rientro mancato fanno fallire la prova.
+     * px, e il davanti delle ossa di {@link #SHRUNK_FRONT}, la zona n dei pezzi del braccio, che si ferma esattamente
+     * alla faccia davanti dello spazio dei pezzi sotto il gomito, z -2 invece di -2,75: in prima persona, a K 1,3, la
+     * scatola del segnaposto che entra nel rettangolo della barra degli oggetti si stringe, e K resta (design exoframe
+     * pesante §10.4); le ossa di primo livello e quelle senza ingombro non hanno cubi. E i cubi lo riempiono, senza
+     * sovrapporsi, tolti i vuoti di design exoframe pesante §4.5 ({@link #wanted}): un buco non voluto, un cubo di
+     * troppo o un rientro mancato fanno fallire la prova.
      */
     @Test
     void everyBoneFillsItsEnvelopeExceptTheVoids() {
@@ -333,6 +368,9 @@ class HeavyPlaceholderGeometryTest {
                     double inward = side < 3 ? envelope[side] + COPLANAR_INSET : envelope[side] - COPLANAR_INSET;
                     assertEquals(inward, reached[side], EPS, name + " does not inset its " + SIDES.get(side)
                             + " face by " + COPLANAR_INSET + " px, where it would be coplanar with another bone");
+                } else if (side == SIDES.indexOf("z min") && SHRUNK_FRONT.matcher(name).matches()) {
+                    assertEquals(PIECE_FOREARM[side], reached[side], EPS, name + " does not stop its front at z "
+                            + PIECE_FOREARM[side] + ", the front of the arm pieces below the elbow");
                 } else {
                     assertEquals(envelope[side], reached[side], EPS,
                             name + " does not touch the " + SIDES.get(side) + " side of its envelope");
@@ -434,7 +472,8 @@ class HeavyPlaceholderGeometryTest {
      * L'avambraccio (design exoframe pesante §4.5), fino al gomito, non e' piu' largo di quello vero, cosi' il braccio
      * in prima persona non e' piu' grosso: ogni cubo del telaio del braccio che non e' della mano e scende sotto il
      * gomito sta nell'avambraccio del telaio in x e in z, ogni cubo dei pezzi del braccio che scende sotto il gomito
-     * sta nello spazio dei pezzi; a sinistra lo specchio.
+     * sta nello spazio dei pezzi, che davanti non va oltre z -2 e cosi' resta fuori dalla barra degli oggetti (design
+     * exoframe pesante §10.4); a sinistra lo specchio.
      */
     @Test
     void forearmIsNoWiderThanTheRealOne() {
@@ -503,8 +542,9 @@ class HeavyPlaceholderGeometryTest {
     /**
      * I cubi di un osso riempiono esattamente la forma che il segnaposto vuole ({@link #wanted}): ogni punto della
      * forma sta in un cubo solo, ogni punto fuori in nessuno. Si provano i centri delle celle della griglia fatta dalle
-     * coordinate dei cubi, dell'ingombro e delle scatole dei vuoti, cosi' ogni cella e' tutta dentro o tutta fuori da
-     * ogni scatola e la prova e' esatta. Un osso sinistro senza riga sua si prova specchiato, con la riga del destro.
+     * coordinate dei cubi, dell'ingombro (anche con le facce di {@link #COPLANAR_FACES} rientrate), delle scatole dei
+     * vuoti e degli spazi dei pezzi del braccio, cosi' ogni cella e' tutta dentro o tutta fuori da ogni scatola e la
+     * prova e' esatta. Un osso sinistro senza riga sua si prova specchiato, con la riga del destro.
      */
     private static void assertFillsItsShape(String name, List<JsonObject> cubes) {
         String row = name.replaceFirst("_s[0-3]_", "_s*_");
@@ -518,8 +558,9 @@ class HeavyPlaceholderGeometryTest {
             boxes.add(left ? mirror(box(cube)) : box(cube));
         }
         List<double[]> bounds = new ArrayList<>(boxes);
-        bounds.addAll(List.of(envelope, COCKPIT, WINDOW, tunnel(envelope), CELL, FRAME_FOREARM, PIECE_FOREARM,
-                COPLANAR_FOREARM_SPACE, COPLANAR_HAND_SPACE, BEHIND_THE_WRIST));
+        bounds.addAll(List.of(envelope, insetEnvelope(row, envelope), COCKPIT, WINDOW, tunnel(envelope), CELL,
+                FRAME_FOREARM, PIECE_FOREARM, P1_FOREARM, COPLANAR_FOREARM_SPACE, COPLANAR_HAND_SPACE,
+                BEHIND_THE_WRIST));
         bounds.addAll(HAND);
         double[][] grid = new double[3][];
         for (int axis = 0; axis < 3; axis++) {
@@ -563,19 +604,14 @@ class HeavyPlaceholderGeometryTest {
      * Vero se il punto, nelle coordinate del file e dal lato destro, sta nella forma che il segnaposto vuole per l'osso
      * della riga data (design exoframe pesante §4.5): l'ingombro, con le facce di {@link #COPLANAR_FACES} rientrate,
      * fuori dall'abitacolo; nel telaio del busto anche fuori dalla finestra e dal tunnel, con la cella; nel torso fuori
-     * dal tunnel; nel telaio del braccio, sotto il gomito, solo l'avambraccio e la mano; nei pezzi del braccio, sotto il
-     * gomito, solo nello spazio dei pezzi ({@link #inPieceForearm}) e fuori dalla mano.
+     * dal tunnel; nel telaio del braccio, sotto il gomito, solo l'avambraccio e la mano; nei pezzi del braccio, sotto
+     * il gomito, solo nello spazio della zona ({@link #inPieceForearm}) e fuori dalla mano.
      */
     private static boolean wanted(String row, double[] envelope, double[] p) {
         if (row.equals("frameBody") && inside(CELL, p)) {
             return true;
         }
-        double[] shape = envelope.clone();
-        for (String side : COPLANAR_FACES.getOrDefault(row, List.of())) {
-            int i = SIDES.indexOf(side);
-            shape[i] += i < 3 ? COPLANAR_INSET : -COPLANAR_INSET;
-        }
-        if (!inside(shape, p) || inside(COCKPIT, p)) {
+        if (!inside(insetEnvelope(row, envelope), p) || inside(COCKPIT, p)) {
             return false;
         }
         boolean hand = HAND.stream().anyMatch(cube -> inside(cube, p));
@@ -589,18 +625,28 @@ class HeavyPlaceholderGeometryTest {
         };
     }
 
+    /** L'ingombro della riga con le facce di {@link #COPLANAR_FACES} rientrate di {@link #COPLANAR_INSET}. */
+    private static double[] insetEnvelope(String row, double[] envelope) {
+        double[] shape = envelope.clone();
+        for (String side : COPLANAR_FACES.getOrDefault(row, List.of())) {
+            int i = SIDES.indexOf(side);
+            shape[i] += i < 3 ? COPLANAR_INSET : -COPLANAR_INSET;
+        }
+        return shape;
+    }
+
     /**
-     * Vero se il punto sta nello spazio dei pezzi del braccio destro: sopra il gomito tutto, sotto
-     * {@link #PIECE_FOREARM}; per p2, con le facce rientrate di {@link #COPLANAR_FOREARM}, sopra il gomito rialzato
-     * tutto, dal polso al gomito {@link #COPLANAR_FOREARM_SPACE}, sotto il polso {@link #COPLANAR_HAND_SPACE} e
-     * {@link #BEHIND_THE_WRIST}.
+     * Vero se il punto sta nello spazio della zona dei pezzi del braccio destro: sopra il gomito tutto, sotto
+     * {@link #PIECE_FOREARM} per n e {@link #P1_FOREARM} per p1; per p2, con le facce rientrate di
+     * {@link #COPLANAR_FOREARM}, sopra il gomito rialzato tutto, dal polso al gomito {@link #COPLANAR_FOREARM_SPACE},
+     * sotto il polso {@link #COPLANAR_HAND_SPACE} e {@link #BEHIND_THE_WRIST}.
      */
     private static boolean inPieceForearm(String row, double[] p) {
         if (row.equals(COPLANAR_FOREARM)) {
             return p[1] > COPLANAR_FOREARM_SPACE[4] || inside(COPLANAR_FOREARM_SPACE, p)
                     || inside(COPLANAR_HAND_SPACE, p) || inside(BEHIND_THE_WRIST, p);
         }
-        return p[1] > ELBOW_Y || inside(PIECE_FOREARM, p);
+        return p[1] > ELBOW_Y || inside(row.equals(P1_FOREARM_ROW) ? P1_FOREARM : PIECE_FOREARM, p);
     }
 
     /** Il tunnel della cella in un ingombro: x +-1,75, y 17,5..19, da z 2,75 alla faccia dietro dell'ingombro. */
