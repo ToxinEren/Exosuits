@@ -112,7 +112,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 ## Che cosa aspetta il proprietario
 
-- **Domande del design M4 §9**, ognuna col valore "intanto" che il lavoro segue. Le 8, 9 e 11 hanno avuto risposta il 27/11. Aperte:
+- **Domande del design M4 §9**, ognuna col valore "intanto" che il lavoro segue. Le 8, 9 e 11 hanno avuto risposta il 27/11, tutte le altre il 18/12 (in grassetto in §9; le undici del pesante in design del pesante §3.12). Erano aperte:
   - 1 riparazione del Rottame, 2 ricetta del kit, 3 costo della verniciatura, 4 costo di un preset, 7 ricetta della stazione;
   - 5 effetto di rinforzato, 6 secondo colore delle gambe, 10 vignetta, 12 vetro della visiera acceso, 13 luci senza energia.
   - La 12 e la 13 sono in fondo alla checklist `m4d-grafica.md`. Se risponde diversamente, la 12 è una riga (`GLOWING` in `tools/art/paint.py`); la 13 tocca `GlowLayer` e chiede l'energia nella vista della tuta, un lavoro a parte.
