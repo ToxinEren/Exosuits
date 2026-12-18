@@ -8,7 +8,8 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 2. Si legge l'ultimo evento con `list_events(session_id=<quella>, kinds=["rate_limit_event"], limit=100)`:
    - `unifiedWindows.seven_day.utilization` è l'uso (0,30 = 30%);
    - `resetsAt` è l'azzeramento in secondi epoch (1796918400 = 10/12 alle 16:00 UTC);
-   - `five_hour.utilization`, quando c'è, è la finestra di cinque ore (`trappole.md`).
+   - `five_hour.utilization`, quando c'è, è la finestra di cinque ore (`trappole.md`);
+   - `usageScopes.others.<id>.utilization`, con `at_limit`, è un secondo contatore settimanale, che il 18/12 cresce circa 1,2 volte più del generale (0,69 con il generale a 0,63 alle 07:03 UTC, 0,78 con 0,70 alle 08:31). Il tetto del proprietario resta sul generale; ma se questo contatore arriva a 1 il lavoro può fermarsi comunque, anche a metà di un task: chi coordina non fa partire un implementatore che lo porterebbe vicino a 1 (stima: un task costa sul generale da 0,05 a 0,10).
 3. Con `kinds` il filtro si applica dopo aver letto la pagina, quindi serve `limit=100`: con 12 o 30 la pagina può non avere eventi. Subito dopo l'invio l'evento nuovo può non esserci ancora; si rilegge dopo un'altra azione.
    - Un evento nuovo esce al massimo ogni 5 minuti circa: prima si legge, e se l'ultimo ha al massimo 6 minuti si usa quello. L'ora dell'evento è il suo `created_at`, in UTC; il 4/12 gli eventi mostrano solo `seven_day`.
 4. Quando sondare: prima di ogni nuovo implementatore, di un workflow e di un gruppo di agenti lanciati insieme. Il valore va scritto nel registro (`Budget probe: 0.31 at 23:00 UTC.`). Ogni "ok" dopo una pausa costa: mai a raffica.
