@@ -9,6 +9,7 @@ import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ExoframeItem;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,9 +87,11 @@ public final class FrameEntry {
     /**
      * Mette il giocatore dentro il telaio, sul server. Rifiuti, in quest'ordine, ciascuno con il suo messaggio e
      * senza toccare nulla: senza permesso ({@link FrameInteractions#LOCKED}); senza una cella con carica
-     * ({@link #NO_CELL}); il giocatore indossa gia' un telaio ({@link #ALREADY_INSIDE}); il riquadro della tuta in
-     * piedi nel punto del telaio non e' libero ({@link ExoframeItem#NO_ROOM}); il telaio contiene ancora armatura
-     * stivata che si legge (lasciata da una morte) e il giocatore non ne e' il proprietario, o il telaio non ne ha uno
+     * ({@link #NO_CELL}); il giocatore indossa gia' un telaio ({@link #ALREADY_INSIDE}); il riquadro in piedi della
+     * corporatura del record nel punto del telaio ({@link SuitSize#standingBox(FrameBuild, Vec3)}: 0,8 x 2,97 il telaio
+     * di oggi, 0,8 x 4,95 il pesante, design exoframe pesante §3.3) non e' libero ({@link ExoframeItem#NO_ROOM}): per
+     * entrare nel pesante servono cinque blocchi liberi; il telaio contiene ancora armatura stivata che si legge
+     * (lasciata da una morte) e il giocatore non ne e' il proprietario, o il telaio non ne ha uno
      * ({@link #HOLDS_ARMOR}): quell'armatura esce solo con un atto voluto, il clic accovacciato di chi puo' toccare il
      * telaio, e non resta mai a terra a sparire. Se il record non e' piu' piazzato o sta in un'altra dimensione, o il
      * giocatore e' morto o spettatore, non succede nulla e non si dice nulla.
@@ -137,7 +140,7 @@ public final class FrameEntry {
             return false;
         }
         Vec3 spot = record.position();
-        if (!level.noCollision(frame, SuitSize.standingBox(spot))) {
+        if (!level.noCollision(frame, SuitSize.standingBox(record.state().build(), spot))) {
             FrameInteractions.tell(player, ExoframeItem.NO_ROOM);
             return false;
         }
@@ -165,12 +168,13 @@ public final class FrameEntry {
      * Toglie il giocatore dal telaio che indossa, sul server (design, par. 5.5), tutto nello stesso tick: e' l'uscita
      * voluta (il tasto). Se non ne indossa uno, non e' vivo (un pacchetto del tasto arrivato dopo la morte: la morte la
      * gestisce solo {@link #onDeath}) o e' spettatore, non tocca nulla e da' falso. Si calcola poi il punto di riposo
-     * del telaio ({@link #restingSpot}), prima di toccare altro: se il riquadro del telaio in piedi in quel punto
-     * ({@link SuitSize#standingBox}) tocca l'entita' di un altro telaio piazzato, l'uscita si rifiuta con
-     * {@link #FRAME_TAKEN} sulla barra delle azioni e nient'altro cambia (record, segnaposto, armatura stivata,
-     * posizione): due telai nello stesso punto non si potrebbero piu' cliccare l'uno senza l'altro (design §12.14). Il
-     * telaio indossato non ha un'entita', quindi non conta; un telaio piazzato che in quel momento non ha l'entita'
-     * (chunk senza entita' caricate) non si vede. Altrimenti, in quest'ordine:
+     * del telaio ({@link #restingSpot}), prima di toccare altro: se il riquadro in piedi della corporatura del record
+     * indossato, in quel punto ({@link SuitSize#standingBox(FrameBuild, Vec3)}, design exoframe pesante §3.3: il
+     * pesante tocca anche un telaio fino a 4,95 sopra i piedi), tocca l'entita' di un altro telaio piazzato, l'uscita
+     * si rifiuta con {@link #FRAME_TAKEN} sulla barra delle azioni e nient'altro cambia (record, segnaposto, armatura
+     * stivata, posizione): due telai nello stesso punto non si potrebbero piu' cliccare l'uno senza l'altro (design
+     * §12.14). Il telaio indossato non ha un'entita', quindi non conta; un telaio piazzato che in quel momento non ha
+     * l'entita' (chunk senza entita' caricate) non si vede. Altrimenti, in quest'ordine:
      * <ol>
      * <li>tutti i segnaposto lasciano il giocatore, in silenzio, da ogni posto in cui possono stare
      * ({@link Placeholders#removeAll}); uno stack vero in uno slot armatura resta dov'e';</li>
@@ -180,8 +184,9 @@ public final class FrameEntry {
      * [-180, 180) come per l'oggetto telaio ({@link FrameStateAccess#exit});</li>
      * <li>l'entita' del record piazzato ({@link FramePlacement#spawnView}), se il chunk del punto ha le entita'
      * caricate (altrimenti la crea il riallineamento quando si carica), poi {@link WornState#changed};</li>
-     * <li>se gli occhi del giocatore stanno nel riquadro del telaio appena lasciato, il giocatore fa un passo fuori
-     * ({@link #stepOut}); altrimenti, e se non c'e' un posto libero accanto, resta dov'e';</li>
+     * <li>se gli occhi del giocatore stanno nel riquadro del telaio appena lasciato, della sua corporatura, il
+     * giocatore fa un passo fuori ({@link #stepOut}); altrimenti, e se non c'e' un posto libero accanto, resta
+     * dov'e';</li>
      * <li>il suono dell'uscita ({@link FrameSounds.Sound#EXIT}, design §12.13) dove il giocatore e' arrivato.</li>
      * </ol>
      * Se {@link FrameStateAccess#exit} rifiuta (non dovrebbe: il giocatore indossa un telaio) non succede altro, il
@@ -192,11 +197,14 @@ public final class FrameEntry {
     public static boolean exit(ServerPlayer player) {
         Objects.requireNonNull(player, "player must not be null");
         FrameStateAccess frames = Compat.frameState();
-        if (!player.isAlive() || player.isSpectator() || frames.wornFrameId(player).isEmpty()) {
+        Optional<FrameState> worn = frames.get(player);
+        if (!player.isAlive() || player.isSpectator() || worn.isEmpty()) {
             return false;
         }
+        FrameBuild build = worn.get().build(); // letta ora: dopo exit il record non e' piu' indossato
         RestingSpot spot = restingSpot(player);
-        if (!spot.level().getEntitiesOfClass(ExoframeEntity.class, SuitSize.standingBox(spot.position())).isEmpty()) {
+        if (!spot.level().getEntitiesOfClass(ExoframeEntity.class, SuitSize.standingBox(build, spot.position()))
+                .isEmpty()) {
             FrameInteractions.tell(player, FRAME_TAKEN);
             return false;
         }
@@ -206,7 +214,7 @@ public final class FrameEntry {
         if (left.isEmpty()) {
             return false;
         }
-        stepOut(player, left.get());
+        stepOut(player, left.get(), build);
         FrameSounds.play(player.serverLevel(), player.position(), FrameSounds.Sound.EXIT);
         return true;
     }
@@ -346,20 +354,22 @@ public final class FrameEntry {
 
     /**
      * Il passo fuori dal telaio appena lasciato (design, par. 5.5 e §12.14): se gli occhi del giocatore stanno nel
-     * riquadro del telaio (il clic successivo lo prenderebbe al posto di qualunque blocco), il giocatore va in un posto
-     * a un blocco dal centro del telaio, nell'ordine davanti (dove guarda), a sinistra, a destra, dietro. Un posto va
-     * bene se c'e' spazio per un giocatore vanilla in piedi con il pavimento fra mezzo blocco sopra e un blocco sotto i
-     * piedi del telaio (un piccolo gradino in salita si sale), dentro il bordo del mondo, senza pericoli (lava, fuoco,
-     * falo', magma, bacche dolci, rosa del Wither, neve polverosa, cactus, portali), senza un altro telaio, una barca o
-     * un carrello ({@link #standingSpot}), e se la strada fino a li' e' libera lungo gli assi, prima x e poi z o prima
-     * z e poi x ({@link #wayIsFree}): il passo non porta mai il giocatore dove non potrebbe camminare. Senza un posto
-     * cosi', o su un veicolo, il giocatore resta dov'e'. Yaw e pitch restano i suoi.
+     * riquadro in piedi del telaio, della sua corporatura {@code build} (design exoframe pesante §3.3: il pesante e'
+     * alto 4,95; il clic successivo prenderebbe il telaio al posto di qualunque blocco), il giocatore va in un posto a
+     * un blocco dal centro del telaio, nell'ordine davanti (dove guarda), a sinistra, a destra, dietro: la larghezza e'
+     * la stessa per le due corporature, e cosi' anche il passo. Un posto va bene se c'e' spazio per un giocatore
+     * vanilla in piedi con il pavimento fra mezzo blocco sopra e un blocco sotto i piedi del telaio (un piccolo gradino
+     * in salita si sale), dentro il bordo del mondo, senza pericoli (lava, fuoco, falo', magma, bacche dolci, rosa del
+     * Wither, neve polverosa, cactus, portali), senza un altro telaio, una barca o un carrello ({@link #standingSpot}),
+     * e se la strada fino a li' e' libera lungo gli assi, prima x e poi z o prima z e poi x ({@link #wayIsFree}): il
+     * passo non porta mai il giocatore dove non potrebbe camminare. Senza un posto cosi', o su un veicolo, il giocatore
+     * resta dov'e'. Yaw e pitch restano i suoi.
      */
-    private static void stepOut(ServerPlayer player, RestingSpot spot) {
+    private static void stepOut(ServerPlayer player, RestingSpot spot, FrameBuild build) {
         Vec3 frame = spot.position();
         ServerLevel level = player.serverLevel();
         if (spot.level() != level || player.isPassenger()
-                || !SuitSize.standingBox(frame).contains(player.getEyePosition())) {
+                || !SuitSize.standingBox(build, frame).contains(player.getEyePosition())) {
             return;
         }
         double yaw = Math.toRadians(player.getYRot());

@@ -4,6 +4,7 @@ import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.CompatItem;
 import com.toxineren.exoframes.compat.ItemDataAccess.FrameItemData;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameLog;
@@ -30,6 +31,13 @@ import net.minecraft.world.phys.Vec3;
  * suolo sotto il lato cliccato, rivolto verso chi lo usa. Un oggetto fabbricato non ha dati, e chi lo usa ne diventa il
  * proprietario; quello che torna dalla raccolta di un telaio ({@link #pickedUp}) porta sblocco, rinforzo e, se a
  * raccoglierlo non e' stato il proprietario, il proprietario, e la posa li rilegge (design M4 §5.11).
+ * <p>
+ * Ogni oggetto telaio ha una corporatura ({@link #build()}), quella del telaio che piazza (design exoframe pesante
+ * §2.2): {@code exoframe} il telaio di oggi, {@code heavy_exoframe} il pesante ({@link ModItems#frameItem}). La
+ * raccolta da' l'oggetto della corporatura del record, cosi' un pesante raccolto e piazzato di nuovo resta un pesante
+ * (design exoframe pesante §6, "Dove passa la linea"). L'oggetto del pesante non ha ancora una ricetta, non sta nella
+ * scheda creativa e ha l'icona dell'oggetto di oggi: arrivano con il pezzo che lo fa fabbricare (design exoframe
+ * pesante §6).
  */
 public final class ExoframeItem extends CompatItem {
     /** Messaggio sulla barra delle azioni quando il telaio li' non ci sta. */
@@ -64,25 +72,36 @@ public final class ExoframeItem extends CompatItem {
     public static final List<String> TEXT_KEYS = Stream.concat(TOOLTIP_KEYS.stream(),
             Stream.of(TOOLTIP_UNLOCKED, TOOLTIP_REINFORCED, FULL)).toList();
 
-    public ExoframeItem(Item.Properties properties) {
+    /** La corporatura del telaio che l'oggetto piazza. */
+    private final FrameBuild build;
+
+    /** L'oggetto telaio che piazza un telaio della corporatura data. */
+    public ExoframeItem(FrameBuild build, Item.Properties properties) {
         super(properties);
+        this.build = Objects.requireNonNull(build, "build must not be null");
+    }
+
+    /** La corporatura del telaio che l'oggetto piazza (design exoframe pesante §2.2). */
+    public FrameBuild build() {
+        return build;
     }
 
     /**
      * L'oggetto telaio che torna a chi raccoglie a mano un telaio vuoto, fatto con lo stato del telaio letto prima di
-     * toglierlo dal registro (design M4 §5.11). L'oggetto porta lo sblocco e il rinforzo del telaio, e il proprietario
-     * solo se il telaio ne ha uno e a raccoglierlo e' un altro giocatore: un telaio sbloccato, prestato e raccolto da
-     * un altro, resta cosi' del suo proprietario anche quando lo si posa di nuovo, mentre un telaio raccolto dal suo
-     * proprietario e' libero, e chi lo posa ne diventa il proprietario. Quando non c'e' nulla da portare (nessun
-     * proprietario da conservare, ne' sbloccato ne' rinforzato) l'oggetto resta senza dati, uguale a uno fabbricato.
-     * Pezzi e cella non ci sono mai: si raccoglie solo un telaio vuoto.
+     * toglierlo dal registro (design M4 §5.11): l'oggetto della corporatura dello stato ({@link ModItems#frameItem}),
+     * {@code heavy_exoframe} per il pesante (design exoframe pesante §2.2, §6). L'oggetto porta lo sblocco e il
+     * rinforzo del telaio, e il proprietario solo se il telaio ne ha uno e a raccoglierlo e' un altro giocatore: un
+     * telaio sbloccato, prestato e raccolto da un altro, resta cosi' del suo proprietario anche quando lo si posa di
+     * nuovo, mentre un telaio raccolto dal suo proprietario e' libero, e chi lo posa ne diventa il proprietario. Quando
+     * non c'e' nulla da portare (nessun proprietario da conservare, ne' sbloccato ne' rinforzato) l'oggetto resta senza
+     * dati, uguale a uno fabbricato. Pezzi e cella non ci sono mai: si raccoglie solo un telaio vuoto.
      *
      * @param picker chi raccoglie il telaio
      */
     public static ItemStack pickedUp(FrameState state, UUID picker) {
         Objects.requireNonNull(state, "state must not be null");
         Objects.requireNonNull(picker, "picker must not be null");
-        ItemStack stack = new ItemStack(ModItems.EXOFRAME.get());
+        ItemStack stack = new ItemStack(ModItems.frameItem(state.build()).get());
         Optional<UUID> owner = Optional.ofNullable(state.owner()).filter(o -> !o.equals(picker));
         if (owner.isEmpty() && !state.unlocked() && !state.reinforced()) {
             return stack;
@@ -114,12 +133,14 @@ public final class ExoframeItem extends CompatItem {
     /**
      * Sul client dice solo che l'uso e' riuscito. Sul server, in quest'ordine: un oggetto che porta pezzi o una cella
      * nei dati non si posa (chi lo usa vede {@link #FULL} sulla barra delle azioni, e la pila resta com'e'); lo stato
-     * nuovo ha come proprietario quello dei dati, se c'e', altrimenti chi lo usa (nessuno senza giocatore), e lo
-     * sblocco e il rinforzo dei dati (falsi senza dati); poi piazza il telaio al suolo sotto
-     * {@code Vec3.atBottomCenterOf} del blocco accanto alla faccia cliccata, con l'orientamento di chi lo usa girato di
-     * 180 gradi, e toglie un oggetto dalla pila se chi lo usa non e' in creativa. Se il telaio non ci sta (o sotto non
-     * c'e' suolo, o il suolo e' piu' di {@link #MAX_DROP} blocchi sotto il punto, o il punto e' fuori dal bordo del
-     * mondo) la pila resta com'e', non nasce alcun record e chi lo usa vede {@link #NO_ROOM} sulla barra delle azioni.
+     * nuovo e' della corporatura dell'oggetto ({@link #build()}) e ha come proprietario quello dei dati, se c'e',
+     * altrimenti chi lo usa (nessuno senza giocatore), e lo sblocco e il rinforzo dei dati (falsi senza dati); poi
+     * piazza il telaio al suolo sotto {@code Vec3.atBottomCenterOf} del blocco accanto alla faccia cliccata, con
+     * l'orientamento di chi lo usa girato di 180 gradi, e toglie un oggetto dalla pila se chi lo usa non e' in
+     * creativa. Se il telaio non ci sta (il riquadro in piedi della sua corporatura, {@link FramePlacement#place}; o
+     * sotto non c'e' suolo, o il suolo e' piu' di {@link #MAX_DROP} blocchi sotto il punto, o il punto e' fuori dal
+     * bordo del mondo) la pila resta com'e', non nasce alcun record e chi lo usa vede {@link #NO_ROOM} sulla barra
+     * delle azioni.
      */
     @Override
     public InteractionResult useOn(UseOnContext context) {
@@ -134,7 +155,7 @@ public final class ExoframeItem extends CompatItem {
             }
             return InteractionResult.FAIL;
         }
-        FrameState state = new FrameState(RedstoneExoframes.config());
+        FrameState state = new FrameState(RedstoneExoframes.config(), build);
         Optional<UUID> owner = data.flatMap(FrameItemData::owner);
         if (owner.isPresent()) {
             state.setOwner(owner.get());

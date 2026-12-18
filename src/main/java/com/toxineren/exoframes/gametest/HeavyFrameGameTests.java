@@ -7,15 +7,19 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.FrameStateAccess;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.Ids;
+import com.toxineren.exoframes.compat.ItemDataAccess.FrameItemData;
 import com.toxineren.exoframes.compat.NbtKeys;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.StowedStack;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.compat.SuitSummary.PieceLook;
+import com.toxineren.exoframes.content.ExoframeItem;
+import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
@@ -28,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -43,15 +48,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,12 +69,13 @@ import net.minecraft.world.phys.Vec3;
  * Test in gioco del pesante dentro e fuori (design exoframe pesante §6.1): la grandezza di chi lo indossa, la guardia
  * degli slot con i due torsi, il cambio di corporatura con il comando di debug, il tipo dell'entita' piazzata
  * all'uscita, il registro salvato e riletto, il tipo dell'entita' confrontato con il record al primo tick, il riquadro
- * e il culling del pesante piazzato e il suo piazzamento con il comando di debug. Le prove dei segnaposto nominano gli
- * id dei due torsi
- * ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un predicato
- * che dimenticasse il torso del pesante le farebbe passare a vuoto. Ogni test mette i suoi giocatori in sopravvivenza e
- * toglie cio' che ha messo anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick}) si
- * chiamano a mano, come dice {@link GameTestKit}, dove stanno anche gli aiuti comuni.
+ * e il culling del pesante piazzato e il suo piazzamento con il comando di debug; la morte, l'ingresso e l'uscita con
+ * il riquadro del pesante, la raccolta che da' l'oggetto del pesante e l'oggetto che piazza un pesante (design
+ * exoframe pesante §3.3, §6). Le prove dei segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed
+ * {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso
+ * del pesante le farebbe passare a vuoto. Ogni test mette i suoi giocatori in sopravvivenza e toglie cio' che ha messo
+ * anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick}) si chiamano a mano, come dice
+ * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
 public final class HeavyFrameGameTests {
     /** Dove stanno i piedi di un giocatore, relativo alla struttura. */
@@ -94,6 +105,27 @@ public final class HeavyFrameGameTests {
     /** Il tipo di entita' del pesante piazzato. */
     private static final ResourceLocation HEAVY_EXOFRAME_TYPE = Ids.of("heavy_exoframe");
 
+    /** L'oggetto che piazza il telaio di oggi. */
+    private static final ResourceLocation EXOFRAME_ITEM = Ids.of("exoframe");
+
+    /** L'oggetto che piazza il pesante. */
+    private static final ResourceLocation HEAVY_EXOFRAME_ITEM = Ids.of("heavy_exoframe");
+
+    /**
+     * Dove il pesante si indossa con il clic, e dove si lascia morendo o uscendo, relativo alla struttura
+     * ({@code wearFrameAt} posa la pietra sotto).
+     */
+    private static final Vec3 WORN_FEET = new Vec3(3.5, 2.0, 3.5);
+
+    /**
+     * Dove muore il giocatore a carponi nella galleria alta 3, relativo alla struttura: la galleria copre i blocchi da
+     * x 4 a 6 e da z 0 a 2, con il pavimento di pietra in y 1 e il soffitto di pietra in y 5.
+     */
+    private static final Vec3 GALLERY_FEET = new Vec3(5.5, 2.0, 1.5);
+
+    /** La pietra su cui si usa l'oggetto del pesante, relativo alla struttura: sopra ha cinque blocchi liberi. */
+    private static final BlockPos ITEM_STONE = new BlockPos(3, 1, 3);
+
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public HeavyFrameGameTests() {
     }
@@ -112,6 +144,12 @@ public final class HeavyFrameGameTests {
                 HeavyFrameGameTests::wrongTypeEntityIsReplacedByTheRecordsType);
         add(tests, "placedHeavyHasItsBoxAndCulling", HeavyFrameGameTests::placedHeavyHasItsBoxAndCulling);
         add(tests, "debugPlaceHeavyBareAndScrap", HeavyFrameGameTests::debugPlaceHeavyBareAndScrap);
+        add(tests, "heavyDeathLeavesAHeavy", HeavyFrameGameTests::heavyDeathLeavesAHeavy);
+        add(tests, "heavyEntryNeedsFiveFreeBlocks", HeavyFrameGameTests::heavyEntryNeedsFiveFreeBlocks);
+        add(tests, "heavyExitIsRefusedWhereTheHeavyBoxTouchesAFrame",
+                HeavyFrameGameTests::heavyExitIsRefusedWhereTheHeavyBoxTouchesAFrame);
+        add(tests, "heavyPickUpGivesAHeavyItem", HeavyFrameGameTests::heavyPickUpGivesAHeavyItem);
+        add(tests, "heavyItemPlacesAHeavyFrame", HeavyFrameGameTests::heavyItemPlacesAHeavyFrame);
         return tests;
     }
 
@@ -539,6 +577,199 @@ public final class HeavyFrameGameTests {
         helper.succeed();
     }
 
+    /**
+     * Alla morte il pesante resta un pesante (design exoframe pesante §6, "Dove passa la linea"), nella forma della
+     * morte nel telaio di oggi: il pesante indossato con sei pezzi, una cella e un elmo di ferro stivato resta piazzato
+     * nel punto della morte, con lo stesso stato e l'elmo dentro, intero, e la sua entita' e' un
+     * {@code heavy_exoframe}; a terra non cade nulla. Poi lo stesso in una galleria alta 3, dove il pesante non sta ne'
+     * in piedi (4,95) ne' accovacciato (4,125): un secondo giocatore lo indossa li' con il comando di debug (l'ingresso
+     * vorrebbe 4,95 liberi), con un elmo stivato a mano, e il gioco lo mette a carponi; morendo, il pesante resta
+     * piazzato nella galleria, del suo tipo, con tutto dentro: la morte non si rifiuta, e nulla si perde.
+     */
+    private static void heavyDeathLeavesAHeavy(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        ServerPlayer crawler = player(helper, GALLERY_FEET);
+        FrameStateAccess frames = Compat.frameState();
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+        helmet.setDamageValue(5);
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, helmet.copy());
+            UUID frameId = wearFrameAt(helper, player, scrapState(player, 5_000, FrameBuild.HEAVY), WORN_FEET);
+            assertDeathLeavesAHeavy(helper, player, frameId, helmet, "dying in the heavy");
+
+            for (int x = 4; x <= 6; x++) {
+                for (int z = 0; z <= 2; z++) {
+                    helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                    helper.setBlock(new BlockPos(x, 5, z), Blocks.STONE);
+                }
+            }
+            DebugWear.wear(crawler, FrameBuild.HEAVY, sixScrapPieces());
+            frames.stow(crawler, List.of(new StowedStack(EquipmentSlot.HEAD, helmet.copy())));
+            SuitSize.tick(crawler);
+            crawler.doTick();
+            helper.assertTrue(crawler.getPose() == Pose.SWIMMING,
+                    "premise: the heavy in a tunnel 3 high is not crawling: " + size(crawler));
+            assertDeathLeavesAHeavy(helper, crawler, frames.wornFrameId(crawler).orElseThrow(), helmet,
+                    "dying in the heavy while crawling in a tunnel 3 high");
+        } finally {
+            cleanUp(player);
+            cleanUp(crawler);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Per entrare nel pesante servono cinque blocchi liberi (design exoframe pesante §3.3), nella forma dell'ingresso
+     * sotto un soffitto basso del telaio di oggi. Sopra il pesante piazzato, carico e del giocatore, una lastra in alto
+     * nel blocco 4 sopra i piedi (la faccia di sotto a 4,5, dove il telaio di oggi, alto 2,97, entrerebbe): l'ingresso
+     * si rifiuta con il messaggio {@link ExoframeItem#NO_ROOM} e nulla cambia. Tolta la lastra, con un blocco di pietra
+     * nel blocco 5 sopra i piedi (la faccia di sotto a 5,0, sopra i 4,95 del pesante), l'ingresso riesce.
+     */
+    private static void heavyEntryNeedsFiveFreeBlocks(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        FrameStateAccess frames = Compat.frameState();
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            ExoframeEntity frame = placeFrame(helper, charged(ownedBy(player, FrameBuild.HEAVY)), PLACED_HEAVY_FEET,
+                    0f);
+            BlockPos slab = BlockPos.containing(PLACED_HEAVY_FEET).above(4);
+            helper.setBlock(slab, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+
+            helper.assertTrue(!FrameEntry.enter(player, frame), "entered the heavy under a slab 4.5 above the feet");
+            assertNotEntered(helper, player, frame, "under a slab 4.5 above the feet");
+            helper.assertTrue(messages(player, ExoframeItem.NO_ROOM) == 1, messages(player, ExoframeItem.NO_ROOM)
+                    + " no-room messages under the slab, expected 1");
+
+            helper.setBlock(slab, Blocks.AIR);
+            helper.setBlock(slab.above(), Blocks.STONE);
+            helper.assertTrue(FrameEntry.enter(player, frame), "enter refused under a ceiling 5.0 above the feet");
+            helper.assertTrue(Optional.of(frame.frameId()).equals(frames.wornFrameId(player)),
+                    "the heavy is not worn after the enter: " + frames.wornFrameId(player));
+            assertPlaceholdersWorn(helper, player, FrameBuild.HEAVY);
+        } finally {
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * L'uscita dal pesante si rifiuta dove il suo riquadro toccherebbe un altro telaio piazzato (design exoframe
+     * pesante §3.3), nella forma dell'uscita sopra un altro telaio del telaio di oggi. Il pesante indossato in
+     * (3,5; 2; 3,5) con un elmo di ferro stivato, e un telaio di oggi piazzato 3,5 sopra i piedi, dentro il riquadro
+     * alto 4,95 del pesante e fuori da quello di oggi (2,97): l'uscita si rifiuta con il messaggio
+     * {@link FrameEntry#FRAME_TAKEN} e nulla cambia (record indossato, segnaposto del pesante, elmo stivato,
+     * posizione). Con quel telaio spostato 5,0 sopra i piedi, oltre i 4,95 del pesante, l'uscita riesce, l'elmo torna
+     * in testa e il telaio lasciato e' un {@code heavy_exoframe}. Il telaio piazzato non si muove: per spostarlo il
+     * test lo toglie e ne piazza un altro.
+     */
+    private static void heavyExitIsRefusedWhereTheHeavyBoxTouchesAFrame(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        FrameStateAccess frames = Compat.frameState();
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            UUID frameId = wearFrameAt(helper, player, charged(ownedBy(player, FrameBuild.HEAVY)), WORN_FEET);
+            Vec3 spot = player.position();
+            ExoframeEntity shelf = placeFrame(helper, new FrameState(RedstoneExoframes.config()),
+                    WORN_FEET.add(0.0, 3.5, 0.0), 0f);
+
+            helper.assertTrue(!FrameEntry.exit(player), "exit with a frame 3.5 above the feet accepted");
+            helper.assertTrue(frames.wornFrameId(player).equals(Optional.of(frameId)),
+                    "worn record changed: " + frames.wornFrameId(player));
+            assertPlaceholdersWorn(helper, player, FrameBuild.HEAVY);
+            helper.assertTrue(countEverywhere(player, Items.IRON_HELMET) == 0, "stowed helmet handed back");
+            helper.assertTrue(frames.placed(server, frameId).isEmpty() && player.position().equals(spot),
+                    "refused exit placed the heavy or moved the player to " + player.position());
+            helper.assertTrue(messages(player, FrameEntry.FRAME_TAKEN) == 1,
+                    messages(player, FrameEntry.FRAME_TAKEN) + " frame-taken messages, expected 1");
+
+            removeFrame(server, shelf);
+            placeFrame(helper, new FrameState(RedstoneExoframes.config()), WORN_FEET.add(0.0, 5.0, 0.0), 0f);
+            helper.assertTrue(FrameEntry.exit(player), "exit refused with the frame 5.0 above the feet");
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET),
+                    "stowed helmet lost: the head slot holds " + player.getItemBySlot(EquipmentSlot.HEAD));
+            Entity left = level.getEntity(frameId);
+            helper.assertTrue(left instanceof ExoframeEntity && typeId(left).equals(HEAVY_EXOFRAME_TYPE),
+                    "the frame left is " + (left == null ? "missing" : "a " + typeId(left)));
+        } finally {
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Raccogliendo un pesante vuoto si riceve l'oggetto del pesante (design exoframe pesante §2.2, §6): il pesante di
+     * A, sbloccato e rinforzato, raccolto da B accovacciato e a mano vuota con il clic dei test dell'oggetto telaio di
+     * oggi. Il record e l'entita' non ci sono piu', e B ha un solo {@code heavy_exoframe}, per id, con A come
+     * proprietario, sbloccato e rinforzato nei dati, e nessun {@code exoframe}.
+     */
+    private static void heavyPickUpGivesAHeavyItem(GameTestHelper helper) {
+        ServerPlayer a = player(helper, STAND);
+        ServerPlayer b = player(helper, OTHER_STAND);
+        MinecraftServer server = helper.getLevel().getServer();
+        try {
+            FrameState lent = ownedBy(a, FrameBuild.HEAVY);
+            lent.setUnlocked(true);
+            lent.setReinforced(true);
+            ExoframeEntity frame = placeFrame(helper, lent, PLACED_HEAVY_FEET, 0f);
+
+            helper.assertTrue(pickUp(frame, b) == InteractionResult.SUCCESS, "B could not pick up A's heavy");
+
+            helper.assertTrue(Compat.frameState().placed(server, frame.frameId()).isEmpty() && frame.isRemoved(),
+                    "the heavy picked up by B is still placed");
+            helper.assertTrue(countById(b, HEAVY_EXOFRAME_ITEM) == 1 && countById(b, EXOFRAME_ITEM) == 0,
+                    "B has " + countById(b, HEAVY_EXOFRAME_ITEM) + " " + HEAVY_EXOFRAME_ITEM + " and "
+                            + countById(b, EXOFRAME_ITEM) + " " + EXOFRAME_ITEM + ", expected one and none");
+            Optional<FrameItemData> data = Compat.itemData().frame(firstById(b, HEAVY_EXOFRAME_ITEM));
+            helper.assertTrue(data.equals(Optional.of(new FrameItemData(Optional.of(a.getUUID()), true, true,
+                    Optional.empty(), Map.of()))), "the heavy item picked up by B carries " + data + ", A is "
+                            + a.getUUID());
+        } finally {
+            cleanUp(a);
+            cleanUp(b);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * L'oggetto del pesante piazza un pesante (design exoframe pesante §6): usato da un giocatore in sopravvivenza
+     * sulla faccia di sopra di un blocco di pietra con cinque blocchi liberi sopra, posa un {@code heavy_exoframe} con
+     * un record vuoto del pesante di chi lo usa, e la pila si consuma. Un oggetto del pesante che posasse un telaio di
+     * oggi farebbe di un pesante raccolto un telaio di oggi.
+     */
+    private static void heavyItemPlacesAHeavyFrame(GameTestHelper helper) {
+        ServerPlayer player = Compat.gameTests().survivalPlayer(helper);
+        standFacingNorth(helper, player, STAND);
+        helper.setBlock(ITEM_STONE, Blocks.STONE);
+        try {
+            for (int above = 1; above <= 5; above++) {
+                helper.assertTrue(helper.getBlockState(ITEM_STONE.above(above)).isAir(),
+                        "premise: the block " + above + " above the stone is not free");
+            }
+            ItemStack stack = new ItemStack(ModItems.HEAVY_EXOFRAME.get());
+
+            ExoframeEntity placed = useExoframeItem(helper, player, stack, ITEM_STONE, true);
+
+            helper.assertTrue(typeId(placed).equals(HEAVY_EXOFRAME_TYPE), "the heavy item placed a " + typeId(placed));
+            FrameState state = recordState(helper, placed);
+            helper.assertTrue(state.build() == FrameBuild.HEAVY && player.getUUID().equals(state.owner())
+                    && state.pieces().isEmpty() && state.cell() == null, "the heavy item did not place an empty heavy"
+                            + " owned by its user: " + state.build() + ", owner " + state.owner() + ", "
+                            + state.pieces().keySet() + ", " + state.cell());
+            helper.assertTrue(stack.isEmpty() && player.getMainHandItem().isEmpty(),
+                    "the heavy item was not used up: " + player.getMainHandItem());
+        } finally {
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
     /** Un giocatore finto in sopravvivenza, in piedi nel punto relativo alla struttura, rivolto a nord. */
     private static ServerPlayer player(GameTestHelper helper, Vec3 feet) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
@@ -597,7 +828,8 @@ public final class HeavyFrameGameTests {
     /**
      * Dopo le due verifiche del riallineamento: l'entita' con l'identita' del record e' una nuova (non {@code wrong}),
      * del tipo {@code type} della corporatura del record, nel punto e con l'orientamento del record, l'unica con
-     * quell'identita' attorno al punto; il record e' ancora piazzato li', con la sua corporatura.
+     * quell'identita' attorno al punto; il record e' ancora piazzato li', con la sua corporatura. Poi il primo tick
+     * dell'entita' nuova, dato qui: del tipo giusto, resta nel livello.
      */
     private static void assertReplaced(GameTestHelper helper, UUID frameId, FrameBuild build, ResourceLocation type,
             Vec3 feet, float yaw, ExoframeEntity wrong) {
@@ -615,6 +847,48 @@ public final class HeavyFrameGameTests {
         PlacedFrame record = Compat.frameState().placed(level.getServer(), frameId).orElse(null);
         helper.assertTrue(record != null && record.state().build() == build && record.position().equals(feet),
                 what + " changed after the realign checks: " + record);
+        back.tick();
+        helper.assertTrue(!back.isRemoved() && level.getEntity(frameId) == back,
+                what + ": the new " + type + " did not stay in the level after its first tick");
+    }
+
+    /**
+     * Il giocatore, nel pesante {@code frameId}, muore passando dalla morte del gioco ({@code kill}). Prima, nello
+     * stesso tick, si leggono lo stato indossato e i piedi; dopo: il giocatore e' morto, non indossa piu' un telaio e
+     * non ha segnaposto; il record e' piazzato ai suoi piedi, nella dimensione del test, con lo stesso stato (il
+     * pesante, i sei pezzi, la stessa cella) e un solo elmo stivato, uguale a {@code helmet} con il suo danno di 5; la
+     * sua entita' e' un {@code heavy_exoframe} nel punto; a terra attorno ai piedi non c'e' nulla.
+     */
+    private static void assertDeathLeavesAHeavy(GameTestHelper helper, ServerPlayer player, UUID frameId,
+            ItemStack helmet, String when) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        FrameStateAccess frames = Compat.frameState();
+        FrameState state = frames.get(player).orElse(null);
+        helper.assertTrue(state != null && state.build() == FrameBuild.HEAVY
+                && state.pieces().keySet().equals(EnumSet.allOf(PieceSlot.class)) && state.cell() != null,
+                when + ": premise: the worn frame is not a heavy with six pieces and a cell: " + state);
+        EnergyCell cell = state.cell();
+        Vec3 feet = player.position();
+
+        player.kill();
+
+        helper.assertTrue(player.isDeadOrDying(), when + ": the player did not die");
+        helper.assertTrue(frames.wornFrameId(player).isEmpty() && countPlaceholders(player) == 0,
+                when + ": the frame is still worn, or placeholders are left on the player");
+        PlacedFrame record = frames.placed(server, frameId).orElse(null);
+        helper.assertTrue(record != null && record.state() == state && record.position().equals(feet)
+                && record.dimension().equals(level.dimension()) && record.hasStowed()
+                && state.build() == FrameBuild.HEAVY && state.pieces().keySet().equals(EnumSet.allOf(PieceSlot.class))
+                && state.cell() == cell, when + ": the heavy was not left where the player died with everything"
+                        + " inside: " + record + ", feet " + feet);
+        Entity view = level.getEntity(frameId);
+        helper.assertTrue(view instanceof ExoframeEntity && !view.isRemoved() && view.position().equals(feet)
+                && typeId(view).equals(HEAVY_EXOFRAME_TYPE), when + ": the frame left at the feet is "
+                        + (view == null ? "missing" : "a " + typeId(view) + " at " + view.position()));
+        List<ItemEntity> drops = deathDrops(level, feet);
+        helper.assertTrue(drops.isEmpty(), when + ": something fell to the ground: " + drops);
+        assertOneStowedHelmet(helper, frames.takeStowedOfPlaced(server, frameId), helmet, when);
     }
 
     /**
@@ -671,6 +945,56 @@ public final class HeavyFrameGameTests {
     /** Quanti oggetti del tipo dato ha il giocatore, contati come in {@link #countById}. */
     private static int countEverywhere(ServerPlayer player, Item item) {
         return countById(player, BuiltInRegistries.ITEM.getKey(item));
+    }
+
+    /** Il primo stack con l'id dato in tutto l'inventario del giocatore (slot armatura compresi); vuoto se non c'e'. */
+    private static ItemStack firstById(ServerPlayer player, ResourceLocation id) {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty() && itemId(stack).equals(id)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Sei pezzi Rottame intatti, con l'aspetto predefinito: il riassunto da dare a {@code DebugWear.wear}. */
+    private static SuitSummary sixScrapPieces() {
+        Map<PieceSlot, PieceLook> pieces = new EnumMap<>(PieceSlot.class);
+        for (PieceSlot slot : PieceSlot.values()) {
+            pieces.put(slot, new PieceLook(Tier.SCRAP, PieceCondition.INTACT, Appearance.DEFAULT));
+        }
+        return new SuitSummary(pieces);
+    }
+
+    /**
+     * Raccogliere il telaio come i test dell'oggetto telaio di oggi: accovacciati, a mano vuota, il clic sul telaio
+     * ({@code click}, a un metro dai piedi).
+     */
+    private static InteractionResult pickUp(ExoframeEntity frame, ServerPlayer player) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        return click(frame, player, 0.0, 1.0, 0.0);
+    }
+
+    /**
+     * Toglie i telai piazzati nella struttura del test, record ed entita' (anche un record rimasto senza entita'), e
+     * gli oggetti a terra nella struttura.
+     */
+    private static void removeFramesAndDrops(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FrameStateAccess frames = Compat.frameState();
+        AABB box = structureBox(helper);
+        for (PlacedFrame placed : frames.placedIn(level)) {
+            if (box.contains(placed.position())) {
+                frames.removePlaced(level.getServer(), placed.frameId());
+            }
+        }
+        for (ExoframeEntity frame : level.getEntitiesOfClass(ExoframeEntity.class, box)) {
+            frame.discard();
+        }
+        itemsIn(helper).forEach(Entity::discard);
     }
 
     /** Toglie il telaio indossato del test e i segnaposto ({@code leaveTestFrame}), poi svuota l'inventario. */

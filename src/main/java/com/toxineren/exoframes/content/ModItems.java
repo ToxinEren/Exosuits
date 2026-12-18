@@ -3,6 +3,7 @@ package com.toxineren.exoframes.content;
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import java.util.List;
@@ -14,9 +15,17 @@ import net.minecraft.world.item.Item;
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(RedstoneExoframes.MOD_ID, Registries.ITEM);
 
-    /** L'oggetto che piazza un telaio vuoto nel mondo (design, par. 5.4). */
+    /** L'oggetto che piazza un telaio di oggi vuoto nel mondo (design, par. 5.4). */
     public static final RegistrySupplier<ExoframeItem> EXOFRAME = ITEMS.register("exoframe",
-            () -> new ExoframeItem(new Item.Properties().stacksTo(1)));
+            () -> new ExoframeItem(FrameBuild.STANDARD, new Item.Properties().stacksTo(1)));
+
+    /**
+     * L'oggetto che piazza un pesante vuoto (design exoframe pesante §2.3, §6), in pile da 1: lo da' la raccolta di
+     * un pesante ({@link #frameItem}). Fuori dalla scheda creativa, senza ricetta e con l'icona dell'oggetto di oggi:
+     * la ricetta, la scheda e l'icona sua arrivano con il pezzo che lo fa fabbricare (design exoframe pesante §6).
+     */
+    public static final RegistrySupplier<ExoframeItem> HEAVY_EXOFRAME = ITEMS.register("heavy_exoframe",
+            () -> new ExoframeItem(FrameBuild.HEAVY, new Item.Properties().stacksTo(1)));
 
     public static final RegistrySupplier<CellItem> REDSTONE_CELL = ITEMS.register("redstone_cell",
             () -> new CellItem(new Item.Properties().stacksTo(1)));
@@ -76,6 +85,17 @@ public final class ModItems {
 
     public static void register() {
         ITEMS.register();
+    }
+
+    /**
+     * L'oggetto telaio della corporatura data, che piazza un telaio di quella corporatura: quello che la raccolta di un
+     * telaio restituisce (design exoframe pesante §2.2).
+     */
+    public static RegistrySupplier<ExoframeItem> frameItem(FrameBuild build) {
+        return switch (build) {
+            case STANDARD -> EXOFRAME;
+            case HEAVY -> HEAVY_EXOFRAME;
+        };
     }
 
     private static RegistrySupplier<PieceItem> registerPiece(String id, Tier tier, PieceKind kind) {

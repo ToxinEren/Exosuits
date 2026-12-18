@@ -351,7 +351,8 @@ final class GameTestKit {
 
     /**
      * Un telaio piazzato con lo stato dato e un paio di stivali di ferro stivati, come dopo una morte: il giocatore
-     * entra dal registro, stiva gli stivali ed esce; poi l'entita' nel punto relativo alla struttura.
+     * entra dal registro, stiva gli stivali ed esce; poi l'entita', del tipo della corporatura dello stato, nel punto
+     * relativo alla struttura.
      */
     static ExoframeEntity frameWithStowedBoots(GameTestHelper helper, ServerPlayer player, FrameState state,
             Vec3 relativeFeet) {
@@ -362,7 +363,7 @@ final class GameTestKit {
         helper.assertTrue(frameId != null && frames.enter(player, frameId), "place or enter refused");
         frames.stow(player, List.of(new StowedStack(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS))));
         helper.assertTrue(frames.exit(player, level, feet, 0f).isPresent(), "exit refused");
-        return spawnFrame(level, frameId, feet, 0f);
+        return spawnFrame(level, frameId, feet, 0f, state.build());
     }
 
     /** Nulla e' cambiato dopo un ingresso rifiutato: record piazzato, entita', elmo di ferro, nessun segnaposto. */
@@ -402,8 +403,8 @@ final class GameTestKit {
 
     /**
      * Mette lo stack dato nella mano principale, al posto di cio' che c'era, e lo usa sulla faccia superiore del blocco
-     * dato con il {@code useOn} dell'oggetto telaio; se {@code expectPlaced} restituisce l'unico telaio in piedi sul
-     * blocco, altrimenti verifica il rifiuto e da' null.
+     * dato con il {@code useOn} dell'oggetto dello stack (l'oggetto telaio di oggi o quello del pesante); se
+     * {@code expectPlaced} restituisce l'unico telaio in piedi sul blocco, altrimenti verifica il rifiuto e da' null.
      */
     static ExoframeEntity useExoframeItem(GameTestHelper helper, ServerPlayer player, ItemStack stack,
             BlockPos relative, boolean expectPlaced) {
@@ -411,8 +412,7 @@ final class GameTestKit {
         BlockPos clicked = helper.absolutePos(relative);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked).add(0.0, 0.5, 0.0), Direction.UP, clicked,
                 false);
-        InteractionResult result = ModItems.EXOFRAME.get().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
-                hit));
+        InteractionResult result = stack.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
         if (!expectPlaced) {
             helper.assertTrue(!result.consumesAction(), "refused use reported " + result);
             return null;
