@@ -151,14 +151,26 @@ class HeavyPlaceholderGeometryTest {
     private static final double[] PIECE_FOREARM = {-9.5, Double.NEGATIVE_INFINITY, -2.75, -5.75, ELBOW_Y, 2};
 
     /**
-     * L'eccezione nell'avambraccio, come {@link #COPLANAR_FACES} (design exoframe pesante §4.5): dal polso al gomito le
-     * facce di p2 del braccio che starebbero sullo stesso piano di quelle di p1 rientrano di {@link #COPLANAR_INSET},
-     * cioe' il fianco interno (x -5,75), il dietro (z 2) e il gradino del gomito (y 17,75), in ogni stato del pezzo; a
-     * sinistra lo specchio. Lo spazio di p2 dal polso al gomito e' {@link #COPLANAR_FOREARM_SPACE}.
+     * L'eccezione nell'avambraccio, come {@link #COPLANAR_FACES} (design exoframe pesante §4.5), in ogni stato di p2 del
+     * braccio, a sinistra lo specchio: le facce di p2 che starebbero sullo stesso piano di quelle di un altro osso
+     * rientrano di {@link #COPLANAR_INSET}. Dal polso al gomito il fianco interno (x -5,75) e il gradino del gomito
+     * (y 17,75), contro p1 e il telaio del braccio: li' p2 sta in {@link #COPLANAR_FOREARM_SPACE}. Sotto il gomito anche
+     * il dietro (z 2), contro p1 e, sotto il polso, contro il telaio della gamba: sotto il polso p2 sta in
+     * {@link #COPLANAR_HAND_SPACE}, piu' {@link #BEHIND_THE_WRIST}.
      */
     private static final String COPLANAR_FOREARM = "pieceRightArm_s*_p2";
     private static final double[] COPLANAR_FOREARM_SPACE = {-9.5, WRIST_Y, -2.75, -5.75 - COPLANAR_INSET,
             ELBOW_Y + COPLANAR_INSET, 2 - COPLANAR_INSET};
+    private static final double[] COPLANAR_HAND_SPACE = {-9.5, Double.NEGATIVE_INFINITY, -2.75, -5.75, WRIST_Y,
+            2 - COPLANAR_INSET};
+
+    /**
+     * Cio' che la regola lascia: la lastra di p2 dietro il polso, fra la faccia dietro del polso (z 1,75) e il dietro
+     * dello spazio dei pezzi (z 2), spessa 0,25 px. Rientrando scenderebbe sotto lo spessore minimo dei pezzi di scatola,
+     * quindi il suo dietro resta a z 2, sullo stesso piano del dietro del telaio della gamba per x -6,25..-6 e
+     * y 13,75..14: 0,0625 px² per braccio.
+     */
+    private static final double[] BEHIND_THE_WRIST = {-8.5, 13.75, 1.75, -6, WRIST_Y, 2};
 
     /** Le righe degli ingombri in cui il tunnel della cella e' vuoto: il telaio del busto e le zone p1 e p2 del torso. */
     private static final Set<String> TUNNEL_ROWS = Set.of("frameBody", "pieceTorso_s*_p1", "pieceTorso_s*_p2");
@@ -507,7 +519,7 @@ class HeavyPlaceholderGeometryTest {
         }
         List<double[]> bounds = new ArrayList<>(boxes);
         bounds.addAll(List.of(envelope, COCKPIT, WINDOW, tunnel(envelope), CELL, FRAME_FOREARM, PIECE_FOREARM,
-                COPLANAR_FOREARM_SPACE));
+                COPLANAR_FOREARM_SPACE, COPLANAR_HAND_SPACE, BEHIND_THE_WRIST));
         bounds.addAll(HAND);
         double[][] grid = new double[3][];
         for (int axis = 0; axis < 3; axis++) {
@@ -579,11 +591,14 @@ class HeavyPlaceholderGeometryTest {
 
     /**
      * Vero se il punto sta nello spazio dei pezzi del braccio destro: sopra il gomito tutto, sotto
-     * {@link #PIECE_FOREARM}; per p2, dal polso al gomito rientrato, {@link #COPLANAR_FOREARM_SPACE}.
+     * {@link #PIECE_FOREARM}; per p2, con le facce rientrate di {@link #COPLANAR_FOREARM}, sopra il gomito rialzato tutto,
+     * dal polso al gomito {@link #COPLANAR_FOREARM_SPACE}, sotto il polso {@link #COPLANAR_HAND_SPACE} e
+     * {@link #BEHIND_THE_WRIST}.
      */
     private static boolean inPieceForearm(String row, double[] p) {
-        if (row.equals(COPLANAR_FOREARM) && p[1] > WRIST_Y) {
-            return p[1] > COPLANAR_FOREARM_SPACE[4] || inside(COPLANAR_FOREARM_SPACE, p);
+        if (row.equals(COPLANAR_FOREARM)) {
+            return p[1] > COPLANAR_FOREARM_SPACE[4] || inside(COPLANAR_FOREARM_SPACE, p)
+                    || inside(COPLANAR_HAND_SPACE, p) || inside(BEHIND_THE_WRIST, p);
         }
         return p[1] > ELBOW_Y || inside(PIECE_FOREARM, p);
     }

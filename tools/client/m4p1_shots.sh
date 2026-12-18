@@ -171,9 +171,10 @@ SIL_RECT=154x226+403+120
 # Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante" (misurato 274x303+343+220,
 # 20321 pixel; poi, sulle quattro varianti, da 20232 a 20361 pixel, con la riga in cima e quella in fondo sempre
 # queste, e una volta su 1.21.1-fabric 284x303+333+220, 20232 pixel, per un pixel del braccio sinistro: le braccia
-# oscillano), di cui il controllo legge solo la riga in cima e quella in fondo. Con il segnaposto intero
-# 295x303+331+220, 22382 pixel, su 1.21.1-neoforge e 285x303+338+220, 21932 pixel, su 1.20.1-forge: la cima e il fondo
-# sempre queste, e piu' magenta, perche' sotto il gomito il dietro dei pezzi non e' piu' coperto dal telaio del braccio.
+# oscillano), di cui il controllo legge solo la riga in cima e quella in fondo. Con il segnaposto intero, in due
+# esecuzioni per variante, larghezze da 289 a 295 e da 22051 a 22382 pixel su 1.21.1-neoforge, da 285 a 294 e da
+# 21932 a 22296 pixel su 1.20.1-forge: la cima e il fondo sempre queste, e piu' magenta, perche' sotto il gomito il
+# dietro dei pezzi non e' piu' coperto dal telaio del braccio.
 WORN_RECT=274x303+343+220
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
 # 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
@@ -198,14 +199,16 @@ SIL_BOTTOM_TOL=4
 # colonne fra i due bracci della tuta, allargato di 4 pixel per lato dentro quelle colonne (misurato 91x121+434+314,
 # 8871 pixel, nelle colonne da 370 a 589, e lo stesso con 12 pixel di margine per lato, 0,6 px del modello: la
 # differenza delle braccia, che oscillano, finisce alla colonna 369 e comincia alla 590, al bordo del busto, che di
-# fronte copre il resto del braccio).
+# fronte copre il resto del braccio). Nelle esecuzioni dopo, il pilota in 91x121+434+314 o 92x121+434+314, da 8765 a
+# 8881 pixel sulle due varianti provate: le sue braccia oscillano.
 WINDOW_RECT=99x129+430+310
 # I pixel del pilota in WINDOW_RECT, almeno: la meta', arrotondata per difetto alla decina, del valore misurato su
 # 1.21.1-neoforge (8871).
 PILOT_MIN=4430
 # Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
 # (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
-# cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia).
+# cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia; nelle esecuzioni dopo 0, con
+# lo scatto intero da 4540 a 8574).
 TORSO_MAX=8
 # Pixel di scarto ammessi per un lato o una riga di un riquadro misurato.
 ROW_TOL=2

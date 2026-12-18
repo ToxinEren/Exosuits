@@ -121,11 +121,15 @@ HAND = tuple(box for x0, x1 in FINGERS
 FRAME_FOREARM = ((-8.25, WRIST_Y, -1.5), (-6.25, ELBOW_Y, 1.5))
 # Lo spazio dei pezzi del braccio sotto il gomito: in x e in z non piu' larghi dell'avambraccio vero.
 PIECE_FOREARM = ((-9.5, -INF, -2.75), (-5.75, ELBOW_Y, 2))
-# Dal polso al gomito le facce di p2 dell'avambraccio starebbero sullo stesso piano di quelle di p1 e le coprirebbero
-# in parte: il fianco interno (x -5,75), il dietro (z 2) e il gradino del gomito (y 17,75). Rientrano di
-# COPLANAR_INSET, come quelle di COPLANAR_FACES (design exoframe pesante §4.5): li' p2 sta fino a x -5,8 e a z 1,95, e
-# sopra il gomito comincia a y 17,8. Sotto il polso p1 non c'e', e accanto al pollice e al polso p2 e' spesso proprio
-# MIN_THICKNESS: li' resta su PIECE_FOREARM.
+# Le facce di p2 dell'avambraccio che starebbero sullo stesso piano di quelle di un altro osso e le coprirebbero in
+# parte rientrano di COPLANAR_INSET, come quelle di COPLANAR_FACES (design exoframe pesante §4.5). Dal polso al gomito
+# il fianco interno (x -5,75) e il gradino del gomito (y 17,75), sul piano di quelli di p1 e del telaio del braccio:
+# li' p2 sta fino a x -5,8, e sopra il gomito comincia a y 17,8 (vedi arm()). Sotto il gomito il dietro (z 2), sul
+# piano di quello di p1 e, sotto il polso, di quello del telaio della gamba: rientra a z 1,95 in ogni scatola che resta
+# spessa almeno MIN_THICKNESS (vedi inset_back()). Resta a z 2 solo la lastra dietro il polso, spessa 0,25 px, e li'
+# sul piano del dietro del telaio della gamba restano 0,0625 px² per braccio (x -6,25..-6, y 13,75..14). Sotto il
+# polso il fianco interno non ha un'altra faccia sul suo piano (p1 comincia a y 14,25, il palmo gli sta accanto) e
+# resta a x -5,75.
 COPLANAR_FOREARM = 'pieceRightArm_s*_p2'
 
 # La cella: un cubo di frameBody in fondo al tunnel, con la faccia sud (dietro, +z) dipinta del rosso della lampada e
@@ -231,8 +235,9 @@ def clip(box, lo, hi):
 def arm(key, box):
     """Le scatole di un osso destro dal suo ingombro gia' rientrato: per il braccio, sopra il gomito l'ingombro e sotto
     le zone del design (design exoframe pesante §4.5): nel telaio l'avambraccio e la mano, in un pezzo l'ingombro dentro
-    PIECE_FOREARM, fino al polso e dal polso al gomito, con le facce di COPLANAR_FOREARM rientrate dal polso in su. Ogni
-    altro osso resta una scatola."""
+    PIECE_FOREARM, fino al polso e dal polso al gomito, con il fianco interno e il gradino del gomito di
+    COPLANAR_FOREARM rientrati dal polso in su (il dietro lo rientra inset_back()). Ogni altro osso resta una
+    scatola."""
     if key == 'frameRightArm':
         return [clip(box, (-INF, ELBOW_Y, -INF), (INF, INF, INF)), FRAME_FOREARM, *HAND]
     if not key.startswith('pieceRightArm_'):
@@ -240,9 +245,18 @@ def arm(key, box):
     (x0, _, z0), (x1, _, z1) = PIECE_FOREARM
     d = COPLANAR_INSET if key == COPLANAR_FOREARM else 0
     zones = (clip(box, (x0, -INF, z0), (x1, WRIST_Y, z1)),
-             clip(box, (x0, WRIST_Y, z0), (x1 - d, ELBOW_Y + d, z1 - d)),
+             clip(box, (x0, WRIST_Y, z0), (x1 - d, ELBOW_Y + d, z1)),
              clip(box, (-INF, ELBOW_Y + d, -INF), (INF, INF, INF)))
     return [zone for zone in zones if zone is not None]
+
+
+def inset_back(box):
+    """Una scatola di COPLANAR_FOREARM con la faccia dietro rientrata di COPLANAR_INSET, se sta sul dietro dello spazio
+    dei pezzi (z 2) e se resta spessa almeno MIN_THICKNESS, la soglia del controllo di boxes(); altrimenti com'e'."""
+    (x0, y0, z0), (x1, y1, z1) = box
+    if abs(z1 - PIECE_FOREARM[1][2]) < EPS and z1 - COPLANAR_INSET - z0 >= MIN_THICKNESS - EPS:
+        return (x0, y0, z0), (x1, y1, z1 - COPLANAR_INSET)
+    return box
 
 
 def voids(key, envelope):
@@ -274,6 +288,8 @@ def boxes(name):
     out = arm(key, inset(envelope, COPLANAR_FACES.get(key, ())))
     for hole in voids(key, envelope):
         out = [part for box in out for part in subtract(box, hole)]
+    if key == COPLANAR_FOREARM:
+        out = [inset_back(box) for box in out]
     if key == 'frameBody':
         out.append(CELL)
     for lo, hi in out:
