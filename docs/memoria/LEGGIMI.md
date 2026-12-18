@@ -10,7 +10,9 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (18/12, 10:35 UTC)
+## Dove siamo (18/12, 12:00 UTC)
+
+**Fermo su richiesta del proprietario** (18/12, 12:00 UTC): "non aspettare più interrompiti fino a quando ti dico io". Si riprende solo quando lo dice lui. Il Task 6 è rivisto (spec ✅, Needs fixes: un Important imposto dal piano, gli aiuti di misura del braccio copiati da `m3d_shots.sh` in `m4p1_shots.sh`, e sette Minor; `task-6-revisione.md` nel registro): alla ripresa, prima la sonda del limite, poi il ruling sull'Important (il Task 9 apre già `measure_lib.sh` e rifà `m3d_shots.sh`), i Minor rimandati e la chiusura del Task 6 (grafo, design §4.5 e §11, memoria).
 
 **Ripreso il 17/12 dopo l'azzeramento** ("riprendi" del proprietario alle 16:03 UTC; limite a 0 alle 16:04, prossimo azzeramento il 24/12 alle 16:00 UTC). Il contenitore del 16/12 c'è ancora (il ramo locale, il blocco appunti), ma `.superpowers/` è perso.
 
