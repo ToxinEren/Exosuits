@@ -43,6 +43,8 @@ Per Jarvis, sul PC Windows del proprietario, con i quattro jar di produzione di 
 
 > **Le parole del comando di debug** (con ogni jar): i passi scrivono `bare`, `scrap` e `off` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`), le parole dei jar della parte 4b-1 e di dopo; se la chat risponde a una di queste con un errore di comando, i jar sono di prima: scrivi `nudo` al posto di `bare`, `rottame` al posto di `scrap` e `via` al posto di `off`.
 
+> **Con i jar della prima metà della parte 4p-1 e di dopo** (quelli del branch `m4p1-pesante` o di `main` dopo la prima unione della parte 4p-1) i passi restano come sono, e vale quanto segue. Sulle due varianti Fabric, a ogni avvio, accanto alla riga `ERROR` `No data fixer registered for exoframe` c'è anche la riga `ERROR` `No data fixer registered for heavy_exoframe`, una volta: il gioco la scrive per il tipo di entità del telaio pesante (design exoframe pesante §2.3; la checklist del pesante è `m4p1-pesante-dentro-e-fuori.md`). È nota e innocua come l'altra: al passo 7, dove la checklist nomina l'altra, e in "Cosa riportare", fra le righe che nominano la mod.
+
 ## Cosa c'è da vedere
 
 Dalla parte 3a la tuta si poteva solo "indossare" con un comando di prova. Da questa parte il telaio esiste nel mondo:

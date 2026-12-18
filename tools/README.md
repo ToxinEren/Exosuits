@@ -10,7 +10,7 @@ sequenze `m3a_shots.sh`, `m3b_shots.sh`, `m3c_shots.sh`, `m3c_rules_shots.sh`, `
 | Strumento | Che cosa fa |
 |---|---|
 | `bash tools/check_sources.sh` | regole sui sorgenti (separazione di `core/`, direttive di Stonecutter, codice client): `OK sources` |
-| `bash tools/check_jars.sh` | controlli sui quattro jar in `build/libs/all` (metadati, mixin, con il controllo (e3) della configurazione dei mixin solo di Fabric: piena su 1.20.1-fabric, vuota su 1.21.1-fabric, assente nei jar di Forge e NeoForge, risorse, dati della sola versione del jar, privacy): `OK jars`; serve Python 3.11 o più recente |
+| `bash tools/check_jars.sh` | controlli sui quattro jar in `build/libs/all` (metadati, mixin, risorse, dati della sola versione del jar, privacy; e il controllo (e3), la configurazione dei mixin solo di Fabric: piena su 1.20.1-fabric, vuota su 1.21.1-fabric, assente nei jar di Forge e NeoForge): `OK jars`; serve Python 3.11 o più recente |
 | `python3 tools/check_jar_privacy.py <jar>...` | il controllo di privacy sui jar, chiamato da `check_jars.sh`: percorsi locali di un computer, e-mail, `Built-By` nel manifest, metadati di immagini e suoni, autore nelle strutture, e le parole di `EXOFRAMES_PRIVATE_WORDS` |
 | `bash tools/check_art.sh` | prove negative dei generatori della grafica, poi rigenera la grafica del telaio, il segnaposto del telaio pesante (`tools/art/heavy_placeholder.py`: geometria, atlante e maschera luminosa), quella della stazione di manutenzione (`tools/art/station.py`, direzione `officina`), le tre texture dell'interfaccia e l'icona del kit di riparazione (`tools/art/gui.py --kit`: la schermata della stazione, i disegni dell'HUD e la vignetta del casco, con la mappa dei loro disegni per i test, `tools/art/gui_map.json`) e le texture placeholder in una cartella temporanea e le confronta con quelle committate: `OK art` |
 | `bash tools/check_data.sh` | prove negative del generatore dei dati, poi rigenera ricette, sblocchi, bottino e tag in una cartella temporanea e li confronta con quelli committati; i due alberi per versione contengono solo i file generati: `OK data` |
@@ -23,8 +23,9 @@ sequenze `m3a_shots.sh`, `m3b_shots.sh`, `m3c_shots.sh`, `m3c_rules_shots.sh`, `
 
 I test in gioco provocano di proposito alcuni avvisi ed errori del mod (un file del registro rovinato apposta, una
 voce di armatura che non si può leggere, un id sconosciuto), e su Fabric il gioco scrive all'avvio `No data fixer
-registered for exoframe`. `tools/log_allowlist.txt` li elenca uno per riga: ambito (`gametest` o `client`), quante
-volte per log, il messaggio intero come espressione regolare, il test (o l'avvio) che lo produce. Ogni
+registered for exoframe` e `No data fixer registered for heavy_exoframe`, una riga per tipo di entità della mod (il
+telaio di oggi e il pesante). `tools/log_allowlist.txt` li elenca uno per riga: ambito (`gametest` o `client`),
+quante volte per log, il messaggio intero come espressione regolare, il test (o l'avvio) che lo produce. Ogni
 altra riga WARN/ERROR/FATAL che nomina il mod o la sua entità (anche di vanilla, per esempio `UUID of added entity
 already exists: ExoframeEntity[...]`), ogni errore di applicazione dei mixin e ogni traccia che passa dal codice del
 mod fa fallire `run_gametests.sh` e il client (`log-check.txt`). Chi aggiunge un test che provoca un avviso di
@@ -48,11 +49,12 @@ diciotto file:
 - `src/main/resources/icon.png` (64x64): l'icona del mod;
 - `src/main/resources/assets/redstone_exoframes/textures/item/` (16x16):
   - `redstone_cell.png`: la cella di redstone;
-  - `exoframe.png`: l'oggetto del telaio da piazzare;
+  - `exoframe.png`: l'oggetto del telaio da piazzare (e, finché non ha la sua, anche l'oggetto del telaio pesante,
+    `heavy_exoframe`);
   - `scrap_helmet.png`, `scrap_torso.png`, `scrap_arm.png`, `scrap_leg.png`: i pezzi Rottame;
   - `exoframe_helmet.png`, `exoframe_torso.png`, `exoframe_legs.png`, `exoframe_boots.png`: i segnaposto che
-    stanno negli slot armatura di chi indossa il telaio (`exoframe_torso.png` è anche la texture dell'oggetto di
-    prova `suit_model`);
+    stanno negli slot armatura di chi indossa il telaio (`exoframe_torso.png` è anche la texture del segnaposto del
+    torso del telaio pesante, `exoframe_heavy_torso`, e dell'oggetto di prova `suit_model`);
 - `src/main/resources/assets/redstone_exoframes/textures/block/` (16x16, del tutto opache: i blocchi sono cubi pieni):
   `charger_top.png`, `charger_side.png` e i tre fronti del caricatore, `charger_front.png` (alloggiamento vuoto),
   `charger_front_cell.png` (con la cella) e `charger_front_lit.png` (con la cella e le tacche rosse accese);
@@ -61,7 +63,9 @@ diciotto file:
   disegni nulla sopra la tuta. Questi due non sono segnaposto: restano così.
 
 La grafica del telaio sul giocatore e a terra (`textures/entity/exoframe.png` e `exoframe_glowmask.png`) non viene da
-qui ma da `tools/art/build.py`. Nemmeno quella della stazione di manutenzione: dalla parte 4d i modelli delle due
+qui ma da `tools/art/build.py`, e quella del telaio pesante (`textures/entity/exoframe_heavy.png` e
+`exoframe_heavy_glowmask.png`, con la sua geometria, per ora un segnaposto) da `tools/art/heavy_placeholder.py`.
+Nemmeno quella della stazione di manutenzione: dalla parte 4d i modelli delle due
 metà, le loro texture e l'icona dell'oggetto (`models/block/station_*.json`, `textures/block/station_*.png`,
 `textures/item/station.png`) li scrive `tools/art/station.py` nella direzione scelta dal proprietario, A, "Officina"
 (istruzioni in `tools/art/README.md`, "Stazione di manutenzione"); fino alla parte 4c erano segnaposto di qui. E

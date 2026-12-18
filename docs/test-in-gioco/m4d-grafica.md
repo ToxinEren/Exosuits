@@ -23,6 +23,8 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 
 > **Le parole del comando di debug** (con ogni jar): i passi scrivono `bare`, `scrap` e `off` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`), le parole dei jar della parte 4b-1 e di dopo; se la chat risponde a una di queste con un errore di comando, i jar sono di prima: scrivi `nudo` al posto di `bare`, `rottame` al posto di `scrap` e `via` al posto di `off`. Il punto B, che usa i jar di prima della 4b-1, scrive già `rottame`.
 
+> **Con i jar della prima metà della parte 4p-1 e di dopo** (quelli del branch `m4p1-pesante` o di `main` dopo la prima unione della parte 4p-1) i passi restano come sono, e vale quanto segue. Sulle due varianti Fabric, a ogni avvio, accanto alla riga `ERROR` `No data fixer registered for exoframe` c'è anche la riga `ERROR` `No data fixer registered for heavy_exoframe`, una volta: il gioco la scrive per il tipo di entità del telaio pesante (design exoframe pesante §2.3; la checklist del pesante è `m4p1-pesante-dentro-e-fuori.md`). È nota e innocua come l'altra: dove "Cosa riportare" dice "Due righe sono note e innocue", con questi jar le righe note sono tre.
+
 ## Cosa c'è da vedere
 
 Dalla parte 4d la tuta ha le **luci accese**: la cella di redstone, le spie e il vetro della visiera si vedono accesi anche al buio e di notte, con i colori che hanno di giorno. La mod disegna la tuta due volte: la seconda volta solo cella, spie e vetro, a luce piena, sopra la prima.

@@ -75,6 +75,8 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 
 > **Le parole del comando di debug** (con ogni jar): i passi scrivono `bare`, `scrap` e `off` (`/exoframe debug wear bare`, `/exoframe debug place scrap`, `/exoframe debug wear off`), le parole dei jar della parte 4b-1 e di dopo; se la chat risponde a una di queste con un errore di comando, i jar sono di prima: scrivi `nudo` al posto di `bare`, `rottame` al posto di `scrap` e `via` al posto di `off`.
 
+> **Con i jar della prima metà della parte 4p-1 e di dopo** (quelli del branch `m4p1-pesante` o di `main` dopo la prima unione della parte 4p-1) i passi restano come sono, e vale quanto segue. Sulle due varianti Fabric, a ogni avvio, accanto alla riga `ERROR` `No data fixer registered for exoframe` c'è anche la riga `ERROR` `No data fixer registered for heavy_exoframe`, una volta: il gioco la scrive per il tipo di entità del telaio pesante (design exoframe pesante §2.3; la checklist del pesante è `m4p1-pesante-dentro-e-fuori.md`). È nota e innocua come l'altra: dove la voce "Le righe del log" della nota della parte 4b-1 qui sopra dice "Due righe sono note e innocue", con questi jar le righe note sono tre.
+
 ## Cosa c'è da vedere
 
 Dalla parte 4a c'è la **stazione di manutenzione**, il banco dove si montano e si smontano i pezzi e la cella di un telaio piazzato e se ne cambia il lucchetto (e dove nella parte 4b si ripareranno e dipingeranno i telai):

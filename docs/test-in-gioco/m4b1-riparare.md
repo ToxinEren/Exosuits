@@ -10,6 +10,8 @@ Le scritte della mod sono solo in inglese, anche con il gioco in italiano (desig
 
 > **Le parole del comando di debug** (con ogni jar): i passi scrivono `bare`, `scrap` e `off` (`/exoframe debug wear scrap 3`, `/exoframe debug place scrap`, `/exoframe debug wear off`), le parole dei jar della parte 4b-1 e di dopo; se la chat risponde a una di queste con un errore di comando, i jar sono di prima della 4b-1, e con quelli questa checklist non si fa: riprendi i jar come al punto A.
 
+> **Con i jar della prima metà della parte 4p-1 e di dopo** (quelli del branch `m4p1-pesante` o di `main` dopo la prima unione della parte 4p-1) i passi restano come sono, e vale quanto segue. Sulle due varianti Fabric, a ogni avvio, accanto alla riga `ERROR` `No data fixer registered for exoframe` c'è anche la riga `ERROR` `No data fixer registered for heavy_exoframe`, una volta: il gioco la scrive per il tipo di entità del telaio pesante (design exoframe pesante §2.3; la checklist del pesante è `m4p1-pesante-dentro-e-fuori.md`). È nota e innocua come l'altra: dove "Cosa riportare" dice "Tre righe sono note e innocue", con questi jar le righe note sono quattro.
+
 ## Cosa c'è da vedere
 
 Dalla parte 4b-1 i pezzi rotti si riparano.
