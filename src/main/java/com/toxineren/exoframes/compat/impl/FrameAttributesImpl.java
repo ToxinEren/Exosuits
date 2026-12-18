@@ -6,10 +6,14 @@ import com.toxineren.exoframes.core.frame.FrameEffects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+//? if >=1.21 {
+import net.minecraft.core.Holder;
+//?}
 //? if <1.21 {
 /*import com.google.common.collect.MapMaker;
 import java.nio.charset.StandardCharsets;
@@ -43,13 +47,16 @@ import java.util.UUID;*/
  * della corporatura degli effetti, su {@code BLOCK_INTERACTION_RANGE} ed {@code ENTITY_INTERACTION_RANGE} su 1.21.1 e
  * su {@code ForgeMod.BLOCK_REACH} ed {@code ENTITY_REACH} su Forge 1.20.1, dentro {@code apply} e {@code clear}.
  * {@code apply} li mette solo con un bonus diverso da 0 e altrimenti li toglie: il telaio di oggi non ne ha, e i suoi
- * attributi restano quelli di oggi (design exoframe pesante §2.6). Fabric 1.20.1 non ha attributi della portata: li'
+ * attributi restano quelli di oggi (design exoframe pesante §2.6). Per questo con un bonus 0, e in {@code clear},
+ * l'istanza dell'attributo si chiede solo se il modificatore c'e' ({@code setBonus}): chiederla la crea, e su Forge
+ * 1.20.1 per il giocatore non la crea nessun altro (Forge legge la portata con {@code getAttributeValue}); un'istanza
+ * in piu' andrebbe al client e nel salvataggio del giocatore. Fabric 1.20.1 non ha attributi della portata: li'
  * {@code applyReach} e {@code clearReach} non fanno nulla, {@code reach} e' vuota, e la portata del pesante la porta il
  * mixin della mira del client.
  * <p>
  * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same}, {@code applyStep},
- * {@code clearStep}, {@code localStep}, {@code applyReach}, {@code clearReach} e {@code reach}: su 1.21.1 l'id del
- * modificatore e' il ResourceLocation stesso; su 1.20.1 e' un UUID derivato dal ResourceLocation con
+ * {@code clearStep}, {@code localStep}, {@code applyReach}, {@code clearReach}, {@code setBonus} e {@code reach}: su
+ * 1.21.1 l'id del modificatore e' il ResourceLocation stesso; su 1.20.1 e' un UUID derivato dal ResourceLocation con
  * {@code UUID.nameUUIDFromBytes}, quindi uguale a ogni avvio, calcolato una volta sola in un campo statico per
  * ciascuno dei sei modificatori (i due della portata servono solo su Forge).
  */
@@ -127,18 +134,6 @@ public final class FrameAttributesImpl implements FrameAttributes {
     private static void remove(AttributeInstance inst, ResourceLocation id) {
         if (inst != null) {
             inst.removeModifier(key(id));
-        }
-    }
-
-    /**
-     * Un modificatore addendo della portata: c'e' solo con un bonus diverso da 0 ({@link #set}); con 0 si toglie, cosi'
-     * per il telaio di oggi l'attributo resta quello del gioco.
-     */
-    private static void setBonus(AttributeInstance inst, ResourceLocation id, double bonus) {
-        if (bonus != 0.0) {
-            set(inst, id, false, bonus);
-        } else {
-            remove(inst, id);
         }
     }
 
@@ -235,14 +230,26 @@ public final class FrameAttributesImpl implements FrameAttributes {
     //? if >=1.21 {
     /** La portata: i due modificatori del bonus della corporatura, ciascuno solo se il bonus non e' 0. */
     private static void applyReach(LivingEntity e, FrameEffects fx) {
-        setBonus(e.getAttribute(Attributes.BLOCK_INTERACTION_RANGE), BLOCK_REACH, fx.blockReachBonus());
-        setBonus(e.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), ENTITY_REACH, fx.entityReachBonus());
+        setBonus(e, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH, fx.blockReachBonus());
+        setBonus(e, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH, fx.entityReachBonus());
     }
 
-    /** Toglie i due modificatori della portata, se ci sono. */
+    /** Toglie i due modificatori della portata, se ci sono: il bonus 0 di {@link #setBonus}. */
     private static void clearReach(LivingEntity e) {
-        remove(e.getAttribute(Attributes.BLOCK_INTERACTION_RANGE), BLOCK_REACH);
-        remove(e.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), ENTITY_REACH);
+        setBonus(e, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH, 0.0);
+        setBonus(e, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH, 0.0);
+    }
+
+    /**
+     * Un modificatore addendo della portata: c'e' solo con un bonus diverso da 0 ({@link #set}). Con 0 si toglie, e
+     * l'istanza dell'attributo si chiede solo se il modificatore c'e': chiederla la crea.
+     */
+    private static void setBonus(LivingEntity e, Holder<Attribute> attribute, ResourceLocation id, double bonus) {
+        if (bonus != 0.0) {
+            set(e.getAttribute(attribute), id, false, bonus);
+        } else if (e.getAttributes().hasModifier(attribute, key(id))) {
+            remove(e.getAttribute(attribute), id);
+        }
     }
 
     @Override
@@ -254,14 +261,25 @@ public final class FrameAttributesImpl implements FrameAttributes {
     /*// La portata su Forge 1.20.1: i due modificatori del bonus della corporatura sugli attributi della portata di
     // Forge, ciascuno solo se il bonus non e' 0.
     private static void applyReach(LivingEntity e, FrameEffects fx) {
-        setBonus(e.getAttribute(ForgeMod.BLOCK_REACH.get()), BLOCK_REACH, fx.blockReachBonus());
-        setBonus(e.getAttribute(ForgeMod.ENTITY_REACH.get()), ENTITY_REACH, fx.entityReachBonus());
+        setBonus(e, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH, fx.blockReachBonus());
+        setBonus(e, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH, fx.entityReachBonus());
     }
 
-    // Toglie i due modificatori della portata, se ci sono.
+    // Toglie i due modificatori della portata, se ci sono: il bonus 0 di setBonus.
     private static void clearReach(LivingEntity e) {
-        remove(e.getAttribute(ForgeMod.BLOCK_REACH.get()), BLOCK_REACH);
-        remove(e.getAttribute(ForgeMod.ENTITY_REACH.get()), ENTITY_REACH);
+        setBonus(e, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH, 0.0);
+        setBonus(e, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH, 0.0);
+    }
+
+    // Un modificatore addendo della portata: c'e' solo con un bonus diverso da 0 (set). Con 0 si toglie, e l'istanza
+    // dell'attributo si chiede solo se il modificatore c'e': chiederla la crea, e per il giocatore non la crea nessun
+    // altro (Forge legge la portata con getAttributeValue).
+    private static void setBonus(LivingEntity e, Attribute attribute, ResourceLocation id, double bonus) {
+        if (bonus != 0.0) {
+            set(e.getAttribute(attribute), id, false, bonus);
+        } else if (e.getAttributes().hasModifier(attribute, key(id))) {
+            remove(e.getAttribute(attribute), id);
+        }
     }
 
     // Gli attributi, non getBlockReach e getEntityReach, che in creativa aggiungono un di piu' fuori dagli attributi.
