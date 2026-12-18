@@ -29,8 +29,26 @@ import org.junit.jupiter.api.Test;
 /** Parti del pilota che non si disegnano dentro la tuta (design, par. 4.7 e 5.2). */
 class PilotPoseTest {
 
-    /** La geometria generata della tuta. */
+    /** La geometria generata della tuta di oggi. */
     static final String GEO = "/assets/redstone_exoframes/geo/exoframe.geo.json";
+
+    /** Il taglio della mano della tuta di oggi: i cubi che finiscono sotto il polso. */
+    static final double HAND_CUT = 11.25;
+
+    /** La geometria del segnaposto del pesante (design exoframe pesante §4.5), con la mano di quella vera. */
+    static final String HEAVY_GEO = "/assets/redstone_exoframes/geo/exoframe_heavy.geo.json";
+
+    /**
+     * Il taglio della mano del pesante: i 12 cubi della mano finiscono entro il polso (y 14), l'avambraccio sale fino
+     * al gomito (design exoframe pesante §3.5, §10.4).
+     */
+    static final double HEAVY_HAND_CUT = 14.25;
+
+    /**
+     * Quanto il punto d'impugnatura del pesante sta dentro il suo cubo, almeno, da ogni faccia (design exoframe pesante
+     * §10.4).
+     */
+    private static final double HEAVY_GRIP_MARGIN_PX = 0.25;
 
     /**
      * Punto d'impugnatura del gioco base dal perno del braccio, in pixel del modello (y verso il basso):
@@ -134,6 +152,24 @@ class PilotPoseTest {
     }
 
     /**
+     * Nel pesante lo spostamento usa la scala 3 e il sollevamento 36 della sua tabella (design exoframe pesante §3.1,
+     * §3.5): ((3 - 1) x, (3 - 1)(y - 24) + 36, (3 - 1) z). Con la tabella di oggi e' quello di oggi, al bit, nei casi
+     * dei test qui sopra (a riposo, accovacciati, con la skin sottile, con il perno spostato in z).
+     */
+    @Test
+    void heavyHandShiftUsesTheHeavyScaleAndRaise() {
+        assertShift(-10f, -8f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, -5f, 2f, 0f));
+        assertShift(-10f, -1.6f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, -5f, 5.2f, 0f));
+        float[][] pivots = {{-5f, 2f, 0f}, {5f, 2f, 0f}, {-5f, 5.2f, 0f}, {5f, 5.2f, 0f}, {-5f, 2.5f, 0f},
+                {5f, 2f, -1f}};
+        for (float[] p : pivots) {
+            assertEquals(PilotPose.handShiftPx(p[0], p[1], p[2]),
+                    PilotPose.handShiftPx(BuildLook.STANDARD, p[0], p[1], p[2]),
+                    "standard shift at (" + p[0] + ", " + p[1] + ", " + p[2] + ")");
+        }
+    }
+
+    /**
      * L'oggetto impugnato sta nella mano della tuta (design, par. 4.7): il punto d'impugnatura del gioco base, portato
      * sul perno del braccio della tuta, ingrandito di S e spostato di {@link PilotPose#handOffsetPx}, cade dentro un
      * cubo della mano (palmo, dita, pollice) dell'osso frameRightArm o frameLeftArm della geometria generata. I conti
@@ -142,31 +178,86 @@ class PilotPoseTest {
      */
     @Test
     void heldItemGripFallsInsideTheSuitHand() throws IOException {
-        assertGripInHand("frameRightArm", false, -5f);
-        assertGripInHand("frameLeftArm", true, 5f);
+        assertGripInHand("frameRightArm", false);
+        assertGripInHand("frameLeftArm", true);
     }
 
-    private static void assertGripInHand(String bone, boolean leftArm, float pivotX) throws IOException {
-        float side = leftArm ? 1f : -1f;
-        PilotPose.Shift offset = PilotPose.handOffsetPx(leftArm);
-        // Perno del braccio della tuta in pixel della geometria (il perno del modello armatura e' a y = 22).
-        double x = pivotX + side * VANILLA_GRIP_X_PX + offset.x();
-        double y = 22 - (VANILLA_GRIP_Y_PX + offset.y());
-        double z = VANILLA_GRIP_Z_PX + offset.z();
-        List<double[]> hand = handCubes(bone);
+    private static void assertGripInHand(String bone, boolean leftArm) throws IOException {
+        double[] p = gripPoint(leftArm, PilotPose.handOffsetPx(leftArm));
+        List<double[]> hand = handCubes(GEO, bone, HAND_CUT);
         assertTrue(hand.size() > 3, "mano di " + bone + " non trovata");
-        boolean inside = false;
-        for (double[] c : hand) {
-            inside |= x >= c[0] && x <= c[3] && y >= c[1] && y <= c[4] && z >= c[2] && z <= c[5];
-        }
-        assertTrue(inside, "impugnatura di " + bone + " in (" + x + ", " + y + ", " + z + "), fuori dalla mano");
+        assertTrue(cubesHolding(hand, p, 0) > 0,
+                "impugnatura di " + bone + " in (" + p[0] + ", " + p[1] + ", " + p[2] + "), fuori dalla mano");
     }
 
-    /** I cubi della mano di un osso del telaio: quelli che finiscono sotto il polso (y <= 11,25). */
-    static List<double[]> handCubes(String bone) throws IOException {
+    /**
+     * L'oggetto nel pugno del pesante (design exoframe pesante §3.5, §10.4): con l'impugnatura della sua tabella
+     * (0,75 in fuori, 0 lungo il braccio, +0,75 in z) il punto d'impugnatura del gioco base va in (-6,75; 12; -1,25)
+     * per il braccio destro (x = -5 - 1 - 0,75, y = 22 - (10 + 0), z = -2 + 0,75), nella base della terza colonna di
+     * dita della mano del segnaposto, che ha i cubi di quella vera (design exoframe pesante §4.5), ad almeno 0,25 da
+     * ogni faccia; il sinistro e' lo specchio. Il taglio a y <= 14,25 prende i 12 cubi della mano. Con la terna del
+     * pacchetto (1,125 in fuori, 0, 0) il punto, (-7,125; 12; -2), cade fuori dalla mano: fra due colonne di dita e
+     * davanti a loro.
+     */
+    @Test
+    void heavyGripFallsInsideTheHeavyHand() throws IOException {
+        List<double[]> right = handCubes(HEAVY_GEO, "frameRightArm", HEAVY_HAND_CUT);
+        List<double[]> left = handCubes(HEAVY_GEO, "frameLeftArm", HEAVY_HAND_CUT);
+        assertEquals(12, right.size(), "cubes of frameRightArm ending at y <= " + HEAVY_HAND_CUT);
+        assertEquals(12, left.size(), "cubes of frameLeftArm ending at y <= " + HEAVY_HAND_CUT);
+
+        double[] rightGrip = gripPoint(false, PilotPose.handOffsetPx(BuildLook.HEAVY, false));
+        assertPoint(-6.75, 12, -1.25, rightGrip);
+        assertEquals(1, cubesHolding(right, rightGrip, HEAVY_GRIP_MARGIN_PX),
+                "cubes of frameRightArm holding the grip at least " + HEAVY_GRIP_MARGIN_PX + " from every face");
+        double[] leftGrip = gripPoint(true, PilotPose.handOffsetPx(BuildLook.HEAVY, true));
+        assertPoint(6.75, 12, -1.25, leftGrip);
+        assertEquals(1, cubesHolding(left, leftGrip, HEAVY_GRIP_MARGIN_PX),
+                "cubes of frameLeftArm holding the grip at least " + HEAVY_GRIP_MARGIN_PX + " from every face");
+
+        BuildLook h = BuildLook.HEAVY;
+        BuildLook packageGrip = new BuildLook(h.scale(), h.pilotRaisePx(), h.palmOutPx(), h.palmDownPx(),
+                h.palmZPx(), 1.125f, 0f, 0f, h.armScale(), h.armShiftPx(), h.headDownLimitDeg());
+        double[] packagePoint = gripPoint(false, PilotPose.handOffsetPx(packageGrip, false));
+        assertPoint(-7.125, 12, -2, packagePoint);
+        assertEquals(0, cubesHolding(right, packagePoint, 0), "cubes of frameRightArm holding the package's grip");
+    }
+
+    /**
+     * Il punto d'impugnatura del gioco base portato nella mano della tuta, in pixel della geometria (y verso l'alto,
+     * piedi a 0): il perno del braccio della tuta (x = -5 per il destro, 5 per il sinistro; y = 22, il perno del
+     * modello armatura) piu' il punto del gioco base nel sistema del braccio e lo spostamento dell'impugnatura. I conti
+     * sono nel sistema del braccio della tuta non scalato: la tuta e' la geometria scalata, quindi tutto cio' che segue
+     * la scala vale in quei pixel.
+     */
+    private static double[] gripPoint(boolean leftArm, PilotPose.Shift offset) {
+        float side = leftArm ? 1f : -1f;
+        float pivotX = 5f * side;
+        return new double[] {pivotX + side * VANILLA_GRIP_X_PX + offset.x(), 22 - (VANILLA_GRIP_Y_PX + offset.y()),
+                VANILLA_GRIP_Z_PX + offset.z()};
+    }
+
+    /** Quanti cubi contengono il punto con almeno {@code margin} pixel da ogni faccia (0: anche sulle facce). */
+    private static int cubesHolding(List<double[]> cubes, double[] p, double margin) {
+        double m = margin - 1e-9;
+        int n = 0;
+        for (double[] c : cubes) {
+            if (p[0] - c[0] >= m && c[3] - p[0] >= m && p[1] - c[1] >= m && c[4] - p[1] >= m && p[2] - c[2] >= m
+                    && c[5] - p[2] >= m) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * I cubi della mano di un osso del telaio nella geometria data: quelli che finiscono sotto il polso, entro il
+     * taglio (y <= 11,25 per la tuta di oggi, 14,25 per il pesante).
+     */
+    static List<double[]> handCubes(String geo, String bone, double cut) throws IOException {
         List<double[]> cubes = new ArrayList<>();
-        try (InputStream in = PilotPoseTest.class.getResourceAsStream(GEO)) {
-            assertNotNull(in, "risorsa assente: " + GEO);
+        try (InputStream in = PilotPoseTest.class.getResourceAsStream(geo)) {
+            assertNotNull(in, "risorsa assente: " + geo);
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                 JsonObject geometry = JsonParser.parseReader(reader).getAsJsonObject()
                         .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
@@ -183,7 +274,7 @@ class PilotPoseTest {
                             min[i] = c.getAsJsonArray("origin").get(i).getAsDouble();
                             max[i] = min[i] + c.getAsJsonArray("size").get(i).getAsDouble();
                         }
-                        if (max[1] <= 11.25) {
+                        if (max[1] <= cut) {
                             cubes.add(new double[] {min[0], min[1], min[2], max[0], max[1], max[2]});
                         }
                     }
@@ -197,6 +288,12 @@ class PilotPoseTest {
         assertEquals(x, shift.x(), 1e-4, "x");
         assertEquals(y, shift.y(), 1e-4, "y");
         assertEquals(z, shift.z(), 1e-4, "z");
+    }
+
+    private static void assertPoint(double x, double y, double z, double[] p) {
+        assertEquals(x, p[0], 1e-9, "x");
+        assertEquals(y, p[1], 1e-9, "y");
+        assertEquals(z, p[2], 1e-9, "z");
     }
 
     private static Set<BodyPart> hidden(PieceSlot slot, PieceView piece) {

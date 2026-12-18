@@ -34,14 +34,51 @@ class FirstPersonArmTest {
      */
     @Test
     void suitPalmIsTheCentreOfThePalmCubeOfTheGeneratedGeometry() throws IOException {
-        double[] right = palmCentre("frameRightArm");
+        double[] right = palmCentre(PilotPoseTest.GEO, "frameRightArm", PilotPoseTest.HAND_CUT);
         assertShift((float) (right[0] + 5), (float) (22 - right[1]), (float) right[2],
                 FirstPersonArm.suitPalmPx(false));
         assertShift(-4.75f, 12.625f, 0f, FirstPersonArm.suitPalmPx(false));
 
-        double[] left = palmCentre("frameLeftArm");
+        double[] left = palmCentre(PilotPoseTest.GEO, "frameLeftArm", PilotPoseTest.HAND_CUT);
         assertShift((float) (left[0] - 5), (float) (22 - left[1]), (float) left[2], FirstPersonArm.suitPalmPx(true));
         assertShift(4.75f, 12.625f, 0f, FirstPersonArm.suitPalmPx(true));
+    }
+
+    /**
+     * Il palmo del pesante (design exoframe pesante §3.5): il centro del cubo del palmo di frameRightArm nel
+     * segnaposto, che ha la mano di quella vera (design exoframe pesante §4.5), meno il perno (-5, 22), con la z:
+     * (-2,125; 8,875; -0,125); il sinistro e' lo specchio in x.
+     */
+    @Test
+    void heavyPalmIsTheCentreOfTheHeavyPalmCube() throws IOException {
+        double[] right = palmCentre(PilotPoseTest.HEAVY_GEO, "frameRightArm", PilotPoseTest.HEAVY_HAND_CUT);
+        assertShift((float) (right[0] + 5), (float) (22 - right[1]), (float) right[2],
+                FirstPersonArm.suitPalmPx(BuildLook.HEAVY, false));
+        assertShift(-2.125f, 8.875f, -0.125f, FirstPersonArm.suitPalmPx(BuildLook.HEAVY, false));
+
+        double[] left = palmCentre(PilotPoseTest.HEAVY_GEO, "frameLeftArm", PilotPoseTest.HEAVY_HAND_CUT);
+        assertShift((float) (left[0] - 5), (float) (22 - left[1]), (float) left[2],
+                FirstPersonArm.suitPalmPx(BuildLook.HEAVY, true));
+        assertShift(2.125f, 8.875f, -0.125f, FirstPersonArm.suitPalmPx(BuildLook.HEAVY, true));
+    }
+
+    /**
+     * Il braccio del pesante in prima persona a K 1,3 senza spostamento (design exoframe pesante §3.5, §10.4): il
+     * perno va nella mano del gioco base meno K volte il palmo del pesante, cosi' il palmo cade sulla mano del gioco
+     * base. Con la tabella di oggi il perno e' quello di oggi, a K 1,3 con lo spostamento 4,5, al bit.
+     */
+    @Test
+    void heavyArmTakesItsScaleAndShift() {
+        assertShift(1.7625f, -3.5375f, 0.1625f, FirstPersonArm.pivotShiftPx(BuildLook.HEAVY, false));
+        assertShift(-1.7625f, -3.5375f, 0.1625f, FirstPersonArm.pivotShiftPx(BuildLook.HEAVY, true));
+        for (boolean left : ARMS) {
+            PilotPose.Shift palm = plus(FirstPersonArm.pivotShiftPx(BuildLook.HEAVY, left),
+                    times(1.3f, FirstPersonArm.suitPalmPx(BuildLook.HEAVY, left)));
+            PilotPose.Shift hand = FirstPersonArm.baseHandPx(left);
+            assertShift(hand.x(), hand.y(), hand.z(), palm);
+            assertEquals(FirstPersonArm.pivotShiftPx(left, 1.3f, 4.5f),
+                    FirstPersonArm.pivotShiftPx(BuildLook.STANDARD, left), left ? "left arm" : "right arm");
+        }
     }
 
     /** Il perno va in h_v - K * h_s: cosi' il palmo (h_s), ingrandito di K, cade sul centro della mano di base. */
@@ -125,10 +162,10 @@ class FirstPersonArmTest {
         assertMirror(FirstPersonArm.pivotShiftPx(false, 1.3f, 4.5f), FirstPersonArm.pivotShiftPx(true, 1.3f, 4.5f));
     }
 
-    /** Il centro del cubo piu' grande, per volume, fra quelli della mano dell'osso. */
-    private static double[] palmCentre(String bone) throws IOException {
-        List<double[]> hand = PilotPoseTest.handCubes(bone);
-        assertTrue(hand.size() > 3, "mano di " + bone + " non trovata in " + PilotPoseTest.GEO);
+    /** Il centro del cubo piu' grande, per volume, fra quelli della mano dell'osso nella geometria data. */
+    private static double[] palmCentre(String geo, String bone, double cut) throws IOException {
+        List<double[]> hand = PilotPoseTest.handCubes(geo, bone, cut);
+        assertTrue(hand.size() > 3, "mano di " + bone + " non trovata in " + geo);
         double[] palm = hand.get(0);
         for (double[] c : hand) {
             if (volume(c) > volume(palm)) {

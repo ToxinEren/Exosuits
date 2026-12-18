@@ -21,7 +21,8 @@ import net.minecraft.world.entity.LivingEntity;
  * modello nel telaio di oggi, 36 nel pesante, design exoframe pesante §3.1), perde le gambe (sempre) e le parti che la
  * regola della corporatura copre ({@link #hiddenParts}: nel telaio di oggi ogni pezzo montato la sua, nel pesante il
  * torso tutto il pilota, design exoframe pesante §3.2), e l'oggetto impugnato passa nella mano della tuta, ingrandito
- * di {@link SuitScale#S}.
+ * della scala della corporatura ({@link BuildLook#scale}: {@link SuitScale#S} nel telaio di oggi, 3 nel pesante),
+ * con l'impugnatura della sua mano ({@link #handOffsetPx(BuildLook, boolean)}, design exoframe pesante §3.5, §10.4).
  * <p>
  * Il sollevamento e' nello spazio del modello, dopo le rotazioni della posa (sdraiato, nuoto, caduta della morte) e
  * dopo l'attributo {@code scale} di 1.21.1: pilota e tuta (che lo annulla in {@link SuitLayer}, nello stesso spazio)
@@ -105,23 +106,25 @@ public final class PilotPose {
     }
 
     /**
-     * Spostamento dal perno di un braccio del pilota, in (x, y, z) pixel del modello, al perno del braccio della tuta.
-     * La tuta e' il modello scalato di S attorno ai piedi (y = 24) e abbassato del sollevamento, e il suo osso del
-     * braccio segue la posizione del braccio del modello di base: ((S - 1) x, (S - 1)(y - 24) + sollevamento,
-     * (S - 1) z). A riposo (perno (+-5, 2, 0)) da' (+-3,25, 1,3, 0) a S = 1,65; cambia accovacciati (y = 5,2) e con
-     * la skin sottile (y = 2,5). Java puro.
+     * Spostamento dal perno di un braccio del pilota al perno del braccio della tuta nel telaio di oggi:
+     * {@link #handShiftPx(BuildLook, float, float, float)} con la sua tabella. Java puro.
      */
     static Shift handShiftPx(float x, float y, float z) {
-        float k = SuitScale.S - 1f;
-        return new Shift(k * x, k * (y - FEET_Y_PX) + SuitScale.PILOT_RAISE_PX, k * z);
+        return handShiftPx(BuildLook.STANDARD, x, y, z);
     }
 
     /**
-     * True se il disegno del giocatore va adattato alla tuta: la indossa ({@link SuitLayer#wearsSuit}) e non e'
-     * spettatore (per lo spettatore il gioco non disegna i layer, quindi nemmeno la tuta). Non lancia mai.
+     * Spostamento dal perno di un braccio del pilota, in (x, y, z) pixel del modello, al perno del braccio della tuta
+     * della corporatura. La tuta e' il modello scalato di S ({@link BuildLook#scale}) attorno ai piedi (y = 24) e
+     * abbassato del sollevamento ({@link BuildLook#pilotRaisePx}), e il suo osso del braccio segue la posizione del
+     * braccio del modello di base: ((S - 1) x, (S - 1)(y - 24) + sollevamento, (S - 1) z). A riposo (perno
+     * (+-5, 2, 0)) da' (+-3,25, 1,3, 0) nel telaio di oggi (S = 1,65, sollevamento 15,6) e (+-10, -8, 0) nel pesante
+     * (S = 3, sollevamento 36, design exoframe pesante §3.1, §3.5); cambia accovacciati (y = 5,2) e con la skin
+     * sottile (y = 2,5). Java puro.
      */
-    public static boolean applies(AbstractClientPlayer player) {
-        return SuitLayer.wearsSuit(player) && !player.isSpectator();
+    static Shift handShiftPx(BuildLook look, float x, float y, float z) {
+        float k = look.scale() - 1f;
+        return new Shift(k * x, k * (y - FEET_Y_PX) + look.pilotRaisePx(), k * z);
     }
 
     /** Solleva il disegno del pilota quanto nel telaio di oggi: {@link #raise(PoseStack, float)} con il suo numero. */
@@ -168,31 +171,60 @@ public final class PilotPose {
     }
 
     /**
-     * Prima di {@code translateToHand}, nello spazio del modello del giocatore: dal perno attuale del braccio del
-     * pilota a quello del braccio della tuta ({@link #handShiftPx}).
+     * Prima di {@code translateToHand}, nel telaio di oggi: {@link #beforeHandTransform(PoseStack, ModelPart,
+     * BuildLook)} con la sua tabella.
      */
     public static void beforeHandTransform(PoseStack pose, ModelPart arm) {
-        Shift shift = handShiftPx(arm.x, arm.y, arm.z);
+        beforeHandTransform(pose, arm, BuildLook.STANDARD);
+    }
+
+    /**
+     * Prima di {@code translateToHand}, nello spazio del modello del giocatore: dal perno attuale del braccio del
+     * pilota a quello del braccio della tuta della corporatura ({@link #handShiftPx(BuildLook, float, float, float)}).
+     */
+    public static void beforeHandTransform(PoseStack pose, ModelPart arm, BuildLook look) {
+        Shift shift = handShiftPx(look, arm.x, arm.y, arm.z);
         pose.translate(shift.x() / 16f, shift.y() / 16f, shift.z() / 16f);
     }
 
     /**
-     * Spostamento dal punto d'impugnatura del gioco base a quello della mano della tuta, nel sistema del braccio e in
-     * pixel della tuta non scalata (y verso il basso): verso l'esterno (x negativa per il braccio destro, positiva per
-     * il sinistro) e verso la mano. Java puro.
+     * Spostamento dal punto d'impugnatura del gioco base a quello della mano della tuta nel telaio di oggi:
+     * {@link #handOffsetPx(BuildLook, boolean)} con la sua tabella. Java puro.
      */
     static Shift handOffsetPx(boolean leftArm) {
-        return new Shift(leftArm ? HAND_OFFSET_OUT_PX : -HAND_OFFSET_OUT_PX, HAND_OFFSET_DOWN_PX, 0f);
+        return handOffsetPx(BuildLook.STANDARD, leftArm);
     }
 
     /**
-     * Dopo {@code translateToHand}: l'oggetto e la sua distanza dal perno crescono come la tuta, e l'oggetto passa
-     * dalla mano del gioco base a quella della tuta ({@link #handOffsetPx}), nel sistema del braccio: segue il braccio
-     * in ogni posa.
+     * Spostamento dal punto d'impugnatura del gioco base a quello della mano della tuta della corporatura, nel sistema
+     * del braccio e in pixel della tuta non scalata (y verso il basso): verso l'esterno (x negativa per il braccio
+     * destro, positiva per il sinistro), verso la mano e in z, verso le dita. Nel telaio di oggi
+     * {@link #HAND_OFFSET_OUT_PX} in fuori e {@link #HAND_OFFSET_DOWN_PX} verso la mano, nel pugno; nel pesante 0,75 in
+     * fuori, 0 lungo il braccio e +0,75 in z, nella base della terza colonna di dita della sua mano, ad almeno 0,25 da
+     * ogni faccia (design exoframe pesante §3.5, §10.4). Java puro.
+     */
+    static Shift handOffsetPx(BuildLook look, boolean leftArm) {
+        return new Shift(leftArm ? look.gripOutPx() : -look.gripOutPx(), look.gripDownPx(), look.gripZPx());
+    }
+
+    /**
+     * Dopo {@code translateToHand}, nel telaio di oggi: {@link #afterHandTransform(PoseStack, boolean, BuildLook)} con
+     * la sua tabella.
      */
     public static void afterHandTransform(PoseStack pose, boolean leftArm) {
-        pose.scale(SuitScale.S, SuitScale.S, SuitScale.S);
-        Shift offset = handOffsetPx(leftArm);
+        afterHandTransform(pose, leftArm, BuildLook.STANDARD);
+    }
+
+    /**
+     * Dopo {@code translateToHand}: l'oggetto e la sua distanza dal perno crescono come la tuta della corporatura
+     * ({@link BuildLook#scale}: 1,65 nel telaio di oggi, 3 nel pesante, design exoframe pesante §3.5), e l'oggetto
+     * passa dalla mano del gioco base a quella della tuta ({@link #handOffsetPx(BuildLook, boolean)}), nel sistema del
+     * braccio: segue il braccio in ogni posa.
+     */
+    public static void afterHandTransform(PoseStack pose, boolean leftArm, BuildLook look) {
+        float scale = look.scale();
+        pose.scale(scale, scale, scale);
+        Shift offset = handOffsetPx(look, leftArm);
         pose.translate(offset.x() / 16f, offset.y() / 16f, offset.z() / 16f);
     }
 
@@ -202,8 +234,9 @@ public final class PilotPose {
      * In coda a {@code PlayerRenderer.scale(AbstractClientPlayer, PoseStack, float)}, che
      * {@code LivingEntityRenderer.render} chiama dentro il proprio push/pop dopo rotazioni e ribaltamento: solleva il
      * pilota di quanto dice la corporatura della vista ({@link BuildLook#pilotRaisePx}, design exoframe pesante §3.1),
-     * lo stesso sollevamento che {@link SuitLayer} annulla per la tuta; il sollevamento sparisce con quel pop. Stesse
-     * condizioni di {@link #applies}.
+     * lo stesso sollevamento che {@link SuitLayer} annulla per la tuta; il sollevamento sparisce con quel pop. Solo per
+     * chi indossa la tuta ({@link SuitLayer#suitView}) e non e' spettatore (per lo spettatore il gioco non disegna i
+     * layer, quindi nemmeno la tuta), come gli altri punti d'ingresso; nessuno lancia.
      */
     public static void onScale(AbstractClientPlayer player, PoseStack pose) {
         if (!player.isSpectator()) {
@@ -229,19 +262,29 @@ public final class PilotPose {
 
     /**
      * Prima di {@code translateToHand} in {@code ItemInHandLayer.renderArmWithItem}; {@code model} e' il modello del
-     * layer, di cui si legge il braccio che impugna.
+     * layer, di cui si legge il braccio che impugna. I numeri sono quelli della corporatura della vista del giocatore
+     * ({@link BuildLook#of}, con la corporatura che il client legge dal segnaposto del torso, design exoframe pesante
+     * §2.4).
      */
     public static void onBeforeHand(LivingEntity entity, EntityModel<?> model, PoseStack pose, HumanoidArm arm) {
         if (model instanceof HumanoidModel<?> humanoid && entity instanceof AbstractClientPlayer player
-                && applies(player)) {
-            beforeHandTransform(pose, arm == HumanoidArm.LEFT ? humanoid.leftArm : humanoid.rightArm);
+                && !player.isSpectator()) {
+            SuitView view = SuitLayer.suitView(player);
+            if (view != null) {
+                beforeHandTransform(pose, arm == HumanoidArm.LEFT ? humanoid.leftArm : humanoid.rightArm,
+                        BuildLook.of(view.build()));
+            }
         }
     }
 
-    /** Subito dopo {@code translateToHand} in {@code ItemInHandLayer.renderArmWithItem}; stesse condizioni di prima. */
+    /** Subito dopo {@code translateToHand} in {@code ItemInHandLayer.renderArmWithItem}; come prima. */
     public static void onAfterHand(LivingEntity entity, EntityModel<?> model, PoseStack pose, HumanoidArm arm) {
-        if (model instanceof HumanoidModel<?> && entity instanceof AbstractClientPlayer player && applies(player)) {
-            afterHandTransform(pose, arm == HumanoidArm.LEFT);
+        if (model instanceof HumanoidModel<?> && entity instanceof AbstractClientPlayer player
+                && !player.isSpectator()) {
+            SuitView view = SuitLayer.suitView(player);
+            if (view != null) {
+                afterHandTransform(pose, arm == HumanoidArm.LEFT, BuildLook.of(view.build()));
+            }
         }
     }
 }

@@ -61,6 +61,18 @@ class HudLayoutTest {
     private static final int NO_CELL_TEXT = 57;
     /** La durata massima del Rottame nella config predefinita. */
     private static final int SCRAP_MAX = 180;
+    /**
+     * Il braccio della tuta di oggi in prima persona, a 960x540 con la scala 2: il riquadro 286x205+674+335 (design M3
+     * §13), cioe' dal bordo w/2 + 97 e alto 102,5 nell'interfaccia di 480x270 (vedi {@link #arm}).
+     */
+    private static final double ARM_EDGE_PX = 97;
+    private static final double ARM_TOP_PX = 102.5;
+    /**
+     * Il braccio del pesante in prima persona, a K 1,3 senza spostamento (design exoframe pesante §10.4): il riquadro
+     * 231x170+670+370 della geometria vera, cioe' dal bordo w/2 + 95 e alto 85.
+     */
+    private static final double HEAVY_ARM_EDGE_PX = 95;
+    private static final double HEAVY_ARM_TOP_PX = 85;
 
     @Test
     void groupSitsInTheCornerOppositeTheMainHand() {
@@ -106,6 +118,23 @@ class HudLayoutTest {
 
     @Test
     void groupAvoidsTheArmTheHotbarTheOffhandTheChatAndTheCrosshair() {
+        assertGroupAvoids(ARM_EDGE_PX, ARM_TOP_PX);
+    }
+
+    /**
+     * Lo stesso con il braccio del pesante in prima persona (design exoframe pesante §10.4), a K 1,3 senza
+     * spostamento: piu' piccolo e piu' basso di quello di oggi, dal bordo {@code w/2 + 95 k}, alto {@code 85 k}.
+     */
+    @Test
+    void groupAvoidsTheHeavyArm() {
+        assertGroupAvoids(HEAVY_ARM_EDGE_PX, HEAVY_ARM_TOP_PX);
+    }
+
+    /**
+     * In ogni grandezza, con le due mani e con i due livelli che hanno la piastra, il gruppo sta nell'interfaccia e non
+     * tocca gli elementi del gioco base, con il braccio dato (vedi {@link #arm}).
+     */
+    private static void assertGroupAvoids(double armEdgePx, double armTopPx) {
         for (int[] size : allSizes()) {
             int w = size[0];
             int h = size[1];
@@ -115,7 +144,7 @@ class HudLayoutTest {
                     String where = level + " plate " + plate + " at " + w + "x" + h
                             + (mainRight ? ", right hand" : ", left hand");
                     assertTrue(new Rect(0, 0, w, h).contains(plate), where + " leaves the interface");
-                    for (Area area : vanilla(w, h, mainRight)) {
+                    for (Area area : vanilla(w, h, mainRight, armEdgePx, armTopPx)) {
                         assertFalse(area.touches(plate), where + " touches " + area);
                     }
                 }
@@ -442,23 +471,24 @@ class HudLayoutTest {
     /**
      * Gli elementi del gioco base che il gruppo non tocca, per la mano principale data, in pixel dell'interfaccia con
      * numeri decimali (le grandezze del controllo del design, §12 e anteprime.py): il braccio della tuta di quella
-     * mano, la fascia della barra degli oggetti con le barre di stato, lo slot della seconda mano di quella mano, le
-     * righe della chat e il mirino.
+     * mano (con i due numeri di {@link #arm}), la fascia della barra degli oggetti con le barre di stato, lo slot della
+     * seconda mano di quella mano, le righe della chat e il mirino.
      */
-    private static List<Area> vanilla(int w, int h, boolean mainRight) {
-        return List.of(arm(w, h, mainRight), hotbarBand(w, h), offhand(w, h, mainRight), chat(h), crosshair(w, h));
+    private static List<Area> vanilla(int w, int h, boolean mainRight, double armEdgePx, double armTopPx) {
+        return List.of(arm(w, h, mainRight, armEdgePx, armTopPx), hotbarBand(w, h), offhand(w, h, mainRight),
+                chat(h), crosshair(w, h));
     }
 
     /**
      * Il braccio della tuta in prima persona (D2): misurato solo a 960x540 con la scala 2, qui scalato con l'altezza
-     * come il disegno in prima persona ({@code k = h / 270}), dal fondo, alto {@code 102,5 k}, dal bordo
-     * {@code w/2 + 97 k} al lato della mano. Una deduzione del design (§5.12 e §12), che gli scatti provano solo a
-     * 960x540.
+     * come il disegno in prima persona ({@code k = h / 270}), dal fondo, alto {@code topPx k}, dal bordo
+     * {@code w/2 + edgePx k} al lato della mano: 97 e 102,5 per il telaio di oggi, 95 e 85 per il pesante (design
+     * exoframe pesante §10.4). Una deduzione del design (§5.12 e §12), che gli scatti provano solo a 960x540.
      */
-    private static Area arm(int w, int h, boolean mainRight) {
+    private static Area arm(int w, int h, boolean mainRight, double edgePx, double topPx) {
         double k = h / 270.0;
-        double edge = w / 2.0 + 97 * k;
-        double top = h - 102.5 * k;
+        double edge = w / 2.0 + edgePx * k;
+        double top = h - topPx * k;
         return mainRight ? new Area("the right arm", edge, top, w, h) : new Area("the left arm", 0, top, w - edge, h);
     }
 

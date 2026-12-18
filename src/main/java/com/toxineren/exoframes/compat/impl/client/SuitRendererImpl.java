@@ -3,6 +3,7 @@ package com.toxineren.exoframes.compat.impl.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.toxineren.exoframes.RedstoneExoframes;
+import com.toxineren.exoframes.client.BuildLook;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.client.SuitBoneRules;
 import com.toxineren.exoframes.compat.client.SuitRenderer;
@@ -57,6 +58,10 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * {@link #renderArm} passa dallo stesso disegno con la regola di un braccio solo
  * ({@link SuitBoneRules#visibleForArm}); la visibilita' si decide a ogni disegno per tutte le ossa di
  * {@link SuitBoneRules#BONES}, quindi nessun disegno eredita ossa accese o spente da quello di prima.
+ * <p>
+ * La posa delle ossa di primo livello la copia GeckoLib dal modello di base; il renderer del pesante ferma poi la testa
+ * della tuta a 20 gradi in giu' ({@link #applyBaseTransformations}, design exoframe pesante §3.2), quello del telaio di
+ * oggi la lascia com'e'.
  * <p>
  * Differenze chiuse: il package di {@code DyeableGeoArmorRenderer} e di {@code Color} ({@code renderer} e
  * {@code core.object} in GeckoLib 4.8, {@code renderer.specialty} e {@code util} in 4.9); {@code prepForRender} a 4
@@ -150,8 +155,32 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
                     : SuitBoneRules.visibleForArm(name, view, arm), missing);
         }
         if (!missing.isEmpty()) {
-            RedstoneExoframes.LOGGER.warn("Suit geometry has no bones named {}: skipped (logged once per session)",
-                    missing);
+            RedstoneExoframes.LOGGER.warn(
+                    "Suit geometry has no bones named {}: skipped (logged once per session and per build)", missing);
+        }
+    }
+
+    /**
+     * La posa delle ossa di primo livello copiata dal modello di base, come fa GeckoLib, poi il limite della testa
+     * della corporatura ({@link BuildLook#headDownLimitDeg}): con un limite finito, la rotX dell'osso della testa non
+     * scende sotto meno il limite, perche' guardare in giu' e' una rotX negativa (GeckoLib copia la xRot della parte
+     * con il segno cambiato). Nel pesante la testa della tuta guarda in giu' al piu' di 20 gradi, perche' oltre il
+     * collo del telaio scenderebbe sotto il soffitto dell'abitacolo; verso l'alto e di lato resta com'e', e il telaio
+     * di oggi non ha limiti (design exoframe pesante §3.2). GeckoLib chiama questo metodo in {@code preRender}, prima
+     * di {@code handleAnimations}, che riporta all'istantanea solo le ossa la cui rotazione non e' cambiata nel
+     * fotogramma: la rotX scritta qui arriva al disegno, e anche alla passata delle luci, che rifa' {@code preRender}
+     * (design exoframe pesante §10.3). Cambia solo l'osso: la parte del modello di base, e con lei la visuale, resta
+     * com'e'. Stesse righe in GeckoLib 4.8 e 4.9: nessuna differenza per versione.
+     */
+    @Override
+    protected void applyBaseTransformations(HumanoidModel<?> baseModel) {
+        super.applyBaseTransformations(baseModel);
+        float limitDeg = BuildLook.of(build).headDownLimitDeg();
+        if (head != null && Float.isFinite(limitDeg)) {
+            float lowest = (float) -Math.toRadians(limitDeg);
+            if (head.getRotX() < lowest) {
+                head.setRotX(lowest);
+            }
         }
     }
 

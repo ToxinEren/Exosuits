@@ -17,13 +17,16 @@ import org.joml.Quaternionf;
  * lato con lo stato e i colori che mostra la terza persona. Il braccio del pilota e la sua manica non si disegnano.
  * Senza la tuta, e con un altro oggetto in mano, non cambia nulla.
  * <p>
- * <b>Grandezza e posto.</b> Il braccio si disegna {@link #SCALE} volte la sua misura di modello, messo in modo che il
- * centro del palmo della tuta cada sul centro della mano del gioco base, spostato di {@link #SIDE_SHIFT_PX} pixel
- * lungo {@link #sideDirection}. Nel sistema del braccio (origine nel perno, assi ruotati come il braccio di base, pixel
- * del modello, y verso la mano), con {@code h_v} = {@link #baseHandPx}, {@code h_s} = {@link #suitPalmPx} e
- * {@code d = SIDE_SHIFT_PX * sideDirection}, un punto {@code X} del braccio della tuta va in
- * {@code h_v + d + K * (X - h_s)}: il palmo ({@code X = h_s}) cade su {@code h_v + d}, e il perno ({@code X = 0}) va in
- * {@code h_v + d - K * h_s} ({@link #pivotShiftPx}).
+ * <b>Grandezza e posto.</b> Il braccio si disegna K volte la sua misura di modello, messo in modo che il centro del
+ * palmo della tuta cada sul centro della mano del gioco base, spostato di s pixel lungo {@link #sideDirection}. K, s e
+ * il palmo sono della corporatura della vista ({@link BuildLook#armScale}, {@link BuildLook#armShiftPx} e il palmo con
+ * la sua z, {@link #suitPalmPx(BuildLook, boolean)}): nel telaio di oggi K {@link #SCALE} e s {@link #SIDE_SHIFT_PX};
+ * nel pesante K 1,3 senza spostamento, l'unico candidato che passa i criteri al primo giro, con il palmo del pesante
+ * (design exoframe pesante §3.5, §10.4). Nel sistema del braccio (origine nel perno, assi ruotati come il braccio di
+ * base, pixel del modello, y verso la mano), con {@code h_v} = {@link #baseHandPx}, {@code h_s} = il palmo e
+ * {@code d = s * sideDirection}, un punto {@code X} del braccio della tuta va in {@code h_v + d + K * (X - h_s)}: il
+ * palmo ({@code X = h_s}) cade su {@code h_v + d}, e il perno ({@code X = 0}) va in {@code h_v + d - K * h_s}
+ * ({@link #pivotShiftPx(BuildLook, boolean)}).
  * <p>
  * <b>Perche' nel sistema del braccio.</b> E' il sistema in cui il renderer della tuta mette l'osso del braccio (ne
  * copia perno e rotazione dal braccio del modello di base), quindi l'aritmetica vale in ogni posa: l'oscillazione del
@@ -138,11 +141,21 @@ public final class FirstPersonArm {
     }
 
     /**
-     * Il centro del palmo della tuta nel sistema del braccio, in pixel della tuta non scalata dal perno (y verso la
-     * mano): x negativa per il braccio destro, positiva per il sinistro. Java puro.
+     * Il centro del palmo della tuta di oggi nel sistema del braccio: {@link #suitPalmPx(BuildLook, boolean)} con la
+     * sua tabella. Java puro.
      */
     static PilotPose.Shift suitPalmPx(boolean leftArm) {
-        return new PilotPose.Shift(leftArm ? SUIT_PALM_OUT_PX : -SUIT_PALM_OUT_PX, SUIT_PALM_DOWN_PX, 0f);
+        return suitPalmPx(BuildLook.STANDARD, leftArm);
+    }
+
+    /**
+     * Il centro del palmo della tuta della corporatura nel sistema del braccio, in pixel della tuta non scalata dal
+     * perno (y verso la mano): x negativa per il braccio destro, positiva per il sinistro, e la z del palmo. Nel telaio
+     * di oggi ({@link #SUIT_PALM_OUT_PX}, {@link #SUIT_PALM_DOWN_PX}, 0); nel pesante (2,125; 8,875; -0,125), il centro
+     * del cubo del palmo della sua mano (design exoframe pesante §3.5, §4.5). Java puro.
+     */
+    static PilotPose.Shift suitPalmPx(BuildLook look, boolean leftArm) {
+        return new PilotPose.Shift(leftArm ? look.palmOutPx() : -look.palmOutPx(), look.palmDownPx(), look.palmZPx());
     }
 
     /**
@@ -154,16 +167,32 @@ public final class FirstPersonArm {
     }
 
     /**
-     * Dove va il perno del braccio della tuta, in pixel dal perno del braccio di base e nel suo sistema:
+     * Dove va il perno del braccio della tuta di oggi, con il palmo di oggi e la grandezza e lo spostamento dati:
      * {@code baseHandPx + sideShiftPx * sideDirection - scale * suitPalmPx}. Cosi' il palmo, ingrandito di
      * {@code scale} attorno al perno spostato, cade sul centro della mano di base piu' lo spostamento laterale. A
      * spostamento zero, braccio destro: (6,8375, -12,83125, 0) a 1,65, (5,175, -8,4125, 0) a 1,3, (3,75, -4,625, 0) a
      * 1,0. Java puro.
      */
     static PilotPose.Shift pivotShiftPx(boolean leftArm, float scale, float sideShiftPx) {
+        return pivotShiftPx(leftArm, suitPalmPx(leftArm), scale, sideShiftPx);
+    }
+
+    /**
+     * Dove va il perno del braccio della tuta della corporatura, in pixel dal perno del braccio di base e nel suo
+     * sistema: la mano del gioco base meno K volte il palmo della corporatura, piu' lo spostamento lungo
+     * {@link #sideDirection} ({@link BuildLook#armScale}, {@link BuildLook#armShiftPx}). Nel telaio di oggi
+     * {@code pivotShiftPx(leftArm, SCALE, SIDE_SHIFT_PX)}; nel pesante, braccio destro, (1,7625; -3,5375; 0,1625)
+     * (design exoframe pesante §3.5, §10.4). Java puro.
+     */
+    static PilotPose.Shift pivotShiftPx(BuildLook look, boolean leftArm) {
+        return pivotShiftPx(leftArm, suitPalmPx(look, leftArm), look.armScale(), look.armShiftPx());
+    }
+
+    /** {@code baseHandPx + sideShiftPx * sideDirection - scale * palm}, nel sistema del braccio. Java puro. */
+    private static PilotPose.Shift pivotShiftPx(boolean leftArm, PilotPose.Shift palm, float scale,
+            float sideShiftPx) {
         PilotPose.Shift hand = baseHandPx(leftArm);
         PilotPose.Shift side = sideDirection(leftArm);
-        PilotPose.Shift palm = suitPalmPx(leftArm);
         return new PilotPose.Shift(hand.x() + sideShiftPx * side.x() - scale * palm.x(),
                 hand.y() + sideShiftPx * side.y() - scale * palm.y(),
                 hand.z() + sideShiftPx * side.z() - scale * palm.z());
@@ -180,12 +209,14 @@ public final class FirstPersonArm {
      * In {@code PlayerRenderer.renderHand}, subito dopo la chiamata a {@code PlayerModel.setupAnim}: il gioco base ha
      * gia' preparato il modello (le proprieta' del giocatore, nessun attacco, non accovacciato, nessun nuoto, la posa
      * a riposo) e sta per disegnare {@code arm}, il braccio destro o sinistro di {@code model}. Se il giocatore indossa
-     * la tuta disegna al suo posto il braccio della tuta di quel lato e restituisce true: il chiamante interrompe il
-     * metodo di base, che non disegna ne' il braccio ne' la manica. Altrimenti restituisce false e il gioco disegna il
-     * suo braccio. Non lancia: {@code RuntimeException} e {@code LinkageError} vanno nel log una volta per caricamento
-     * dei renderer ({@link SuitDraw#logFailureOnce}), il gioco disegna il suo braccio (se l'errore arriva dopo il
-     * disegno del braccio della tuta, per esempio nella passata delle luci, si vedono i due) e {@code pose} resta
-     * com'era. {@code partialTick} e' 0: {@code renderHand} non ne ha uno e la tuta non ha animazioni.
+     * la tuta disegna al suo posto il braccio della tuta di quel lato, con K, spostamento e palmo della corporatura
+     * della vista ({@link BuildLook#of}, con la corporatura che il client legge dal segnaposto del torso, design
+     * exoframe pesante §2.4), e restituisce true: il chiamante interrompe il metodo di base, che non disegna ne' il
+     * braccio ne' la manica. Altrimenti restituisce false e il gioco disegna il suo braccio. Non lancia:
+     * {@code RuntimeException} e {@code LinkageError} vanno nel log una volta per caricamento dei renderer
+     * ({@link SuitDraw#logFailureOnce}), il gioco disegna il suo braccio (se l'errore arriva dopo il disegno del
+     * braccio della tuta, per esempio nella passata delle luci, si vedono i due) e {@code pose} resta com'era.
+     * {@code partialTick} e' 0: {@code renderHand} non ne ha uno e la tuta non ha animazioni.
      */
     public static boolean onHandPrepared(AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
             ModelPart arm, PoseStack pose, MultiBufferSource buffers, int packedLight) {
@@ -204,9 +235,10 @@ public final class FirstPersonArm {
             local.last().pose().set(pose.last().pose());
             local.last().normal().set(pose.last().normal());
             arm.translateAndRotate(local); // nel sistema del braccio di base: perno e rotazione
-            PilotPose.Shift pivot = pivotShiftPx(left, SCALE, SIDE_SHIFT_PX);
+            BuildLook look = BuildLook.of(view.build());
+            PilotPose.Shift pivot = pivotShiftPx(look, left);
             local.translate(pivot.x() / 16f, pivot.y() / 16f, pivot.z() / 16f);
-            local.scale(SCALE, SCALE, SCALE);
+            local.scale(look.armScale(), look.armScale(), look.armScale());
             // Ritorno allo spazio del modello: perno e rotazione del braccio li rimette il renderer della tuta.
             local.mulPose(new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).conjugate());
             local.translate(-arm.x / 16f, -arm.y / 16f, -arm.z / 16f);

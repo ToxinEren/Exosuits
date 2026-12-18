@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# La sequenza della parte 4p-1 ("dentro e fuori dal pesante") nel client vero: l'esecuzione A di client_shot.sh con i
-# passi qui sotto, e poi i controlli che lo script fa da se' sugli scatti con arm_measure.sh. E' il cancello del pesante
-# (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui due lati; il
-# secondo renderer GeckoLib, con il suo modello (il segnaposto di design exoframe pesante §4.5) e il suo strato delle
-# luci; il secondo tipo di entita', heavy_exoframe, creato dal record del pesante all'uscita con V; su 1.20.1-fabric la
-# configurazione dei mixin solo di Fabric, caricata dal client (un errore di mixin finirebbe in log-check.txt e
-# fermerebbe l'esecuzione).
+# La sequenza della parte 4p-1 ("dentro e fuori dal pesante") nel client vero: le esecuzioni A e B di client_shot.sh
+# con i passi qui sotto, la B con il giocatore mancino, e poi i controlli che lo script fa da se' sugli scatti con
+# arm_measure.sh. E' il cancello del pesante (design exoframe pesante §6.1): il segnaposto del torso del pesante, che
+# rende il giocatore alto 4,95 sui due lati; il secondo renderer GeckoLib, con il suo modello (il segnaposto di design
+# exoframe pesante §4.5) e il suo strato delle luci; il secondo tipo di entita', heavy_exoframe, creato dal record del
+# pesante all'uscita con V; il pilota nell'abitacolo; il braccio del pesante in prima persona, a K 1,3 senza
+# spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5, §10.4); su 1.20.1-fabric la configurazione dei
+# mixin solo di Fabric, caricata dal client (un errore di mixin finirebbe in log-check.txt e fermerebbe l'esecuzione).
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4p1_shots.sh <variante> <cartella>
 #
 # Il giocatore resta in creativa, nella finestra di 960x540 con la scala 2. L'esecuzione A ha la mano destra ed
 # EXO_SHOT_PLAIN_VIEW=true (design exoframe pesante §10.1): senza ombre, ondeggiamento della vista ed effetti sul campo
 # visivo due scatti della stessa scena coincidono, quindi un telaio piazzato si misura per differenza con lo scatto
-# senza telaio. Il pesante lo veste "exoframe debug wear heavy scrap" (sei pezzi Rottame e una cella carica, con la
+# senza telaio. L'esecuzione B, in <cartella>/mancino, ha la mano sinistra (EXO_SHOT_MAIN_HAND=left) e la stessa vista
+# piatta. Il pesante lo veste "exoframe debug wear heavy scrap" (sei pezzi Rottame e una cella carica, con la
 # corporatura del pesante), il telaio di oggi "exoframe debug wear scrap"; "@tieni F1 0.2" nasconde e rimostra
 # l'interfaccia, "@tieni F5 0.2" porta la telecamera dalla prima persona a da dietro, poi di fronte, poi di nuovo alla
 # prima persona. I posti:
@@ -24,7 +26,7 @@
 #   F2            0,5 -60 30,5, dove il pesante si lascia per la cella, con l'osservatore in 0,5 -60 35,5, rivolto a
 #                 nord e con l'inclinazione -15 (il centro della cella sta a circa 22 gradi sopra l'orizzonte: cosi'
 #                 sta sopra il mirino, che a -20 ne coprirebbe 56 pixel), e la scatola buia attorno ai due;
-#   P             0,5 -60 -20,5, il pilota.
+#   P             0,5 -60 -20,5, il pilota e il pugno.
 # Un telaio piazzato in F si toglie (REMOVE) da tre blocchi, con lo sguardo su di lui: "exoframe remove" lo elimina e
 # lascia a terra pezzi e cella, che "kill" toglie prima che finisca il ritardo di raccolta. I controlli fatti durante
 # l'esecuzione sono comandi "execute if|unless" fra i passi: uno che non riesce ferma client_shot.sh (uscita 1, il
@@ -62,8 +64,26 @@
 #                 come in m3d_shots.sh), finestra-invisibile; tolto l'effetto, "debug wear heavy scrap": torso, e lo
 #                 stesso con il pilota invisibile, torso-invisibile; F5 e F1 riportano la prima persona e
 #                 l'interfaccia; "debug wear off"
-#   9. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
+#   9. braccio    (design exoframe pesante §6.1, §10.4) in F, rivolto a sud con l'inclinazione 15, in prima persona con
+#                 l'interfaccia visibile, come in m3d_shots.sh: senza tuta il braccio del gioco, base-prima, e lo
+#                 stesso da invisibile, base-senza (da invisibile il gioco non disegna nessun braccio); il pesante
+#                 dipinto di magenta ("debug wear heavy scrap 0 FF00FF FF00FF"), braccio-pesante, e da invisibile
+#                 tuta-senza; il pesante nudo ("debug wear heavy bare"), braccio-nudo, e da invisibile nudo-senza
+#  10. mappa      il pesante dipinto con una mappa in mano ("item replace ... filled_map", che non sblocca ricette),
+#                 guardando in basso (l'inclinazione 50: con 15 mappa e mani stanno sotto lo schermo, anche nel gioco
+#                 base): mappa, le due braccia del pesante ai lati; poi la mano vuota
+#  11. pugno      (design exoframe pesante §10.4) in P, una spada in mano e un piccone nella seconda mano, rivolto a
+#                 nord con l'inclinazione 35 (con 15 i pugni del pesante starebbero sul bordo in basso dello scatto); un
+#                 passo avanti e lo stesso tp allineano il corpo alla testa; F1 nasconde l'interfaccia e F5 porta la
+#                 telecamera da dietro: pugno-retro; F5 di fronte, con l'inclinazione -35: pugno-fronte; F5 due volte
+#                 la riporta da dietro, un passo avanti e lo stesso tp riallineano il corpo, e un tp con l'imbardata 270
+#                 gira la testa di 90 gradi, con il corpo indietro di 50: pugno-tre-quarti; F5 due volte e F1 riportano
+#                 la prima persona e l'interfaccia; le mani vuote, "debug wear off"
+#  12. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
 #                 l'interfaccia visibile, all'aperto, di giorno
+# L'esecuzione B, mancina, in <cartella>/mancino: "@attendi 12"; in F, rivolto a sud con l'inclinazione 15, come nel
+# passo 9 della A, base-mancino senza tuta e base-senza da invisibile, braccio-mancino con il pesante dipinto e
+# tuta-senza da invisibile; "debug wear off".
 #
 # Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh), ciascuno con il suo riquadro e l'immagine sbagliata ma
 # plausibile che rifiuta:
@@ -96,14 +116,48 @@
 #                 48 il pilota li toccherebbe, design exoframe pesante §3.1) o da una finestra che il torso non chiude
 #                 (che da sola, con il pilota nascosto, la prova HeavyPlaceholderGeometryTest). La riga dice anche la
 #                 differenza nello scatto intero, che con le braccia fa migliaia di pixel: il riquadro le esclude
+# I controlli del braccio in prima persona, con i nomi e gli aiuti di m3d_shots.sh (design M3 §13 e design exoframe
+# pesante §10.4), sugli scatti dei passi 9 e 10 e dell'esecuzione B; il braccio in prima persona non oscilla da fermo,
+# quindi due scatti si confrontano anche dove c'e' il braccio:
+#   controllo     sagoma base-prima base-senza: il braccio del gioco, almeno CONTROL_MIN pixel, nulla in mirino,
+#                 barra e HUD, il riquadro nel quarto in basso a destra. Rifiuta uno strumento rotto (uno scatto senza
+#                 braccio uguale all'altro, un avviso rimasto in uno solo dei due): se fallisce e' sbagliato lo
+#                 strumento, non la mod
+#   criteri       sagoma braccio-pesante tuta-senza destra: i criteri (b) e (c) di design M3 §13 (nulla in mirino,
+#                 barra e HUD della mano; copertura fra COVER_MIN e COVER_MAX centesimi di punto), il riquadro nel
+#                 quarto in basso a destra e ogni suo lato entro ROW_TOL pixel da ARM_RECT. Rifiuta il braccio del
+#                 pesante con i numeri di oggi (il palmo, K e lo spostamento del telaio di oggi), che non sta sulla mano
+#                 del gioco base
+#   nudo          magenta braccio-nudo; sagoma braccio-nudo nudo-senza destra; uguali base-prima braccio-nudo
+#                 base-senza: nessun magenta (il telaio nudo non ha pezzi), i criteri (b) e (c) e il quarto in basso a
+#                 destra, e il braccio del gioco non disegnato insieme (come solo-tuta). Rifiuta i pezzi disegnati sul
+#                 telaio nudo, un braccio nudo fuori dai criteri e il braccio del pilota disegnato insieme
+#   solo-tuta     uguali base-prima braccio-pesante base-senza: dei pixel della sagoma del braccio del gioco, uguali in
+#                 base-prima e in braccio-pesante al piu' uno ogni SAME_FACTOR. Rifiuta il braccio del pilota disegnato
+#                 insieme a quello della tuta
+#   mappa         magenta di mappa nella meta' sinistra e in quella destra dello schermo (480x540+0+0 e
+#                 480x540+480+0), almeno MAP_MIN_HALF ciascuna: le due braccia del pesante. Rifiuta un braccio solo
+#   mancino-controllo
+#                 sagoma mancino/base-mancino mancino/base-senza sinistra: almeno CONTROL_MIN pixel, il riquadro nella
+#                 meta' sinistra. Rifiuta un'opzione della mano che non ha avuto effetto (un problema dello strumento)
+#   mancino       sagoma mancino/braccio-mancino mancino/tuta-senza sinistra: i criteri (b) e (c) con l'HUD della
+#                 sinistra, il riquadro nel quarto in basso a sinistra; il magenta di braccio-mancino fra
+#                 MIRROR_MIN_PCT e MIRROR_MAX_PCT % di quello di braccio-pesante; il riquadro specchiato
+#                 (X' = 960 - X - L) entro MIRROR_TOL pixel per lato da ARM_RECT. Rifiuta il braccio destro disegnato
+#                 al posto del sinistro, e un sinistro altrove o di un'altra misura
 # Il riquadro del client in movimento non ha ancora un controllo che possa fallire: in creativa il server non scrive
 # mai "moved wrongly" e rimanda indietro in silenzio un client che urta (design exoframe pesante §11).
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
-# centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra) e
-# torso (il torso chiuso, nessun pezzo del pilota fuori). Le regole degli scatti misurati (tools/client/README.md): il
-# primo almeno 12 s dopo il primo passo; nessun oggetto dato al giocatore e nessun "gamemode"; le viste da osservatore
-# e in terza persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella. Nella
+# centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
+# torso (il torso chiuso, nessun pezzo del pilota fuori), braccio-pesante (il pugno intero in basso a destra, accanto
+# alla barra), mappa (le due braccia ai lati della mappa), pugno-* (la spada e il piccone nei pugni, da dietro, di
+# fronte e di tre quarti) e mancino/braccio-mancino (lo specchio di braccio-pesante). Le regole degli scatti misurati
+# (tools/client/README.md): il primo almeno 12 s dopo il primo passo; nessun "gamemode"; 3 s dopo che cambia
+# l'oggetto in mano, e nessun oggetto che sblocca ricette prima di uno scatto misurato (la mappa non ne sblocca; spada
+# e piccone, dati dopo l'ultimo scatto misurato, solo negli scatti del pugno); le viste da osservatore e in terza
+# persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella; le viste del
+# braccio in prima persona con l'interfaccia visibile, perche' con F1 il gioco non disegna la mano. Nella
 # scatola buia, con l'interfaccia nascosta, lo scatto avrebbe solo il nero e i rossi della cella, 21 colori, e
 # client_shot.sh lo rifiuterebbe come schermo vuoto (ne vuole 64): con l'interfaccia visibile ha la barra degli
 # oggetti, la mano vuota e il mirino (224-230 colori), nessuno dei quali e' rosso lampada, tranne di giorno su
@@ -112,10 +166,17 @@
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo; la configurazione dei mixin solo di Fabric
 # nei jar la prova il controllo (e3) di check_jars.sh); la portata e gli scarti della mira (gli agganci del mixin di
-# Fabric 1.20.1 non cambiano ancora nulla, design exoframe pesante §3.4); le ombre, spente nell'esecuzione A; il pilota
-# accovacciato, camminando, da dietro e con il solo elmo o le sole braccia (la regola del pesante e' provata in
-# PilotPoseTest); il braccio in prima persona, l'oggetto in mano e la testa della tuta del pesante; la morte, il
-# rientro, la raccolta e un mondo riaperto con un pesante; le pose a carponi e a nuoto; un secondo giocatore.
+# Fabric 1.20.1 non cambiano ancora nulla, design exoframe pesante §3.4); le ombre, spente nelle due esecuzioni; il
+# pilota accovacciato, camminando, da dietro e con il solo elmo o le sole braccia (la regola del pesante e' provata in
+# PilotPoseTest); l'oggetto nel pugno, che si guarda negli scatti a beccheggio 35 e non si misura: le braccia oscillano
+# da ferme, e una posa ferma vorrebbe un mixin solo per una prova (design exoframe pesante §10.3). E' una deviazione da
+# design exoframe pesante §6.1, che mette l'oggetto nel pugno fra i controlli: l'impugnatura sulla mano del segnaposto
+# la provano i JUnit di PilotPoseTest. Non prova nemmeno la testa della tuta del pesante, ferma a 20 gradi in giu'
+# (la prova SuitRendererImplTest: in terza persona la telecamera segue il beccheggio, e la testa a 60 e a 20 gradi
+# sarebbe in due viste diverse, design exoframe pesante §3.2); l'oggetto in mano al mancino in terza persona,
+# l'oscillazione del colpo e il cambio d'oggetto con il braccio del pesante, la mappa nella seconda mano e altre
+# grandezze dell'interfaccia; la morte, il rientro, la raccolta e un mondo riaperto con un pesante; le pose a carponi e
+# a nuoto; un secondo giocatore.
 #
 # Dura circa tre minuti a cache calde: misurati 188 s su 1.21.1-neoforge e 196 s su 1.20.1-forge, con la compilazione
 # della variante dopo un cambio del codice, quasi tutti dell'esecuzione di client_shot.sh (prima del passo del pilota
@@ -125,15 +186,16 @@
 # sotto).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
-# un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh e' uscito con 0 e
-# ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano solo se ci sono
-# tutti e undici gli scatti. Con M4P1_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli sugli scatti
-# che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella
-# cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata al controllo dei log), e la riga
-# finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato,
-# anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4P1_SOLO_CONTROLLI=1). Le
-# variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND ed
-# EXO_SHOT_PLAIN_VIEW le imposta questo script per l'esecuzione, qualunque valore abbiano nell'ambiente di chi lo
+# un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le due esecuzioni sono uscite con
+# 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se l'esecuzione A fallisce la B non
+# parte; i controlli girano solo se ci sono tutti e venticinque gli scatti, ventuno della A e quattro della B. Con
+# M4P1_SOLO_CONTROLLI=1 lo script salta le due esecuzioni e rifa' i controlli sugli scatti che le cartelle hanno gia'
+# (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella cartella o in
+# <cartella>/mancino fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata al controllo dei
+# log), e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso
+# sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4P1_SOLO_CONTROLLI=1).
+# Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND ed
+# EXO_SHOT_PLAIN_VIEW le imposta questo script per ogni esecuzione, qualunque valore abbiano nell'ambiente di chi lo
 # chiama. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
@@ -174,8 +236,10 @@ SIL_RECT=154x226+403+120
 # oscillano), di cui il controllo legge solo la riga in cima e quella in fondo. Con il segnaposto intero, in due
 # esecuzioni per variante, larghezze da 289 a 295 e da 22051 a 22382 pixel su 1.21.1-neoforge, da 285 a 294 e da
 # 21932 a 22296 pixel su 1.20.1-forge: la cima e il fondo sempre queste, e piu' magenta, perche' sotto il gomito il
-# dietro dei pezzi non e' piu' coperto dal telaio del braccio.
-WORN_RECT=274x303+343+220
+# dietro dei pezzi non e' piu' coperto dal telaio del braccio. Con il limite della testa della tuta (design exoframe
+# pesante §3.2) la cima e' l'elmo, fermo a 20 gradi in giu' invece dei 36 dell'inclinazione, e sale di 5 righe:
+# misurato 288x308+336+215, 22706 pixel, su 1.21.1-neoforge, con la riga in fondo 522 come prima.
+WORN_RECT=288x308+336+215
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
 # 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
 CELL_RECT=66x28+447+221
@@ -210,6 +274,27 @@ PILOT_MIN=4430
 # cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia; nelle esecuzioni dopo 0, con
 # lo scatto intero da 4540 a 8574).
 TORSO_MAX=8
+# Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
+# arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
+# mancino 18075 in 161x149+122+391, come in m3d_shots.sh). Se sono meno, o fuori dal quarto della mano, e' sbagliato lo
+# strumento, non la mod.
+CONTROL_MIN=9030
+# Criterio (c) di design M3 §13: il braccio copre fra il 3 % e il 14 % dello schermo, qui in centesimi di punto.
+COVER_MIN=300
+COVER_MAX=1400
+# Il braccio del gioco, se fosse disegnato insieme a quello della tuta, lascerebbe uguali allo scatto senza tuta i
+# pixel della sua sagoma che la tuta non copre: se ne ammette al piu' uno su venti, come in m3d_shots.sh.
+SAME_FACTOR=20
+# Mappa a due mani: il magenta di ciascuna meta' dello schermo, almeno (provvisoria, da misurare).
+MAP_MIN_HALF=10
+# Il braccio del pesante in prima persona: il riquadro di "sagoma braccio-pesante tuta-senza destra" (da misurare;
+# con la geometria vera 231x170+670+370, design exoframe pesante §10.4).
+ARM_RECT=
+# Il braccio del mancino e' lo specchio del destro: il magenta fra l'80 % e il 120 % di quello del destro e il riquadro
+# specchiato (X' = 960 - X - L) entro 12 pixel per lato da ARM_RECT, come in m3d_shots.sh.
+MIRROR_MIN_PCT=80
+MIRROR_MAX_PCT=120
+MIRROR_TOL=12
 # Pixel di scarto ammessi per un lato o una riga di un riquadro misurato.
 ROW_TOL=2
 # Il primo passo: vedi il commento di testa.
@@ -274,20 +359,50 @@ steps_a=(
     "$F1" "$F5" "$F5" "@attendi 3" "@scatto finestra" "$INV" "@attendi 1" "@scatto finestra-invisibile" "$VIS"
     "$W heavy scrap" "@attendi 3" "@scatto torso" "$INV" "@attendi 1" "@scatto torso-invisibile" "$VIS"
     "$F5" "$F1" "$W off"
-    # 9. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
+    # 9. il braccio in prima persona, con l'interfaccia visibile (il passo 8 l'ha rimostrata): senza tuta, poi il
+    # pesante dipinto e il pesante nudo, ogni volta anche da invisibile (design exoframe pesante §6.1, §10.4)
+    "tp $u 0.5 -60 0.5 0 15" "@attendi 3" "@scatto base-prima" "$INV" "@attendi 1" "@scatto base-senza" "$VIS"
+    "@attendi 1" "$W heavy scrap 0 FF00FF FF00FF" "@attendi 3" "@scatto braccio-pesante" "$INV" "@attendi 1"
+    "@scatto tuta-senza" "$VIS" "@attendi 1" "$W heavy bare" "@attendi 3" "@scatto braccio-nudo" "$INV"
+    "@attendi 1" "@scatto nudo-senza" "$VIS" "@attendi 1"
+    # 10. la mappa a due mani, guardando in basso
+    "$W heavy scrap 0 FF00FF FF00FF" "item replace entity $u weapon.mainhand with minecraft:filled_map"
+    "tp $u 0.5 -60 0.5 0 50" "@attendi 3" "@scatto mappa" "item replace entity $u weapon.mainhand with minecraft:air"
+    "tp $u 0.5 -60 0.5 0 15" "@attendi 1"
+    # 11. il pugno, in terza persona con l'interfaccia nascosta (design exoframe pesante §10.4): da dietro e di fronte,
+    # poi di tre quarti, con la testa girata di 90 gradi e il corpo indietro di 50
+    "item replace entity $u weapon.mainhand with minecraft:iron_sword"
+    "item replace entity $u weapon.offhand with minecraft:iron_pickaxe"
+    "tp $u 0.5 -60 -20.5 180 35" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 35" "@attendi 3"
+    "$F1" "$F5" "@attendi 3" "@scatto pugno-retro"
+    "$F5" "tp $u 0.5 -60 -20.5 180 -35" "@attendi 3" "@scatto pugno-fronte"
+    "$F5" "$F5" "tp $u 0.5 -60 -20.5 180 35" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 35"
+    "tp $u 0.5 -60 -20.5 270 35" "@attendi 3" "@scatto pugno-tre-quarti" "$F5" "$F5" "$F1"
+    "item replace entity $u weapon.mainhand with minecraft:air"
+    "item replace entity $u weapon.offhand with minecraft:air" "$W off"
+    # 12. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15" "@attendi 4"
 )
 shots_a=(vuoto piazzato-pesante piazzato-oggi indossato-pesante indossato-oggi cella-giorno cella-buio finestra
-    finestra-invisibile torso torso-invisibile)
+    finestra-invisibile torso torso-invisibile base-prima base-senza braccio-pesante tuta-senza braccio-nudo nudo-senza
+    mappa pugno-retro pugno-fronte pugno-tre-quarti)
+# L'esecuzione B, mancina: il braccio del gioco e quello del pesante dipinto, ogni volta anche da invisibile.
+steps_b=(
+    "@attendi $FIRST_WAIT" "tp $u 0.5 -60 0.5 0 15" "@scatto base-mancino" "$INV" "@attendi 1" "@scatto base-senza"
+    "$VIS" "@attendi 1" "$W heavy scrap 0 FF00FF FF00FF" "@attendi 3" "@scatto braccio-mancino" "$INV" "@attendi 1"
+    "@scatto tuta-senza" "$VIS" "$W off" "@attendi 2"
+)
+shots_b=(base-mancino base-senza braccio-mancino tuta-senza)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
 if [ "${M4P1_SOLO_CONTROLLI:-}" != 1 ]; then
     echo "=== $variant m4p1"
     # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi o gli scatti di
-    # un'altra esecuzione
-    rm -f "$out/log-check.txt"
+    # un'altra esecuzione, e se la B non parte i controlli non girano sugli scatti del mancino di una volta prima
+    rm -f "$out/log-check.txt" "$out/mancino/log-check.txt"
     for s in "${shots_a[@]}"; do rm -f "$out/$s.png"; done
+    for s in "${shots_b[@]}"; do rm -f "$out/mancino/$s.png"; done
     # run <nome> <mano> <vista piatta> <cartella> <passi...>: un'esecuzione di client_shot.sh con i valori di
     # EXO_SHOT_MAIN_HAND ed EXO_SHOT_PLAIN_VIEW dati qui, qualunque valore abbiano nell'ambiente
     run() {
@@ -303,19 +418,26 @@ if [ "${M4P1_SOLO_CONTROLLI:-}" != 1 ]; then
         fi
         return 1
     }
-    run A right true "$out" "${steps_a[@]}"
-elif [ ! -f "$out/log-check.txt" ]; then
-    # solo i controlli: client_shot.sh toglie log-check.txt all'inizio e lo scrive in fondo, quindi senza il file
-    # l'esecuzione si e' fermata prima e i suoi log non li ha letti nessuno
-    problems+=("esecuzione A: manca $out/log-check.txt, l'esecuzione non e' arrivata al controllo dei log")
-elif [ -s "$out/log-check.txt" ]; then
-    # solo i controlli: gli avvisi del mod dell'esecuzione che ha fatto gli scatti fanno fallire lo stesso
-    problems+=("esecuzione A: avvisi del mod fuori elenco in $out/log-check.txt")
+    run A right true "$out" "${steps_a[@]}" && run B left true "$out/mancino" "${steps_b[@]}"
+else
+    # solo i controlli, per ciascuna esecuzione: client_shot.sh toglie log-check.txt all'inizio e lo scrive in fondo,
+    # quindi senza il file l'esecuzione si e' fermata prima e i suoi log non li ha letti nessuno; gli avvisi del mod
+    # dell'esecuzione che ha fatto gli scatti fanno fallire lo stesso
+    logs_read() { # logs_read <nome> <cartella>
+        if [ ! -f "$2/log-check.txt" ]; then
+            problems+=("esecuzione $1: manca $2/log-check.txt, l'esecuzione non e' arrivata al controllo dei log")
+        elif [ -s "$2/log-check.txt" ]; then
+            problems+=("esecuzione $1: avvisi del mod fuori elenco in $2/log-check.txt")
+        fi
+    }
+    logs_read A "$out"
+    logs_read B "$out/mancino"
 fi
 
 # --- controlli sugli scatti -----------------------------------------------------------------------------------------
 missing=()
 for s in "${shots_a[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
+for s in "${shots_b[@]}"; do [ -f "$out/mancino/$s.png" ] || missing+=("mancino/$s"); done
 
 # Gli aiuti delle misure (take_measure, val, box, inside, verdict) e l'elenco failed: tools/client/measure_lib.sh.
 source "$here/measure_lib.sh" || exit 2
@@ -348,9 +470,33 @@ judge() {
         verdict "$name" $((rest || rect)) "$got" "$want"
     fi
 }
+# Gli scatti dell'esecuzione B.
+mancino="$out/mancino"
+# Criteri (b) e (c) di design M3 §13 sulla riga di una sagoma, come in m3d_shots.sh: nulla in mirino, barra e HUD della
+# mano principale; copertura fra COVER_MIN e COVER_MAX centesimi di punto.
+criteria_bc() {
+    local c
+    c=$(val "$1" copertura)
+    [[ "$c" =~ ^[0-9]+\.[0-9][0-9]$ ]] || return 1
+    c=$((10#${c/./}))
+    [ "$(val "$1" mirino)" -eq 0 ] && [ "$(val "$1" barra)" -eq 0 ] && [ "$(val "$1" hud)" -eq 0 ] \
+        && [ "$c" -ge "$COVER_MIN" ] && [ "$c" -le "$COVER_MAX" ]
+}
+# La parte misurabile del criterio (a): il riquadro nel quarto in basso a destra, o a sinistra per il mancino.
+lower_right() { box "$1"; [ "$BL" -gt 0 ] && [ "$BX" -ge 480 ] && [ "$BY" -ge 270 ]; }
+lower_left() { box "$1"; [ "$BL" -gt 0 ] && [ $((BX + BL)) -le 480 ] && [ "$BY" -ge 270 ]; }
+CRITERIA="mirino=0 barra=0 hud=0, copertura fra 3.00 e 14.00"
+RIGHT="riquadro con X >= 480 e Y >= 270"
+LEFT="riquadro con X + L <= 480 e Y >= 270"
+# Il braccio del gioco non e' disegnato insieme a quello della tuta: la riga di "uguali".
+not_base_arm() {
+    [ "$(val "$1" sagoma)" -gt 0 ] && [ $(($(val "$1" uguali) * SAME_FACTOR)) -le "$(val "$1" sagoma)" ]
+}
+SAME="uguali x $SAME_FACTOR <= sagoma"
 
 checks() {
     local heavy today dark day hl ha hx hy tl ta tx ty rest rect got want measured pilot torso_rect same whole n
+    local good m1 m2 m3 ref pct left ll la lx ly mx
 
     # sagoma: i due telai piazzati in F visti da S, ciascuno per differenza con lo scatto vuoto
     heavy=$(take_measure differenza "$out/piazzato-pesante.png" "$out/vuoto.png")
@@ -443,6 +589,83 @@ checks() {
     got="torso $same; nello scatto intero $(val "$whole" pixel) pixel, braccia comprese"
     want="al piu' $TORSO_MAX pixel diversi in TORSO_RECT ${torso_rect:-(da WINDOW_RECT, vuoto)}"
     judge torso "$rest" 0 "$WINDOW_RECT" "$got" "$want" "${BL}x${BA}+${BX}+${BY} nello scatto intero"
+
+    # controllo: il braccio del gioco senza tuta; se fallisce e' sbagliato lo strumento, non la mod
+    m1=$(take_measure sagoma "$out/base-prima.png" "$out/base-senza.png")
+    good=1
+    [ "$(val "$m1" pixel)" -ge "$CONTROL_MIN" ] && [ "$(val "$m1" mirino)" -eq 0 ] \
+        && [ "$(val "$m1" barra)" -eq 0 ] && [ "$(val "$m1" hud)" -eq 0 ] && lower_right "$m1" && good=0
+    want="pixel >= $CONTROL_MIN, mirino=0 barra=0 hud=0, $RIGHT: se non e' cosi' e' sbagliato lo strumento"
+    verdict controllo "$good" "$m1" "$want o lo scatto senza braccio, non la mod"
+
+    # criteri: il braccio del pesante nei criteri (b) e (c), nel quarto in basso a destra e nel suo riquadro
+    heavy=$(take_measure sagoma "$out/braccio-pesante.png" "$out/tuta-senza.png" destra)
+    box "$heavy"
+    hl=$BL ha=$BA hx=$BX hy=$BY
+    rest=1
+    criteria_bc "$heavy" && lower_right "$heavy" && rest=0
+    rect=1
+    if [ -n "$ARM_RECT" ]; then
+        rect_of "$ARM_RECT"
+        [ "$hl" -gt 0 ] && near "$ROW_TOL" $((hx - RX)) $((hy - RY)) $((hx + hl - RX - RL)) $((hy + ha - RY - RA)) \
+            && rect=0
+    fi
+    want="$CRITERIA, $RIGHT; ogni lato del riquadro entro $ROW_TOL pixel da ARM_RECT ${ARM_RECT:-(vuoto)}"
+    judge criteri "$rest" "$rect" "$ARM_RECT" "$heavy" "$want" "${hl}x${ha}+${hx}+${hy}"
+
+    # nudo: il braccio del telaio nudo, senza pezzi, nei criteri, senza il braccio del gioco
+    m1=$(take_measure magenta "$out/braccio-nudo.png")
+    m2=$(take_measure sagoma "$out/braccio-nudo.png" "$out/nudo-senza.png" destra)
+    m3=$(take_measure uguali "$out/base-prima.png" "$out/braccio-nudo.png" "$out/base-senza.png")
+    good=1
+    [ "$(val "$m1" magenta)" -eq 0 ] && criteria_bc "$m2" && lower_right "$m2" && not_base_arm "$m3" && good=0
+    verdict nudo "$good" "$m1; $m2; $m3" "magenta=0; $CRITERIA, $RIGHT; $SAME"
+
+    # solo-tuta: il braccio del gioco non si disegna insieme a quello del pesante
+    m1=$(take_measure uguali "$out/base-prima.png" "$out/braccio-pesante.png" "$out/base-senza.png")
+    good=1
+    not_base_arm "$m1" && good=0
+    verdict solo-tuta "$good" "$m1" "$SAME: il braccio del gioco non si disegna insieme a quello della tuta"
+
+    # mappa: le due braccia del pesante, una per meta' dello schermo
+    m1=$(take_measure magenta "$out/mappa.png" 480x540+0+0)
+    m2=$(take_measure magenta "$out/mappa.png" 480x540+480+0)
+    good=1
+    [ "$(val "$m1" magenta)" -ge "$MAP_MIN_HALF" ] && [ "$(val "$m2" magenta)" -ge "$MAP_MIN_HALF" ] && good=0
+    verdict mappa "$good" "sinistra $m1; destra $m2" "magenta >= $MAP_MIN_HALF in ciascuna meta': le due braccia"
+
+    # mancino-controllo: il braccio del gioco del mancino, a sinistra; se fallisce e' sbagliato lo strumento
+    m1=$(take_measure sagoma "$mancino/base-mancino.png" "$mancino/base-senza.png" sinistra)
+    box "$m1"
+    good=1
+    [ "$(val "$m1" pixel)" -ge "$CONTROL_MIN" ] && [ $((BX + BL)) -le 480 ] && good=0
+    want="pixel >= $CONTROL_MIN e riquadro nella meta' sinistra (X + L <= 480): se non e' cosi' l'opzione"
+    want+=" mainHand non ha avuto effetto, un problema dello strumento e non della mod"
+    verdict mancino-controllo "$good" "$m1" "$want"
+
+    # mancino: il braccio sinistro del pesante, nei criteri, specchio del destro per magenta e riquadro
+    left=$(take_measure sagoma "$mancino/braccio-mancino.png" "$mancino/tuta-senza.png" sinistra)
+    m1=$(take_measure magenta "$mancino/braccio-mancino.png")
+    m2=$(take_measure magenta "$out/braccio-pesante.png")
+    ref=$(val "$m2" magenta)
+    pct=-1
+    [ "$ref" -gt 0 ] && pct=$(($(val "$m1" magenta) * 100 / ref))
+    box "$left"
+    ll=$BL la=$BA lx=$BX ly=$BY
+    mx=$((960 - lx - ll)) # il bordo sinistro del riquadro del mancino, specchiato
+    rest=1
+    criteria_bc "$left" && lower_left "$left" && [ "$pct" -ge "$MIRROR_MIN_PCT" ] && [ "$pct" -le "$MIRROR_MAX_PCT" ] \
+        && rest=0
+    rect=1
+    if [ -n "$ARM_RECT" ]; then
+        rect_of "$ARM_RECT"
+        [ "$ll" -gt 0 ] && near "$MIRROR_TOL" $((mx - RX)) $((ly - RY)) $((mx + ll - RX - RL)) \
+            $((ly + la - RY - RA)) && rect=0
+    fi
+    got="$left; $m1, il $pct % del destro ($m2); riquadro specchiato ${ll}x${la}+${mx}+${ly}"
+    want="$CRITERIA, $LEFT; magenta fra il $MIRROR_MIN_PCT % e il $MIRROR_MAX_PCT % di quello del destro; ogni lato"
+    want+=" del riquadro specchiato entro $MIRROR_TOL pixel da ARM_RECT ${ARM_RECT:-(vuoto)}"
+    judge mancino "$rest" "$rect" "$ARM_RECT" "$got" "$want" "specchiato ${ll}x${la}+${mx}+${ly}"
 }
 
 if [ "${#missing[@]}" -eq 0 ]; then
