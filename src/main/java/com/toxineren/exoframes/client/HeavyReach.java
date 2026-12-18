@@ -21,7 +21,9 @@ import net.minecraft.world.phys.HitResult;
  * {@link FrameBuild#HEAVY}):
  * <ul>
  * <li>la mira sui blocchi arriva a {@link FrameBuild#blockReach()} del pesante, 5,75;</li>
- * <li>quella sulle entita' a {@link FrameBuild#entityReach()} del pesante, 3,85 (il gioco confronta il quadrato);</li>
+ * <li>quella sulle entita' a {@link FrameBuild#entityReach()} del pesante, 4,5 (il gioco confronta il quadrato); sulle
+ * entita' nessuno scarto: il server di Fabric 1.20.1 vuole il riquadro del bersaglio a meno di 6 dagli occhi della
+ * sua posa, e nella stessa posa ci sta tutto cio' che il client mira;</li>
  * <li>un blocco mirato si scarta, come se la mira non l'avesse preso, se il suo centro sta oltre
  * {@link #DISCARD_EYES} da uno dei tre punti degli occhi (quelli in piedi, piedi + 4,455, e quelli accovacciati,
  * piedi + 3,4925, qualunque sia la posa del client, e quelli che il client ha in quel momento, per esempio 1,10 a

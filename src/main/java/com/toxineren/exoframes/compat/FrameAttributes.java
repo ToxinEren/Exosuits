@@ -23,7 +23,7 @@ import net.minecraft.world.entity.player.Player;
  * il {@code ServerPlayer} ha gia' 1,0 e lo alza per il solo giocatore locale {@link #localStep}.
  * <p>
  * La portata (design exoframe pesante §3.4): due modificatori addendi, {@code frame_block_reach} ed
- * {@code frame_entity_reach}, con il bonus della corporatura degli effetti (+1,25 sui blocchi e +0,85 sulle entita' per
+ * {@code frame_entity_reach}, con il bonus della corporatura degli effetti (+1,25 sui blocchi e +1,5 sulle entita' per
  * il pesante), su {@code BLOCK_INTERACTION_RANGE} ed {@code ENTITY_INTERACTION_RANGE} su 1.21.1 e su
  * {@code ForgeMod.BLOCK_REACH} ed {@code ENTITY_REACH} su Forge 1.20.1; il gioco li manda al client, che mira con
  * quegli attributi, e il server li usa nei suoi controlli. Ci sono solo con un bonus diverso da 0: per il telaio di

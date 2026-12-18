@@ -87,7 +87,7 @@ class HeavyReachTest {
         assertEquals(5.75, HeavyReach.blockRange(true, false, 4.5), EPS, "heavy block range");
         assertEquals(5.0, HeavyReach.blockRange(true, true, 5.0), "heavy block range in creative");
         assertEquals(4.5, HeavyReach.blockRange(false, false, 4.5), "block range without the heavy");
-        assertEquals(14.8225, HeavyReach.entityRangeSqr(true, false, 9.0), EPS, "heavy squared entity range");
+        assertEquals(20.25, HeavyReach.entityRangeSqr(true, false, 9.0), EPS, "heavy squared entity range");
         assertEquals(9.0, HeavyReach.entityRangeSqr(true, true, 9.0), "heavy squared entity range in creative");
         assertEquals(9.0, HeavyReach.entityRangeSqr(false, false, 9.0), "squared entity range without the heavy");
     }

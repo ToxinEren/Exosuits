@@ -779,7 +779,7 @@ public final class HeavyFrameGameTests {
      * La portata segue la corporatura (design exoframe pesante §3.4), cambiandola piu' volte con il comando di debug:
      * {@code debug wear heavy scrap}, {@code debug wear scrap}, di nuovo {@code debug wear heavy scrap}, ciascuno con
      * un tick dell'energia a mano ({@link SuitTick#tick}, che mette gli attributi), poi {@code debug wear off}. La
-     * portata letta dagli attributi ({@code FrameAttributes.reach}) e' 5,75 sui blocchi e 3,85 sulle entita' con il
+     * portata letta dagli attributi ({@code FrameAttributes.reach}) e' 5,75 sui blocchi e 4,5 sulle entita' con il
      * pesante, 4,5 e 3,0 con il telaio di oggi e senza telaio: nessun modificatore della portata resta. Su Fabric
      * 1.20.1, che non ha attributi della portata (li' la porta il mixin della mira del client), e' vuota in ogni passo.
      * L'operatore finto in sopravvivenza ha {@code isCreative()} che segue la modalita' di gioco: con un altro
@@ -797,7 +797,7 @@ public final class HeavyFrameGameTests {
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
                     "debug wear heavy scrap failed");
             SuitTick.tick(player, t0);
-            assertReach(helper, player, noReachAttributes, 5.75, 3.85, "wearing the heavy");
+            assertReach(helper, player, noReachAttributes, 5.75, 4.5, "wearing the heavy");
 
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear scrap") == 1, "debug wear scrap failed");
             SuitTick.tick(player, t0 + 1);
@@ -806,7 +806,7 @@ public final class HeavyFrameGameTests {
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
                     "debug wear heavy scrap failed after today's frame");
             SuitTick.tick(player, t0 + 2);
-            assertReach(helper, player, noReachAttributes, 5.75, 3.85, "wearing the heavy again");
+            assertReach(helper, player, noReachAttributes, 5.75, 4.5, "wearing the heavy again");
 
             helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear off") == 4,
                     "debug wear off did not remove the four placeholders");

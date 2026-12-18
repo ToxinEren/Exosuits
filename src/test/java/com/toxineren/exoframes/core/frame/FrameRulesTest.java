@@ -529,7 +529,7 @@ class FrameRulesTest {
     /**
      * Il bonus della portata e' della corporatura, qualunque siano energia e pezzi (design exoframe pesante §3.4):
      * senza pezzi ne' cella, con sei pezzi e la cella vuota e con sei pezzi e la cella carica il pesante ha 1,25 sui
-     * blocchi e 0,85 sulle entita', il telaio di oggi 0 e 0, e gli altri undici componenti sono gli stessi.
+     * blocchi e 1,5 sulle entita', il telaio di oggi 0 e 0, e gli altri undici componenti sono gli stessi.
      */
     @Test
     void heavyAddsTheReachBonusWhateverTheEnergyAndPieces() {
@@ -562,7 +562,7 @@ class FrameRulesTest {
         FrameEffects heavyFx = rules.evaluate(heavy);
         FrameEffects todayFx = rules.evaluate(today);
         assertEquals(1.25, heavyFx.blockReachBonus(), EPS, what + ": heavy block reach bonus");
-        assertEquals(0.85, heavyFx.entityReachBonus(), EPS, what + ": heavy entity reach bonus");
+        assertEquals(1.5, heavyFx.entityReachBonus(), EPS, what + ": heavy entity reach bonus");
         assertEquals(0.0, todayFx.blockReachBonus(), what + ": block reach bonus of today's frame");
         assertEquals(0.0, todayFx.entityReachBonus(), what + ": entity reach bonus of today's frame");
         FrameEffects todayWithTheHeavyBonus = new FrameEffects(todayFx.speedMultiplier(), todayFx.canSprint(),

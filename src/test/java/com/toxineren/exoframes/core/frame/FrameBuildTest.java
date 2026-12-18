@@ -55,9 +55,9 @@ class FrameBuildTest {
         assertEquals(1.65, 0.6f * heavy.heightScale(), FLOAT_DELTA);
         assertEquals(1.10, 0.4f * heavy.heightScale(), FLOAT_DELTA);
         assertEquals(5.75, heavy.blockReach(), BONUS_DELTA);
-        assertEquals(3.85, heavy.entityReach(), BONUS_DELTA);
+        assertEquals(4.5, heavy.entityReach(), BONUS_DELTA);
         assertEquals(1.25, heavy.blockReachBonus(), BONUS_DELTA);
-        assertEquals(0.85, heavy.entityReachBonus(), BONUS_DELTA);
+        assertEquals(1.5, heavy.entityReachBonus(), BONUS_DELTA);
     }
 
     @Test

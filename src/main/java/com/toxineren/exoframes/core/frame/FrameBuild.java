@@ -18,9 +18,9 @@ public enum FrameBuild {
     STANDARD("standard", 1.65f, 0.8f, 0.5f, 4.5, 3.0),
     /**
      * Il pesante (design exoframe pesante §2.5, §3.3, §3.4): 0,8 x 4,95 in piedi, con gli occhi a 4,455 nella fessura
-     * della visiera, e la portata di 5,75 sui blocchi e di 3,85 sulle entita'.
+     * della visiera, e la portata di 5,75 sui blocchi e di 4,5 sulle entita'.
      */
-    HEAVY("heavy", 2.75f, 0.8f, 0.8f, 5.75, 3.85);
+    HEAVY("heavy", 2.75f, 0.8f, 0.8f, 5.75, 4.5);
 
     /** La portata del gioco sui blocchi, in blocchi dagli occhi. */
     public static final double VANILLA_BLOCK_REACH = 4.5;
