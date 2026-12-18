@@ -26,6 +26,7 @@ public final class RedstoneExoframesClient {
         EntityRendererRegistry.register(ModEntities.HEAVY_EXOFRAME, ExoframeEntityRenderer::new);
         ExitKey.register();
         CellSwapKey.register();
+        AimLog.register(); // solo con la proprieta' di sviluppo (design exoframe pesante §10.2)
         // Le preferenze si leggono prima dei tasti che le cambiano.
         ClientPrefs.load();
         HudKeys.register();

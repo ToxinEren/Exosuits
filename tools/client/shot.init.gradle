@@ -3,6 +3,9 @@
 // "client" e "server" di Loom nelle cartelle run-shot-client e run-shot-server della variante (ignorate da git),
 // limita la memoria e, per il client, aggiunge nome del giocatore offline, server da raggiungere e misura della
 // finestra. Il tag finisce tra gli argomenti della JVM: lo script lo usa per trovare e chiudere solo i propri processi.
+// Con -Pexo.shot.aimlog=true (EXO_SHOT_AIM_LOG=true di client_shot.sh) il solo client ha in piu' la proprieta' di
+// sviluppo redstone_exoframes.aim_log, che gli fa scrivere nel log la riga "Aim ..." della mira (design exoframe pesante
+// §10.2); il server non la riceve.
 allprojects { p ->
     p.afterEvaluate {
         def tag = p.findProperty("exo.shot.tag")
@@ -18,6 +21,7 @@ allprojects { p ->
             vmArg("-Dexo.shot.tag=" + tag + "-client")
             programArgs("--username", user.toString(), "--quickPlayMultiplayer", server.toString(),
                         "--width", w.toString(), "--height", h.toString())
+            if (p.findProperty("exo.shot.aimlog") == "true") vmArg("-Dredstone_exoframes.aim_log=true")
         }
         loom.runs.findByName("server")?.with {
             runDir("run-shot-server")

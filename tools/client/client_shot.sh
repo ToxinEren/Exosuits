@@ -90,13 +90,27 @@
 #                     invisibile, che non ha ombra, non vede l'ombra; senza ondeggiamento ed effetti sul campo visivo
 #                     due scatti della stessa scena coincidono. Con false le opzioni sono quelle di sempre, che le
 #                     sequenze di prima presuppongono. Un altro valore ferma lo script prima di avviare qualunque cosa
+#   EXO_SHOT_SPAWN_ANIMALS
+#                     true o false, default false: il valore di spawn-animals in server.properties. Con false il server
+#                     elimina al primo tick ogni animale, anche uno evocato con summon (ServerLevel.shouldDiscardEntity),
+#                     quindi una sequenza con un animale per bersaglio, il coniglio del percorso del pesante (design
+#                     exoframe pesante §10.2), vuole true; allora nel mondo piatto gli animali nascono anche da soli
+#                     (ogni 400 tick), e la sequenza spegne la nascita con "gamerule doMobSpawning false" e toglie quelli
+#                     gia' nati. Un altro valore ferma lo script prima di avviare qualunque cosa
+#   EXO_SHOT_AIM_LOG  true o false, default false: con true il client parte con la proprieta' di sviluppo
+#                     redstone_exoframes.aim_log (Gradle riceve -Pexo.shot.aimlog=true, e shot.init.gradle la passa al
+#                     solo client), e in client.log scrive una riga INFO "Aim pose=<posa> rot=<yaw>,<pitch>
+#                     hit=<BLOCK x,y,z | ENTITY <id del tipo> | MISS>" a ogni tick in cui la sua mira cambia: l'esito
+#                     letto sul server da solo non distingue un blocco non mirato da uno mirato e rifiutato (design
+#                     exoframe pesante §10.2). Un altro valore ferma lo script prima di avviare qualunque cosa
 #
 # Uscite: 0 scatti salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando rifiutato,
 # passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt); 2 uso o ambiente sbagliati (variante,
 # passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG o di
-# EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW che non e' true ne'
-# false, porta occupata, Xvfb che non parte, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su
-# stderr una riga "ERRORE: ..." che dice cosa non e' andato. Istruzioni complete in tools/client/README.md.
+# EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW,
+# EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte, OpenGL core
+# 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice cosa non e' andato.
+# Istruzioni complete in tools/client/README.md.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -295,6 +309,18 @@ case "$plain_view" in
     true | false) ;;
     *) fatal "EXO_SHOT_PLAIN_VIEW: si scrive true oppure false, non '$plain_view'" ;;
 esac
+# Gli animali (spawn-animals) e la riga della mira nel log del client (design exoframe pesante §10.2): anche qui un
+# valore scritto male non deve valere false in silenzio.
+spawn_animals=${EXO_SHOT_SPAWN_ANIMALS:-false}
+case "$spawn_animals" in
+    true | false) ;;
+    *) fatal "EXO_SHOT_SPAWN_ANIMALS: si scrive true oppure false, non '$spawn_animals'" ;;
+esac
+aim_log=${EXO_SHOT_AIM_LOG:-false}
+case "$aim_log" in
+    true | false) ;;
+    *) fatal "EXO_SHOT_AIM_LOG: si scrive true oppure false, non '$aim_log'" ;;
+esac
 # Config del solo server: il percorso si rende assoluto appena letto (piu' sotto lo script copia il file da un'altra
 # cartella), e un file che non c'e' ferma qui, prima di toccare la cartella degli scatti e di avviare qualunque cosa.
 server_config=${EXO_SHOT_SERVER_CONFIG:-}
@@ -375,7 +401,7 @@ level-type=minecraft\:flat
 generate-structures=false
 difficulty=peaceful
 spawn-monsters=false
-spawn-animals=false
+spawn-animals=$spawn_animals
 spawn-npcs=false
 spawn-protection=0
 view-distance=4
@@ -526,6 +552,8 @@ done
 
 gradle=(./gradlew --console=plain -I "$here/shot.init.gradle" "-Pexo.shot.tag=$tag" "-Pexo.shot.user=$user"
         "-Pexo.shot.server=127.0.0.1:$port" "-Pexo.shot.width=$width" "-Pexo.shot.height=$height")
+# La riga della mira: shot.init.gradle passa la proprieta' di sviluppo al solo client.
+[ "$aim_log" = true ] && gradle+=("-Pexo.shot.aimlog=true")
 
 # Attende una riga nel log di Gradle; esce con errore se la build fallisce, il processo muore o scade il tempo.
 wait_for() { # log regex secondi pid descrizione
