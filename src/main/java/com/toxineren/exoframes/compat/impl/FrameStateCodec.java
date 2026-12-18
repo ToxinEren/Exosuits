@@ -101,6 +101,10 @@ final class FrameStateCodec {
      * o e' piu' piccola della carica, la capacita' diventa la carica stessa. Cosi' un avvio con la config rovinata (che
      * vale i predefiniti) non distrugge l'energia salvata; la carica si taglia solo quando la cella entra in un telaio,
      * in un cambio o in un caricatore. Una cella non si scarta mai per la sua capacita' (design §12.10).
+     *
+     * @throws IllegalArgumentException se la corporatura ({@link NbtKeys#BUILD}) e' un id che questa versione non
+     *                                  conosce o un valore che non e' una stringa (design exoframe pesante §2.3,
+     *                                  §2.7): lo stato non nasce, e il registro conserva la voce grezza
      */
     static FrameState read(CompoundTag root, ExoframesConfig cfg) {
         return read(root, cfg, false);
@@ -109,11 +113,16 @@ final class FrameStateCodec {
     /**
      * Come {@link #read}, ma i moduli si ripristinano con {@link FrameState#restoreModules} senza i controlli
      * dell'installatore: nessun modulo viene scartato per colpa della config di chi legge. Serve per uno stato gia'
-     * validato da chi l'ha scritto (la copia del client ricevuta dal server). Gli id sconosciuti si saltano come in
-     * {@link #read} e i doppioni di uno slot li toglie gia' il lettore condiviso ({@link PieceTags#readPiece}, che
-     * tiene il primo), cosi' un tag corrotto non fa lanciare {@code restoreModules}. La cella tiene la capacita'
-     * scritta ({@link NbtKeys#CAPACITY}), che il server ha gia' portato alla sua config: una capacita' assente, zero o
-     * negativa scarta la cella con un avviso.
+     * validato da chi l'ha scritto (la copia del client ricevuta dal server). Gli id sconosciuti di slot, livello o
+     * modulo si saltano come in {@link #read}, e i doppioni di uno slot li toglie gia' il lettore condiviso
+     * ({@link PieceTags#readPiece}, che tiene il primo): cosi' i moduli di un tag corrotto non fanno lanciare
+     * {@code restoreModules}. Una corporatura che non si legge, invece, fa lanciare anche questa lettura, come
+     * {@link #read}. La cella tiene la capacita' scritta ({@link NbtKeys#CAPACITY}), che il server ha gia' portato alla
+     * sua config: una capacita' assente, zero o negativa scarta la cella con un avviso.
+     *
+     * @throws IllegalArgumentException se la corporatura ({@link NbtKeys#BUILD}) e' un id che questa versione non
+     *                                  conosce o un valore che non e' una stringa (design exoframe pesante §2.3,
+     *                                  §2.7), come {@link #read}
      */
     static FrameState readTrusted(CompoundTag root, ExoframesConfig cfg) {
         return read(root, cfg, true);

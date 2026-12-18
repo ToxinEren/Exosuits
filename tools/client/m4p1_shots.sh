@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # La sequenza della parte 4p-1 ("dentro e fuori dal pesante") nel client vero: l'esecuzione A di client_shot.sh con i
-# passi qui sotto, e poi i controlli che lo script fa da se' sugli scatti con arm_measure.sh e sul log del server. E' il
-# cancello del pesante (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto
-# 4,95 sui due lati; il secondo renderer GeckoLib, con il suo modello (il segnaposto di design exoframe pesante §4.5) e
-# il suo strato delle luci; il secondo tipo di entita', heavy_exoframe, creato dal record del pesante all'uscita con V;
-# su 1.20.1-fabric la configurazione dei mixin solo di Fabric, caricata dal client (un errore di mixin finirebbe in
-# log-check.txt e fermerebbe l'esecuzione).
+# passi qui sotto, e poi i controlli che lo script fa da se' sugli scatti con arm_measure.sh. E' il cancello del pesante
+# (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui due lati; il
+# secondo renderer GeckoLib, con il suo modello (il segnaposto di design exoframe pesante §4.5) e il suo strato delle
+# luci; il secondo tipo di entita', heavy_exoframe, creato dal record del pesante all'uscita con V; su 1.20.1-fabric la
+# configurazione dei mixin solo di Fabric, caricata dal client (un errore di mixin finirebbe in log-check.txt e
+# fermerebbe l'esecuzione).
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4p1_shots.sh <variante> <cartella>
 #
@@ -42,8 +42,8 @@
 #                 testa, come in m4d_shots.sh. Il pesante dipinto di magenta ("debug wear heavy scrap 0 FF00FF
 #                 FF00FF"), da dietro: indossato-pesante; il cambio di corporatura ("debug wear scrap 0 FF00FF FF00FF")
 #                 e il telaio di oggi dipinto, da dietro: indossato-oggi; "debug wear off". Con la telecamera a 4
-#                 blocchi dagli occhi (4,455) l'inclinazione 34 e' la prima con i piedi del pesante nello scatto: a 30
-#                 e a 32 escono dal bordo in basso (misurato su 1.21.1-neoforge)
+#                 blocchi dagli occhi (4,455) 34 e' la prima delle inclinazioni provate (30, 32, 34) con i piedi del
+#                 pesante nello scatto: a 30 e a 32 escono dal bordo in basso (misurato su 1.21.1-neoforge)
 #   6. soffitti   (design exoframe pesante §10.2) i due soffitti e i tappeti; il pesante dalla prima partenza, W tenuto
 #                 3 s: in piedi passa sotto il soffitto a 5 (oltre x 29,5); dalla seconda, W tenuto 3 s: sopra i
 #                 tappeti, in piedi, si ferma al bordo (mai oltre x 24,05); Maiusc e W tenuti 8 s: accovacciato passa
@@ -57,8 +57,8 @@
 #   8. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
 #                 l'interfaccia visibile, all'aperto, di giorno
 #
-# Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh) e sul log del server, ciascuno con il suo riquadro e
-# l'immagine sbagliata ma plausibile che rifiuta:
+# Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh), ciascuno con il suo riquadro e l'immagine sbagliata ma
+# plausibile che rifiuta:
 #   sagoma        differenza piazzato-pesante vuoto e differenza piazzato-oggi vuoto: la riga in fondo dei due
 #                 riquadri uguale entro SIL_BOTTOM_TOL (gli stessi piedi); l'altezza del pesante divisa per quella di
 #                 oggi fra SIL_RATIO_MIN e SIL_RATIO_MAX centesimi; il riquadro del pesante entro ROW_TOL pixel per
@@ -74,9 +74,8 @@
 #                 (al buio la cella e' quella di giorno: la luce piena non dipende dalla luce del posto); il riquadro
 #                 delle luci di cella-buio dentro CELL_RECT. Rifiuta un pesante senza il suo strato delle luci, o con
 #                 la maschera di oggi, che sul segnaposto non accende nulla (0 luci al buio), e la cella fuori posto
-#   mosso         le righe "moved wrongly" di server.log, 0: la grandezza del client e quella del server sono la
-#                 stessa (il server scrive la riga quando il client si muove dove per lui non si puo', per esempio un
-#                 client che crede il pesante piu' basso e passa sotto il soffitto sopra i tappeti)
+# Il riquadro del client in movimento non ha ancora un controllo che possa fallire: in creativa il server non scrive
+# mai "moved wrongly" e rimanda indietro in silenzio un client che urta (design exoframe pesante §11).
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio). Le regole degli scatti misurati (tools/client/README.md): il
@@ -84,8 +83,9 @@
 # e in terza persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella. Nella
 # scatola buia, con l'interfaccia nascosta, lo scatto avrebbe solo il nero e i rossi della cella, 21 colori, e
 # client_shot.sh lo rifiuterebbe come schermo vuoto (ne vuole 64): con l'interfaccia visibile ha la barra degli
-# oggetti, la mano vuota e il mirino (224-230 colori), nessuno dei quali e' rosso lampada, e cella-giorno ha la stessa
-# interfaccia, cosi' i due scatti si confrontano.
+# oggetti, la mano vuota e il mirino (224-230 colori), nessuno dei quali e' rosso lampada, tranne di giorno su
+# 1.20.1-fabric un pixel del bordo della mano (vedi CELL_MIN), e cella-giorno ha la stessa interfaccia, cosi' i due
+# scatti si confrontano.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo; la configurazione dei mixin solo di Fabric
 # nei jar la prova il controllo (e3) di check_jars.sh); la portata e gli scarti della mira (gli agganci del mixin di
@@ -95,19 +95,20 @@
 #
 # Dura circa due minuti e mezzo a cache calde: misurati 161 s su 1.21.1-neoforge, 159 s su 1.20.1-fabric, 166 s su
 # 1.20.1-forge e 153 s su 1.21.1-fabric, quasi tutti dell'esecuzione di client_shot.sh. I riquadri e i rapporti
-# misurati sono uguali sulle quattro varianti; i conti dei pixel cambiano di qualche unita' (i valori accanto alle
-# soglie, piu' sotto).
+# misurati sono uguali sulle quattro varianti in cio' che i controlli ne leggono (di WORN_RECT la riga in cima e quella
+# in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i valori accanto alle soglie, piu' sotto).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh e' uscito con 0 e
 # ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano solo se ci sono
-# tutti e sette gli scatti. Con M4P1_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli sugli scatti e
-# sul server.log che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt
-# non vuoto nella cartella fa fallire anche cosi', e la riga finale e' "OK <variante>: scatti in <cartella>
-# (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro,
-# prima di ogni altra cosa (e anche con M4P1_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh
-# (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND ed EXO_SHOT_PLAIN_VIEW le imposta questo script per l'esecuzione,
-# qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
+# tutti e sette gli scatti. Con M4P1_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli sugli scatti
+# che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella
+# cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata al controllo dei log), e la riga
+# finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato,
+# anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4P1_SOLO_CONTROLLI=1). Le
+# variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND ed
+# EXO_SHOT_PLAIN_VIEW le imposta questo script per l'esecuzione, qualunque valore abbiano nell'ambiente di chi lo
+# chiama. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -141,8 +142,9 @@ u=${EXO_SHOT_USER:-Exo}
 # 26430 pixel; lo stesso riquadro sulle altre tre varianti, con 26426 pixel sulle due 1.20.1).
 SIL_RECT=154x226+403+120
 # Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante" (misurato 274x303+343+220,
-# 20321 pixel; lo stesso riquadro sulle altre tre varianti, con da 20238 a 20361 pixel: le braccia oscillano), di cui
-# contano la riga in cima e quella in fondo.
+# 20321 pixel; poi, sulle quattro varianti, da 20232 a 20361 pixel, con la riga in cima e quella in fondo sempre
+# queste, e una volta su 1.21.1-fabric 284x303+333+220, 20232 pixel, per un pixel del braccio sinistro: le braccia
+# oscillano), di cui il controllo legge solo la riga in cima e quella in fondo.
 WORN_RECT=274x303+343+220
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
 # 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
@@ -248,12 +250,16 @@ if [ "${M4P1_SOLO_CONTROLLI:-}" != 1 ]; then
         return 1
     }
     run A right true "$out" "${steps_a[@]}"
+elif [ ! -f "$out/log-check.txt" ]; then
+    # solo i controlli: client_shot.sh toglie log-check.txt all'inizio e lo scrive in fondo, quindi senza il file
+    # l'esecuzione si e' fermata prima e i suoi log non li ha letti nessuno
+    problems+=("esecuzione A: manca $out/log-check.txt, l'esecuzione non e' arrivata al controllo dei log")
 elif [ -s "$out/log-check.txt" ]; then
     # solo i controlli: gli avvisi del mod dell'esecuzione che ha fatto gli scatti fanno fallire lo stesso
     problems+=("esecuzione A: avvisi del mod fuori elenco in $out/log-check.txt")
 fi
 
-# --- controlli sugli scatti e sul log del server --------------------------------------------------------------------
+# --- controlli sugli scatti -----------------------------------------------------------------------------------------
 missing=()
 for s in "${shots_a[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
 
@@ -290,7 +296,7 @@ judge() {
 }
 
 checks() {
-    local heavy today dark day moved hl ha hx hy tl ta tx ty rest rect got want measured
+    local heavy today dark day hl ha hx hy tl ta tx ty rest rect got want measured
 
     # sagoma: i due telai piazzati in F visti da S, ciascuno per differenza con lo scatto vuoto
     heavy=$(take_measure differenza "$out/piazzato-pesante.png" "$out/vuoto.png")
@@ -351,13 +357,6 @@ checks() {
     [ "$BL" -gt 0 ] && measured="${BL}x${BA}+${BX}+${BY}, allargato di 8 pixel per lato"
     [ "$BL" -gt 0 ] && measured+=" $((BL + 16))x$((BA + 16))+$((BX - 8))+$((BY - 8))"
     judge cella "$rest" "$rect" "$CELL_RECT" "$got" "$want" "$measured"
-
-    # mosso: le righe del server, o una misura non riuscita (log mancante)
-    moved=$(grep -c -F 'moved wrongly' "$out/server.log" 2>/dev/null)
-    [[ "$moved" =~ ^[0-9]+$ ]] || moved=misura-non-riuscita
-    got="righe \"moved wrongly\" in server.log $moved"
-    verdict mosso "$([ "$moved" = 0 ] && echo 0 || echo 1)" "$got" \
-        "0: la grandezza del client e quella del server sono la stessa"
 }
 
 if [ "${#missing[@]}" -eq 0 ]; then

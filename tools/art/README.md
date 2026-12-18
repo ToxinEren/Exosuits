@@ -362,7 +362,9 @@ Finche' il proprietario non dice si' alla grafica del pesante, il pesante si dis
 piatte con le misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Lo scrive
 `heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a ogni esecuzione):
 `geo/exoframe_heavy.geo.json` (`geometry.exoframe_heavy`: le 86 ossa della mod con i loro perni, ogni osso con le
-scatole del suo ingombro, tolto il tunnel della cella, e la cella nel telaio del busto),
+scatole del suo ingombro, tolto il tunnel della cella e rientrate di 0,05 px le quattro facce di `p2` che starebbero
+sullo stesso piano di un altro osso disegnato insieme, cioe' il davanti e il dietro del torso, il fianco esterno del
+braccio e la suola della gamba (design exoframe pesante §4.5), e la cella nel telaio del busto),
 `textures/entity/exoframe_heavy.png` (atlante 1024x1024: quattro campioni di 8x8 texel, grigio medio per il telaio,
 grigio chiaro per le zone `p1` e `p2`, grigio scuro per le `n`, trasparente per le decalcomanie, e la faccia dietro
 della cella in rosso a UV (357, 25), 14x6; il resto trasparente) e `textures/entity/exoframe_heavy_glowmask.png`
@@ -374,6 +376,10 @@ quando arriva, sostituisce gli stessi tre file.
                                                src/main/resources/assets/redstone_exoframes/
     python3 -I tools/art/heavy_placeholder.py --out <dir>
                                                li scrive in <dir>/geo e <dir>/textures/entity
+
+`python3 -I` nasconde i pacchetti dell'utente: numpy va installato per l'interprete (nei suoi pacchetti o in un
+ambiente virtuale), non con `pip install --user`, che farebbe passare `build.py` e fallire `heavy_placeholder.py` a
+meta' di `check_art.sh`.
 
 ## Stazione di manutenzione (parte 4d)
 

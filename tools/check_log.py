@@ -8,11 +8,14 @@ tools/client/client_shot.sh). La variante (per esempio 1.21.1-neoforge, nella fo
 loader, la parte dopo il trattino (fabric, forge o neoforge), che sceglie i conteggi scritti per loader. Per ogni log
 si guardano:
 
-- le righe WARN, ERROR e FATAL del gioco (forma "[ora] [thread/LIVELLO] ...", la stessa su Forge, NeoForge e Fabric)
-  insieme alle righe di traccia che le seguono (eccezione, "at ...", "Caused by", "... N more"), quando la riga o la
-  sua traccia nomina il mod: "exoframe" in qualunque forma (il logger "Redstone Exoframes", l'id redstone_exoframes,
-  le classi com.toxineren.exoframes, il file del registro, l'entita' ExoframeEntity che vanilla nomina per esempio in
-  "UUID of added entity already exists");
+- le righe WARN, ERROR e FATAL del gioco (forma "[ora] [thread/LIVELLO] ..." o, con la data davanti all'ora,
+  "[data ora] [thread/LIVELLO] ...": il latest.log di Forge e NeoForge ha tutte e due le forme, la prima nelle righe
+  del lanciatore, all'inizio, e la seconda nelle altre, per esempio "[18Dec2026 03:13:31.984]", con il mese nella
+  lingua della JVM; Fabric e l'uscita di Gradle hanno solo la prima) insieme alle righe di traccia che le seguono
+  (eccezione, "at ...", "Caused by", "... N more"), quando la riga o la sua traccia nomina il mod: "exoframe" in
+  qualunque forma (il logger "Redstone Exoframes", l'id redstone_exoframes, le classi com.toxineren.exoframes, il
+  file del registro, l'entita' ExoframeEntity che vanilla nomina per esempio in "UUID of added entity already
+  exists");
 - in qualunque riga, a ogni livello: un errore di applicazione dei mixin (InvalidInjectionException,
   MixinApplyError, "Mixin apply ... failed") o una traccia che passa dal codice del mod (com.toxineren) fuori da una
   riga ammessa.
@@ -23,9 +26,11 @@ riga dell'elenco tools/log_allowlist.txt per lo stesso ambito. Il conteggio di q
 (esattamente il numero del loader della variante; i tre loader una volta ciascuno, numeri da 0 in su, almeno uno da 1
 in su). Una riga ammessa che compare piu' volte del massimo, o un numero di volte diverso da quello esatto (anche
 zero), e' un problema. Un log in cui non si riconosce nemmeno una riga con livello nella forma attesa (vuoto, o il
-gioco ha cambiato formato) e' un problema: non si e' potuto controllare nulla. Tutto il resto e' stampato su stdout,
-una riga per problema, e l'uscita e' 1; senza problemi non si stampa niente e l'uscita e' 0. Uscita 2 per un uso
-sbagliato (anche una variante scritta male) o un elenco scritto male.
+gioco ha cambiato formato) e' un problema: non si e' potuto controllare nulla. E' un problema anche ogni riga che ha
+la forma di una riga con livello ("[...] [thread/LIVELLO]", qualunque cosa ci sia nella prima parentesi) ma non una
+delle due attese: cosi' un formato nuovo, anche solo in una parte del log, non lascia righe non lette. Tutto il resto
+e' stampato su stdout, una riga per problema, e l'uscita e' 1; senza problemi non si stampa niente e l'uscita e' 0.
+Uscita 2 per un uso sbagliato (anche una variante scritta male) o un elenco scritto male.
 
 Solo libreria standard di Python 3.
 """
@@ -40,9 +45,13 @@ VARIANT = re.compile(r"[0-9.]+-(fabric|forge|neoforge)")
 USAGE = "uso: python3 -I tools/check_log.py gametest|client --variant <variante> <log>..."
 
 # Riga di log del gioco con livello: "[ora] [thread/LIVELLO] [logger/marker]: messaggio" (Forge, NeoForge) oppure
-# "[ora] [thread/LIVELLO] (logger) messaggio" (Fabric).
-HEAD = re.compile(r"^\[[0-9:.]+\] \[[^\]]*/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\] "
+# "[ora] [thread/LIVELLO] (logger) messaggio" (Fabric). Davanti all'ora ci puo' essere la data, una parola senza spazi
+# in qualunque lingua (il latest.log di Forge e NeoForge, per esempio "[18Dec2026 03:13:31.984]").
+HEAD = re.compile(r"^\[(?:[^\]\s]+ )?[0-9:.]+\] \[[^\]]*/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\] "
                   r"(?:\[(?P<l1>[^\]]*)\]: |\((?P<l2>[^)]*)\) )?(?P<msg>.*)$")
+# La forma di una riga con livello, qualunque cosa ci sia nella prima parentesi: una riga cosi' che HEAD non legge e'
+# in un formato che questo controllo non conosce.
+LEVEL_LIKE = re.compile(r"^\[[^\]]*\] \[[^\]]*/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]")
 # Righe di una traccia che seguono la riga che l'ha stampata.
 TRACE = re.compile(r"^(\s+\S|Caused by: |Suppressed: |[\w.$]+(Exception|Error|Throwable)\b)")
 MOD = re.compile(r"exoframe", re.IGNORECASE)
@@ -140,6 +149,11 @@ def check(scope, path, rules):
     for number, level, message, text in records(lines):
         if level is not None:
             recognised += 1
+        elif LEVEL_LIKE.match(text):
+            # una riga che comincia con "[" non e' mai una riga di traccia: arriva qui da sola
+            problems.append(f"{path}:{number}: riga con livello in una forma che il controllo non legge: "
+                            f"{text.splitlines()[0][:400]}")
+            continue
         named = level in ("WARN", "ERROR", "FATAL") and MOD.search(text)
         if not named and not ALWAYS.search(text):
             continue
@@ -158,9 +172,9 @@ def check(scope, path, rules):
         elif kind == "exact" and count != n:
             problems.append(f"{path}: {count} volte la riga ammessa esattamente {n} volte: {line}")
     if recognised == 0:
-        problems.append(f"{path}: nessuna riga con livello nella forma attesa ([ora] [thread/LIVELLO] ...) su "
-                        f"{len(lines)} righe: il log e' vuoto o il gioco ha cambiato formato, e nulla si e' potuto "
-                        f"controllare")
+        problems.append(f"{path}: nessuna riga con livello nella forma attesa ([ora] [thread/LIVELLO] ..., con o "
+                        f"senza la data davanti all'ora) su {len(lines)} righe: il log e' vuoto o il gioco ha cambiato "
+                        f"formato, e nulla si e' potuto controllare")
     return problems
 
 

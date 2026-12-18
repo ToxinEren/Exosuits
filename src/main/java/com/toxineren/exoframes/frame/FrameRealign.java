@@ -27,7 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * <li>se l'entita' c'e' ma non sta nel punto o con l'orientamento del record (un {@code /tp} di un operatore), la si
  * riporta li'.</li>
  * </ul>
- * L'entita' senza record, invece, si elimina da se' al primo tick ({@link ExoframeEntity}).
+ * L'entita' senza record, invece, si elimina da se' al primo tick ({@link ExoframeEntity}); e cosi' quella del tipo
+ * sbagliato per il suo record, che il riallineamento poi ricrea come un'entita' che manca (il primo punto), del tipo
+ * della corporatura del record (design exoframe pesante §2.7).
  * <p>
  * Lo stato (il contatore dei tick e i telai mancanti visti alla verifica precedente) e' per livello, in una mappa a
  * chiavi deboli confrontate per identita': quando un server si ferma i suoi livelli non sono piu' raggiungibili e il
