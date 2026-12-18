@@ -315,7 +315,25 @@ Finché il proprietario non dice sì, il pesante si disegna con un **segnaposto*
 
 Ingombri di tutto il modello: armato, senza decalcomanie, x −9,5..9,5, y 0..28, z −5..4,75 (con le decalcomanie z da −5,25); telaio nudo x −9,5..9,5, y 0..26,75, z −4..4,75. Letto senza le sue rotazioni, un cuneo di un piede scenderebbe a y −0,82.
 
-**Le scatole del segnaposto**, per ogni osso, stanno dentro il suo ingombro e ne toccano i bordi, così grandezza, ritaglio dell'anteprima e culling sono quelli veri. Un'eccezione, dal cancello della 4p-1 (17/12): in quattro piani una faccia di una scatola `p2` sta sullo stesso piano di quella di un altro osso disegnato insieme e la copre in parte (il davanti del torso con `p1`, il dietro del busto con `frameBody`, il fianco esterno del braccio e la suola della gamba con il telaio); lì quella faccia di `p2` rientra di 0,05 px. Senza, nel client vero le due facce si contendono la profondità e si vedono a strisce; i bordi esterni del modello restano gli stessi, perché l'altro osso li tocca. Restano sullo stesso piano due coppie piccole, che nel cancello non si vedono a strisce: le pareti del tunnel della cella fra `frameBody`, `p1` e `p2` (da 2 a 6 px² per coppia, dentro l'incavo dietro la cella; rientrare le sole facce di `p2` non basterebbe) e 0,75 px² per braccio a x ±9,5 contro il telaio. Le guarda la checklist PC della 4p-1; il segnaposto intero segue la stessa regola. In più:
+**Le scatole del segnaposto**, per ogni osso, stanno dentro il suo ingombro e ne toccano i bordi, così grandezza, ritaglio dell'anteprima e culling sono quelli veri. Un'eccezione, dal cancello della 4p-1 (17/12), che il segnaposto intero segue (18/12): dove una faccia di una scatola `p2` sta sullo stesso piano di quella di un altro osso disegnato insieme e la copre in parte, quella faccia di `p2` rientra di 0,05 px, se la scatola resta spessa almeno 0,25 px (lo spessore minimo del generatore). Senza, nel client vero le due facce si contendono la profondità e si vedono a strisce; i bordi esterni del modello restano gli stessi, perché l'altro osso li tocca. Sono sette piani (del braccio destro; il sinistro è lo specchio). Quattro vengono dal cancello: il davanti del torso con `p1`, il dietro del busto con `frameBody`, il fianco esterno del braccio e la suola della gamba con il telaio. Tre sono dell'avambraccio:
+- il fianco interno, da x −5,75 a −5,8, dal polso al gomito, con `p1`;
+- il gradino del gomito, da y 17,75 a 17,8, con `p1` e con il telaio del braccio;
+- il dietro, da z 2 a 1,95, dal gomito in giù, con `p1` e, a riposo, con il dietro del telaio della gamba. Lì, sotto il polso, le strisce si vedevano nel client vero, nel pesante piazzato visto da dietro.
+
+Restano sullo stesso piano, in aree per braccio o per lato [misurato, sul file]:
+- la lastra di `p2` dietro il polso, spessa 0,25 px, contro il dietro del telaio della gamba a riposo (z 2): 0,0625 px², perché rientrando resterebbe spessa 0,2;
+- le pareti del tunnel della cella fra `frameBody`, `p1` e `p2`, da 1,9 a 6 px² per coppia, dentro l'incavo dietro la cella: rientrare le sole facce di `p2` non basterebbe;
+- due coppie che non si vedono mai:
+  - le pareti dell'abitacolo fra `frameBody`, `p1` e `p2`: con il pezzo del torso l'abitacolo è una cavità chiusa, senza c'è il solo `frameBody`;
+  - il fondo dell'avambraccio a y 14 fra il telaio del braccio e `p2` (6 px²): sotto ci sono il polso del telaio e la mano di `p2`;
+- tre coppie che non sono di `p2`, quindi fuori dalla regola:
+  - il gradino del gomito fra il telaio del braccio e `p1` (3,875 px² senza il pezzo del torso, 0,891 con tutti i pezzi), visibile da sotto;
+  - `p1` del braccio contro il dietro del telaio della gamba a riposo (z 2, 0,375 px²);
+  - la cima del telaio della gamba contro quella di `p1` della gamba (y 15, 1,312 px²), scoperta dall'avambraccio stretto.
+
+La quarta colonna di dita e il fianco del telaio della gamba stanno entrambi a x ±6,25 nel file (3,062 px²), ma nel gioco non si toccano. GeckoLib mette le gambe 0,1 px più in dentro delle braccia: in `GeoArmorRenderer.applyBaseTransformations` sposta `rightLeg` di +2 dal −1,9 del modello di base, e `rightArm` di +5 dal −5.
+
+La coppia di 0,75 px² per braccio a x ±9,5 del cancello non c'è più: sotto il gomito il telaio del braccio non arriva più a x −9,5. La checklist PC della 4p-1 guarda il polso da dietro e il gomito da sotto. L'arte della 4p-3 sostituirà il segnaposto. In più:
 
 - **la mano** di ogni braccio sono i 12 cubi della mano del pacchetto, dritti, così il palmo, le dita e l'impugnatura dello spike 4 cadono dove cadono nella geometria vera (braccio destro): quattro colonne di dita, x −8,5..−8, −7,75..−7,25, −7..−6,5 e −6,25..−5,75, con le punte a y 10,75..11,75, z −1,25..0,5 e le basi a y 11,75..12,5, z −1,5..0,25; il pollice, x −6,5..−6, a y 11,25..11,75, z −2..−1,5 e a y 11,75..13,25, z −2,25..−1,5; il palmo, x −8,5..−5,75, y 12,5..13,75, z −1,5..1,25, con il centro in (−7,125; 13,125; −0,125); il polso, x −8,5..−6, y 13,75..14, z −1,75..1,75;
 - **l'avambraccio**, fino a y 17,75, non è più largo di quello vero, così il braccio in prima persona non è più grosso: il telaio in x −8,25..−6,25 e z −1,5..1,5, i pezzi in x −9,5..−5,75 e z −2,75..2; sopra, il braccio del telaio sta nel suo ingombro;
