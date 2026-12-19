@@ -254,14 +254,14 @@
 # del pesante, la mappa nella seconda mano e altre grandezze dell'interfaccia; la morte, il rientro, la raccolta e un
 # mondo riaperto con un pesante; il nuoto (la posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
-# Dura circa sei minuti a cache calde, quasi tutti delle due esecuzioni di client_shot.sh: misurate 216 s la A e 86 s
-# la B su 1.21.1-neoforge, 258 e 95 s su 1.20.1-forge, 213 e 87 s su 1.20.1-fabric, 224 e 85 s su 1.21.1-fabric, con la
-# compilazione della variante dopo un cambio del codice; i controlli circa 25 s (prima del braccio, del pugno e della
-# B, 188 s su 1.21.1-neoforge e 196 s su 1.20.1-forge; prima del passo del pilota 161 s su 1.21.1-neoforge, 159 s su
-# 1.20.1-fabric, 166 s su 1.20.1-forge e 153 s su 1.21.1-fabric). I riquadri e i rapporti misurati sono uguali sulle
-# quattro varianti in cio' che i controlli ne leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i
-# conti dei pixel cambiano di qualche unita' (i valori accanto alle soglie, piu' sotto), e quelli del braccio in prima
-# persona, della mappa e del mancino sono uguali al pixel.
+# Dura circa sette minuti e mezzo a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate
+# 212, 86 e 110 s la A, la B e la C su 1.21.1-neoforge (426 s in tutto) e 213, 80 e 105 s su 1.20.1-fabric (419 s);
+# 310, 104 e 136 s su 1.20.1-forge (581 s), la prima esecuzione dopo un riavvio della macchina, con i demoni di Gradle
+# freddi, e 255, 105 e 124 s su 1.21.1-fabric (507 s), con la compilazione della variante dopo un cambio del codice;
+# i controlli circa 25 s. I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne
+# leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i
+# valori accanto alle soglie, piu' sotto), e quelli del braccio in prima persona, della mappa e del mancino sono uguali
+# al pixel.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre esecuzioni sono uscite con
