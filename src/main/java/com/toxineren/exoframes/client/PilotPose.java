@@ -74,9 +74,9 @@ public final class PilotPose {
      * client legge dal segnaposto del torso, design exoframe pesante §2.4). Le gambe sempre. Nel telaio di oggi la
      * testa con l'elmo, il busto con il torso, ogni braccio con il suo pezzo. Nel pesante testa, busto e tutte e due le
      * braccia solo con il torso montato, perche' elmo e braccia non coprono il pilota: senza torso si vede dalla
-     * finestra, anche con l'elmo e le braccia montati (design exoframe pesante §3.2; e' la domanda 6 di §3.12, ancora
-     * aperta, e "sempre nascosto" sarebbe una riga). Conta solo la presenza del pezzo, non la sua condizione: un pezzo
-     * rotto copre come uno integro. L'insieme restituito non si modifica.
+     * finestra, anche con l'elmo e le braccia montati (design exoframe pesante §3.2; il proprietario lo vuole cosi',
+     * domanda 6 di §3.12). Conta solo la presenza del pezzo, non la sua condizione: un pezzo rotto copre come uno
+     * integro. L'insieme restituito non si modifica.
      */
     public static Set<BodyPart> hiddenParts(SuitView view) {
         Map<PieceSlot, ?> pieces = view.pieces();

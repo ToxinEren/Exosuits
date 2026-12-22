@@ -153,8 +153,10 @@ class PilotPoseTest {
 
     /**
      * Nel pesante lo spostamento usa la scala 3 e il sollevamento 36 della sua tabella (design exoframe pesante §3.1,
-     * §3.5): ((3 - 1) x, (3 - 1)(y - 24) + 36, (3 - 1) z). Con la tabella di oggi e' quello di oggi, al bit, nei casi
-     * dei test qui sopra (a riposo, accovacciati, con la skin sottile, con il perno spostato in z).
+     * §3.5): ((3 - 1) x, (3 - 1)(y - 24) + 36, (3 - 1) z). Con la tabella di oggi, e senza tabella, e' uguale al bit
+     * alla formula di oggi (design exoframe pesante §2.6), scritta qui con le costanti di {@link SuitScale}:
+     * ((S - 1) x, (S - 1)(y - 24) + PILOT_RAISE_PX, (S - 1) z), nei casi dei test qui sopra (a riposo, accovacciati,
+     * con la skin sottile, con il perno spostato in z).
      */
     @Test
     void heavyHandShiftUsesTheHeavyScaleAndRaise() {
@@ -162,10 +164,13 @@ class PilotPoseTest {
         assertShift(-10f, -1.6f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, -5f, 5.2f, 0f));
         float[][] pivots = {{-5f, 2f, 0f}, {5f, 2f, 0f}, {-5f, 5.2f, 0f}, {5f, 5.2f, 0f}, {-5f, 2.5f, 0f},
                 {5f, 2f, -1f}};
+        float k = SuitScale.S - 1f;
         for (float[] p : pivots) {
-            assertEquals(PilotPose.handShiftPx(p[0], p[1], p[2]),
-                    PilotPose.handShiftPx(BuildLook.STANDARD, p[0], p[1], p[2]),
-                    "standard shift at (" + p[0] + ", " + p[1] + ", " + p[2] + ")");
+            PilotPose.Shift today = new PilotPose.Shift(k * p[0], k * (p[1] - 24f) + SuitScale.PILOT_RAISE_PX,
+                    k * p[2]);
+            String at = " at (" + p[0] + ", " + p[1] + ", " + p[2] + ")";
+            assertEquals(today, PilotPose.handShiftPx(BuildLook.STANDARD, p[0], p[1], p[2]), "standard shift" + at);
+            assertEquals(today, PilotPose.handShiftPx(p[0], p[1], p[2]), "shift without a table" + at);
         }
     }
 
@@ -185,9 +190,9 @@ class PilotPoseTest {
     private static void assertGripInHand(String bone, boolean leftArm) throws IOException {
         double[] p = gripPoint(leftArm, PilotPose.handOffsetPx(leftArm));
         List<double[]> hand = handCubes(GEO, bone, HAND_CUT);
-        assertTrue(hand.size() > 3, "mano di " + bone + " non trovata");
+        assertTrue(hand.size() > 3, "hand of " + bone + " not found");
         assertTrue(cubesHolding(hand, p, 0) > 0,
-                "impugnatura di " + bone + " in (" + p[0] + ", " + p[1] + ", " + p[2] + "), fuori dalla mano");
+                "grip of " + bone + " at (" + p[0] + ", " + p[1] + ", " + p[2] + "), outside the hand");
     }
 
     /**
@@ -257,7 +262,7 @@ class PilotPoseTest {
     static List<double[]> handCubes(String geo, String bone, double cut) throws IOException {
         List<double[]> cubes = new ArrayList<>();
         try (InputStream in = PilotPoseTest.class.getResourceAsStream(geo)) {
-            assertNotNull(in, "risorsa assente: " + geo);
+            assertNotNull(in, "missing resource: " + geo);
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                 JsonObject geometry = JsonParser.parseReader(reader).getAsJsonObject()
                         .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();

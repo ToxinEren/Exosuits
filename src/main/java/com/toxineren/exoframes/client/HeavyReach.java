@@ -28,7 +28,8 @@ import net.minecraft.world.phys.HitResult;
  * {@link #DISCARD_EYES} da uno dei tre punti degli occhi (quelli in piedi, piedi + 4,455, e quelli accovacciati,
  * piedi + 3,4925, qualunque sia la posa del client, e quelli che il client ha in quel momento, per esempio 1,10 a
  * carponi) oppure a {@link #DISCARD_FEET} o piu' dai piedi: cosi' il client non mira cio' che il server rifiuterebbe,
- * nemmeno quando il server vede un cambio di posa prima del client.</li>
+ * nemmeno quando il server vede un cambio di posa prima del client, tranne nel tick o due in cui il server e' gia' a
+ * carponi e il client ancora in piedi (design exoframe pesante §10.2).</li>
  * </ul>
  * In creativa ({@code getAbilities().instabuild}) la mira resta quella del gioco (5 sui blocchi, 6 sulle entita') e
  * restano solo gli scarti; con il telaio di oggi e senza telaio nulla cambia.

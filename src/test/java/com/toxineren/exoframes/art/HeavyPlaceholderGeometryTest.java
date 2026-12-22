@@ -469,8 +469,9 @@ class HeavyPlaceholderGeometryTest {
     }
 
     /**
-     * L'avambraccio (design exoframe pesante §4.5), fino al gomito, non e' piu' largo di quello vero, cosi' il braccio
-     * in prima persona non e' piu' grosso: ogni cubo del telaio del braccio che non e' della mano e scende sotto il
+     * L'avambraccio (design exoframe pesante §4.5), fino al gomito, non e' piu' largo di quello vero, cosi' verso la
+     * barra degli oggetti il braccio in prima persona non e' piu' grosso; verso destra lo resta, 249 pixel contro 231,
+     * perche' le scatole dei pezzi sono piene. Ogni cubo del telaio del braccio che non e' della mano e scende sotto il
      * gomito sta nell'avambraccio del telaio in x e in z, ogni cubo dei pezzi del braccio che scende sotto il gomito
      * sta nello spazio dei pezzi, che davanti non va oltre z -2 e cosi' resta fuori dalla barra degli oggetti (design
      * exoframe pesante §10.4); a sinistra lo specchio.

@@ -165,7 +165,7 @@ class FirstPersonArmTest {
     /** Il centro del cubo piu' grande, per volume, fra quelli della mano dell'osso nella geometria data. */
     private static double[] palmCentre(String geo, String bone, double cut) throws IOException {
         List<double[]> hand = PilotPoseTest.handCubes(geo, bone, cut);
-        assertTrue(hand.size() > 3, "mano di " + bone + " non trovata in " + geo);
+        assertTrue(hand.size() > 3, "hand of " + bone + " not found in " + geo);
         double[] palm = hand.get(0);
         for (double[] c : hand) {
             if (volume(c) > volume(palm)) {

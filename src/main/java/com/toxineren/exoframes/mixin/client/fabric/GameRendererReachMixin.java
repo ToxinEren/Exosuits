@@ -1,12 +1,11 @@
 package com.toxineren.exoframes.mixin.client.fabric;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.toxineren.exoframes.client.HeavyReach;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -23,15 +22,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code class_757.method_3190(F)V}. Il primo double locale viene da {@code getPickRange()} (la portata sui blocchi);
  * la costante 9,0 e' l'unica del metodo (il quadrato della portata sulle entita', usato solo fuori dalla creativa);
  * la coda, dopo che il gioco ha deciso il colpo della mira, e' il posto degli scarti.
+ * <p>
+ * Accanto ad altre mod che cambiano gli stessi due numeri (design exoframe pesante §11; docs/compat.md, "Limiti noti e
+ * rinvii"). Sulla costante l'aggancio e' {@code @ModifyExpressionValue}, che si concatena con quelli delle altre:
+ * {@code @ModifyConstant} e' esclusivo, fra due mod sulla stessa costante una perde, e se a perdere e' la nostra il
+ * client non si avvia ({@code defaultRequire} 1). La priorita' 1500, sopra quella predefinita di 1000, fa passare i
+ * nostri agganci per ultimi, dopo un {@code @ModifyConstant}, un {@code @ModifyVariable} o una coda di un'altra mod:
+ * chi indossa il pesante tiene la sua portata, e senza il pesante resta quella dell'altra mod. Solo un altro
+ * {@code @ModifyExpressionValue} sulla costante, con la priorita' predefinita, passa dopo il nostro. L'annotazione
+ * viene con Fabric Loader dalla 0.15; la mod chiede almeno la 0.16.
  */
-@Mixin(GameRenderer.class)
+@Mixin(value = GameRenderer.class, priority = 1500)
 abstract class GameRendererReachMixin {
     @ModifyVariable(method = "pick(F)V", at = @At(value = "STORE", ordinal = 0), ordinal = 0)
     private double exoframes$blockRange(double vanilla) {
         return HeavyReach.onBlockRange(vanilla);
     }
 
-    @ModifyConstant(method = "pick(F)V", constant = @Constant(doubleValue = 9.0))
+    @ModifyExpressionValue(method = "pick(F)V", at = @At(value = "CONSTANT", args = "doubleValue=9.0"))
     private double exoframes$entityRangeSqr(double vanilla) {
         return HeavyReach.onEntityRangeSqr(vanilla);
     }

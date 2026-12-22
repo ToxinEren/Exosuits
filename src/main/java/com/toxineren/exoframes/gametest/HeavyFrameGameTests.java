@@ -163,11 +163,12 @@ public final class HeavyFrameGameTests {
 
     /**
      * Chi indossa il pesante ha sul server l'ingombro e gli occhi del pesante (design exoframe pesante §2.5, §3.3):
-     * 0,8 x 4,95 con gli occhi a 4,455 (3,4925 accovacciato), 0,8 x 1,65 a carponi con gli occhi a 1,10, e nel petto
-     * il torso del pesante. Poi lo scambio dei torsi (§2.4): con il torso di oggi messo a mano nello slot del petto il
-     * tick della grandezza segue il segnaposto anche se una tuta c'era gia' (0,8 x 2,97: e' il confronto della
-     * corporatura vista, l'unico ricalcolo che ha un client); la guardia degli slot rimette il torso del pesante e con
-     * il tick della grandezza torna quella del pesante. Tolto il telaio, la grandezza del gioco.
+     * 0,8 x 4,95 con gli occhi a 4,455 (3,4925 accovacciato), 0,8 x 1,65 a carponi con gli occhi a 1,10, il riquadro di
+     * culling allargato in orizzontale di 0,8 per lato, alla stessa altezza, e nel petto il torso del pesante. Poi lo
+     * scambio dei torsi (§2.4): con il torso di oggi messo a mano nello slot del petto il tick della grandezza segue il
+     * segnaposto anche se una tuta c'era gia' (0,8 x 2,97: e' il confronto della corporatura vista, l'unico ricalcolo
+     * che ha un client); la guardia degli slot rimette il torso del pesante e con il tick della grandezza torna quella
+     * del pesante. Tolto il telaio, la grandezza del gioco.
      */
     private static void heavyWearerHasTheHeavyBoxAndEyes(GameTestHelper helper) {
         ServerPlayer player = player(helper, STAND);
@@ -175,6 +176,10 @@ public final class HeavyFrameGameTests {
             DebugWear.wear(player, FrameBuild.HEAVY, SuitSummary.BARE);
             assertSize(helper, player, "wearing the heavy", 0.8f, 4.95f, 4.455f, 3.4925f);
             assertPoseSize(helper, player, Pose.SWIMMING, 0.8f, 1.65f, 1.10f);
+            AABB box = player.getBoundingBox();
+            helper.assertTrue(near(SuitSize.cullingBox(player, box), box.inflate(0.8, 0, 0.8)),
+                    "heavy culling box not widened by 0.8 on the sides: " + SuitSize.cullingBox(player, box) + ", box "
+                            + box);
             assertPlaceholdersWorn(helper, player, FrameBuild.HEAVY);
             helper.assertTrue(SuitSize.build(player).equals(Optional.of(FrameBuild.HEAVY)),
                     "build read from the chest slot: " + SuitSize.build(player));
