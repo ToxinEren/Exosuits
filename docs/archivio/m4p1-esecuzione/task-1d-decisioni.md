@@ -1,0 +1,15 @@
+# Task 1d: le decisioni di chi coordina (messaggio all'implementatore, 17/12)
+
+Coordinator's rulings for Task 1d: resume the task with these, then finish all its steps.
+
+D4 first, as its own commit before any run (the flicker you found is real): in tools/art/heavy_placeholder.py, wherever a face of a p2 box lies on the same plane as a face of another bone drawn together with it, move that p2 face inwards by exactly 0.05 px, in every state of the piece: the front of the torso (pieceTorso p2 against p1, z = -5), the back of the body (pieceTorso p2 against frameBody, z = 4.75), the outer side of each arm (piece arm p2 against the frame arm, x = +-9.5), the sole of each leg (piece leg p2 against the frame leg, y = 0). The outer edges of the model do not change, because the other bone still touches them. Regenerate the three assets with python3 -I tools/art/heavy_placeholder.py; in test/art/HeavyPlaceholderGeometryTest the rule "each bone touches the six sides of its envelope" gets a named exception for exactly these faces, and the test requires the inset to be exactly 0.05 there (so removing the fix makes it fail). Code comments cite "design exoframe pesante §4.5" (the coordinator added the exception there in commit a3167ea). No change to the test count. Commit message for example "art: il segnaposto del pesante senza facce complanari fra ossa disegnate insieme". Then check on the placed heavy, as in your flicker check, that the stripes are gone, and say so in the report.
+
+D1 (cella): both cella shots with the interface visible (no F1) and pitch -15 (tp 0.5 -60 35.5 180 -15). client_shot.sh's colour guard does not change.
+
+D2 (indossato): pitch 36 for both worn shots (indossato-pesante and indossato-oggi). The height ratio heavy/today between 1.26 and 1.45 (at 36 you measured 1.31; the drawing at 2.75 would give about 1.20, today's drawing 0.73); in addition the heavy's bottom row at most 537 (feet inside the screen with 2 px of margin); the top and bottom rows within 2 of WORN_RECT as the plan says. Write the measured values next to the thresholds in the script.
+
+D3 (sagoma): the bottom rows of the two boxes equal within 4 instead of 2.
+
+D5: measure the boxes and thresholds on 1.21.1-neoforge as the plan says (after D4 the shots change slightly); then run 1.20.1-fabric next, because the Fabric mixin configuration of Task 1c has not been through a client yet; then 1.20.1-forge and 1.21.1-fabric; then m3a_shots.sh and m4d_shots.sh on the four variants, the documents of Step 4 and the end-of-task commands (458 JUnit, 286 game tests). If the gate still fails on a variant after these rulings, stop and report BLOCKED again with the evidence.
+
+Your commit c1e0731 stays as it is (do not amend, rebase or reset); the coordinator's design commit a3167ea is on top of it, and your next commits go on top of that. Everything else in your assignment (task-1d-incarico.md) stays the same, including: do not run graphify update and do not touch graphify-out/. Update task-1d-report.md and reply with the same short contract.
