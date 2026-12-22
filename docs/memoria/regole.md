@@ -24,7 +24,7 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
   - 15/11: "quando lanci i workflow usa agenti con [il modello grande]"; 17/11: "vai con [il modello grande]". Del 15/11 vale ancora la parte sugli agenti; quella sulla sessione è superata (in fondo).
   - Il modello grande è oggi anche quello della sessione. La sessione la cambia solo il proprietario, con /model.
   - **Dal 18/12** (domanda a scelte delle 14:26 UTC, risposta "Revisori più leggeri"): chi implementa resta sul modello grande, i revisori passano al modello intermedio, perché con il piano nuovo un agente sul modello grande usa circa una finestra di cinque ore.
-  - **Dal 22/12** (13:02 UTC): il proprietario ha cambiato il modello della sessione con /model e ha chiesto di passare a quello. Gli implementatori nuovi partono senza il parametro del modello, così ereditano quello della sessione; i revisori restano sul modello intermedio.
+  - **Dal 22/12** (13:02 UTC): il proprietario ha cambiato il modello della sessione con /model e ha chiesto di passare a quello. Gli implementatori nuovi partono senza il parametro del modello, così ereditano quello della sessione; i revisori restano sul modello intermedio. La revisione finale della seconda metà della 4p-1 usa invece il modello della sessione (22/12, alla domanda a scelte: il nome di quel modello).
 - **Workflow**:
   - Con ultracode attivo si usano per i lavori sostanziali.
   - Per le richieste banali no (17/11): "addirittura un workflow per farmi scaricare un file".
