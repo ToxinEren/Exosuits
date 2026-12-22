@@ -172,9 +172,9 @@
 #                 48 il pilota li toccherebbe, design exoframe pesante §3.1) o da una finestra che il torso non chiude
 #                 (che da sola, con il pilota nascosto, la prova HeavyPlaceholderGeometryTest). La riga dice anche la
 #                 differenza nello scatto intero, che con le braccia fa migliaia di pixel: il riquadro le esclude
-# I controlli del braccio in prima persona, con i nomi e gli aiuti di m3d_shots.sh (design M3 §13 e design exoframe
-# pesante §10.4), sugli scatti dei passi 9 e 10 e dell'esecuzione B; il braccio in prima persona non oscilla da fermo,
-# quindi due scatti si confrontano anche dove c'e' il braccio:
+# I controlli del braccio in prima persona, con i nomi di m3d_shots.sh e gli aiuti di measure_lib.sh che le due sequenze
+# condividono (design M3 §13 e design exoframe pesante §10.4), sugli scatti dei passi 9 e 10 e dell'esecuzione B; il
+# braccio in prima persona non oscilla da fermo, quindi due scatti si confrontano anche dove c'e' il braccio:
 #   controllo     sagoma base-prima base-senza: il braccio del gioco, almeno CONTROL_MIN pixel, nulla in mirino,
 #                 barra e HUD, il riquadro nel quarto in basso a destra. Rifiuta uno strumento rotto (uno scatto senza
 #                 braccio uguale all'altro, un avviso rimasto in uno solo dei due): se fallisce e' sbagliato lo
@@ -633,7 +633,9 @@ missing=()
 for s in "${shots_a[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
 for s in "${shots_b[@]}"; do [ -f "$out/mancino/$s.png" ] || missing+=("mancino/$s"); done
 
-# Gli aiuti delle misure (take_measure, val, box, inside, verdict) e l'elenco failed: tools/client/measure_lib.sh.
+# Gli aiuti delle misure (take_measure, val, box, inside, verdict), l'elenco failed e gli aiuti del braccio, gli stessi
+# di m3d_shots.sh (criteria_bc, lower_right, lower_left, not_base_arm, con le attese CRITERIA, RIGHT, LEFT e SAME, che
+# leggono COVER_MIN, COVER_MAX e SAME_FACTOR qui sopra): tools/client/measure_lib.sh.
 source "$here/measure_lib.sh" || exit 2
 # ratio <a> <b>: a / b con due decimali, "-" se b non e' positivo.
 ratio() { awk -v a="$1" -v b="$2" 'BEGIN { if (b > 0) printf "%.2f", a / b; else printf "-" }'; }
@@ -666,27 +668,6 @@ judge() {
 }
 # Gli scatti dell'esecuzione B.
 mancino="$out/mancino"
-# Criteri (b) e (c) di design M3 §13 sulla riga di una sagoma, come in m3d_shots.sh: nulla in mirino, barra e HUD della
-# mano principale; copertura fra COVER_MIN e COVER_MAX centesimi di punto.
-criteria_bc() {
-    local c
-    c=$(val "$1" copertura)
-    [[ "$c" =~ ^[0-9]+\.[0-9][0-9]$ ]] || return 1
-    c=$((10#${c/./}))
-    [ "$(val "$1" mirino)" -eq 0 ] && [ "$(val "$1" barra)" -eq 0 ] && [ "$(val "$1" hud)" -eq 0 ] \
-        && [ "$c" -ge "$COVER_MIN" ] && [ "$c" -le "$COVER_MAX" ]
-}
-# La parte misurabile del criterio (a): il riquadro nel quarto in basso a destra, o a sinistra per il mancino.
-lower_right() { box "$1"; [ "$BL" -gt 0 ] && [ "$BX" -ge 480 ] && [ "$BY" -ge 270 ]; }
-lower_left() { box "$1"; [ "$BL" -gt 0 ] && [ $((BX + BL)) -le 480 ] && [ "$BY" -ge 270 ]; }
-CRITERIA="mirino=0 barra=0 hud=0, copertura fra 3.00 e 14.00"
-RIGHT="riquadro con X >= 480 e Y >= 270"
-LEFT="riquadro con X + L <= 480 e Y >= 270"
-# Il braccio del gioco non e' disegnato insieme a quello della tuta: la riga di "uguali".
-not_base_arm() {
-    [ "$(val "$1" sagoma)" -gt 0 ] && [ $(($(val "$1" uguali) * SAME_FACTOR)) -le "$(val "$1" sagoma)" ]
-}
-SAME="uguali x $SAME_FACTOR <= sagoma"
 
 checks() {
     local heavy today dark day hl ha hx hy tl ta tx ty rest rect got want measured pilot torso_rect same whole n

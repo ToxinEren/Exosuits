@@ -235,27 +235,10 @@ for s in "${shots_b[@]}"; do [ -f "$out/mancino/$s.png" ] || missing+=("mancino/
 
 a="$out"
 b="$out/mancino"
-# Gli aiuti delle misure (take_measure, val, box, inside, verdict) e l'elenco failed: tools/client/measure_lib.sh.
+# Gli aiuti delle misure (take_measure, val, box, inside, verdict), l'elenco failed e gli aiuti del braccio
+# (criteria_bc, lower_right, lower_left, not_base_arm, con le attese CRITERIA, RIGHT, LEFT e SAME, che leggono
+# COVER_MIN, COVER_MAX e SAME_FACTOR qui sopra): tools/client/measure_lib.sh.
 source "$here/measure_lib.sh" || exit 2
-# Criteri (b) e (c) sulla riga di una sagoma: nulla in mirino, barra e HUD; copertura fra il 3 % e il 14 %.
-criteria_bc() {
-    local c
-    c=$(val "$1" copertura)
-    [[ "$c" =~ ^[0-9]+\.[0-9][0-9]$ ]] || return 1
-    c=$((10#${c/./}))
-    [ "$(val "$1" mirino)" -eq 0 ] && [ "$(val "$1" barra)" -eq 0 ] && [ "$(val "$1" hud)" -eq 0 ] \
-        && [ "$c" -ge "$COVER_MIN" ] && [ "$c" -le "$COVER_MAX" ]
-}
-# La parte misurabile del criterio (a): il riquadro nel quarto in basso a destra, o a sinistra per il mancino.
-lower_right() { box "$1"; [ "$BL" -gt 0 ] && [ "$BX" -ge 480 ] && [ "$BY" -ge 270 ]; }
-lower_left() { box "$1"; [ "$BL" -gt 0 ] && [ $((BX + BL)) -le 480 ] && [ "$BY" -ge 270 ]; }
-CRITERIA="mirino=0 barra=0 hud=0, copertura fra 3.00 e 14.00"
-RIGHT="riquadro con X >= 480 e Y >= 270"
-# Il braccio di base non e' disegnato insieme a quello della tuta: riga di "uguali".
-not_base_arm() {
-    [ "$(val "$1" sagoma)" -gt 0 ] && [ $(($(val "$1" uguali) * SAME_FACTOR)) -le "$(val "$1" sagoma)" ]
-}
-SAME="uguali x $SAME_FACTOR <= sagoma"
 
 checks() {
     local m1 m2 m3 good pct w ref want
@@ -345,7 +328,7 @@ checks() {
     m2=$(take_measure sagoma "$b/braccio-mancino.png" "$b/tuta-senza.png" sinistra)
     good=1
     [ "$(val "$m1" magenta)" -eq 0 ] && criteria_bc "$m2" && lower_left "$m2" && good=0
-    want="magenta=0 nella meta' destra; $CRITERIA, riquadro con X + L <= 480 e Y >= 270"
+    want="magenta=0 nella meta' destra; $CRITERIA, $LEFT"
     verdict mancino "$good" "meta' destra $m1; $m2" "$want"
 
     m1=$(take_measure magenta "$b/braccio-mancino.png")

@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Aiuti comuni alle sequenze del client che controllano gli scatti con arm_measure.sh (m3d_shots.sh, m4a_shots.sh,
-# m4b_shots.sh, m4c_shots.sh, m4d_shots.sh): trasformano le righe delle misure in controlli "ok" o "KO". Si carica con
-# source dalla sequenza, non si esegue.
+# m4b_shots.sh, m4c_shots.sh, m4d_shots.sh, m4p1_shots.sh): trasformano le righe delle misure in controlli "ok" o "KO".
+# Si carica con source dalla sequenza, non si esegue.
 #
 # Prima di usare take_measure il chiamante imposta measure, il percorso di arm_measure.sh. Caricare il file svuota
 # l'elenco failed (i controlli falliti, per nome, che verdict riempie) e definisce:
@@ -16,6 +16,19 @@
 #   verdict <nome> <0 se vale> <misure> <atteso>
 #       stampa "ok <nome>: <misure>" oppure "KO <nome>: <misure> (atteso <atteso>)" e aggiunge il nome a failed; una
 #       misura non riuscita fa fallire il controllo comunque
+# E, per i controlli del braccio in prima persona (design M3 §13) di m3d_shots.sh e m4p1_shots.sh, quattro aiuti che
+# leggono, quando si chiamano, le soglie della sequenza COVER_MIN, COVER_MAX e SAME_FACTOR:
+#   criteria_bc <riga>
+#       vero se la riga di una sagoma soddisfa i criteri (b) e (c): nulla in mirino, barra e HUD; copertura fra
+#       COVER_MIN e COVER_MAX centesimi di punto
+#   lower_right <riga>, lower_left <riga>
+#       vero se il riquadro della misura (in BL, BA, BX e BY, come dopo box) sta nel quarto in basso a destra, o a
+#       sinistra per il mancino: la parte misurabile del criterio (a)
+#   not_base_arm <riga>
+#       vero se nella riga di "uguali" i pixel uguali per SAME_FACTOR non superano la sagoma: il braccio del gioco non
+#       e' disegnato insieme a quello della tuta
+# con le attese che quei controlli scrivono: CRITERIA, RIGHT, LEFT e SAME. SAME dice SAME_FACTOR, quindi c'e' solo se
+# la sequenza l'ha impostata prima di caricare il file.
 
 failed=() # i controlli falliti, per nome
 # Una misura di arm_measure.sh: la sua riga, oppure una parola che fa fallire il controllo che la usa.
@@ -56,3 +69,28 @@ verdict() {
         failed+=("$1")
     fi
 }
+# Criteri (b) e (c) di design M3 §13 sulla riga di una sagoma: nulla in mirino, barra e HUD della mano principale;
+# copertura fra COVER_MIN e COVER_MAX centesimi di punto.
+criteria_bc() {
+    local c
+    c=$(val "$1" copertura)
+    [[ "$c" =~ ^[0-9]+\.[0-9][0-9]$ ]] || return 1
+    c=$((10#${c/./}))
+    [ "$(val "$1" mirino)" -eq 0 ] && [ "$(val "$1" barra)" -eq 0 ] && [ "$(val "$1" hud)" -eq 0 ] \
+        && [ "$c" -ge "$COVER_MIN" ] && [ "$c" -le "$COVER_MAX" ]
+}
+# La parte misurabile del criterio (a): il riquadro nel quarto in basso a destra, o a sinistra per il mancino.
+lower_right() { box "$1"; [ "$BL" -gt 0 ] && [ "$BX" -ge 480 ] && [ "$BY" -ge 270 ]; }
+lower_left() { box "$1"; [ "$BL" -gt 0 ] && [ $((BX + BL)) -le 480 ] && [ "$BY" -ge 270 ]; }
+# Il braccio del gioco non e' disegnato insieme a quello della tuta: la riga di "uguali".
+not_base_arm() {
+    [ "$(val "$1" sagoma)" -gt 0 ] && [ $(($(val "$1" uguali) * SAME_FACTOR)) -le "$(val "$1" sagoma)" ]
+}
+# Le attese che quei controlli scrivono. SAME dice SAME_FACTOR, la soglia della sequenza: c'e' solo se la sequenza l'ha
+# impostata prima di caricare il file (con set -u una sequenza senza SAME_FACTOR, come m4a_shots.sh, qui si fermerebbe).
+CRITERIA="mirino=0 barra=0 hud=0, copertura fra 3.00 e 14.00"
+RIGHT="riquadro con X >= 480 e Y >= 270"
+LEFT="riquadro con X + L <= 480 e Y >= 270"
+if [ -n "${SAME_FACTOR:-}" ]; then
+    SAME="uguali x $SAME_FACTOR <= sagoma"
+fi
