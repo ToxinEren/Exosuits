@@ -255,10 +255,11 @@
 # mondo riaperto con un pesante; il nuoto (la posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
 # Dura circa sette minuti e mezzo a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate
-# 212, 86 e 110 s la A, la B e la C su 1.21.1-neoforge (426 s in tutto) e 213, 80 e 105 s su 1.20.1-fabric (419 s);
-# 310, 104 e 136 s su 1.20.1-forge (581 s), la prima esecuzione dopo un riavvio della macchina, con i demoni di Gradle
-# freddi, e 255, 105 e 124 s su 1.21.1-fabric (507 s), con la compilazione della variante dopo un cambio del codice;
-# i controlli circa 25 s. I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne
+# 212, 86 e 110 s la A, la B e la C su 1.21.1-neoforge (426 s in tutto) e 213, 80 e 105 s su 1.20.1-fabric (419 s).
+# La prima esecuzione di una variante dopo un riavvio della macchina compila la variante e dura di piu': 489, 109 e
+# 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i demoni di Gradle freddi), 277, 118 e 150 s su
+# 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246, 104 e 134 s su 1.21.1-fabric (514 s); i
+# controlli circa 30 s. I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne
 # leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i
 # valori accanto alle soglie, piu' sotto), e quelli del braccio in prima persona, della mappa e del mancino sono uguali
 # al pixel.
@@ -310,17 +311,14 @@ u=${EXO_SHOT_USER:-Exo}
 # (design exoframe pesante §4.5) e i pezzi dell'avambraccio stretti davanti (design exoframe pesante §10.4) lo stesso
 # riquadro, con 25822 pixel su 1.21.1-neoforge, 25818 su 1.20.1-forge, 25818 su 1.20.1-fabric e 25822 su 1.21.1-fabric.
 SIL_RECT=154x226+403+120
-# Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante" (misurato 274x303+343+220,
-# 20321 pixel; poi, sulle quattro varianti, da 20232 a 20361 pixel, con la riga in cima e quella in fondo sempre
-# queste, e una volta su 1.21.1-fabric 284x303+333+220, 20232 pixel, per un pixel del braccio sinistro: le braccia
-# oscillano), di cui il controllo legge solo la riga in cima e quella in fondo. Con il segnaposto intero, in due
-# esecuzioni per variante, larghezze da 289 a 295 e da 22051 a 22382 pixel su 1.21.1-neoforge, da 285 a 294 e da
-# 21932 a 22296 pixel su 1.20.1-forge: la cima e il fondo sempre queste, e piu' magenta, perche' sotto il gomito il
-# dietro dei pezzi non e' piu' coperto dal telaio del braccio. Con il limite della testa della tuta (design exoframe
-# pesante §3.2) la cima e' l'elmo, fermo a 20 gradi in giu' invece dei 36 dell'inclinazione, e sale di 5 righe:
-# misurato 288x308+336+215, 22706 pixel, su 1.21.1-neoforge, con la riga in fondo 522 come prima; in una seconda
-# esecuzione 294x308+332+215 (22981 pixel) su 1.21.1-neoforge, 293x308+332+215 (23120) su 1.20.1-forge,
-# 292x308+333+215 (22845) su 1.20.1-fabric e 295x308+331+215 (22952) su 1.21.1-fabric: la cima e il fondo uguali.
+# Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante", di cui il controllo legge solo
+# la riga in cima e quella in fondo (la larghezza segue le braccia, che oscillano: design exoframe pesante §10.3).
+# Misurato su 1.21.1-neoforge 288x308+336+215, 22706 pixel; nelle esecuzioni dopo, sulle quattro varianti, la cima 215 e
+# il fondo 522 sempre, larghezze da 285 a 295 e da 22630 a 23153 pixel (nell'ultima 291x308+334+215 su 1.21.1-neoforge,
+# 295x308+331+215 su 1.20.1-forge, 294x308+332+215 su 1.20.1-fabric e 292x308+333+215 su 1.21.1-fabric). La cima e'
+# l'elmo: con il limite della testa della tuta (design exoframe pesante §3.2) resta a 20 gradi in giu' invece dei 36
+# dell'inclinazione, e una testa senza il limite, che scende con lo sguardo, porta la cima alla riga 220, 5 righe sotto,
+# oltre ROW_TOL: indossato la rifiuta (provato con lo scatto di prima del limite). Il fondo sono i piedi.
 WORN_RECT=288x308+336+215
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
 # 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
@@ -331,7 +329,8 @@ CELL_RECT=66x28+447+221
 CELL_MIN=300
 # I rapporti fra le altezze, in centesimi: il pesante piazzato e quello di oggi visti da S (misurato 1,60, 226 su 141
 # pixel; il pesante disegnato a 2,75 darebbe 1,48 [stima]); il pesante e quello di oggi indossati, da dietro con
-# l'inclinazione 36 (misurato 1,31, 303 su 231 pixel; il pesante disegnato a 2,75 darebbe circa 1,20 [stima]).
+# l'inclinazione 36 (misurato 1,31, 303 su 231 pixel; con il limite della testa della tuta 1,33, 308 su 231, sulle
+# quattro varianti; il pesante disegnato a 2,75 darebbe circa 1,20 [stima]).
 SIL_RATIO_MIN=154
 SIL_RATIO_MAX=168
 WORN_RATIO_MIN=126
@@ -345,9 +344,8 @@ SIL_BOTTOM_TOL=4
 # colonne fra i due bracci della tuta, allargato di 4 pixel per lato dentro quelle colonne (misurato 91x121+434+314,
 # 8871 pixel, nelle colonne da 370 a 589, e lo stesso con 12 pixel di margine per lato, 0,6 px del modello: la
 # differenza delle braccia, che oscillano, finisce alla colonna 369 e comincia alla 590, al bordo del busto, che di
-# fronte copre il resto del braccio). Nelle esecuzioni dopo, il pilota in 91x121+434+314 o 92x121+434+314, da 8765 a
-# 8882 pixel su 1.21.1-neoforge e 1.20.1-forge, e 8870 in 91x121+434+314 su 1.20.1-fabric e su 1.21.1-fabric: le sue
-# braccia oscillano.
+# fronte copre il resto del braccio). Nelle esecuzioni dopo, sulle quattro varianti, il pilota in 91x121+434+314 o
+# 92x121+434+314, da 8722 a 8884 pixel: le sue braccia oscillano.
 WINDOW_RECT=99x129+430+310
 # I pixel del pilota in WINDOW_RECT, almeno: la meta', arrotondata per difetto alla decina, del valore misurato su
 # 1.21.1-neoforge (8871).
@@ -355,7 +353,7 @@ PILOT_MIN=4430
 # Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
 # (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
 # cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia; nelle esecuzioni dopo 0 sulle
-# quattro varianti, con lo scatto intero da 4540 a 9044).
+# quattro varianti, con lo scatto intero da 4540 a 9376).
 TORSO_MAX=8
 # Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
 # arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
