@@ -4,7 +4,8 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 
 ## Sonda del limite settimanale
 
-1. Con lo strumento remoto `send_message` si manda "ok" alla chat sonda `session_018Fcbc1oFbWHGMWWvo3nVsZ` (titolo "sonda uso 3"; "sonda uso 2" era una sonda di prima, non più usata). Se il proprietario chiede che cos'è, una riga: serve a leggere il limite.
+1. Con lo strumento remoto `send_message` si manda "ok" alla chat sonda `session_018Fcbc2w3geFEp2F8dzNvnF` (titolo "Sonda del limite (piccola)", creata il 22/12 con `create_session`; le sonde di prima, "sonda uso 2" e "sonda uso 3", non si usano più). Se il proprietario chiede che cos'è, una riga: serve a leggere il limite.
+   - **La sonda consuma limite, e il suo contesto cresce a ogni messaggio.** "sonda uso 3" era arrivata a circa 514 mila token, e ogni sonda dopo più di un'ora li riscriveva tutti in cache solo per rispondere "ok": con il piano ridotto una sonda ha portato la finestra di cinque ore da 0,18 a 0,31 in tre secondi (19/12, 12:03 UTC). Quella nuova (modello piccolo, un `append_system_prompt` che le dice di rispondere solo "ok") costa circa 80 volte meno; se il suo contesto cresce, se ne fa un'altra. Gli eventi della propria sessione non si leggono (`elevated_session_untrusted_device`), e di `list_events` si chiede solo `rate_limit_event`: il tipo `result` riempie il contesto di chi coordina.
 2. Si legge l'ultimo evento con `list_events(session_id=<quella>, kinds=["rate_limit_event"], limit=100)`:
    - `unifiedWindows.seven_day.utilization` è l'uso (0,30 = 30%);
    - `resetsAt` è l'azzeramento in secondi epoch (1796918400 = 10/12 alle 16:00 UTC);
