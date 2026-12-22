@@ -24,8 +24,8 @@ import net.minecraft.world.phys.HitResult;
  * mira del pesante su Fabric 1.20.1 e il filtro della portata di 1.21.1 danno un {@code BlockHitResult} di tipo
  * {@code MISS}. La posa e' {@code Pose.name()}, la rotazione quella del giocatore, in gradi, con quattro decimali.
  * <p>
- * Chiamata a ogni tick, non lancia (DEC-39): una {@code RuntimeException} va nel log una volta per avvio del client, e
- * il tick dopo riprova.
+ * Chiamata a ogni tick, non lancia, perche' un errore di questa riga non deve fermare il client: una
+ * {@code RuntimeException} va nel log una volta per avvio del client, e il tick dopo riprova.
  */
 public final class AimLog {
     /** La proprieta' di sistema che accende la riga. */
