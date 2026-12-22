@@ -85,7 +85,7 @@
 # grafica della parte 4d, che cambia solo la meta' sinistra della mappa), salvo due, che cambiano di poco anche fra due
 # esecuzioni della stessa variante: il magenta della terza persona (fra 23147 e 23745, sempre nel riquadro
 # 318x312+321+221) e quello dell'anteprima dell'inventario, che 1.21.1 ritaglia nel suo riquadro (98x140+356+120,
-# magenta fra 10782 e 10880) e 1.20.1 no (su Forge largo 166-176 pixel da x 318-323, magenta 18633-18831; su Fabric
+# magenta fra 10779 e 10880) e 1.20.1 no (su Forge largo 166-176 pixel da x 318-323, magenta 18633-18831; su Fabric
 # 166-174 da x 319-323, magenta 18712-18810; alto 202 da y 66). Le variabili d'ambiente sono quelle di client_shot.sh
 # (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND la imposta questo script per tutte e due le esecuzioni, qualunque
 # valore abbia nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.

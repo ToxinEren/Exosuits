@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Scrive il segnaposto del telaio pesante: geometria, atlante e maschera luminosa (design exoframe pesante §4.5).
 
-Finche' il proprietario non dice si' alla grafica del pesante, il pesante si disegna con questo segnaposto: scatole a
-tinte piatte, non la sua grafica, con le misure del design, cosi' grandezza, ritaglio e culling sono gia' quelli veri
-(design exoframe pesante §4.5). La grafica vera, quando arriva, sostituisce gli stessi tre file (design exoframe
-pesante §6.3):
+Finche' la grafica del pesante non entra nel gioco, il pesante si disegna con questo segnaposto: scatole a tinte
+piatte, non la sua grafica, con le misure del design, cosi' grandezza, ritaglio e culling sono gia' quelli veri (design
+exoframe pesante §4.5). Il proprietario ha detto si' alle anteprime il 18 dicembre 2026 (design exoframe pesante
+§3.12): la grafica vera arriva con la 4p-3 e sostituisce gli stessi tre file (design exoframe pesante §6.3):
 
     geo/exoframe_heavy.geo.json                   geometria Bedrock 1.12.0, geometry.exoframe_heavy: le 86 ossa
                                                   della mod, ogni osso con le scatole del suo ingombro, tolti i vuoti
@@ -101,7 +101,8 @@ COCKPIT = ((-2.75, 15.75, -1.5), (2.75, 23, 1.5))
 WINDOW = ((-2.25, 16.5, -4), (2.25, 22.5, -1.5))
 
 # Il braccio destro sotto il gomito (design exoframe pesante §4.5): la mano fino al polso e l'avambraccio fino al
-# gomito, non piu' largo di quello vero, cosi' il braccio in prima persona non e' piu' grosso; sopra il gomito il
+# gomito, non piu' largo di quello vero, cosi' verso la barra degli oggetti il braccio in prima persona non e' piu'
+# grosso (verso destra lo resta, 249 pixel contro 231, perche' le scatole dei pezzi sono piene); sopra il gomito il
 # braccio del telaio e i pezzi stanno nei loro ingombri. Il braccio sinistro e' lo specchio (vedi boxes()).
 WRIST_Y = 14
 ELBOW_Y = 17.75

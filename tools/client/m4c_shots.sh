@@ -127,9 +127,10 @@
 # provano ClientPrefsFileTest e la checklist per il PC della parte, docs/test-in-gioco/m4c-hud.md); la mappa a due
 # mani; il consumo fino all'avviso in sopravvivenza.
 #
-# Dura circa sei minuti a cache calde: misurati 375 e 368 s su 1.20.1-forge, 343 s su 1.20.1-fabric, 348 s su
+# Dura da sei a otto minuti a cache calde: misurati 375 e 368 s su 1.20.1-forge, 343 s su 1.20.1-fabric, 348 s su
 # 1.21.1-fabric e 352 s su 1.21.1-neoforge (138-153 s l'esecuzione A, 87-97 s la B, 74-82 s la C, poi una
-# quarantina di secondi i controlli; nei task di prima della parte 4c 356 s su 1.21.1-neoforge e 363 s su forge).
+# quarantina di secondi i controlli), e il 22 dicembre 2026 486 s su 1.20.1-forge, 433 s su 1.20.1-fabric, 492 s su
+# 1.21.1-fabric e 488 s su 1.21.1-neoforge.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre esecuzioni sono uscite con

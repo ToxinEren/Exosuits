@@ -358,13 +358,17 @@ sopra e sotto comprese, facce specchiate (`uv_size` negativo) specchiate. La tex
 
 ## Segnaposto del telaio pesante (design exoframe pesante §4.5)
 
-Finche' il proprietario non dice si' alla grafica del pesante, il pesante si disegna con un segnaposto: scatole a tinte
-piatte con le misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Lo scrive
+Finche' la sua grafica non entra nel gioco, il pesante si disegna con un segnaposto: scatole a tinte piatte con le
+misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Il proprietario ha detto si' alle anteprime
+il 18 dicembre 2026 (design exoframe pesante §3.12): la grafica vera arriva con la 4p-3. Il segnaposto lo scrive
 `heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a ogni esecuzione):
 `geo/exoframe_heavy.geo.json` (`geometry.exoframe_heavy`: le 86 ossa della mod con i loro perni, ogni osso con le
 scatole del suo ingombro, tolti i vuoti, cioe' l'abitacolo in ogni osso, la finestra nel telaio del busto e il tunnel
 della cella; nel braccio la mano del pacchetto, 12 cubi dritti nel telaio e vuota nei pezzi, e sotto il gomito
-l'avambraccio non piu' largo di quello vero; rientrate di 0,05 px le facce di `p2` che starebbero sullo stesso piano
+l'avambraccio non piu' largo di quello vero, con le facce davanti dei pezzi scalate, `n` a z -2, `p1` a -1,95 e `p2` a
+-1,75, perche' in prima persona non entrino nella barra degli oggetti (design exoframe pesante §10.4): l'osso `n` dei
+pezzi del braccio, che ha scatole solo li', non tocca piu' il davanti del suo ingombro (z -2,75), ed e' l'eccezione che
+`HeavyPlaceholderGeometryTest` nomina; rientrate di 0,05 px le facce di `p2` che starebbero sullo stesso piano
 di un altro osso disegnato insieme, cioe' il davanti e il dietro del torso, il fianco esterno del braccio e la suola
 della gamba, dal polso al gomito il fianco interno e il gradino del gomito dell'avambraccio, e sotto il gomito il suo
 dietro, tranne la lastra dietro il polso, spessa 0,25 px, che rientrando sarebbe piu' sottile del minimo (design

@@ -108,8 +108,9 @@
 # passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt); 2 uso o ambiente sbagliati (variante,
 # passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG o di
 # EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW,
-# EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte, OpenGL core
-# 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice cosa non e' andato.
+# EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte o non
+# risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice
+# cosa non e' andato.
 # Istruzioni complete in tools/client/README.md.
 set -u
 
@@ -519,10 +520,13 @@ fail() { log "ERRORE: $*" >&2; exit 1; }
 # --- schermo virtuale -----------------------------------------------------------------------------------------------
 # Il numero dello schermo lo sceglie Xvfb (-displayfd), che prende il primo libero con il proprio lucchetto: due
 # esecuzioni partite nello stesso istante non finiscono sullo stesso schermo. Lo scrive sul descrittore 3, in un file
-# della cartella del server, quando accetta connessioni.
+# della cartella del server, quando accetta connessioni. Con -noreset: senza, Xvfb si rigenera ogni volta che l'ultimo
+# programma si scollega, e finche' il gioco non e' partito succede a ogni xdotool; una connessione che arriva mentre si
+# rigenera cade ("Can't open display"). Misurato ripetendo la prova dei tasti qui sotto su un processore occupato: 299
+# errori in 900 giri senza, 0 in 900 con.
 dfile="$sdir/.xvfb-display"
 rm -f "$dfile"
-Xvfb -displayfd 3 -screen 0 "${width}x${height}x24" -nolisten tcp 3>"$dfile" >"$out/xvfb.log" 2>&1 &
+Xvfb -displayfd 3 -screen 0 "${width}x${height}x24" -nolisten tcp -noreset 3>"$dfile" >"$out/xvfb.log" 2>&1 &
 xpid=$!
 for _ in $(seq 20); do
     [ -s "$dfile" ] && break
@@ -544,9 +548,12 @@ case "$core" in
 esac
 log "schermo :$n ${width}x${height}, $(echo "$glx" | sed -n 's/.*OpenGL renderer string: *//p' | head -n 1)"
 # I tasti dei passi @tieni: xdotool non fallisce con un nome sconosciuto (avvisa ed esce con 0), quindi si provano qui,
-# sullo schermo ancora senza finestre, dove premerli non arriva a nessuno.
+# sullo schermo ancora senza finestre, dove premerli non arriva a nessuno. Se invece fallisce non e' il tasto: e' lo
+# schermo che non risponde ("Can't open display", uscita 1), e il messaggio lo dice.
 for k in "${step_keys[@]}"; do
-    err=$({ xdotool keydown "$k" && xdotool keyup "$k"; } 2>&1)
+    err=$({ xdotool keydown "$k" && xdotool keyup "$k"; } 2>&1) \
+        || fatal "lo schermo :$n di Xvfb non risponde alla prova del tasto '$k' ($(echo "$err" | head -n 1); vedi" \
+                 "$out/xvfb.log)"
     [ -z "$err" ] || fatal "tasto sconosciuto per xdotool: '$k' ($(echo "$err" | head -n 1))"
 done
 

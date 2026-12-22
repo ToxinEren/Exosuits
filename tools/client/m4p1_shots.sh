@@ -95,15 +95,18 @@
 # 1 -61 -4 (mezzo) e 4 -61 -3 (lontano), mirati sopra; il bersaglio alto, slime in 2 -52 0, contro la cui faccia di
 # sotto si posa un blocco in 2 -53 0; un pulsante di legno in 0 -52 -1, sulla pietra in 0 -52 -2, rivolto a sud; un
 # coniglio senza IA in -1,2 -60 0,2 (salute 3: un pugno la porta a 2); un supporto per armature in 3,5 -60 0,2, che si
-# rompe con due colpi entro 5 tick (in sopravvivenza un colpo solo non lascia nulla che il server sappia leggere). In
-# mano 64 blocchi di slime: il clic sinistro rompe e colpisce, il destro posa e preme. Dopo ogni clic "@attendi 1"
-# (salvo fra i due clic sul supporto, di seguito, e dopo il pulsante, che ha le sue attese), poi l'esito letto sul
-# server con "execute if|unless" e il ripristino di cio' che l'esito ha cambiato (mai un comando che non cambia nulla):
+# rompe con due colpi entro 5 tick (in sopravvivenza un colpo solo non lascia nulla che il server sappia leggere); un
+# secondo supporto in 0,5 -60 4,5, fuori portata (oltre): il suo punto piu' vicino sta a 4,749 dagli occhi in piedi,
+# fra i 4,5 delle entita' e i 5,75 dei blocchi, e dietro di lui il raggio non incontra nulla entro 5,75 (tocca terra a
+# 8,457). In mano 64 blocchi di slime: il clic sinistro rompe e colpisce, il destro posa e preme. Dopo ogni clic
+# "@attendi 1" (salvo fra i due clic su un supporto, di seguito, e dopo il pulsante, che ha le sue attese), poi l'esito
+# letto sul server con "execute if|unless" e il ripristino di cio' che l'esito ha cambiato (mai un comando che non
+# cambia nulla):
 #   1. preparazione  "@attendi 12"; "gamerule doMobSpawning false", un marcatore e "kill" di ogni entita' che non e' un
 #                    giocatore (gli animali nati prima della regola, e il marcatore, che non lascia "kill" senza
-#                    bersagli); sopravvivenza; i blocchi, il coniglio, il supporto; lo slime in mano; "debug wear heavy
-#                    scrap"
-#   2. in piedi      vicino, mezzo, lontano (solo il clic sinistro), alto, pulsante, coniglio, supporto
+#                    bersagli); sopravvivenza; i blocchi, il coniglio, i due supporti; lo slime in mano; "debug wear
+#                    heavy scrap"
+#   2. in piedi      vicino, mezzo, lontano (solo il clic sinistro), alto, pulsante, coniglio, supporto, oltre
 #   3. accovacciato  due lastre in alto in 0 -56 0 e 0 -56 -1 lasciano 4,5 sopra i piedi, e il gioco accovaccia il
 #                    pesante da solo: sul server e' alto piu' di 4,05 e meno di 4,2 (4,125). Vicino, mezzo, lontano,
 #                    coniglio, supporto (il bersaglio alto e il pulsante no: le lastre stanno sulla loro linea); poi le
@@ -116,7 +119,7 @@
 #                    cui la posa cambia ha gia' la posa nuova e il colpo mirato con gli occhi di prima, e la prima riga
 #                    con la posa a carponi e la rotazione del bersaglio deve venire da un tick gia' a carponi
 #   5. fine          "debug wear off", creativa, tp in 0,5 -60 -5,5 rivolto a sud
-# Gli esiti attesi (design exoframe pesante §10.2, con la portata sulle entita' a 4,5, design exoframe pesante §3.4):
+# Gli esiti attesi (design exoframe pesante §10.2, con la portata sulle entita' a 4,5, §3.4; il secondo supporto, §11):
 #   bersaglio  in piedi: tp, raggio      accovacciato: tp, raggio  su 1.20.1-fabric            sulle altre tre
 #   vicino     -180.0 63.4092, 4,982     -180.0 57.4413, 4,144     rotto e posato              rotto e posato
 #   mezzo      -170.6816 53.6944, 5,528  -170.6816 46.8566, 4,787  non mirato (il centro a     rotto e posato
@@ -129,6 +132,8 @@
 #   pulsante   -180.0 -74.2575, 4,073    -                         non mirato (8,529)          premuto
 #   coniglio   90.0 68.8509, 4,241       90.0 62.9203, 3,361       colpito                     colpito
 #   supporto   -90.0 42.3876, 3,723      -90.0 29.3676, 3,156      rotto                       rotto
+#   oltre      0.0 31.7887, 4,765        -                         non mirato (oltre i 4,5     non mirato (oltre i 4,5
+#                                                                  delle entita'), intero      delle entita'), intero
 #   a carponi  -66.5668 -45.3897, 5,478                            non mirato (6,274 dagli     rotto
 #                                                                  occhi a carponi)
 # Dopo il coniglio colpito in piedi la salute torna a 3 ("data merge"), e accovacciato il pugno la riporta a 2. Perche'
@@ -137,7 +142,8 @@
 # nemmeno la portata sulle entita' di prima, 3,85: "colpito" prova 4,5; il bersaglio alto e il pulsante (3,861 e 4,073)
 # la mira del gioco li prenderebbe, quindi "non mirato" prova gli scarti dai piedi; il mezzo in piedi, il lontano
 # accovacciato e il caso a carponi stanno dentro 5,75, quindi "non mirato" prova gli scarti dagli occhi, una volta
-# provata la portata. Sulle altre tre varianti gli stessi bersagli provano i modificatori della portata.
+# provata la portata. Il secondo supporto (4,765) prova l'altro lato: la portata sulle entita' si ferma prima. Sulle
+# altre tre varianti gli stessi bersagli provano i modificatori della portata.
 #
 # Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh), ciascuno con il suo riquadro e l'immagine sbagliata ma
 # plausibile che rifiuta:
@@ -210,17 +216,22 @@
 #                 E' la riga del primo tick dopo il tp, prima del clic (la rotazione e' solo di quel tp): le righe dopo
 #                 il clic, con il mondo cambiato dall'esito, non contano, perche' un blocco rotto, posato o rimesso
 #                 cambia il colpo sulla stessa rotazione. Rifiuta il mixin che non si applica e i modificatori assenti
-#                 (vicino e supporto in piedi MISS; il coniglio in piedi MISS con la portata di prima), gli scarti
-#                 spenti (su 1.20.1-fabric mezzo, lontano accovacciato, alto, pulsante e caso a carponi mirati: un
-#                 client che mira cio' che il server poi rifiuta, e che l'esito letto sul server da solo non vede) e un
-#                 client che non scrive la riga
-#   mosso         nessuna riga "moved wrongly" in percorso/server.log: in sopravvivenza il server la scrive quando la
-#                 posizione che il client manda non torna con quella che calcola lui, di oltre 0,25 blocchi. Qui il
-#                 giocatore si muove solo con i tp e con i cambi di posa: la riga direbbe, per esempio, un client che
-#                 sotto le lastre o sotto la pietra ha un riquadro diverso da quello del server e si sposta per uscirne
-#                 [stima]. Rifiuta una riga "moved wrongly"
-# Nelle esecuzioni A e B il riquadro del client in movimento non ha un controllo che possa fallire: in creativa il
-# server non scrive mai "moved wrongly" e rimanda indietro in silenzio un client che urta (design exoframe pesante §11).
+#                 (vicino e supporto in piedi MISS; il coniglio in piedi MISS con la portata di prima), una portata
+#                 sulle entita' troppo lunga (il secondo supporto mirato, da 4,77 in su), gli scarti spenti (su
+#                 1.20.1-fabric mezzo, lontano accovacciato, alto, pulsante e caso a carponi mirati: un client che mira
+#                 cio' che il server poi rifiuta, e che l'esito letto sul server da solo non vede) e un client che non
+#                 scrive la riga. Prova anche la grandezza del client da fermo: con altri occhi il raggio cade altrove,
+#                 e un client che sotto le lastre o sotto la pietra avesse un'altra posa non scriverebbe la riga di
+#                 quella posa
+#   mosso         nessuna riga "moved wrongly" in percorso/server.log: una guardia su uno scarto grosso, che in
+#                 sopravvivenza il server scrive quando la posizione mandata dal client sta, in orizzontale, a piu' di
+#                 0,25 blocchi da quella che calcola lui nello stesso tick. Non prova la grandezza del client, che da
+#                 fermo prova mira: il pesante cammina a 0,18 blocchi per tick e corre a 0,24, quindi un client con un
+#                 riquadro sbagliato che urta resta sotto la soglia, e il server lo rimanda indietro senza scrivere
+#                 nulla. Rifiuta una riga "moved wrongly"
+# Il riquadro del client in movimento non ha un controllo che possa fallire, in nessuna delle tre esecuzioni: il server
+# rimanda indietro in silenzio un client che urta, in creativa sempre e in sopravvivenza sotto i 0,25 blocchi per tick
+# (design exoframe pesante §11).
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
@@ -241,18 +252,20 @@
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo; la configurazione dei mixin solo di Fabric
 # nei jar la prova il controllo (e3) di check_jars.sh, e il mixin applicato nel jar la checklist sul PC); della portata,
 # la mira in creativa (su 1.20.1-fabric quella del gioco con gli scarti, provata nello spike 2, design exoframe pesante
-# §10.2), la rottura tenendo premuto, i tick in cui client e server non sono d'accordo sulla posa e la composizione con
-# i mixin di altre mod (docs/compat.md); le ombre, spente nelle esecuzioni A e B; il pilota accovacciato, camminando, da
-# dietro e con il solo elmo o le sole braccia (la regola del pesante e' provata in PilotPoseTest); l'oggetto nel pugno,
-# che si guarda negli scatti a beccheggio 35 e non si misura: le braccia oscillano da ferme, e una posa ferma vorrebbe
-# un mixin solo per una prova (design exoframe pesante §10.3). E' una deviazione da design exoframe pesante §6.1, che
-# mette l'oggetto nel pugno fra i controlli: l'impugnatura sulla mano del segnaposto la provano i JUnit di
-# PilotPoseTest. La testa della tuta del pesante, ferma a 20 gradi in giu', la sequenza la vede solo all'inclinazione
-# 36, in indossato (vedi sopra); a 60 gradi la prova SuitRendererImplTest: in terza persona la telecamera segue il
-# beccheggio, e la testa a 60 e a 20 gradi sarebbe in due viste diverse (design exoframe pesante §3.2). Non prova
-# nemmeno l'oggetto in mano al mancino in terza persona, l'oscillazione del colpo e il cambio d'oggetto con il braccio
-# del pesante, la mappa nella seconda mano e altre grandezze dell'interfaccia; la morte, il rientro, la raccolta e un
-# mondo riaperto con un pesante; il nuoto (la posa a carponi la vede solo la C, per la mira); un secondo giocatore.
+# §10.2), la rottura tenendo premuto, i tick in cui client e server non sono d'accordo sulla posa, la composizione con i
+# mixin di altre mod (docs/compat.md) e, su 1.20.1-fabric, secchi, barche, ninfee e bottiglie, che non usano il blocco
+# mirato: rifanno un raggio loro, che li' si ferma a 5 blocchi dagli occhi anche con il pesante (design exoframe pesante
+# §11); le ombre, spente nelle esecuzioni A e B; il pilota accovacciato, camminando, da dietro e con il solo elmo o le
+# sole braccia (la regola del pesante e' provata in PilotPoseTest); l'oggetto nel pugno, che si guarda negli scatti a
+# beccheggio 35 e non si misura: le braccia oscillano da ferme, e una posa ferma vorrebbe un mixin solo per una prova
+# (design exoframe pesante §10.3). E' una deviazione da design exoframe pesante §6.1, che mette l'oggetto nel pugno fra
+# i controlli: l'impugnatura sulla mano del segnaposto la provano i JUnit di PilotPoseTest. La testa della tuta del
+# pesante, ferma a 20 gradi in giu', la sequenza la vede solo all'inclinazione 36, in indossato (vedi sopra); a 60
+# gradi la prova SuitRendererImplTest: in terza persona la telecamera segue il beccheggio, e la testa a 60 e a 20 gradi
+# sarebbe in due viste diverse (design exoframe pesante §3.2). Non prova nemmeno l'oggetto in mano al mancino in terza
+# persona, l'oscillazione del colpo e il cambio d'oggetto con il braccio del pesante, la mappa nella seconda mano e
+# altre grandezze dell'interfaccia; la morte, il rientro, la raccolta e un mondo riaperto con un pesante; il nuoto (la
+# posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
 # Dura circa sette minuti e mezzo a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate
 # 212, 86 e 110 s la A, la B e la C su 1.21.1-neoforge (426 s in tutto) e 213, 80 e 105 s su 1.20.1-fabric (419 s).
@@ -364,7 +377,10 @@ CONTROL_MIN=9030
 COVER_MIN=300
 COVER_MAX=1400
 # Il braccio del gioco, se fosse disegnato insieme a quello della tuta, lascerebbe uguali allo scatto senza tuta i
-# pixel della sua sagoma che la tuta non copre: se ne ammette al piu' uno su venti, come in m3d_shots.sh.
+# pixel della sua sagoma che la tuta non copre: se ne ammette al piu' uno su venti, come in m3d_shots.sh. Con il
+# segnaposto del pesante solo-tuta rifiuta quel guasto di poco: 976 pixel uguali su 18075, contro i 903 ammessi
+# [calcolo, composto sugli scatti veri di 1.21.1-neoforge]; nudo, dove la tuta copre meno, ne vedrebbe 7003. Con la
+# grafica vera (la 4p-3, design exoframe pesante §6.3) il numero va rimisurato.
 SAME_FACTOR=20
 # Mappa a due mani: il magenta di ciascuna meta' dello schermo, almeno: la meta', arrotondata per difetto alla decina,
 # della meta' con meno magenta misurata su 1.21.1-neoforge (11542 a sinistra, nel riquadro 254x133+59+407, e 12290 a
@@ -486,6 +502,7 @@ fabric120=false
 [ "$variant" = 1.20.1-fabric ] && fabric120=true
 T="tp $u 0.5 -60.0 0.2" # seguito da imbardata e inclinazione
 STAND='summon minecraft:armor_stand 3.5 -60 0.2 {Tags:["exo"]}' # il supporto, e il suo ripristino
+FAR_STAND='summon minecraft:armor_stand 0.5 -60 4.5 {Tags:["far"]}' # il secondo, oltre la portata sulle entita'
 steps_c=()
 # hit_floor <x> <y> <z>: un blocco del pavimento mirato e preso: il clic sinistro lo rompe (la cella vuota, poi
 # rimessa), il destro posa un blocco sopra (poi tolto)
@@ -506,7 +523,7 @@ steps_c+=("@attendi $FIRST_WAIT" "gamerule doMobSpawning false" "summon minecraf
     "setblock 0 -61 -3 minecraft:slime_block" "setblock 1 -61 -4 minecraft:slime_block"
     "setblock 4 -61 -3 minecraft:slime_block" "setblock 2 -52 0 minecraft:slime_block"
     "setblock 0 -52 -2 minecraft:stone" "setblock 0 -52 -1 minecraft:oak_button[face=wall,facing=south]"
-    'summon minecraft:rabbit -1.2 -60 0.2 {NoAI:1b,Tags:["exo"]}' "$STAND"
+    'summon minecraft:rabbit -1.2 -60 0.2 {NoAI:1b,Tags:["exo"]}' "$STAND" "$FAR_STAND"
     "item replace entity $u weapon.mainhand with minecraft:slime_block 64" "$W heavy scrap" "@attendi 2")
 # 2. in piedi
 steps_c+=("$T -180.0 63.4092")
@@ -534,6 +551,9 @@ steps_c+=("$T 90.0 68.8509" "@click sinistro" "@attendi 1"
     "data merge entity @e[type=minecraft:rabbit,tag=exo,limit=1] {Health:3.0f}")
 steps_c+=("$T -90.0 42.3876" "@click sinistro" "@click sinistro" "@attendi 1"
     "execute unless entity @e[type=minecraft:armor_stand,tag=exo]" "$STAND")
+# il secondo supporto, che comincia a 4,749 dagli occhi, oltre la portata sulle entita': due colpi e resta intero
+steps_c+=("$T 0.0 31.7887" "@click sinistro" "@click sinistro" "@attendi 1"
+    "execute if entity @e[type=minecraft:armor_stand,tag=far]")
 # 3. accovacciato: le due lastre sopra la testa, e il pesante alto 4,125 (piu' di 4,05, meno di 4,2)
 steps_c+=("setblock 0 -56 0 minecraft:stone_slab[type=top]" "setblock 0 -56 -1 minecraft:stone_slab[type=top]"
     "@attendi 1" "execute unless entity @a[name=$u,x=0,y=-55.8,z=-1,dx=1,dy=0,dz=1]"
@@ -572,6 +592,7 @@ AIM_TARGETS=(
     "pulsante|STANDING|-180.0|-74.2575|MISS|BLOCK 0,-52,-1"
     "coniglio|STANDING|90.0|68.8509|ENTITY minecraft:rabbit|ENTITY minecraft:rabbit"
     "supporto|STANDING|-90.0|42.3876|ENTITY minecraft:armor_stand|ENTITY minecraft:armor_stand"
+    "oltre|STANDING|0.0|31.7887|MISS|MISS"
     "vicino|CROUCHING|-180.0|57.4413|BLOCK 0,-61,-3|BLOCK 0,-61,-3"
     "mezzo|CROUCHING|-170.6816|46.8566|MISS|BLOCK 1,-61,-4"
     "lontano|CROUCHING|-122.2818|39.9108|MISS|BLOCK 4,-61,-3"
@@ -862,7 +883,7 @@ course_checks() {
     good=1
     [ "${#wrong[@]}" -eq 0 ] && good=0
     verdict mira "$good" "$(printf '%s; ' "${got[@]}" | sed 's/; $//')" "$(printf '%s; ' "${wrong[@]}" | sed 's/; $//')"
-    # mosso: in sopravvivenza il server scrive "moved wrongly" quando client e server non sono d'accordo sulla posizione
+    # mosso: una guardia su uno scarto grosso fra client e server, non sulla grandezza (vedi il commento di testa)
     moved=$(grep -c 'moved wrongly' "$percorso/server.log")
     good=1
     [ "$moved" -eq 0 ] && good=0
