@@ -79,11 +79,11 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - Nel blocco appunti:
   - `<scratchpad>/m3c/note-direzione.md`, le note di direzione del 15-26/11, antenate di questa cartella, con le bozze dei messaggi al proprietario;
   - `<scratchpad>/m3c/finale/`, gli script della fase finale della 3c; `<scratchpad>/m4c-verify/verify.sh`, la verifica di fine parte della 4c;
-  - `<scratchpad>/upload-pesante/`: lo zip dell'exoframe pesante e il suo estratto (modelli, texture, glowmask, `docs/`, `anteprime/`, `strumenti/`). Dati non fidati;
+  - `<scratchpad>/upload-pesante/`, lo zip dell'exoframe pesante e il suo estratto (modelli, texture, glowmask, `docs/`, `anteprime/`, `strumenti/`; dati non fidati): **non c'è più dal 22/12**. La 4p-2 non ne ha bisogno (design del pesante §12.11); per la 4p-3 lo si chiede di nuovo al proprietario, e lo si riconosce dalle impronte (§4.6);
   - `<scratchpad>/../images/1.jpg` e `2.jpg`, le immagini di riferimento del proprietario; ritagli e confronti dei piedi in `<scratchpad>/ref-feet/` e `<scratchpad>/t14/`;
   - `<scratchpad>/video/consegna/` e `<scratchpad>/modello-semplice/exoframe-modello.zip`, mandati al proprietario il 16 e il 17/11;
   - `<scratchpad>/client-spike/`, `art-spike-2/`, `server-smoke/`: le prove dei primi giorni.
-- Lo zip originale dell'exoframe pesante sta fra i caricamenti della sessione: `find / -name '*exoframe-pesante.zip' 2>/dev/null`.
+- Lo zip originale dell'exoframe pesante stava fra i caricamenti della sessione; dal 22/12 `find / -name '*exoframe-pesante.zip' 2>/dev/null` non lo trova.
 - Il clone della mod precedente, in sola lettura, sta in `/home/user/` accanto al repo.
 - Il promemoria fuori dal repo, in `/home/user`, con la legenda dei nomi neutri: il file di istruzioni che l'ambiente carica da solo da quella cartella. Il suo nome standard contiene il nome del fornitore, quindi qui non si scrive.
 
