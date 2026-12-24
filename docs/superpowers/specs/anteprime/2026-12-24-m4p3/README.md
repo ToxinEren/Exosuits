@@ -13,6 +13,8 @@ Rispetto all'11/12 cambia il colore degli occhi, da bianco-azzurro a rosso. Form
 | `luci-davanti.png` | Mezzo busto da davanti con le luci accese e spente, di giorno e al buio. Le luci si spengono quando manca la cella o la cella è a 0 RE. Da davanti le sole luci che si vedono sono gli occhi. |
 | `luci-dietro.png` | Lo stesso da dietro: la sola luce è la cella della schiena. |
 | `quattro-viste.png` | Il pesante armato nelle quattro viste dell'11/12, di giorno: davanti, dietro, lato destro, tre quarti. |
+| `usura-davanti.png` | Aggiunta la sera del 24/12: il pesante armato da davanti, di giorno, con i pezzi integri, danneggiati, critici e rotti (stati 0-3); sotto, l'elmo integro e quello rotto da vicino, di giorno e al buio. |
+| `usura-dietro.png` | Lo stesso da dietro: i quattro stati, di giorno. Il telaio e la cella non si consumano. |
 | `telecamera.png` | Non riguarda gli occhi: il pesante visto in terza persona, da dietro, con la telecamera a 4 blocchi (il gioco di oggi) e a 6 (la proposta per la 4p-3). |
 
 ## Da dove si vedono gli occhi
@@ -41,7 +43,8 @@ Sono misure del visore, senza prospettiva. Tornano con quelle prese nel gioco l'
   - (214, 36, 24), il rosso delle spie e della cella del telaio di oggi, e (230, 50, 30), quello delle spie del pesante: di giorno, accanto al marrone del Rottame, sembrano mattone o ruggine;
   - (255, 84, 60): il più chiaro, ma va verso l'arancio delle strisce della tuta;
   - (255, 40, 32), quello scelto: il più acceso fra i rossi pieni. Resta rosso accanto al marrone e non è il colore di nessuna spia.
-- **Gli elmi danneggiati** hanno occhi via via più scuri, come fa il generatore con le altre luci: (232, 36, 29), (209, 33, 26), (179, 28, 22); nell'elmo rotto i due pezzi interni sono spenti. Qui si vede solo l'elmo integro.
+- **Gli elmi danneggiati** hanno occhi via via più scuri, come fa il generatore con le altre luci: (232, 36, 29), (209, 33, 26), (179, 28, 22); nell'elmo rotto i due pezzi interni sono spenti. Si vedono in `usura-davanti.png`; nelle altre c'è solo l'elmo integro.
+- **L'usura** è quella del pacchetto (un texel d'ombra per stato cambia di pochi livelli), salvo i due occhi spenti dell'elmo rotto: lì il pacchetto li fa più chiari, qui sono (48, 18, 14), come le spie morte del telaio di oggi. L'atlante di `usura-davanti.png` e `usura-dietro.png` è quello che entra nel gioco (design, §14.3, passo 5). Ogni stato è più scuro di quello prima: le piastre del torso, senza vernice, hanno luminosità media 172, 137, 102 e 57 su 255; con i colori del Rottame lo stato rotto è quasi nero. Nella vista al buio dell'elmo rotto due righe rosse sottili stanno al bordo interno dei due occhi spenti: le fa il visore, che proprio sul bordo della faccia prende il texel acceso accanto, dell'occhio vicino nell'atlante; nel disegno i due texel di quegli occhi, gli stessi per i due lati, sono spenti e fuori dalla maschera.
 - **Colori del Rottame**: `p1` #8A6F52 e `p2` #4A4F55, da `client/TierPalette.java` (percorso relativo al package della mod).
 - **Al buio**: come l'11/12, una copia dell'atlante con i colori moltiplicati per 0,22, sfondo e pavimento scuri. Il visore ha una luce di contorno fissa, quindi è una notte e non il nero.
 - **Fuori dal repository**: gli script, le copie del generatore, gli atlanti e il pacchetto. Nessuna immagine usa materiale escluso del pacchetto.
@@ -68,3 +71,5 @@ Mandate al proprietario il 24 dicembre 2026 alle 17:39 UTC.
 1. **Gli occhi rossi vanno bene così?** Con un sì la grafica del pesante entra nel gioco come in queste immagini (`occhi-rossi.png`, `prima-e-adesso.png`).
 
 **Risposta** (24 dicembre 2026, 18:56 UTC): "Mi piacciono le immagini del pesante con gli occhi rossi". È un sì a ciò che queste immagini mostrano: la grafica entra nel gioco con la 4p-3. Sulla fessura dell'elmo e sulla telecamera non ha detto nulla: la fessura resta com'è, la telecamera va a 6 blocchi.
+
+2. **L'usura va bene così?** Le due immagini `usura-*.png` gli sono state mandate il 24 dicembre 2026 alle 19:32 UTC: le altre mostrano solo pezzi integri. I lavori vanno avanti; la grafica arriva su `main` solo dopo il suo sì.
