@@ -22,7 +22,7 @@ Dalla radice del repository (serve Python 3 con numpy, versione in `tools/art/re
                                                <dir>/textures/entity e ne stampa le impronte; nel gioco c'e' ancora
                                                il segnaposto (vedi sotto)
     bash tools/check_art.sh                    prove negative e controllo dei nomi, poi rigenera in una cartella
-                                               temporanea e confronta: "OK art"
+                                               temporanea e confronta: le tre impronte di heavy.py e "OK art"
     python3 tools/art/selftest.py              solo le prove negative dei controlli (vedi sotto)
     python3 -I tools/art/names.py <cartella o file>...
                                                solo il controllo dei nomi (vedi sotto): stampa file e riga di ognuno
@@ -76,6 +76,11 @@ scritti uno per uno, e i pixel sono gli stessi con e senza le istruzioni FMA.
 `check_art.sh` confronta byte per byte i due JSON; per le due PNG (atlante e maschera luminosa) confronta l'elenco
 dei blocchi (solo IHDR, IDAT, IEND), IHDR e i pixel decompressi (`tools/art/compare_png.py`), perche' i byte
 compressi cambiano con la build di zlib (per esempio zlib-ng) anche a pixel identici.
+
+La grafica che `heavy.py` genera non e' ancora nel gioco e non ha file con cui confrontarsi: `check_art.sh` confronta le
+tre impronte che stampa con quelle della grafica approvata, scritte accanto al comando, e le mostra sempre, perche'
+anche il registro della CI dica che cosa e' uscito li'. Se un'impronta non torna si cerca la causa, non la si riscrive
+(design exoframe pesante §14.3 e §14.6).
 
 `build.py` si ferma (uscita 1, senza scrivere nulla) se il modello non passa i controlli di `exo.Model.check()` o
 quello della pittura degli stati (`paint.check_wear`, sotto):

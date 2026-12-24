@@ -97,43 +97,43 @@ class Canvas:
 
 
 # --- giunzioni e pannelli ----------------------------------------------------------------------------------
-@detail('solco')
+@detail('groove')
 def groove(p):
     p.seam_h(p.h // 2)
 
 
-@detail('solchi_h')
+@detail('two_grooves')
 def two_grooves(p):
     p.seam_h(p.h // 3)
     p.seam_h(2 * p.h // 3)
 
 
-@detail('costole_polpaccio')
+@detail('four_grooves')
 def four_grooves(p):
     for k in range(1, 5):
         p.seam_h(int(round(k * p.h / 5)) - 1, 1, p.w - 1, 0.9)
 
 
-@detail('nervature')
+@detail('ribs')
 def ribs(p):
     for c in range(2, p.w - 2, HALF + 2):
         p.seam_v(c, 1, p.h - 1, 0.7)
 
 
-@detail('cost_v')
+@detail('fine_ribs')
 def fine_ribs(p):
     for c in range(HALF, p.w - 1, 2 * HALF):
         p.seam_v(c, 1, p.h - 1, 0.5)
 
 
-@detail('diag')
+@detail('diagonal')
 def diagonal(p):
     """Una giunzione obliqua, dall'angolo in basso a sinistra a quello in alto a destra."""
     for c in range(p.w):
         p.seam_h(int(round((p.h - 2) * (1 - c / max(1, p.w - 1)))), c, c + 1, 0.8)
 
 
-@detail('sorriso')
+@detail('two_arcs')
 def two_arcs(p):
     """Due giunzioni ad arco, piu' basse al centro."""
     middle = (p.w - 1) / 2
@@ -143,7 +143,7 @@ def two_arcs(p):
             p.seam_h(int(round(p.h * top + p.h * 0.3 * (1 - t * t))), c, c + 1, k)
 
 
-@detail('pannello')
+@detail('panel')
 def panel(p):
     """Un riquadro con un bullone in ogni angolo; niente su una faccia troppo piccola."""
     if p.h < 2 * HALF + 4 or p.w < 2 * HALF + 4:
@@ -158,7 +158,7 @@ def panel(p):
             p.bolt(r, c, 1)
 
 
-@detail('pannelli_schiena')
+@detail('back_panels')
 def back_panels(p):
     """Una giunzione a V, due file verticali di forellini sotto la sua punta e una giunzione lungo ogni lato."""
     middle = (p.w - 1) / 2
@@ -172,7 +172,7 @@ def back_panels(p):
         p.seam_v(c, 1, p.h - 1, 0.5)
 
 
-@detail('pannelli_lato')
+@detail('side_panels')
 def side_panels(p):
     """Una giunzione al centro, con due bulloni in alto e due in basso ai suoi lati."""
     p.seam_v(p.w // 2, 1, p.h - 1, 0.6)
@@ -181,7 +181,7 @@ def side_panels(p):
         p.bolt(r, p.w // 2 + HALF + 1, 1)
 
 
-@detail('pettorale')
+@detail('chest')
 def chest(p):
     """Una giunzione lungo il bordo destro e una fila di bulloni in basso."""
     p.seam_v(p.w - 2, 1, p.h - 1, 0.5)
@@ -189,14 +189,14 @@ def chest(p):
         p.bolt(p.h - HALF - 1, c, 1)
 
 
-@detail('coscia')
+@detail('thigh')
 def thigh(p):
     """Una giunzione al centro che finisce sopra un foro."""
     p.seam_v(p.w // 2, 1, p.h - 2 * HALF - 2, 0.6)
     p.hole(p.h - 2 * HALF - 2, (p.w - HALF) // 2)
 
 
-@detail('ginocchiera')
+@detail('knee')
 def knee(p):
     """Una luce in alto e giunzioni sugli altri tre lati."""
     p.a[1, 1:p.w - 1] += 30
@@ -205,7 +205,7 @@ def knee(p):
     p.seam_h(p.h - 3, 1, p.w - 1, 0.5)
 
 
-@detail('schiniere')
+@detail('shin')
 def shin(p):
     """Una fascia piu' chiara in alto, due giunzioni verticali sotto e un foro in basso."""
     top = max(2, p.h // 3)
@@ -216,7 +216,7 @@ def shin(p):
     p.hole(p.h - 2 * HALF - 1, (p.w - HALF) // 2)
 
 
-@detail('polpaccio')
+@detail('calf')
 def calf(p):
     """Un'apertura scura nel terzo di mezzo, in alto, con giunzioni orizzontali sotto."""
     left, right = p.w // 3, p.w - p.w // 3
@@ -225,7 +225,7 @@ def calf(p):
         p.seam_h(r, left, right, 0.7)
 
 
-@detail('piastra_telaio')
+@detail('frame_plate')
 def frame_plate(p):
     """Un pannello scuro in una cornice d'acciaio, con un bullone in ogni angolo se ci stanno tutti e quattro."""
     a, h, w = p.a, p.h, p.w
@@ -253,18 +253,18 @@ def frame_plate(p):
 
 
 # --- fori, fessure e bulloni -------------------------------------------------------------------------------
-@detail('fori')
+@detail('hole_grid')
 def hole_grid(p, rows, cols):
     p.holes(rows, cols)
 
 
-@detail('ugello')
+@detail('nozzle')
 def nozzle(p):
     p.a[:] = (34, 34, 37)
     p.holes(2, 2, size=1)
 
 
-@detail('feritoie')
+@detail('slots')
 def slots(p):
     """Fessure orizzontali alte mezzo pixel di modello, con la luce sul labbro di sotto."""
     for r in range(2, p.h - 2, HALF + 2):
@@ -273,7 +273,7 @@ def slots(p):
             p.a[r + HALF, 2:p.w - 2] += 36
 
 
-@detail('lamelle')
+@detail('louver')
 def louver(p, count):
     """Fino a `count` fessure alte un texel, ognuna con la sua lamella chiara sotto, in un fondo appena piu' scuro."""
     count = min(count, max(1, (p.h - 1) // 2))
@@ -285,7 +285,7 @@ def louver(p, count):
             p.a[r + 1, HALF:p.w - HALF] += 34
 
 
-@detail('fessura')
+@detail('slit')
 def slit(p, top, bottom, side):
     """Una fessura fra due altezze (frazioni della faccia), nel 60% di destra se `side` e' positivo, se no di
     sinistra."""
@@ -297,7 +297,7 @@ def slit(p, top, bottom, side):
         p.a[r1, c0:c1] += 30
 
 
-@detail('guida')
+@detail('rail')
 def rail(p):
     """Una scanalatura verticale al centro, con un bullone in cima e uno in fondo."""
     c = p.w // 2
@@ -308,24 +308,24 @@ def rail(p):
         p.bolt(r, max(0, c - 1), 1)
 
 
-@detail('bullone')
+@detail('center_bolt')
 def center_bolt(p):
     p.bolt((p.h - HALF) // 2, (p.w - HALF) // 2, min(HALF, max(1, min(p.h, p.w) - 2)))
 
 
-@detail('bulloni_v')
+@detail('bolt_column')
 def bolt_column(p):
     for r in range(HALF, p.h - HALF, 2 * HALF + 1):
         p.bolt(r, (p.w - HALF) // 2, min(HALF, p.w))
 
 
-@detail('rivetti')
+@detail('rivets_on_top')
 def rivets_on_top(p):
     for c in range(1, p.w - 1, 2 * HALF + 1):
         p.bolt(0, c, 1)
 
 
-@detail('rivetti_fila')
+@detail('rivet_row')
 def rivet_row(p):
     """Una fila di rivetti poco sopra la meta'."""
     for c in range(HALF + 1, p.w - HALF - 1, 3 * HALF):
@@ -333,22 +333,22 @@ def rivet_row(p):
 
 
 # --- forme tonde -------------------------------------------------------------------------------------------
-@detail('disco')
+@detail('disc')
 def disc(p, diameter, style=None):
-    """Un disco di diametro dato, in pixel di modello. Con 'anello' resta il colore della faccia solo nella corona di
+    """Un disco di diametro dato, in pixel di modello. Con 'ring' resta il colore della faccia solo nella corona di
     fuori, larga un quinto del raggio."""
     edge, d = diameter * DENSITY / 2, p.radius()
-    if style == 'anello':
+    if style == 'ring':
         p.a[(d > edge) | (d < edge * 0.8)] = (46, 46, 50)
     else:
         p.a[d > edge] += -46
     p.a[(d > edge - 1.0) & (d <= edge)] += 26
-    if style != 'anello':
+    if style != 'ring':
         p.a[np.abs(d - edge * 0.62) < 0.55] += -40
         p.a[d < edge * 0.32] += 18
 
 
-@detail('anelli')
+@detail('two_rings')
 def two_rings(p):
     edge, d = min(p.h, p.w) / 2 - 0.6, p.radius()
     for r in (edge, edge * 0.55):
@@ -356,13 +356,13 @@ def two_rings(p):
     p.a[d < edge * 0.3] += 30
 
 
-@detail('lente')
+@detail('lens')
 def lens(p):
     p.a[:] = (30, 32, 36)
     p.a[np.abs(p.radius() - (min(p.h, p.w) / 2 - 0.6)) < 0.55] += 60
 
 
-@detail('mozzo_ottone')
+@detail('brass_hub')
 def brass_hub(p, diameter):
     edge, d = diameter * DENSITY / 2, p.radius()
     p.a[d <= edge] = (176, 138, 64)
@@ -370,7 +370,7 @@ def brass_hub(p, diameter):
     p.a[d < edge * 0.35] = p.dark
 
 
-@detail('turbina')
+@detail('fan')
 def fan(p):
     """Una ventola: un bordo, quattro pale appena curve e il mozzo."""
     dy, dx = p.offsets()
@@ -382,7 +382,7 @@ def fan(p):
     p.a[d <= edge * 0.3] += 35
 
 
-@detail('oblo')
+@detail('portholes')
 def portholes(p):
     """Due cerchietti a meta' altezza."""
     yy, xx = np.mgrid[0:p.h, 0:p.w]
@@ -393,12 +393,12 @@ def portholes(p):
 
 
 # --- luci e ombre su tutta la faccia -----------------------------------------------------------------------
-@detail('scuro')
+@detail('shift_tone')
 def shift_tone(p, amount):
     p.a += amount
 
 
-@detail('bombatura')
+@detail('bulge')
 def bulge(p):
     """Un riflesso morbido in alto a sinistra."""
     yy, xx = np.mgrid[0:p.h, 0:p.w]
@@ -406,7 +406,7 @@ def bulge(p):
                           + ((yy - p.h * 0.3) / (p.h * 0.4)) ** 2)))[..., None]
 
 
-@detail('cresta')
+@detail('crest')
 def crest(p):
     """Un riflesso orizzontale sopra la meta' e i due lati in ombra."""
     p.a += -12
@@ -419,13 +419,13 @@ def crest(p):
         p.a[:, [1, p.w - 2]] += -12
 
 
-@detail('fasce')
+@detail('bands')
 def bands(p):
     for r in range(1, p.h - 1, 2 * HALF):
         p.a[r] += -30
 
 
-@detail('nocche')
+@detail('knuckles')
 def knuckles(p):
     """Righe chiare, ognuna con la sua ombra sotto."""
     for r in range(1, p.h - 1, HALF + 1):
@@ -433,14 +433,14 @@ def knuckles(p):
         p.a[r + 1, 1:p.w - 1] += -20
 
 
-@detail('falange')
+@detail('finger_joint')
 def finger_joint(p):
     if p.h >= 3:
         p.a[p.h // 2] += -38
 
 
 # --- luci accese -------------------------------------------------------------------------------------------
-@detail('spia')
+@detail('lamp')
 def lamp(p, down, across):
     """Una spia in un quadrato scuro, a una frazione dell'altezza e della larghezza."""
     r, c = int(round(down * (p.h - HALF))), int(round(across * (p.w - HALF)))
@@ -449,7 +449,7 @@ def lamp(p, down, across):
     p.glow[r:r + HALF, c:c + HALF] = True
 
 
-@detail('sensore')
+@detail('sensor')
 def sensor(p):
     """Una fascia scura a meta' altezza, con una spia di un texel a ogni capo."""
     r = p.h // 2

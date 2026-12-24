@@ -121,9 +121,9 @@ class Model:
     def disc_x(self, group, zone, x0, yc, zc, diameter, material, name):
         """Un disco girato verso +x: due scatole in croce, la prima alta e stretta (K1), la seconda larga e bassa (K2)
         0,25 piu' in fuori, cosi' le loro facce di fuori non si sovrappongono. Il cerchio lo dipinge il dettaglio
-        'disco'."""
+        'disc'."""
         r, s = diameter / 2, quarter(0.3 * diameter)
-        details = {'east': [('disco', diameter)]}
+        details = {'east': [('disc', diameter)]}
         self.box(group, zone, (x0, yc - r, zc - s), (x0 + 0.25, yc + r, zc + s), material, details=details,
                  name=name + ' K1')
         self.box(group, zone, (x0 + 0.25, yc - s, zc - r), (x0 + 0.5, yc + s, zc + r), material, details=details,

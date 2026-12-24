@@ -7,7 +7,9 @@
 # src/main/resources/assets/redstone_exoframes: byte per byte i JSON; per le PNG (atlante e maschera) blocchi, IHDR e
 # pixel decompressi (tools/art/compare_png.py), perche' i byte compressi dipendono dalla build di zlib. Poi rigenera
 # allo stesso modo il segnaposto del telaio pesante (tools/art/heavy_placeholder.py, design exoframe pesante §4.5:
-# geometria, atlante e maschera luminosa) e lo confronta come i file di build.py. Poi rigenera allo stesso modo la
+# geometria, atlante e maschera luminosa) e lo confronta come i file di build.py. Poi genera la grafica vera dello
+# stesso telaio (tools/art/heavy.py), che non e' ancora nel gioco, ne mostra le impronte e vuole quelle della grafica
+# approvata, scritte accanto al comando (design exoframe pesante §14.6). Poi rigenera allo stesso modo la
 # stazione di manutenzione nella direzione scelta dal proprietario (tools/art/station.py
 # --direction officina: i modelli delle due meta', le texture e l'icona) e la confronta con i file committati, JSON
 # byte per byte e PNG con compare_png.py; ogni modello o texture della stazione committato deve essere uno di quelli
@@ -92,6 +94,23 @@ for f in "${heavy_files[@]}"; do
         fail=1
     fi
 done
+
+# grafica vera del telaio pesante (tools/art/heavy.py), non ancora nel gioco: le impronte dei pixel e delle ossa sono
+# quelle della grafica approvata. Se non tornano si cerca la causa, non si riscrivono (design exoframe pesante §14.3).
+# Si mostrano sempre, non solo quando sono sbagliate, perche' anche il registro della CI dica che cosa e' uscito li'
+heavy_prints='atlante 3f9fa27f174102e5
+maschera 6de9c9050a11c682
+ossa 084f9a230016c2fd'
+if ! printed=$(python3 -I tools/art/heavy.py --out "$tmp/heavy-art"); then
+    echo "FAIL: tools/art/heavy.py non e' riuscito" >&2
+    exit 1
+fi
+echo "$printed"
+if [ "$printed" != "$heavy_prints" ]; then
+    echo "FAIL: tools/art/heavy.py non da' la grafica approvata: le impronte sono quelle sopra, invece di" >&2
+    echo "$heavy_prints" >&2
+    fail=1
+fi
 
 # stazione di manutenzione (parte 4d): la direzione A, Officina, scelta dal proprietario il 27 novembre 2026;
 # tools/art/station.py scrive gli stessi percorsi relativi agli asset del mod, in una sottocartella sua
