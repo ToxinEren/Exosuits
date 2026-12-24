@@ -10,9 +10,9 @@
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4p2_shots.sh <variante> <cartella>
 #
-# Finestra 960x540, scala dell'interfaccia 2, mano destra ed EXO_SHOT_PLAIN_VIEW=true: con gli effetti sul campo visivo
-# i riquadri dipenderebbero dalla stretta di chi e' rallentato (design exoframe pesante §12.7). Il giocatore e' in
-# creativa fino al passo 8, che e' in sopravvivenza. I posti:
+# Finestra 960x540, scala dell'interfaccia 2, mano destra ed EXO_SHOT_PLAIN_VIEW=true: senza ombre, ondeggiamento della
+# vista ed effetti sul campo visivo due scatti della stessa scena coincidono (design exoframe pesante §10.1). Il
+# giocatore e' in creativa fino al passo 8, che e' in sopravvivenza. I posti:
 #   B             la stazione, nel posto e con le coordinate di m4a_shots.sh: la meta' principale in 0 -60 1, la
 #                 laterale in -1 -60 1, il fronte a nord; il pesante sta sopra la principale, con i piedi in
 #                 0,5 -59 1,5
@@ -20,8 +20,9 @@
 #                 rivolto a nord e con l'inclinazione -15, e la scatola buia attorno ai due: il posto e l'inquadratura
 #                 della cella di m4p1_shots.sh
 #   P             0,5 -60 -20,5, dove si smonta il pesante da terra
-# I controlli fatti durante l'esecuzione sono comandi "execute if|unless" fra i passi: uno che non riesce ferma
-# client_shot.sh (uscita 1, il comando in rcon.log), e la sequenza lo dice con "client_shot.sh e' uscito con 1".
+# I controlli fatti durante l'esecuzione sono comandi fra i passi: "execute if|unless", e per l'inventario il conto di
+# "clear ... 0", che fallisce se l'oggetto non c'e'. Uno che non riesce ferma client_shot.sh (uscita 1, il comando in
+# rcon.log), e la sequenza lo dice con "client_shot.sh e' uscito con 1".
 #
 #   1. attesa      "@attendi 12": la riga in chat del "gamemode creative" di client_shot.sh e l'avviso "Chat messages
 #                  can't be verified" spariscono prima del primo scatto misurato (tools/client/README.md, regole degli
