@@ -26,6 +26,9 @@ LEVELS = {
     2: Level(dim=0.60, scratches=0.016, dents=0.020, cracks=0.006, burns=0.012),
     3: Level(dim=0.34, scratches=0.010, dents=0.030, cracks=0.014, burns=0.030),
 }
+# Gli occhi spenti dello stato 3: il colore di una luce morta, lo stesso delle spie rotte del telaio di oggi
+# (tools/art/paint.py; design exoframe pesante §14.4).
+BROKEN_EYE_RGB = (48, 18, 14)
 
 
 def walk(rng, owner, r, c, steps):
@@ -60,7 +63,7 @@ def wear(tex, glow, zone, owner, rng):
             # meta' dei texel degli occhi si spegne
             rows, cols = np.nonzero(lit & (zone == 'n'))
             half = slice(len(rows) // 2)
-            a[rows[half], cols[half], :3] *= 0.45
+            a[rows[half], cols[half], :3] = BROKEN_EYE_RGB
             lit[rows[half], cols[half]] = False
         band = slice(PIECE_BAND[0] + state * STATE_STEP, PIECE_BAND[1] + state * STATE_STEP)
         tex[band], glow[band] = np.clip(a, 0, 255), lit
