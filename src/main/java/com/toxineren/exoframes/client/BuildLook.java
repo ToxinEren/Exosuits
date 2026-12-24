@@ -22,24 +22,29 @@ import java.util.Objects;
  * @param armScale la grandezza K del braccio della tuta in prima persona
  * @param armShiftPx lo spostamento del palmo in prima persona lungo la direzione laterale
  * @param headDownLimitDeg di quanti gradi al piu' la testa della tuta guarda in giu'; infinito: nessun limite
+ * @param previewPxPerBlock i pixel dell'interfaccia per blocco nell'anteprima della stazione (design exoframe pesante
+ *                          §12.11)
  */
 public record BuildLook(float scale, float pilotRaisePx, float palmOutPx, float palmDownPx, float palmZPx,
-        float gripOutPx, float gripDownPx, float gripZPx, float armScale, float armShiftPx, float headDownLimitDeg) {
+        float gripOutPx, float gripDownPx, float gripZPx, float armScale, float armShiftPx, float headDownLimitDeg,
+        float previewPxPerBlock) {
 
     /** Il telaio di oggi: le costanti di oggi, e la testa senza limite. */
     public static final BuildLook STANDARD = new BuildLook(SuitScale.S, SuitScale.PILOT_RAISE_PX,
             FirstPersonArm.SUIT_PALM_OUT_PX, FirstPersonArm.SUIT_PALM_DOWN_PX, 0f, PilotPose.HAND_OFFSET_OUT_PX,
             PilotPose.HAND_OFFSET_DOWN_PX, 0f, FirstPersonArm.SCALE, FirstPersonArm.SIDE_SHIFT_PX,
-            Float.POSITIVE_INFINITY);
+            Float.POSITIVE_INFINITY, SuitPreview.PIXELS_PER_BLOCK);
 
     /**
      * Il pesante: scala 3 e il pilota sollevato di 12 volte la scala, 36 px (design exoframe pesante §3.1); il palmo
      * sul centro del palmo della mano, (-7,125; 13,125; -0,125) con il perno in (-5, 22, 0) (§3.5, §4.5); l'impugnatura
      * che porta il punto del gioco base dentro la base di una colonna di dita della mano (§3.5, §10.4); il braccio in
-     * prima persona a K 1,3 senza spostamento (§3.5); la testa al piu' 20 gradi in giu' (§3.2).
+     * prima persona a K 1,3 senza spostamento (§3.5); la testa al piu' 20 gradi in giu' (§3.2); l'anteprima a 22 pixel
+     * per blocco, il numero intero piu' alto con cui il pesante armato sta tutto nel ritaglio della stazione (§3.7,
+     * §12.11).
      */
     public static final BuildLook HEAVY = new BuildLook(3f, 36f, 2.125f, 8.875f, -0.125f, 0.75f, 0f, 0.75f, 1.3f,
-            0f, 20f);
+            0f, 20f, 22f);
 
     /** La riga della corporatura. */
     public static BuildLook of(FrameBuild build) {

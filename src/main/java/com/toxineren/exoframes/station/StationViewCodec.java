@@ -3,6 +3,7 @@ package com.toxineren.exoframes.station;
 import com.toxineren.exoframes.compat.PacketCodec;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.station.StationView;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -31,7 +32,9 @@ import net.minecraft.network.FriendlyByteBuf;
  * §19.4);</li>
  * <li>{@code writeBoolean} della cella e, se c'e', {@code writeVarInt} della carica e della capacita';</li>
  * <li>un byte di bandierine: bit 0 {@code unlocked}, 1 {@code reinforced}, 2 {@code canToggleLock}, 3
- * {@code ownerOnly}, 4 {@code hasStowed}, 5 {@code free};</li>
+ * {@code ownerOnly}, 4 {@code hasStowed}, 5 {@code free}, 6 la corporatura, spento per il telaio di oggi e acceso per
+ * il pesante (design exoframe pesante §2.4: un bit libero, quindi la vista resta lunga uguale e quella del telaio di
+ * oggi identica byte per byte);</li>
  * <li>un byte con la scelta;</li>
  * <li>{@code writeUtf} dell'id del materiale, con il tetto {@link StationView#MAX_TEXT}, lo stesso quando si legge, e
  * {@code writeVarInt} di quante unita' ne ha il giocatore (design M4 §19.4);</li>
@@ -53,6 +56,7 @@ public final class StationViewCodec implements PacketCodec<StationView> {
     private static final int OWNER_ONLY = 1 << 3;
     private static final int HAS_STOWED = 1 << 4;
     private static final int FREE = 1 << 5;
+    private static final int BUILD_HEAVY = 1 << 6;
 
     private StationViewCodec() {
     }
@@ -82,7 +86,7 @@ public final class StationViewCodec implements PacketCodec<StationView> {
         });
         buf.writeByte(flag(view.unlocked(), UNLOCKED) | flag(view.reinforced(), REINFORCED)
                 | flag(view.canToggleLock(), CAN_TOGGLE_LOCK) | flag(view.ownerOnly(), OWNER_ONLY)
-                | flag(view.hasStowed(), HAS_STOWED) | flag(view.free(), FREE));
+                | flag(view.hasStowed(), HAS_STOWED) | flag(view.free(), FREE) | buildFlag(view.build()));
         buf.writeByte(view.selection());
         buf.writeUtf(view.materialId(), StationView.MAX_TEXT);
         buf.writeVarInt(view.materialCount());
@@ -137,10 +141,19 @@ public final class StationViewCodec implements PacketCodec<StationView> {
         }
         return new StationView(pieces, cell, (flags & UNLOCKED) != 0, (flags & REINFORCED) != 0,
                 (flags & CAN_TOGGLE_LOCK) != 0, (flags & OWNER_ONLY) != 0, selection, (flags & HAS_STOWED) != 0,
-                (flags & FREE) != 0, materialId, materialCount, reply);
+                (flags & FREE) != 0, materialId, materialCount, reply,
+                (flags & BUILD_HEAVY) != 0 ? FrameBuild.HEAVY : FrameBuild.STANDARD);
     }
 
     private static int flag(boolean value, int bit) {
         return value ? bit : 0;
+    }
+
+    /** I bit della corporatura fra le bandierine: nessuno per il telaio di oggi (design exoframe pesante §2.4). */
+    private static int buildFlag(FrameBuild build) {
+        return switch (build) {
+            case STANDARD -> 0;
+            case HEAVY -> BUILD_HEAVY;
+        };
     }
 }

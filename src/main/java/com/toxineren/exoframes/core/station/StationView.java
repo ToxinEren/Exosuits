@@ -5,6 +5,7 @@ import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -32,24 +33,25 @@ import java.util.function.ToIntFunction;
  * vista senza dati della riparazione), e quante unita' ne ha il giocatore ({@code materialCount}), contate dal server
  * come le paga, seconda mano compresa (design M4 §19.2, punto 2, e §19.4, scelte 9 e 11); l'ultima risposta di un
  * pulsante della stazione ({@code reply}, design M4 §19.3), che il menu del server tiene e la schermata scrive nella
- * riga dei costi. Con i punti, il materiale e il conto la schermata fa stati, etichette e suggerimenti dei widget della
- * riparazione con le regole di {@link RepairRule}, le stesse del server. Non ci sono il proprietario, i moduli, i
- * toggle, i riporti del danno ne' l'armatura stivata. Le tinte e i preset arrivano con la parte 4b-2, che fa crescere
- * il record e il codec (nessun formato salvato: cambia solo il pacchetto).
+ * riga dei costi; la corporatura del telaio ({@code build}, design exoframe pesante §2.4), che serve solo al disegno
+ * dell'anteprima: modello e grandezza. Con i punti, il materiale e il conto la schermata fa stati, etichette e
+ * suggerimenti dei widget della riparazione con le regole di {@link RepairRule}, le stesse del server. Non ci sono il
+ * proprietario, i moduli, i toggle, i riporti del danno ne' l'armatura stivata. Le tinte e i preset arrivano con la
+ * parte 4b-2, che fa crescere il record e il codec (nessun formato salvato: cambia solo il pacchetto).
  * <p>
  * Il record e' immutabile: il costruttore copia la mappa dei pezzi in una mappa non modificabile, quindi una vista
  * fatta non cambia se cambia lo stato da cui e' nata. Due viste con lo stesso contenuto sono uguali
  * ({@code equals}), e il server rimanda la vista solo quando non e' uguale all'ultima mandata: il numero della risposta
  * rende diversa la vista anche quando la risposta dice la stessa cosa della precedente, che quindi riparte.
  *
- * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale o la
- *                              risposta sono null
+ * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale, la risposta
+ *                              o la corporatura sono null
  * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, l'id del materiale non sta in
  *                                  una risposta ({@link #fits}) o il conto e' negativo
  */
 public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> cell, boolean unlocked,
         boolean reinforced, boolean canToggleLock, boolean ownerOnly, int selection, boolean hasStowed,
-        boolean free, String materialId, int materialCount, Optional<Reply> reply) {
+        boolean free, String materialId, int materialCount, Optional<Reply> reply, FrameBuild build) {
     /** La scelta della cella, dopo i sei slot. */
     public static final int SELECT_CELL = 6;
     /** La scelta di tutti i pezzi, l'ultima. */
@@ -67,6 +69,7 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
         Objects.requireNonNull(cell, "cell must not be null");
         Objects.requireNonNull(materialId, "materialId must not be null");
         Objects.requireNonNull(reply, "reply must not be null");
+        Objects.requireNonNull(build, "build must not be null");
         Map<PieceSlot, PieceInfo> copy = new EnumMap<>(PieceSlot.class);
         pieces.forEach((slot, info) -> copy.put(Objects.requireNonNull(slot, "piece slot must not be null"),
                 Objects.requireNonNull(info, "piece info must not be null")));
@@ -84,8 +87,23 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     }
 
     /**
-     * La vista senza dati della riparazione (l'id del materiale vuoto e il conto a 0) e senza risposta: la forma corta
-     * delle viste che non ne portano.
+     * La vista di un telaio di oggi ({@link FrameBuild#STANDARD}): la forma delle viste che non dicono la corporatura.
+     *
+     * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale o la
+     *                              risposta sono null
+     * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, l'id del materiale non sta in
+     *                                  una risposta ({@link #fits}) o il conto e' negativo
+     */
+    public StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> cell, boolean unlocked,
+            boolean reinforced, boolean canToggleLock, boolean ownerOnly, int selection, boolean hasStowed,
+            boolean free, String materialId, int materialCount, Optional<Reply> reply) {
+        this(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed, free, materialId,
+                materialCount, reply, FrameBuild.STANDARD);
+    }
+
+    /**
+     * La vista di un telaio di oggi senza dati della riparazione (l'id del materiale vuoto e il conto a 0) e senza
+     * risposta: la forma corta delle viste che non ne portano.
      *
      * @throws NullPointerException se la mappa, una sua chiave o un suo valore, o la cella sono null
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
@@ -242,8 +260,8 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
      * La vista dello stato dato, con le bandierine e la scelta che decide chi chiama (il server), senza risposta (la
      * mette {@link #withReply}), e con i dati della riparazione (design M4 §19.4): per ogni pezzo i punti di un'unita'
      * di materiale che da' {@code unitPoints} (sul server {@code RepairRule.unitPoints} con la frazione della sua
-     * config), l'id del materiale e quante unita' ne ha il giocatore. Lo stato si legge adesso: i suoi cambi successivi
-     * non toccano la vista.
+     * config), l'id del materiale e quante unita' ne ha il giocatore. La corporatura e' quella dello stato
+     * ({@link FrameState#build()}). Lo stato si legge adesso: i suoi cambi successivi non toccano la vista.
      *
      * @throws NullPointerException se lo stato, la funzione o l'id sono null
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, i punti di un pezzo non stanno
@@ -265,30 +283,32 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
         Optional<CellInfo> cellInfo = cell == null ? Optional.empty()
                 : Optional.of(new CellInfo(cell.stored(), cell.capacity()));
         return new StationView(pieces, cellInfo, state.unlocked(), state.reinforced(), canToggleLock, ownerOnly,
-                selection, hasStowed, free, materialId, materialCount, Optional.empty());
+                selection, hasStowed, free, materialId, materialCount, Optional.empty(), state.build());
     }
 
     /**
      * La stessa vista con un'altra scelta: la predizione del client quando sceglie (design §5.6; la chiama
      * {@code StationMenu.select}). La risposta resta, cosi' la predizione non la perde ne' la rimostra (design M4
-     * §19.3), e restano i dati della riparazione. Questa vista non cambia.
+     * §19.3), e restano i dati della riparazione e la corporatura, cosi' al clic l'anteprima resta lo stesso telaio
+     * (design exoframe pesante §12.11). Questa vista non cambia.
      *
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
      */
     public StationView withSelection(int selection) {
         return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
-                free, materialId, materialCount, reply);
+                free, materialId, materialCount, reply, build);
     }
 
     /**
      * La stessa vista con la risposta data, o senza ({@code Optional.empty()}): la mette il server, con l'ultima
-     * risposta del menu (design M4 §19.3). Questa vista non cambia.
+     * risposta del menu (design M4 §19.3), in ogni vista che manda. Il resto non cambia, corporatura compresa (design
+     * exoframe pesante §12.11), e nemmeno questa vista.
      *
      * @throws NullPointerException se la risposta e' null
      */
     public StationView withReply(Optional<Reply> reply) {
         return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
-                free, materialId, materialCount, reply);
+                free, materialId, materialCount, reply, build);
     }
 
     /**

@@ -12,6 +12,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.EnumMap;
 import java.util.List;
@@ -24,7 +25,8 @@ import org.junit.jupiter.api.Test;
  * cella, le bandierine e la scelta; un valore incoerente si rifiuta, e una vista fatta non cambia piu'. La risposta
  * dell'ultimo pulsante (design M4 §19.3): il numero, la chiave e al piu' due argomenti, testi ASCII entro il tetto,
  * assente nella vista di {@code of} e copiata dalla predizione della scelta. I dati della riparazione (design M4
- * §19.4): i punti di un'unita' per pezzo, l'id del materiale e il suo conto, e i bisogni della scelta.
+ * §19.4): i punti di un'unita' per pezzo, l'id del materiale e il suo conto, e i bisogni della scelta. La corporatura
+ * del telaio (design exoframe pesante §2.4), che la scelta e la risposta tengono.
  */
 class StationViewTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
@@ -322,5 +324,37 @@ class StationViewTest {
         assertEquals(StationView.SELECT_ALL, all.selection());
         assertEquals(Optional.of(reply), all.reply());
         assertEquals(answered.withSelection(0), answered);
+    }
+
+    /**
+     * La corporatura del telaio (design exoframe pesante §2.4 e §12.11): la vista la prende dallo stato, e la scelta e
+     * la risposta, che rifanno il record, la tengono, da sole e una dopo l'altra nei due ordini; le due forme corte del
+     * costruttore sono del telaio di oggi.
+     */
+    @Test
+    void buildTravelsWithTheSelectionAndTheReply() {
+        Optional<StationView.Reply> reply = Optional.of(new StationView.Reply(1, MISSING, List.of()));
+        for (FrameBuild build : FrameBuild.values()) {
+            StationView view = StationView.of(new FrameState(cfg, build), true, true, 0, false, false);
+            assertEquals(build, view.build(), "from the state");
+            assertEquals(build, view.withSelection(3).build(), "after the selection");
+            assertEquals(build, view.withReply(reply).build(), "after the reply");
+            assertEquals(build, view.withSelection(3).withReply(reply).build(), "after the selection and the reply");
+            assertEquals(build, view.withReply(reply).withSelection(3).build(), "after the reply and the selection");
+        }
+
+        Map<PieceSlot, StationView.PieceInfo> none = Map.of();
+        Optional<StationView.CellInfo> noCell = Optional.empty();
+        assertEquals(FrameBuild.STANDARD, new StationView(none, noCell, false, false, false, false, 0, false, false)
+                .build(), "the form of nine arguments");
+        assertEquals(FrameBuild.STANDARD, new StationView(none, noCell, false, false, false, false, 0, false, false,
+                "", 0, Optional.empty()).build(), "the form of twelve arguments");
+        StationView standard = new StationView(none, noCell, false, false, false, false, 0, false, false, "", 0,
+                Optional.empty(), FrameBuild.STANDARD);
+        StationView heavy = new StationView(none, noCell, false, false, false, false, 0, false, false, "", 0,
+                Optional.empty(), FrameBuild.HEAVY);
+        assertNotEquals(standard, heavy, "the same frame in another build is another view");
+        assertThrows(NullPointerException.class, () -> new StationView(none, noCell, false, false, false, false, 0,
+                false, false, "", 0, Optional.empty(), null));
     }
 }

@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.station;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -7,10 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.station.StationView;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import java.util.EnumMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,7 +28,9 @@ import org.junit.jupiter.api.Test;
  * uguale e il buffer resta vuoto, anche con la risposta dell'ultimo pulsante e i suoi due tipi di argomento (design M4
  * §19.3) e con i dati della riparazione (design M4 §19.4: i punti di un'unita' per pezzo, l'id del materiale e il suo
  * conto). La vista piu' lunga che il server puo' scrivere resta entro i 650 byte di design M4 §19.3, sotto il
- * kilobyte, e chi scrive e chi legge hanno lo stesso tetto per i testi della risposta e per l'id del materiale.
+ * kilobyte, e chi scrive e chi legge hanno lo stesso tetto per i testi della risposta e per l'id del materiale. I byte
+ * della vista del telaio di oggi restano quelli di prima della corporatura, e la vista del pesante ne differisce nel
+ * solo bit 6 delle bandierine (design exoframe pesante §2.4).
  */
 class StationViewCodecTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
@@ -33,6 +38,26 @@ class StationViewCodecTest {
 
     /** L'id del materiale predefinito del Rottame (design M4 §5.8). */
     private static final String IRON = "minecraft:iron_ingot";
+
+    /**
+     * I byte di {@link #fullView()} scritti dal codec prima che la vista avesse la corporatura, in esadecimale: la
+     * vista del telaio di oggi resta identica, byte per byte (design exoframe pesante §2.4). Una riga per voce del
+     * formato di {@link StationViewCodec}, nell'ordine: gli slot montati, i sei pezzi, la cella, le bandierine, la
+     * scelta, il materiale con il suo conto e, su due righe, la risposta.
+     */
+    private static final String TODAYS_FULL_VIEW = "3f"
+            + "0573637261703cb401003a6ea5ffffffff2d"
+            + "0a696e647573747269616ce802e8020000000000ffffff00"
+            + "0761726d6f72656400880400ffffff0000000000"
+            + "096e657468657269746589058a05ffffffffffffffff00"
+            + "0970726f746f7479706501a006000000000000000000"
+            + "0573637261707fb40100123456ffffffff2d"
+            + "01fc39904e"
+            + "3f"
+            + "07"
+            + "146d696e6563726166743a69726f6e5f696e676f7406"
+            + "01032a6d6573736167652e72656473746f6e655f65786f6672616d65732e73746174696f6e2e6d697373696e67"
+            + "0200013101196974656d2e6d696e6563726166742e69726f6e5f696e676f74";
 
     /**
      * I sei pezzi con durate diverse e i colori ai due estremi e non dipinti, con i punti di un'unita' (45 per i due
@@ -64,11 +89,27 @@ class StationViewCodecTest {
         return read;
     }
 
+    /** La stessa vista, del telaio della corporatura data. */
+    private static StationView withBuild(StationView v, FrameBuild build) {
+        return new StationView(v.pieces(), v.cell(), v.unlocked(), v.reinforced(), v.canToggleLock(), v.ownerOnly(),
+                v.selection(), v.hasStowed(), v.free(), v.materialId(), v.materialCount(), v.reply(), build);
+    }
+
+    /** I byte che il codec scrive per la vista. */
+    private static byte[] written(StationView view) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        StationViewCodec.INSTANCE.write(buf, view);
+        byte[] bytes = new byte[buf.readableBytes()];
+        buf.readBytes(bytes);
+        return bytes;
+    }
+
     @Test
     void roundTripsAFullViewAndTheOpening() {
         StationView view = fullView();
         assertEquals(6, view.pieces().size());
         assertEquals(view, roundTrip(view));
+        assertEquals(TODAYS_FULL_VIEW, HexFormat.of().formatHex(written(view)), "the bytes of the full view");
         for (PieceSlot missing : PieceSlot.values()) {
             // un bit spento per volta nel byte degli slot: ogni pezzo torna nel suo slot
             Map<PieceSlot, StationView.PieceInfo> five = new EnumMap<>(view.pieces());
@@ -98,12 +139,43 @@ class StationViewCodecTest {
         StationView read = roundTrip(bare);
         assertEquals(bare, read);
         assertTrue(read.pieces().isEmpty() && read.cell().isEmpty(), "pieces or a cell out of nothing: " + read);
+        assertArrayEquals(new byte[7], written(bare), "the bytes of the bare view");
         // una bandierina accesa per volta: ognuna torna nel suo campo
         for (int flag = 0; flag < 6; flag++) {
             StationView one = new StationView(Map.of(), Optional.empty(), flag == 0, flag == 1, flag == 2, flag == 3,
                     0, flag == 4, flag == 5);
             assertEquals(one, roundTrip(one), "the bare frame with only flag " + flag);
         }
+    }
+
+    /**
+     * La corporatura sta nel bit 6 delle bandierine, che prima era libero (design exoframe pesante §2.4): la vista nuda
+     * e quella piena del pesante sono lunghe quanto quelle del telaio di oggi e ne differiscono in un byte solo, di
+     * quel bit; rilette, ridanno ciascuna la sua corporatura.
+     */
+    @Test
+    void heavyBuildIsFlagBitSix() {
+        StationView bare = new StationView(Map.of(), Optional.empty(), false, false, false, false, 0, false, false);
+        for (StationView standard : List.of(bare, fullView())) {
+            StationView heavy = withBuild(standard, FrameBuild.HEAVY);
+            byte[] today = written(standard);
+            byte[] bytes = written(heavy);
+            assertEquals(today.length, bytes.length, "the length of the heavy view");
+            int differing = 0;
+            for (int i = 0; i < today.length; i++) {
+                if (today[i] != bytes[i]) {
+                    differing++;
+                    assertEquals(0x40, today[i] ^ bytes[i], "the difference in byte " + i);
+                }
+            }
+            assertEquals(1, differing, "how many bytes differ");
+            assertEquals(standard, roundTrip(standard));
+            assertEquals(FrameBuild.STANDARD, roundTrip(standard).build());
+            assertEquals(heavy, roundTrip(heavy));
+            assertEquals(FrameBuild.HEAVY, roundTrip(heavy).build());
+        }
+        // in una vista nuda le bandierine sono il terzo byte, dopo gli slot e la cella: il bit sta li', non altrove
+        assertEquals(0x40, written(withBuild(bare, FrameBuild.HEAVY))[2], "the flags of the bare heavy view");
     }
 
     @Test
@@ -128,6 +200,9 @@ class StationViewCodecTest {
         assertTrue(size <= 650, "the largest view takes " + size + " bytes, over the 650 of design M4 §19.3");
         assertEquals(636, size, "the largest view, as the Javadoc of StationViewCodec counts it");
         assertEquals(largest, StationViewCodec.INSTANCE.read(buf));
+        StationView largestHeavy = withBuild(largest, FrameBuild.HEAVY);
+        assertEquals(636, written(largestHeavy).length, "the largest view of a heavy frame");
+        assertEquals(largestHeavy, roundTrip(largestHeavy));
         FriendlyByteBuf full = new FriendlyByteBuf(Unpooled.buffer());
         StationViewCodec.INSTANCE.write(full, fullView());
         assertTrue(full.readableBytes() < 1_024, "the full view takes " + full.readableBytes() + " bytes");

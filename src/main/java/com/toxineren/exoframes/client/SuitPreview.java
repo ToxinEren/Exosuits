@@ -21,7 +21,11 @@ import net.minecraft.world.entity.Entity;
  * applica in modo diverso sulle due versioni, e le normali, quindi la luce, dipendono dal modo.
  */
 final class SuitPreview {
-    /** Pixel dell'interfaccia per blocco: la tuta armata, alta circa 3,09 blocchi, sta nei 116 pixel del ritaglio. */
+    /**
+     * Pixel dell'interfaccia per blocco per il telaio di oggi: la tuta armata, alta circa 3,09 blocchi, sta nei 116
+     * pixel del ritaglio della stazione. Ogni corporatura ha i suoi, {@link BuildLook#previewPxPerBlock()}: il pesante
+     * armato, a 22, e' alto circa 108 dei 110 pixel che il ritaglio ha sopra i piedi (design exoframe pesante §12.11).
+     */
     static final float PIXELS_PER_BLOCK = 32f;
     /** Lo spostamento verso chi guarda, come quello del gioco base per un'entita' nell'inventario. */
     static final float Z_FORWARD = 50f;
@@ -52,11 +56,12 @@ final class SuitPreview {
 
     /**
      * Disegna la tuta della vista {@code view} nel riquadro [x0, x1) x [y0, y1) dell'interfaccia, in coordinate
-     * assolute, ritagliata al riquadro: i piedi al centro in basso, {@link #FEET_MARGIN} pixel sopra il bordo,
-     * {@link #PIXELS_PER_BLOCK} pixel per blocco. Con l'angolo 0 la tuta e' di fronte (il braccio destro a sinistra
-     * dello schermo); l'angolo la gira attorno alla verticale. {@code entity} e {@code model} sono quelli che
-     * {@link SuitDraw#draw} vuole: un'entita' qualunque, non un animabile di GeckoLib, e il modello umanoide a riposo
-     * che da' la posa alle ossa. La pila delle pose, il ritaglio e la luce tornano come erano anche se qualcosa lancia.
+     * assolute, ritagliata al riquadro: i piedi al centro in basso, {@link #FEET_MARGIN} pixel sopra il bordo, con i
+     * pixel per blocco della corporatura della vista ({@link BuildLook#previewPxPerBlock()}). Con l'angolo 0 la tuta e'
+     * di fronte (il braccio destro a sinistra dello schermo); l'angolo la gira attorno alla verticale. {@code entity} e
+     * {@code model} sono quelli che {@link SuitDraw#draw} vuole: un'entita' qualunque, non un animabile di GeckoLib, e
+     * il modello umanoide a riposo che da' la posa alle ossa. La pila delle pose, il ritaglio e la luce tornano come
+     * erano anche se qualcosa lancia.
      */
     static void drawInGui(GuiGraphics graphics, int x0, int y0, int x1, int y1, float angleDegrees, SuitView view,
             Entity entity, HumanoidModel<?> model) {
@@ -66,7 +71,7 @@ final class SuitPreview {
         try {
             // i piedi al centro in basso del ritaglio, davanti a cio' che c'e' gia'
             pose.translate((x0 + x1) / 2f, (float) (y1 - FEET_MARGIN), Z_FORWARD);
-            ClientCompat.guiEntityScale().apply(pose, PIXELS_PER_BLOCK);
+            ClientCompat.guiEntityScale().apply(pose, BuildLook.of(view.build()).previewPxPerBlock());
             // come InventoryScreen: l'alto del mondo in alto sullo schermo
             pose.mulPose(Axis.ZP.rotationDegrees(180f));
             // angolo 0: di fronte, come il corpo di un'entita' nell'inventario del gioco base

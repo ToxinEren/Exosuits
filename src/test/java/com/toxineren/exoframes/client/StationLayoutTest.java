@@ -14,6 +14,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.station.StationMenu;
 import com.toxineren.exoframes.station.StationTexts;
@@ -39,7 +40,8 @@ import org.junit.jupiter.api.Test;
  * stazione nella riga dei costi (design M4 §19.3), al piu' due righe chiuse da "...", e i suoi 60 tick da un numero
  * nuovo; i widget della riparazione (design M4 §19.4): il riquadro del materiale nel suo stato, "Ripara" e "Tutto"
  * che mandano il loro numero solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le
- * etichette con il tetto; il clic sul lucchetto, solo con {@code canToggleLock}.
+ * etichette con il tetto; il clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa
+ * dalla sua vista a quella della tuta (design exoframe pesante §12.11).
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -253,6 +255,23 @@ class StationLayoutTest {
                 PieceSlot.HELMET, new SuitView.PieceView(1, 0x3A6EA5, TierPalette.secondary(Tier.SCRAP)),
                 PieceSlot.TORSO, new SuitView.PieceView(3, TierPalette.primary(Tier.SCRAP),
                         TierPalette.secondary(Tier.SCRAP))), StationLayout.suitView(view).pieces());
+    }
+
+    /**
+     * L'anteprima disegna il telaio nella corporatura della vista (design exoframe pesante §12.11): cambia solo la
+     * corporatura, i pezzi sono gli stessi.
+     */
+    @Test
+    void previewCarriesTheBuildOfTheView() {
+        Map<PieceSlot, StationView.PieceInfo> pieces = Map.of(PieceSlot.HELMET, scrap(180), PieceSlot.LEFT_LEG,
+                scrap(0));
+        SuitView standard = StationLayout.suitView(buildView(pieces, FrameBuild.STANDARD));
+        SuitView heavy = StationLayout.suitView(buildView(pieces, FrameBuild.HEAVY));
+
+        assertEquals(FrameBuild.STANDARD, standard.build());
+        assertEquals(FrameBuild.HEAVY, heavy.build());
+        assertEquals(pieces.keySet(), heavy.pieces().keySet());
+        assertEquals(standard.pieces(), heavy.pieces());
     }
 
     @Test
@@ -785,6 +804,12 @@ class StationLayoutTest {
     private static StationView view(Map<PieceSlot, StationView.PieceInfo> pieces, Optional<StationView.CellInfo> cell,
             int selection) {
         return new StationView(pieces, cell, false, false, false, false, selection, false, false);
+    }
+
+    /** Una vista del telaio della corporatura data con i soli pezzi dati, le bandierine spente e la scelta 0. */
+    private static StationView buildView(Map<PieceSlot, StationView.PieceInfo> pieces, FrameBuild build) {
+        return new StationView(pieces, Optional.empty(), false, false, false, false, 0, false, false, "", 0,
+                Optional.empty(), build);
     }
 
     /** Una vista senza pezzi e senza cella, con le tre bandierine del lucchetto date. */

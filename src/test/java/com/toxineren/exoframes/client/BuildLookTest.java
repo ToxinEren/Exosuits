@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * I numeri del solo disegno per corporatura (design exoframe pesante §2.3): il telaio di oggi tiene le costanti di
- * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5).
+ * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5, §12.11).
  */
 class BuildLookTest {
 
@@ -27,6 +27,8 @@ class BuildLookTest {
         assertEquals(FirstPersonArm.SCALE, look.armScale(), "first person arm scale");
         assertEquals(FirstPersonArm.SIDE_SHIFT_PX, look.armShiftPx(), "first person arm shift");
         assertEquals(Float.POSITIVE_INFINITY, look.headDownLimitDeg(), "no head limit");
+        assertEquals(SuitPreview.PIXELS_PER_BLOCK, look.previewPxPerBlock(), "station preview pixels per block");
+        assertEquals(32f, look.previewPxPerBlock(), "station preview pixels per block, today's value");
         assertSame(look, BuildLook.of(FrameBuild.STANDARD));
     }
 
@@ -45,6 +47,7 @@ class BuildLookTest {
         assertEquals(1.3f, look.armScale(), "first person arm scale");
         assertEquals(0f, look.armShiftPx(), "first person arm shift");
         assertEquals(20f, look.headDownLimitDeg(), "head down limit");
+        assertEquals(22f, look.previewPxPerBlock(), "station preview pixels per block");
         assertSame(look, BuildLook.of(FrameBuild.HEAVY));
     }
 }
