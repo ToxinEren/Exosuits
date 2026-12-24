@@ -314,15 +314,16 @@
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre esecuzioni sono uscite con
 # 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se un'esecuzione fallisce, quelle
 # dopo non partono; i controlli sugli scatti girano solo se ci sono tutti e venticinque gli scatti, ventuno della A e
-# quattro della B, e quelli della C solo se ci sono percorso/client.log e percorso/server.log. Con M4P1_SOLO_CONTROLLI=1
-# lo script salta le tre esecuzioni e rifa' i controlli sugli scatti e sui log che le cartelle hanno gia' (per fissare
-# soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella cartella, in <cartella>/mancino o in
-# <cartella>/percorso fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata in fondo al
-# controllo dei log), e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)".
-# Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con
-# M4P1_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
-# EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script per ogni
-# esecuzione, qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
+# quattro della B, e quelli della C solo se percorso/client.log e percorso/server.log ci sono e non sono vuoti. Con
+# M4P1_SOLO_CONTROLLI=1 lo script salta le tre esecuzioni e rifa' i controlli sugli scatti e sui log che le cartelle
+# hanno gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella cartella, in
+# <cartella>/mancino o in <cartella>/percorso fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e'
+# arrivata in fondo al controllo dei log), e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata,
+# solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e
+# anche con M4P1_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA
+# obbligatoria); EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo
+# script per ogni esecuzione, qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in
+# tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -911,9 +912,9 @@ want_shots "$out" "" "${shots_a[@]}"
 want_shots "$out/mancino" mancino/ "${shots_b[@]}"
 # Sedici: i dodici di checks e i quattro di course_checks, sui log della C.
 run_checks checks 16
-if [ -f "$percorso/client.log" ] && [ -f "$percorso/server.log" ]; then
+if [ -s "$percorso/client.log" ] && [ -s "$percorso/server.log" ]; then
     course_checks
 elif [ "${#problems[@]}" -eq 0 ]; then
-    problems+=("mancano i log dell'esecuzione C: $percorso/client.log e server.log")
+    problems+=("mancano o sono vuoti i log dell'esecuzione C: $percorso/client.log e server.log")
 fi
 finish "$out"
