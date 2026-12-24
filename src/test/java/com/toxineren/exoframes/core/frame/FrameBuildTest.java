@@ -3,15 +3,17 @@ package com.toxineren.exoframes.core.frame;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.frame.SuitSize;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * I numeri delle due corporature di {@link FrameBuild} (design exoframe pesante §2.5): quelli del telaio di oggi sono
- * le costanti di oggi, con la stessa espressione (§2.6); quelli del pesante sono i valori del design, con gli occhi
- * nella fessura della visiera e il riquadro sotto un soffitto a 5 (§3.3). Le costanti di {@link SuitSize} sono
- * costanti di compilazione: il test le legge senza caricare classi di Minecraft.
+ * I numeri delle due corporature di {@link FrameBuild} (design exoframe pesante §2.5; i confini del clic, §12.6):
+ * quelli del telaio di oggi sono le costanti di oggi, con la stessa espressione (§2.6); quelli del pesante sono i
+ * valori del design, con gli occhi nella fessura della visiera e il riquadro sotto un soffitto a 5 (§3.3). Le costanti
+ * di {@link SuitSize} sono costanti di compilazione: il test le legge senza caricare classi di Minecraft.
  */
 class FrameBuildTest {
     /** La tolleranza sui numeri calcolati in {@code float}. */
@@ -37,6 +39,9 @@ class FrameBuildTest {
         assertEquals(3.0, standard.entityReach());
         assertEquals(0.0, standard.blockReachBonus());
         assertEquals(0.0, standard.entityReachBonus());
+        assertEquals(1.1, standard.legsTop());
+        assertEquals(2.2, standard.headBottom());
+        assertEquals(List.of(), standard.middleTail());
     }
 
     @Test
@@ -58,6 +63,9 @@ class FrameBuildTest {
         assertEquals(4.5, heavy.entityReach(), BONUS_DELTA);
         assertEquals(1.25, heavy.blockReachBonus(), BONUS_DELTA);
         assertEquals(1.5, heavy.entityReachBonus(), BONUS_DELTA);
+        assertEquals(2.1, heavy.legsTop());
+        assertEquals(4.2, heavy.headBottom());
+        assertEquals(List.of(PieceSlot.HELMET), heavy.middleTail());
     }
 
     @Test

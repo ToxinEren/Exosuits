@@ -39,6 +39,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -78,16 +80,16 @@ import net.minecraft.world.phys.Vec3;
  * degli slot con i due torsi, il cambio di corporatura con il comando di debug, il tipo dell'entita' piazzata
  * all'uscita, il registro salvato e riletto, il tipo dell'entita' confrontato con il record al primo tick, il riquadro
  * e il culling del pesante piazzato e il suo piazzamento con il comando di debug; la morte, l'ingresso e l'uscita con
- * il riquadro del pesante, la raccolta che da' l'oggetto del pesante e l'oggetto che piazza un pesante, con cinque
- * blocchi liberi, anche sulla stazione, e con il proprietario e le bandierine che porta (design exoframe pesante §3.3,
- * §6); la posa, l'uscita e il passo fuori che vedono la testa di un pesante anche quando i suoi piedi stanno nella
- * sezione di entita' di sotto ({@link HeavyUnderABorder}, §12.12). Le prove dei segnaposto nominano gli id dei due
- * torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un
- * predicato che dimenticasse il torso del pesante le farebbe passare a vuoto. Infine la portata, che segue la
- * corporatura con i modificatori degli attributi (design exoframe pesante §3.4). Ogni test mette i suoi giocatori in
- * sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod ({@link SlotGuard#tick},
- * {@link SuitSize#tick}, {@link SuitTick#tick}) si chiamano a mano, come dice {@link GameTestKit}, dove stanno anche
- * gli aiuti comuni.
+ * il riquadro del pesante, lo smontaggio a mano da terra, elmo compreso (§12.6), la raccolta che da' l'oggetto del
+ * pesante e l'oggetto che piazza un pesante, con cinque blocchi liberi, anche sulla stazione, e con il proprietario e
+ * le bandierine che porta (design exoframe pesante §3.3, §6); la posa, l'uscita e il passo fuori che vedono la testa di
+ * un pesante anche quando i suoi piedi stanno nella sezione di entita' di sotto ({@link HeavyUnderABorder}, §12.12). Le
+ * prove dei segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo
+ * {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso del pesante le farebbe passare a vuoto.
+ * Infine la portata, che segue la corporatura con i modificatori degli attributi (design exoframe pesante §3.4). Ogni
+ * test mette i suoi giocatori in sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
+ * ({@link SlotGuard#tick}, {@link SuitSize#tick}, {@link SuitTick#tick}) si chiamano a mano, come dice
+ * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
 public final class HeavyFrameGameTests {
     /** Dove stanno i piedi di un giocatore, relativo alla struttura. */
@@ -163,6 +165,7 @@ public final class HeavyFrameGameTests {
         add(tests, "heavyEntryNeedsFiveFreeBlocks", HeavyFrameGameTests::heavyEntryNeedsFiveFreeBlocks);
         add(tests, "heavyExitIsRefusedWhereTheHeavyBoxTouchesAFrame",
                 HeavyFrameGameTests::heavyExitIsRefusedWhereTheHeavyBoxTouchesAFrame);
+        add(tests, "heavyClickBandsReachTheHelmet", HeavyFrameGameTests::heavyClickBandsReachTheHelmet);
         add(tests, "heavyPickUpGivesAHeavyItem", HeavyFrameGameTests::heavyPickUpGivesAHeavyItem);
         add(tests, "heavyItemPlacesAHeavyFrame", HeavyFrameGameTests::heavyItemPlacesAHeavyFrame);
         add(tests, "heavyItemNeedsFiveFreeBlocks", HeavyFrameGameTests::heavyItemNeedsFiveFreeBlocks);
@@ -723,6 +726,51 @@ public final class HeavyFrameGameTests {
             Entity left = level.getEntity(frameId);
             helper.assertTrue(left instanceof ExoframeEntity && typeId(left).equals(HEAVY_EXOFRAME_TYPE),
                     "the frame left is " + (left == null ? "missing" : "a " + typeId(left)));
+        } finally {
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Un pesante piazzato si smonta tutto a mano, da terra, elmo compreso (design exoframe pesante §12.6, §6.2). Il
+     * proprietario, in sopravvivenza, accovacciato e a mano vuota, clicca al centro del suo pesante con sei pezzi e una
+     * cella da 3 000 RE: a 3,0 dai piedi gli arrivano, un clic alla volta, il busto, il braccio sinistro (il centro
+     * conta come sinistra), il destro, l'elmo e poi la cella; a 2,09 le due gambe, e poi il telaio vuoto, che torna
+     * {@code heavy_exoframe}. Su un secondo pesante armato un clic a 4,2 da' l'elmo e nient'altro. Il telaio di oggi
+     * resta com'e': su uno armato quattro clic a 1,6 danno il busto, le due braccia e la cella, e l'elmo resta montato.
+     */
+    private static void heavyClickBandsReachTheHelmet(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        player.setShiftKeyDown(true);
+        try {
+            ExoframeEntity heavy = placeFrame(helper, scrapState(player, 3_000, FrameBuild.HEAVY), PLACED_HEAVY_FEET,
+                    0f);
+            assertClickTakes(helper, player, heavy, 3.0, PieceSlot.TORSO, ModItems.SCRAP_TORSO.get());
+            assertClickTakes(helper, player, heavy, 3.0, PieceSlot.LEFT_ARM, ModItems.SCRAP_ARM.get());
+            assertClickTakes(helper, player, heavy, 3.0, PieceSlot.RIGHT_ARM, ModItems.SCRAP_ARM.get());
+            assertClickTakes(helper, player, heavy, 3.0, PieceSlot.HELMET, ModItems.SCRAP_HELMET.get());
+            assertClickTakesTheCell(helper, player, heavy, 3.0, 3_000);
+            assertClickTakes(helper, player, heavy, 2.09, PieceSlot.LEFT_LEG, ModItems.SCRAP_LEG.get());
+            assertClickTakes(helper, player, heavy, 2.09, PieceSlot.RIGHT_LEG, ModItems.SCRAP_LEG.get());
+            assertClickGives(helper, player, heavy, 2.09, ModItems.HEAVY_EXOFRAME.get());
+            helper.assertTrue(heavy.isRemoved() && Compat.frameState().placed(helper.getLevel().getServer(),
+                    heavy.frameId()).isEmpty(), "the bare heavy was given back and is still placed");
+
+            player.getInventory().clearContent();
+            ExoframeEntity second = placeFrame(helper, scrapState(player, 3_000, FrameBuild.HEAVY), PLACED_HEAVY_FEET,
+                    0f);
+            assertClickTakes(helper, player, second, 4.2, PieceSlot.HELMET, ModItems.SCRAP_HELMET.get());
+
+            player.getInventory().clearContent();
+            ExoframeEntity today = placeFrame(helper, scrapState(player, 3_000), PLACED_TODAY_FEET, 0f);
+            assertClickTakes(helper, player, today, 1.6, PieceSlot.TORSO, ModItems.SCRAP_TORSO.get());
+            assertClickTakes(helper, player, today, 1.6, PieceSlot.LEFT_ARM, ModItems.SCRAP_ARM.get());
+            assertClickTakes(helper, player, today, 1.6, PieceSlot.RIGHT_ARM, ModItems.SCRAP_ARM.get());
+            assertClickTakesTheCell(helper, player, today, 1.6, 3_000);
+            helper.assertTrue(recordState(helper, today).pieces().containsKey(PieceSlot.HELMET),
+                    "four clicks in the middle band took the helmet of today's frame");
         } finally {
             cleanUp(player);
             removeFramesAndDrops(helper);
@@ -1296,6 +1344,46 @@ public final class HeavyFrameGameTests {
     }
 
     /**
+     * Un clic a mano sul telaio, al centro e {@code height} blocchi sopra i suoi piedi, da' al giocatore un
+     * {@code item} e nient'altro.
+     */
+    private static void assertClickGives(GameTestHelper helper, ServerPlayer player, ExoframeEntity frame,
+            double height, Item item) {
+        Map<ResourceLocation, Integer> expected = itemCounts(player);
+        expected.merge(BuiltInRegistries.ITEM.getKey(item), 1, Integer::sum);
+        click(frame, player, 0.0, height, 0.0);
+        Map<ResourceLocation, Integer> found = itemCounts(player);
+        helper.assertTrue(found.equals(expected), "after a click " + height + " above the feet of a " + typeId(frame)
+                + " the player has " + found + ", expected " + expected);
+    }
+
+    /** {@link #assertClickGives} per il pezzo dello slot: il record perde lui solo, e tiene gli altri e la cella. */
+    private static void assertClickTakes(GameTestHelper helper, ServerPlayer player, ExoframeEntity frame,
+            double height, PieceSlot slot, Item item) {
+        FrameState state = recordState(helper, frame);
+        Set<PieceSlot> left = EnumSet.copyOf(state.pieces().keySet());
+        left.remove(slot);
+        EnergyCell cell = state.cell();
+        assertClickGives(helper, player, frame, height, item);
+        helper.assertTrue(state.pieces().keySet().equals(left) && state.cell() == cell, "after a click " + height
+                + " above the feet a " + typeId(frame) + " has " + state.pieces().keySet() + " and the cell "
+                + state.cell() + ", expected " + left + " and the cell " + cell);
+    }
+
+    /** {@link #assertClickGives} per la cella, con la sua carica: il record la perde, e tiene i pezzi che ha. */
+    private static void assertClickTakesTheCell(GameTestHelper helper, ServerPlayer player, ExoframeEntity frame,
+            double height, int stored) {
+        FrameState state = recordState(helper, frame);
+        Set<PieceSlot> left = EnumSet.copyOf(state.pieces().keySet());
+        assertClickGives(helper, player, frame, height, ModItems.REDSTONE_CELL.get());
+        ItemStack cell = findInMainInventory(player, ModItems.REDSTONE_CELL.get());
+        helper.assertTrue(energy(cell) == stored && state.cell() == null && state.pieces().keySet().equals(left),
+                "after a click " + height + " above the feet a " + typeId(frame) + " has " + state.pieces().keySet()
+                        + " and the cell " + state.cell() + ", and the cell given has " + energy(cell)
+                        + " RE; expected " + left + ", no cell and " + stored + " RE");
+    }
+
+    /**
      * Il telaio piazzato ha i piedi in {@code feet} e il riquadro {@code width} x {@code height}; il suo riquadro di
      * culling e' quello allargato in orizzontale di {@code margin} per lato, alla stessa altezza.
      */
@@ -1344,6 +1432,19 @@ public final class HeavyFrameGameTests {
         }
         ItemStack carried = player.containerMenu.getCarried();
         return !carried.isEmpty() && itemId(carried).equals(id) ? count + carried.getCount() : count;
+    }
+
+    /** Quanti oggetti di ogni tipo, per id, ha il giocatore in tutto l'inventario (slot armatura compresi). */
+    private static Map<ResourceLocation, Integer> itemCounts(ServerPlayer player) {
+        Map<ResourceLocation, Integer> counts = new TreeMap<>();
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty()) {
+                counts.merge(itemId(stack), stack.getCount(), Integer::sum);
+            }
+        }
+        return counts;
     }
 
     /** Quanti oggetti del tipo dato ha il giocatore, contati come in {@link #countById}. */

@@ -1,26 +1,32 @@
 package com.toxineren.exoframes.core.frame;
 
+import com.toxineren.exoframes.core.armor.PieceSlot;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * La corporatura di un telaio (design exoframe pesante §2.2, §2.3): il telaio di oggi ({@link #STANDARD}) o il pesante
  * ({@link #HEAVY}). Nasce con lo stato del telaio e non cambia mai ({@link FrameState#build()}). Qui stanno i numeri
- * che servono al server o ai due lati (§2.5): ingombro e occhi di chi lo indossa, culling, telaio piazzato, portata;
- * quelli del solo disegno stanno in una tabella del client. {@link #STANDARD} ha le costanti di oggi, calcolate con la
- * stessa espressione (§2.6). Nessun numero viene dalla config: server e client devono avere per forza gli stessi
- * (§2.4).
+ * che servono al server o ai due lati (§2.5): ingombro e occhi di chi lo indossa, culling, portata, telaio piazzato e i
+ * confini del clic che lo smonta a mano (§12.6); quelli del solo disegno stanno in una tabella del client.
+ * {@link #STANDARD} ha le costanti di oggi, calcolate con la stessa espressione (§2.6). Nessun numero viene dalla
+ * config: server e client devono avere per forza gli stessi (§2.4).
  * <p>
  * Le altezze sono {@code float}, calcolate come il gioco: l'altezza o gli occhi del giocatore vanilla nella posa, per
  * il fattore verticale {@link #heightScale()}. A carponi e a nuoto il gioco fa lo stesso con 0,6 e 0,4.
  */
 public enum FrameBuild {
-    /** Il telaio di oggi: le costanti di oggi e la portata del gioco (design exoframe pesante §2.6). */
-    STANDARD("standard", 1.65f, 0.8f, 0.5f, 4.5, 3.0),
+    /**
+     * Il telaio di oggi: le costanti di oggi e la portata del gioco (design exoframe pesante §2.6); piazzato, le gambe
+     * sotto 1,1 dai piedi, la testa da 2,2 e in mezzo solo il busto e le braccia (§12.6).
+     */
+    STANDARD("standard", 1.65f, 0.8f, 0.5f, 4.5, 3.0, 1.1, 2.2, List.of()),
     /**
      * Il pesante (design exoframe pesante §2.5, §3.3, §3.4): 0,8 x 4,95 in piedi, con gli occhi a 4,455 nella fessura
-     * della visiera, e la portata di 5,75 sui blocchi e di 4,5 sulle entita'.
+     * della visiera, e la portata di 5,75 sui blocchi e di 4,5 sulle entita'; piazzato, le gambe sotto 2,1 dai piedi,
+     * la testa da 4,2 e in mezzo, dopo il busto e le braccia, anche l'elmo (§12.6).
      */
-    HEAVY("heavy", 2.75f, 0.8f, 0.8f, 5.75, 4.5);
+    HEAVY("heavy", 2.75f, 0.8f, 0.8f, 5.75, 4.5, 2.1, 4.2, List.of(PieceSlot.HELMET));
 
     /** La portata del gioco sui blocchi, in blocchi dagli occhi. */
     public static final double VANILLA_BLOCK_REACH = 4.5;
@@ -34,15 +40,21 @@ public enum FrameBuild {
     private final float cullingMargin;
     private final double blockReach;
     private final double entityReach;
+    private final double legsTop;
+    private final double headBottom;
+    private final List<PieceSlot> middleTail;
 
     FrameBuild(String id, float heightScale, float width, float cullingMargin, double blockReach,
-            double entityReach) {
+            double entityReach, double legsTop, double headBottom, List<PieceSlot> middleTail) {
         this.id = id;
         this.heightScale = heightScale;
         this.width = width;
         this.cullingMargin = cullingMargin;
         this.blockReach = blockReach;
         this.entityReach = entityReach;
+        this.legsTop = legsTop;
+        this.headBottom = headBottom;
+        this.middleTail = middleTail;
     }
 
     /** L'id della corporatura, minuscolo: quello che il registro dei telai scrive per il pesante. */
@@ -117,6 +129,31 @@ public enum FrameBuild {
     /** La portata sulle entita' meno quella del gioco ({@link #VANILLA_ENTITY_REACH}): 0 per il telaio di oggi. */
     public double entityReachBonus() {
         return entityReach - VANILLA_ENTITY_REACH;
+    }
+
+    /**
+     * Dove finiscono le gambe del telaio piazzato, in blocchi dai piedi: un clic piu' in basso e' sulle gambe (design
+     * exoframe pesante §12.6).
+     */
+    public double legsTop() {
+        return legsTop;
+    }
+
+    /**
+     * Dove comincia la testa del telaio piazzato, in blocchi dai piedi: un clic a questa altezza o piu' in su e' sulla
+     * testa, e fra le gambe e lei c'e' la fascia di mezzo, il busto e le braccia (design exoframe pesante §12.6).
+     */
+    public double headBottom() {
+        return headBottom;
+    }
+
+    /**
+     * Che cosa segue il busto e le braccia nella fascia di mezzo del telaio piazzato, nell'ordine in cui il clic lo
+     * smonta (design exoframe pesante §12.6): nulla nel telaio di oggi; nel pesante l'elmo, perche' chi lo smonta da
+     * terra, accovacciato, arriva al piu' a 4,27 dai piedi, appena sopra dove comincia la testa. Non modificabile.
+     */
+    public List<PieceSlot> middleTail() {
+        return middleTail;
     }
 
     /** La corporatura con l'id dato; vuoto per un id sconosciuto, anche scritto con le maiuscole, o null. */

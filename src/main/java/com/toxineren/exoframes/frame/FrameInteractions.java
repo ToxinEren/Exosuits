@@ -42,10 +42,12 @@ import net.minecraft.world.phys.Vec3;
  * {@link FrameSounds.Sound#UNMOUNT}, ripararlo con il kit {@link FrameSounds.Sound#KIT}; un rifiuto e la raccolta del
  * telaio vuoto non suonano.
  * <p>
- * Lati e zone sono quelli del telaio ({@link ClickZones}): con yaw 0 guarda a sud (+Z) e ha la destra verso -X, come
- * un giocatore vanilla (il renderer gira il modello come {@code LivingEntityRenderer}, e il pezzo del braccio destro
- * sta sull'osso del braccio destro); gambe sotto {@value ClickZones#LEGS_TOP} dai piedi, busto e braccia fino a
- * {@value ClickZones#HEAD_BOTTOM}, testa da li' in su.
+ * Lati e zone sono quelli del telaio ({@link ClickZones}): con yaw 0 guarda a sud (+Z) e ha la destra verso -X, come un
+ * giocatore vanilla (il renderer gira il modello come {@code LivingEntityRenderer}, e il pezzo del braccio destro sta
+ * sull'osso del braccio destro). Le fasce d'altezza sono quelle della sua corporatura (design exoframe pesante §12.6):
+ * nel telaio di oggi gambe sotto 1,1 dai piedi, busto e braccia fino a 2,2, testa da li' in su; nel pesante gambe sotto
+ * 2,1, busto e braccia fino a 4,2, testa da li' in su, e l'elmo si toglie anche dalla fascia di mezzo, dopo il busto e
+ * le braccia.
  */
 public final class FrameInteractions {
     /** Messaggio sulla barra delle azioni a chi non puo' toccare il telaio. */
@@ -231,7 +233,7 @@ public final class FrameInteractions {
             return InteractionResult.SUCCESS;
         }
         FrameState state = record.state();
-        for (PieceSlot slot : ClickZones.bandNearestFirst(height, right)) {
+        for (PieceSlot slot : ClickZones.bandNearestFirst(state.build(), height, right)) {
             if (state.pieces().containsKey(slot)) {
                 return result(player, FrameFitting.unmountPiece(player, record, slot));
             }

@@ -7,12 +7,15 @@ import com.toxineren.exoframes.command.ExoframeCommand;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.ItemDataAccess.PieceData;
+import com.toxineren.exoframes.content.ModEntities;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.Piece;
+import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.entity.ExoframeEntity;
@@ -27,14 +30,17 @@ import com.toxineren.exoframes.station.StationMenu;
 import com.toxineren.exoframes.station.StationTexts;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -49,12 +55,13 @@ import net.minecraft.world.level.GameType;
  * proprietario e di un operatore, che chiude la schermata di chi non puo' piu' usare il telaio; il ramo
  * {@code /exoframe debug reinforced} sul telaio guardato e su quello indossato; le risposte della stazione (design M4
  * §19.3), che stanno nel menu e viaggiano nella vista, mai sulla barra delle azioni, con un numero nuovo anche per la
- * stessa risposta e nessuna alla riapertura. Montare e smontare passano da {@link FrameFitting}, la regola delle mani;
- * il lucchetto dalla regola di {@code /exoframe lock|unlock} ({@code FramePermissions.canToggleLock}).
+ * stessa risposta e nessuna alla riapertura; un pesante montato, riparato e smontato, che resta un pesante (design
+ * exoframe pesante §2.2, §6.2). Montare e smontare passano da {@link FrameFitting}, la regola delle mani; il lucchetto
+ * dalla regola di {@code /exoframe lock|unlock} ({@code FramePermissions.canToggleLock}).
  * <p>
  * Sul banco dei test della stazione ({@link GameTestKit.Bench}), con le posizioni di {@link StationMenuGameTests}, che
- * non lo usa: la stazione, posata da {@code placeStation} con il fronte a nord, ha la meta' principale in
- * {@link GameTestKit.Bench#MAIN}; il
+ * lo usa solo per la vista di un pesante: la stazione, posata da {@code placeStation} con il fronte a nord, ha la meta'
+ * principale in {@link GameTestKit.Bench#MAIN}; il
  * giocatore A, in sopravvivenza, sta due blocchi a sud ({@link GameTestKit.Bench#STAND}) rivolto a nord, il giocatore
  * B o l'operatore O ({@code GameTests.operatorPlayer}), dove serve, accanto ({@link GameTestKit.Bench#OTHER_STAND}),
  * anche loro in sopravvivenza; il telaio sta sopra la principale ({@code frameOnStation}) e il menu si apre con
@@ -100,6 +107,8 @@ public final class StationActionGameTests {
                 StationActionGameTests::lockingFromTheStationClosesAnotherScreen);
         add(tests, "debugReinforcedMarksWornAndPlacedFrames",
                 StationActionGameTests::debugReinforcedMarksWornAndPlacedFrames);
+        add(tests, "heavyIsFittedAndRepairedAtTheStation",
+                StationActionGameTests::heavyIsFittedAndRepairedAtTheStation);
         return tests;
     }
 
@@ -732,6 +741,46 @@ public final class StationActionGameTests {
         });
     }
 
+    /**
+     * Un pesante si monta, si ripara e si smonta alla stazione, e resta un pesante (design exoframe pesante §2.2,
+     * §6.2): sul pesante di A con il torso a 60 su 180, un'azione per tick, il pulsante 8 monta l'elmo del cursore; A
+     * sceglie il torso e il 24, con un lingotto di ferro, lo porta a 105; il 16 smonta l'elmo, che torna ad A. Dopo
+     * ogni azione il record e l'entita' sono ancora di un pesante, e il riassunto dell'entita' ha il cambio
+     * ({@link #assertHeavyShows}).
+     */
+    private static void heavyIsFittedAndRepairedAtTheStation(GameTestHelper helper) {
+        Bench bench = new Bench(helper);
+        bench.run(() -> {
+            FrameState state = ownedBy(bench.a, FrameBuild.HEAVY);
+            state.mount(new Piece(PieceSlot.TORSO, Tier.SCRAP, 180, 60));
+            ExoframeEntity frame = bench.frame(state);
+            StationMenu menu = bench.open(bench.a);
+            menu.setCarried(new ItemStack(ModItems.SCRAP_HELMET.get()));
+            assertPress(helper, menu, bench.a, 8, Outcome.DONE);
+            helper.assertTrue(menu.getCarried().isEmpty(), "the cursor holds " + menu.getCarried());
+            assertHeavyShows(helper, frame, Map.of(PieceSlot.HELMET, PieceCondition.INTACT, PieceSlot.TORSO,
+                    PieceCondition.DAMAGED), "after mounting the helmet");
+            bench.then(1, h -> {
+                bench.a.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT));
+                assertPress(h, menu, bench.a, 1, Outcome.SELECTED);
+                assertPress(h, menu, bench.a, 24, Outcome.DONE);
+                Piece torso = recordState(h, frame).pieces().get(PieceSlot.TORSO);
+                h.assertTrue(torso.durability() == 105 && countInMainInventory(bench.a, Items.IRON_INGOT) == 0,
+                        "after one unit of repair the torso is at " + torso.durability() + " and A has "
+                                + countInMainInventory(bench.a, Items.IRON_INGOT) + " ingots; expected 105 and none");
+                assertHeavyShows(h, frame, Map.of(PieceSlot.HELMET, PieceCondition.INTACT, PieceSlot.TORSO,
+                        PieceCondition.INTACT), "after repairing the torso");
+            });
+            bench.last(2, h -> {
+                assertPress(h, menu, bench.a, 16, Outcome.DONE);
+                h.assertTrue(countInMainInventory(bench.a, ModItems.SCRAP_HELMET.get()) == 1,
+                        "A has " + countInMainInventory(bench.a, ModItems.SCRAP_HELMET.get()) + " helmets, expected 1");
+                assertHeavyShows(h, frame, Map.of(PieceSlot.TORSO, PieceCondition.INTACT),
+                        "after unmounting the helmet");
+            });
+        });
+    }
+
     /** La risposta dello slot occupato con il numero dato, senza argomenti. */
     private static StationView.Reply slotTaken(int serial) {
         return new StationView.Reply(serial, FrameInteractions.SLOT_TAKEN, List.of());
@@ -747,6 +796,22 @@ public final class StationActionGameTests {
         FrameState state = recordState(helper, frame);
         helper.assertTrue(state.pieces().keySet().equals(EnumSet.of(PieceSlot.HELMET)) && state.cell() == null,
                 "after " + when + " the record has " + state.pieces().keySet() + " and the cell " + state.cell());
+    }
+
+    /**
+     * Il telaio e' ancora un pesante, nel record e nell'entita' del livello con la sua identita', e il riassunto
+     * dell'entita' ha i pezzi {@code expected}, ciascuno nel suo stato, e solo quelli.
+     */
+    private static void assertHeavyShows(GameTestHelper helper, ExoframeEntity frame,
+            Map<PieceSlot, PieceCondition> expected, String when) {
+        FrameBuild build = recordState(helper, frame).build();
+        Entity entity = helper.getLevel().getEntity(frame.frameId());
+        helper.assertTrue(build == FrameBuild.HEAVY && entity == frame
+                && entity.getType() == ModEntities.HEAVY_EXOFRAME.get(),
+                when + " the record is " + build + " and the entity " + entity);
+        Map<PieceSlot, PieceCondition> shown = new EnumMap<>(PieceSlot.class);
+        frame.summary().pieces().forEach((slot, look) -> shown.put(slot, look.condition()));
+        helper.assertTrue(shown.equals(expected), when + " the entity summary has " + shown + ", expected " + expected);
     }
 
     /** Il record ha una cella con quella carica. */

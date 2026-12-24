@@ -6,6 +6,7 @@ import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.content.ModBlocks;
+import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.content.StationBlock;
 import com.toxineren.exoframes.content.StationPart;
 import com.toxineren.exoframes.core.armor.Appearance;
@@ -13,6 +14,7 @@ import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationReach;
@@ -21,6 +23,7 @@ import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.FramePermissions;
+import com.toxineren.exoframes.station.StationActions;
 import com.toxineren.exoframes.station.StationFinder;
 import com.toxineren.exoframes.station.StationMenu;
 import com.toxineren.exoframes.station.StationNet;
@@ -73,8 +76,9 @@ import net.minecraft.world.phys.Vec3;
  * struttura del test: la stazione, posata con le due meta' da {@code placeStation} e rivolta a nord, ha la principale
  * in {@link #MAIN} e la laterale in (2, 1, 3), quindi l'impronta x [2, 4], z [3, 4] con la base a y 1; il giocatore A
  * sta due blocchi a sud ({@link #STAND}), il secondo giocatore, B, dove serve, accanto ({@link #OTHER_STAND}). Ogni
- * test chiude i menu e toglie telai, record e le due meta' della stazione, anche se fallisce. Gli aiuti comuni stanno
- * in {@link GameTestKit}.
+ * test chiude i menu e toglie telai, record e le due meta' della stazione, anche se fallisce. Solo la vista di un
+ * pesante (design exoframe pesante §2.4) si prova sul banco comune ({@link GameTestKit.Bench}), nelle stesse
+ * posizioni. Gli aiuti comuni stanno in {@link GameTestKit}.
  */
 public final class StationMenuGameTests {
     /** Dove sta la meta' principale della stazione dei test, relativa alla struttura. */
@@ -129,6 +133,7 @@ public final class StationMenuGameTests {
         add(tests, "viewFollowsTheRecordWithinATick", StationMenuGameTests::viewFollowsTheRecordWithinATick);
         add(tests, "viewIsSentAtMostOncePerTick", StationMenuGameTests::viewIsSentAtMostOncePerTick);
         add(tests, "viewCarriesThePlayersRights", StationMenuGameTests::viewCarriesThePlayersRights);
+        add(tests, "heavyViewCarriesItsBuild", StationMenuGameTests::heavyViewCarriesItsBuild);
         add(tests, "viewForAnotherMenuIsIgnored", StationMenuGameTests::viewForAnotherMenuIsIgnored);
         add(tests, "quickMoveSwapsInventoryAndHotbar", StationMenuGameTests::quickMoveSwapsInventoryAndHotbar);
         return tests;
@@ -851,6 +856,61 @@ public final class StationMenuGameTests {
                 cleanUp(helper, side, frame, a, b);
             }
         }
+    }
+
+    /**
+     * La vista porta la corporatura del telaio (design exoframe pesante §2.4, §12.11), sul banco comune dei test della
+     * stazione ({@link GameTestKit.Bench}). Su un telaio di oggi di A con elmo e torso la vista dell'apertura e' quella
+     * di un telaio di oggi. Al suo posto un pesante con gli stessi pezzi: la vista dell'apertura e' quella di un
+     * pesante, e scritta e riletta lo e' nel menu del client, anche dopo la sua scelta del torso, che il client
+     * predice. A sceglie il torso; al tick dopo il pulsante 8, con un elmo sul posto occupato, da' {@code REFUSED}. Due
+     * tick dopo l'ultima vista mandata ha la scelta 1, la risposta dello slot occupato e la corporatura del pesante.
+     */
+    private static void heavyViewCarriesItsBuild(GameTestHelper helper) {
+        Bench bench = new Bench(helper);
+        bench.run(() -> {
+            BlockPos main = helper.absolutePos(Bench.MAIN);
+            ExoframeEntity today = bench.frame(withPieces(bench.a, PieceSlot.HELMET, PieceSlot.TORSO));
+            StationView ofToday = StationMenu.opening(bench.a, main, placedRecord(helper, today)).view();
+            helper.assertTrue(ofToday.build() == FrameBuild.STANDARD,
+                    "the opening on today's frame carries the build " + ofToday.build());
+            removeFrame(helper.getLevel().getServer(), today);
+
+            ExoframeEntity heavy = bench.frame(withPieces(bench.a, FrameBuild.HEAVY, PieceSlot.HELMET,
+                    PieceSlot.TORSO));
+            StationOpening opening = StationMenu.opening(bench.a, main, placedRecord(helper, heavy));
+            helper.assertTrue(opening.view().build() == FrameBuild.HEAVY,
+                    "the opening on a heavy carries the build " + opening.view().build());
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            StationMenu client;
+            try {
+                opening.write(buf);
+                client = new StationMenu(1, bench.a.getInventory(), buf);
+            } finally {
+                buf.release();
+            }
+            helper.assertTrue(client.view().build() == FrameBuild.HEAVY,
+                    "the client menu on a heavy read the build " + client.view().build());
+            client.select(1);
+            helper.assertTrue(client.view().selection() == 1 && client.view().build() == FrameBuild.HEAVY,
+                    "after its selection 1 the client menu has the selection " + client.view().selection()
+                            + " and the build " + client.view().build());
+
+            StationMenu menu = bench.open(bench.a);
+            pressButton(bench.a, menu.containerId, 1);
+            bench.then(1, h -> {
+                menu.setCarried(new ItemStack(ModItems.SCRAP_HELMET.get()));
+                assertPress(h, menu, bench.a, 8, StationActions.Outcome.REFUSED);
+            });
+            bench.last(3, h -> {
+                StationView sent = menu.lastSentView();
+                Optional<StationView.Reply> reply =
+                        Optional.of(new StationView.Reply(1, FrameInteractions.SLOT_TAKEN, List.of()));
+                h.assertTrue(sent.selection() == 1 && sent.reply().equals(reply) && sent.build() == FrameBuild.HEAVY,
+                        "the last view sent has the selection " + sent.selection() + ", the reply " + sent.reply()
+                                + " and the build " + sent.build());
+            });
+        });
     }
 
     /**

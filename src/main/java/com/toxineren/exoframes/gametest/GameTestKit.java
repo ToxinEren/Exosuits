@@ -104,9 +104,10 @@ import net.minecraft.world.phys.Vec3;
  * test della stazione, {@link Bench},
  * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
  * {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti {@code StationActionGameTests}; il banco,
- * {@link #withPieces}, {@link #assertPress} e {@link #modMessages} {@code RepairGameTests}; {@link #withPieces} e
- * {@link #placedRecord} {@code StationMenuGameTests}, che conta i messaggi della mod con un suo {@code modMessages},
- * che da' la lista; {@link #modMessages} {@code RepairKitGameTests}. Ogni classe ha un
+ * {@link #withPieces}, {@link #assertPress} e {@link #modMessages} {@code RepairGameTests}; {@link #withPieces},
+ * {@link #placedRecord} e, per la vista di un pesante, il banco e {@link #assertPress} {@code StationMenuGameTests},
+ * che conta i messaggi della mod con un suo {@code modMessages}, che da' la lista; {@link #modMessages}
+ * {@code RepairKitGameTests}. Ogni classe ha un
  * costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e
  * una riga {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
  * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga
@@ -986,9 +987,14 @@ final class GameTestKit {
                 + " gave " + outcome + ", expected " + expected);
     }
 
-    /** Uno stato del giocatore con i pezzi Rottame nuovi degli slot dati. */
+    /** Uno stato di un telaio di oggi del giocatore con i pezzi Rottame nuovi degli slot dati. */
     static FrameState withPieces(ServerPlayer owner, PieceSlot... slots) {
-        FrameState state = ownedBy(owner);
+        return withPieces(owner, FrameBuild.STANDARD, slots);
+    }
+
+    /** Come {@link #withPieces(ServerPlayer, PieceSlot...)}, con un telaio della corporatura data. */
+    static FrameState withPieces(ServerPlayer owner, FrameBuild build, PieceSlot... slots) {
+        FrameState state = ownedBy(owner, build);
         for (PieceSlot slot : slots) {
             state.mount(scrapPiece(slot));
         }
@@ -1129,7 +1135,8 @@ final class GameTestKit {
 
     /**
      * Il banco di un test della stazione (design M4 §19.4, scelta 15), per i test dei pulsanti
-     * ({@code StationActionGameTests}) e della riparazione ({@code RepairGameTests}): la stazione dei test posata con
+     * ({@code StationActionGameTests}), della riparazione ({@code RepairGameTests}) e della vista di un pesante
+     * ({@code StationMenuGameTests}): la stazione dei test posata con
      * il fronte a nord, con la meta' principale in {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud
      * ({@link #STAND}), rivolto a nord; i suoni di {@link FrameSounds} registrati nel riquadro della struttura; e cio'
      * che il test aggiunge (altri giocatori, di solito in {@link #OTHER_STAND}, e telai). {@link #run} esegue il corpo
