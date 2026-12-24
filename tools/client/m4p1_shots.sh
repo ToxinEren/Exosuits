@@ -241,11 +241,11 @@
 #                 0,8), e nessuna ha x oltre EDGE_MAX o y diversa da EDGE_Y. Senza la prima riga o senza l'ultima e' KO.
 #                 Rifiuta un client piu' basso del server, che sta in piedi sotto quel soffitto: sale sul tappeto, e il
 #                 server lo rimanda indietro in silenzio, di continuo, finche' W e' tenuto. Provato nel client di
-#                 1.20.1-fabric con l'altezza del telaio di oggi al posto di quella del pesante: x fra 23,6000 e 23,6634
-#                 e y fra -60 e -59,9375, con il controllo del passo 2 sul server che vale lo stesso (oltre 23,6 il
-#                 client ci arriva solo salendo sul tappeto: la y lo vede sempre, la x solo oltre EDGE_MAX). Rifiuta
-#                 anche un client che non scrive la riga. Guarda il pesante in piedi: accovacciato e a carponi la
-#                 grandezza del client la prova mira, da fermo
+#                 1.20.1-fabric con l'altezza del telaio di oggi al posto di quella del pesante, mentre il controllo del
+#                 passo 2 sul server vale lo stesso: la y va fra -60 e -59,9375 e la x fra 23,6000, 23,6196 e 23,6539
+#                 (23,6634 al primo urto), e ciascuna delle due, da sola, basta a rifiutarlo. Rifiuta anche un client
+#                 che non scrive la riga. Guarda il pesante in piedi: accovacciato e a carponi la grandezza del client
+#                 la prova mira, da fermo
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
@@ -415,10 +415,12 @@ MIRROR_TOL=12
 ROW_TOL=2
 # Il bordo dei tappeti della seconda galleria, nelle righe "Move" del client (bordo, vedi il commento di testa): la
 # posizione del tp che la comincia, come la scrive il client; la x che almeno una riga in piedi raggiunge; la x che
-# nessuna riga passa; la y dell'erba. Il pesante, largo 0,8, si ferma 0,4 prima dei tappeti, che cominciano a x 24.
+# nessuna riga passa; la y dell'erba. Il pesante, largo 0,8, si ferma 0,4 prima dei tappeti, che cominciano a x 24:
+# 23,6000 (misurato su 1.21.1-neoforge e 1.20.1-fabric). Un client piu' basso del server, al primo passo sul tappeto,
+# e' gia' a 23,6196 (misurato su 1.20.1-fabric): EDGE_MAX sta a meta' fra i due, cosi' la x lo rifiuta anche da sola.
 EDGE_START=22.5000,-60.0000,10.5000
 EDGE_MIN=23.59
-EDGE_MAX=23.65
+EDGE_MAX=23.61
 EDGE_Y=-60.0000
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
