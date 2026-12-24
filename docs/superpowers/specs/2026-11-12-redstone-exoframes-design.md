@@ -134,7 +134,7 @@ Da stabilire con l'audit del repo (task 2). Candidati: struttura degli item arma
 
 ## 7. Decisioni prese il 12 novembre (correggibili da Luigi)
 
-1. **Nome provvisorio confermato per iniziare:** "Redstone Exoframes", mod id `redstone_exoframes`. Repo di destinazione creato da Luigi: `ToxinEren/Exosuits` (privato, branch `main`); il nome del repo non vincola il nome del mod. La ricerca web non trova mod con questo nome (i più vicini: EXO-Craft, Exotronics); l'API di Modrinth non era raggiungibile dalla sessione cloud: Luigi verifica dal browser prima della pubblicazione. Rinominare dopo è possibile ma tocca tutto il progetto.
+1. **Nome provvisorio confermato per iniziare:** "Redstone Exoframes", mod id `redstone_exoframes`. Repo di destinazione creato da Luigi: `ToxinEren/Exosuits` (pubblico, §10; branch `main`); il nome del repo non vincola il nome del mod. La ricerca web non trova mod con questo nome (i più vicini: EXO-Craft, Exotronics); l'API di Modrinth non era raggiungibile dalla sessione cloud: Luigi verifica dal browser prima della pubblicazione. Rinominare dopo è possibile ma tocca tutto il progetto.
 2. **Licenza:** tutti i diritti riservati, per il codice e per gli asset (deciso da Luigi il 13 novembre: MIT gli sembrava troppo aperta). Resta consentito giocare con il mod, mostrarlo in video e includerlo nei modpack distribuiti tramite CurseForge e Modrinth; il testo è in `LICENSE`. Il repo resta **privato**.
 3. **Base di codice:** nuovo repo con storia pulita; i sistemi riusabili di Mjolnir Armor vengono copiati con attribuzione nel README, non "forkati" (la storia di Mjolnir contiene asset Halo che non devono finire in un repo pubblico monetizzato).
 4. **Compatibilità FE/Energy:** dopo la 1.0, dietro interfaccia già prevista nel caricatore.
@@ -180,7 +180,7 @@ Regola trasversale (dal Claude Doc): ogni milestone si compila e si avvia su tut
 - [x] **Scadenze:** nessuna (Luigi, 13 novembre): si procede una milestone alla volta.
 - [ ] Conferma del nome definitivo (vedi §7.1).
 - [x] Dimensioni del giocatore nel telaio: la scelta di non cambiarle è superata dal 13 novembre 2026 (§7.13); nessuna dipendenza da Pehkui resta valido.
-- [x] Repo privato; licenza tutti i diritti riservati per codice e asset (Luigi, 13 novembre; §7.2).
+- [x] Repo pubblico: il proprietario, 24 dicembre 2026, "lascialo pubblico" (il 13 novembre qui c'era scritto privato); licenza tutti i diritti riservati per codice e asset (Luigi, 13 novembre; §7.2).
 - [x] Repo di destinazione: `ToxinEren/Exosuits`; package Java `com.toxineren.exoframes`.
 - [x] **Dati personali:** nei jar pubblicati non devono esserci dati personali (Luigi, 13 novembre): controllo automatico in `tools/check_jars.sh`, eseguito dalla CI a ogni build.
 - [x] **Test in gioco sul PC:** dal 14 novembre (Jarvis), con `docs/test-in-gioco/m1-setup.md` e `m2b-compat.md`; il server dedicato è già stato provato nel cloud sulle quattro varianti.
