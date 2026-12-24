@@ -99,7 +99,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - Con un pacchetto oltre circa 1 MB (la 4b-1 ne aveva 1,25), due revisori in parallelo per area, ognuno col suo pacchetto: il codice; strumenti e documenti. Ha funzionato: nessun doppione, ognuno ha smistato i Minor della sua area.
 2. **L'elenco deciso** è un ruling e va in `final-fix-brief.md`. Un'ondata sola, a un agente nuovo con tutto l'elenco, poi una ri-revisione mirata. I Minor nati dall'ondata vanno al primo task della parte dopo.
 3. **Verifica di chi coordina** sull'HEAD esatto, in background, in un solo log:
-   - build e `collectJar` delle quattro varianti, conti JUnit, `check_sources`, `check_jars`, `check_data`, `check_art`, i selftest di `arm_measure.sh` e `client_shot.sh`, `run_gametests.sh`;
+   - build e `collectJar` delle quattro varianti, conti JUnit, `check_sources`, `check_jars`, `check_data`, `check_art`, i selftest di `arm_measure.sh`, `client_shot.sh` e `measure_lib.sh`, `run_gametests.sh`;
    - albero pulito, nessuna modifica a `tools/log_allowlist.txt` e ai mixin rispetto a `main`.
    - Si guardano le uscite (tutte 0) e le quattro righe `OK <variante>: N test obbligatori passati, nessun avviso fuori elenco`, non la coda del log.
    - Client e server si rifanno solo se dall'ultima corsa sulle quattro varianti è cambiato codice che disegna.
@@ -137,15 +137,15 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - la build e il `collectJar` delle quattro varianti con `./gradlew --console=plain`;
   - il conto dei JUnit, uguale sulle quattro varianti: `cat versions/<v>/build/test-results/test/TEST-*.xml | grep -o '<testsuite [^>]*' | sed -E 's/.* tests="([0-9]+)".*/\1/' | paste -sd+ | bc`. Il piano lo scrive come N₀+k, con N₀ misurato alla BASE del Task 1;
   - `tools/check_sources.sh`, `check_jars.sh`, `check_data.sh`, `check_art.sh`;
-  - i selftest di `tools/client/arm_measure.sh` e `client_shot.sh`;
-  - `tools/run_gametests.sh`, 256 test per variante.
+  - i selftest di `tools/client/arm_measure.sh`, `client_shot.sh` e `measure_lib.sh` (la CI non li esegue);
+  - `tools/run_gametests.sh` (il conto lo dice il piano: 312 per variante dopo il Task 6b della 4p-2).
   - Un'esecuzione dei test è fresca se l'ora degli XML JUnit cade poco prima del commit.
 - **Le quattro varianti**: 1.20.1-forge, 1.20.1-fabric, 1.21.1-fabric, 1.21.1-neoforge.
   - GeckoLib 4.8.4 su 1.20.1, 4.9.3 su 1.21.1.
   - Stonecutter: condizioni solo in `compat/impl/`, `platform/` e `compat/Ids.java`, nella forma `//? if >=1.21 {` … `//?} else {` `/*…*/` `*///?}`. Nei sorgenti è attivo il ramo `>=1.21`; il codice di 1.20.1 sta nell'else, commentato.
 - **Client vero**:
   - Lo pilota `tools/client/client_shot.sh` con passi come `@attendi N`, `@scatto nome`, `@tieni w 0.8`, `F`, `F5`, `F3+t`.
-  - Le sequenze `m3a…m4d_shots.sh` fanno scatti e controlli; le misure sono in `arm_measure.sh` e i verdetti in `measure_lib.sh`.
+  - Le sequenze `m3a…m4d_shots.sh` fanno scatti e controlli; le misure sono in `arm_measure.sh`, i verdetti e lo scheletro comune delle sequenze (esecuzione, avvisi, scatti, uscita) in `measure_lib.sh`. Una cartella vecchia senza `log-check.txt` ora fallisce anche in solo controlli.
   - Finestra 960×540, scala 2, `EXO_ACCEPT_EULA=true`. Una corsa m4d dura circa 4 minuti.
   - `M4D_SOLO_CONTROLLI=1` rifà i controlli su una cartella che ha già gli scatti. Così i controlli di una sequenza nuova si provano senza client, su copie di una cartella buona e di una sbagliata.
 - **Soglie degli scatti**: la metà del valore misurato su 1.21.1-neoforge, arrotondata per difetto alla decina e mai sotto 10. Va scritta in testa allo script con il valore misurato accanto, e ogni controllo dice il riquadro.
