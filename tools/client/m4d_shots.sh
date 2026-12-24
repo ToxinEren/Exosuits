@@ -48,21 +48,24 @@
 #   4. fine       la scatola via, "exoframe debug wear off" e la prima persona, per i tre scatti di client_shot.sh
 #
 # Controlli sugli scatti (arm_measure.sh) e sul log del client. "luci" conta i pixel rosso lampada (la cella e le spie),
-# "chiari" quelli con la luminosita' oltre 40/255, "magenta" i pezzi dipinti. Le luci si contano nella scena, SCENE_RECT
-# (sopra la barra degli oggetti e l'HUD della tuta), tranne in prima, che le conta in tutto lo scatto meno l'HUD della
-# tuta, HUD_RECT, e negli scatti della B, che le contano nella scena sotto l'orizzonte, SPENTA_RECT; i chiari nella
-# visiera dell'elmo integro vista di fronte, VISOR_RECT. Nella scatola, senza le luci, la tuta in terza persona non ha
-# pixel ne' rossi ne' chiari; i chiari si contano solo in terza persona, perche' in prima persona e' chiaro anche il
-# mirino (design M4 par. 16). LUCI_RETRO_MIN e' la meta' delle 2771 luci della tuta da dietro di giorno e al buio, e
-# controlla anche notte, che ne ha 2745, 2756 o 2765 secondo la corsa, e gli scatti accesi della B, che ne hanno 2247.
-#   giorno        luci di luce-retro almeno LUCI_RETRO_MIN e chiari di luce-fronte nella visiera almeno
-#                 VISOR_DAY_MIN: la tuta si disegna, da dietro e di fronte. Vista da dietro la tuta integra conta di
-#                 giorno quanto al buio con le luci accese, con e senza lo strato: e' il riferimento del controllo luci
-#                 (il telaio nudo, invece, di giorno conta di piu': qualche suo colore e' rosso lampada). Di fronte i
-#                 chiari sono l'elmo attorno al vetro, con i colori del giorno: con i pezzi rotti, quasi neri, sono 0.
-#                 Il vetro e' scuro anche di giorno e ne da' solo 30, quelli del suo riflesso: un vetro che manca lo
-#                 vede ossa, al buio. Il resto dell'aspetto di giorno si misura altrove: il braccio in prima persona in
-#                 dipinto di m3d_shots.sh, la tuta nell'anteprima della stazione in anteprima di m4a_shots.sh
+# "chiari" quelli con la luminosita' oltre 40/255, "magenta" i pezzi dipinti, "colore" quelli di un colore dato, qui il
+# riflesso del vetro della visiera. Le luci si contano nella scena, SCENE_RECT (sopra la barra degli oggetti e l'HUD
+# della tuta), tranne in prima, che le conta in tutto lo scatto meno l'HUD della tuta, HUD_RECT, e negli scatti della B,
+# che le contano nella scena sotto l'orizzonte, SPENTA_RECT; i chiari e il riflesso nella visiera dell'elmo integro
+# vista di fronte, VISOR_RECT. Nella scatola, senza le luci, la tuta in terza persona non ha pixel ne' rossi ne' chiari;
+# i chiari si contano solo in terza persona, perche' in prima persona e' chiaro anche il mirino (design M4 par. 16).
+# LUCI_RETRO_MIN e' la meta' delle 2771 luci della tuta da dietro di giorno e al buio, e controlla anche notte, che ne
+# ha 2745, 2756 o 2765 secondo la corsa, e gli scatti accesi della B, che ne hanno 2247.
+#   giorno        luci di luce-retro almeno LUCI_RETRO_MIN; nella visiera di luce-fronte chiari almeno VISOR_DAY_MIN e
+#                 pixel del riflesso del vetro, il colore GLASS_TINT, almeno GLASS_DAY_MIN: la tuta si disegna, da
+#                 dietro e di fronte, con il vetro della visiera. Vista da dietro la tuta integra conta di giorno
+#                 quanto al buio con le luci accese, con e senza lo strato: e' il riferimento del controllo luci (il
+#                 telaio nudo, invece, di giorno conta di piu': qualche suo colore e' rosso lampada). Di fronte i
+#                 chiari sono l'elmo attorno al vetro, con i colori del giorno, e rifiutano un fronte nero: con i pezzi
+#                 rotti, quasi neri, sono 0. Il riflesso e' il vetro stesso, con e senza lo strato, e rifiuta un vetro
+#                 che manca o e' nero, che ai chiari toglie al piu' 30 pixel. Il resto dell'aspetto di giorno si misura
+#                 altrove: il braccio in prima persona in dipinto di m3d_shots.sh, la tuta nell'anteprima della
+#                 stazione in anteprima di m4a_shots.sh
 #   luci          luci di buio-retro almeno LUCI_RETRO_MIN e lontane da quelle di luce-retro al piu' un ventesimo di
 #                 queste: al buio le luci sono quelle di giorno (la luce piena non dipende dalla luce del posto)
 #   fronte        luci di buio-fronte almeno LUCI_FRONTE_MIN: le luci di fronte, al buio
@@ -110,7 +113,7 @@
 # della visiera di fronte, ne' il telaio piazzato.
 #
 # Dura circa sei minuti a cache calde: misurati 375 s su 1.21.1-neoforge e 376 s su 1.20.1-forge, di cui 232 s
-# l'esecuzione A, 109 e 114 s la B e circa 25 s i controlli.
+# l'esecuzione A, 109 e 114 s la B e circa mezzo minuto i controlli.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le due esecuzioni di
@@ -159,9 +162,10 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # I riquadri negli scatti, a 960x540 con la scala 2: la scena, sopra la barra degli oggetti e l'HUD della tuta, dove si
-# contano le luci; la visiera dell'elmo integro, vista di fronte, dove si contano i chiari; l'HUD della tuta con la mano
-# destra, lo stesso riquadro di HUD_RIGHT di arm_measure.sh, che prima toglie dalle luci di tutto lo scatto (misurate
-# 32 luci in buio-prima, nel riquadro 4x8+142+486, la cella dell'HUD, con e senza lo strato).
+# contano le luci; la visiera dell'elmo integro, vista di fronte, dove si contano i chiari e il riflesso del vetro;
+# l'HUD della tuta con la mano destra, lo stesso riquadro di HUD_RIGHT di arm_measure.sh, che prima toglie dalle luci
+# di tutto lo scatto (misurate 32 luci in buio-prima, nel riquadro 4x8+142+486, la cella dell'HUD, con e senza lo
+# strato).
 SCENE_RECT=960x440+0+0
 VISOR_RECT=80x12+440+266
 HUD_RECT=176x70+4+466
@@ -169,7 +173,8 @@ HUD_RECT=176x70+4+466
 SPENTA_RECT=960x240+0+200
 # Ciascuna soglia e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato da questa
 # sequenza su 1.21.1-neoforge, con lo strato delle luci (fra parentesi; lo stesso sulle altre tre varianti, dove non e'
-# detto altro, e nella seconda prova del design M4 par. 16).
+# detto altro, e, per le misure che ha, nella seconda prova del design M4 par. 16; quelle della B sono misurate solo su
+# 1.21.1-neoforge e 1.20.1-forge).
 # Le luci della tuta integra da dietro: giorno, luci, ricarica, notte, spenta-giorno e spenta-buio (misurati 2771 di
 # giorno, al buio e dopo F3+T, nel riquadro 152x125+404+310; di notte 2745, 2756 o 2765 secondo la corsa: le stesse
 # luci, salvo qualche decina di pixel ai bordi; nella B, dove la vista piatta tiene il campo visivo piu' largo, 2247 al
@@ -178,6 +183,11 @@ LUCI_RETRO_MIN=1380
 # I pixel chiari della visiera di giorno, di fronte: giorno (misurati 719, 713 sulle due varianti 1.20.1; 0 con i pezzi
 # rotti).
 VISOR_DAY_MIN=350
+# Il riflesso del vetro della visiera, di giorno, di fronte: giorno. Il suo colore, RRGGBB (rgb 54,84,90), e i suoi
+# pixel (misurati 30, nel riquadro 6x5+462+270, anche senza lo strato delle luci; 0 con i pezzi rotti e sul telaio
+# nudo).
+GLASS_TINT=36545A
+GLASS_DAY_MIN=10
 # Le luci della tuta integra di fronte, al buio: fronte (misurati 209, nel riquadro 22x24+556+349; con i pezzi rotti
 # 160, nel riquadro 24x28+571+363).
 LUCI_FRONTE_MIN=100
@@ -297,16 +307,19 @@ close() {
 }
 
 checks() {
-    local day day_visor dark front broken visor bare_visor bare first first_hud reloads reload reload_visor frame night
-    local unlit paint relit good got want
+    local day day_visor day_glass dark front broken visor bare_visor bare first first_hud reloads reload reload_visor
+    local frame night unlit paint relit good got want
 
     day=$(lamps luce-retro)
     day_visor=$(bright luce-fronte)
+    day_glass=$(take_measure colore "$out/luce-fronte.png" "$GLASS_TINT" "$VISOR_RECT")
     good=1
-    [ "$(val "$day" luci)" -ge "$LUCI_RETRO_MIN" ] && [ "$(val "$day_visor" chiari)" -ge "$VISOR_DAY_MIN" ] && good=0
-    want="luci >= $LUCI_RETRO_MIN in $SCENE_RECT; chiari >= $VISOR_DAY_MIN in $VISOR_RECT: la tuta si disegna, da"
-    want+=" dietro e di fronte"
-    verdict giorno "$good" "luce-retro $day; visiera di luce-fronte $day_visor" "$want"
+    [ "$(val "$day" luci)" -ge "$LUCI_RETRO_MIN" ] && [ "$(val "$day_visor" chiari)" -ge "$VISOR_DAY_MIN" ] \
+        && [ "$(val "$day_glass" colore)" -ge "$GLASS_DAY_MIN" ] && good=0
+    got="luce-retro $day; visiera di luce-fronte $day_visor; vetro di luce-fronte $day_glass"
+    want="luci >= $LUCI_RETRO_MIN in $SCENE_RECT; chiari >= $VISOR_DAY_MIN e colore $GLASS_TINT >= $GLASS_DAY_MIN in"
+    want+=" $VISOR_RECT: la tuta si disegna, da dietro e di fronte, con il vetro della visiera"
+    verdict giorno "$good" "$got" "$want"
 
     dark=$(lamps buio-retro)
     good=1
