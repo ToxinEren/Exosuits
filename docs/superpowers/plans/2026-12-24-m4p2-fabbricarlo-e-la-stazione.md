@@ -606,6 +606,26 @@ I tre rilievi minori della revisione degli strumenti, corretti prima che le cors
   git commit -m "tools: il verdetto di una sequenza conta i controlli girati, e due log mancanti non passano piu' per puliti"
   ```
 
+### Task 8e: Ritocchi all'arrivo, e smontare da dentro
+
+I quattro rilievi minori di una rilettura a fondo del solo 8c, corretti prima che le corse ricomincino (Decisione 25; design §12.14; le prove in §6.2, "Dalla rilettura del codice").
+
+**Files:**
+- Modify: `frame/PortalArrival.java`, `frame/SuitTick.java`, `frame/FrameInteractions.java`, `frame/FrameEntry.java` (solo perché `FrameInteractions` usi `eyesInside`), `gametest/HeavyFrameGameTests.java`, `gametest/ExoframeGameTests.java`, `docs/compat.md`
+
+- [ ] **Step 1: tre altezze invece di due.** In `arrivalInsideTheFloorIsLiftedOntoIt`: con un tappeto sul pavimento che tocca di lato il riquadro a carponi, chi arriva 1,95 sotto il pavimento sta un blocco sopra. Rosso oggi: non si muove. Il caso a −2,95, che con tre altezze si solleva, diventa −3,95. Poi `PortalArrival.settle` prova `ceil(y)`, `+1` e `+2`.
+- [ ] **Step 2: a carponi da subito.** Nello stesso test, un blocco dove finirebbero gli occhi in piedi (4,455 sopra il pavimento): dopo il tick della mod che lo sposta, prima di quello del gioco, la posa è `SWIMMING` e `isInWall()` è falso. Rosso oggi. Poi `settle` mette la posa dopo `resetPosition()`; quella finale la sceglie il gioco in fondo allo stesso tick, e chi in piedi ci sta torna in piedi.
+- [ ] **Step 3: chi non si sposta.** Nello stesso test: un cambio di dimensione visto alle coordinate del tick prima, dentro il pavimento, e uno spettatore nel pesante, dentro il pavimento, restano dove sono. Rossi oggi. Poi `SuitTick.tick` chiama `settle` solo se la posizione non è quella del tick prima, e `settle` lascia stare gli spettatori. `returnFromTheNether` fa il suo tick nel Nether in un altro punto.
+- [ ] **Step 4: smontare da dentro il riquadro.** Il test in mondo `frameUnderYourFeetComesApartFromInside`, accanto a `deadCellLetsYouBackInFromInsideTheFrame`, per `STANDARD` e `HEAVY`: un pozzo largo uno; sul fondo un telaio piazzato del giocatore, con i sei pezzi e la cella; il giocatore, nello stesso punto e accovacciato, ne indossa uno uguale. Premesse: `FrameEntry.exit` rifiuta, e gli occhi stanno nel riquadro in piedi dell'altro. Poi solo clic accovacciati a mano vuota, nel punto degli occhi: il telaio sotto si smonta fino all'ultimo pezzo, torna oggetto, ed `exit` riesce; i clic si contano. Controprova: lo stesso clic di chi ha gli occhi fuori dal riquadro, su un telaio con le sole gambe e senza cella, non toglie nulla. Rosso oggi: le gambe non vengono mai via. Poi `FrameInteractions.unmount`: dove oggi finisce muto con dei pezzi ancora montati, se gli occhi del giocatore stanno nel riquadro in piedi del telaio toglie il primo pezzo rimasto.
+- [ ] **Step 5: `docs/compat.md`**: ciò che diventa falso, e un limite noto: chi cade senza posto accanto nel telaio bloccato di un altro ci resta.
+- [ ] **Step 6: nel client vero**, sequenze usa e getta: su `1.20.1-forge` un viaggio saltando da un portale alto 6 a uno con l'interno alto 4, con la salute letta a ogni tick, con la posa messa subito e senza; su `1.21.1-neoforge` due pesanti in un pozzo largo uno, come nello step 4.
+- [ ] **Step 7: i comandi di fine task (502 JUnit, 316 test in mondo) e il commit.**
+
+  ```bash
+  git add src docs/compat.md
+  git commit -m "fix: dal portale si arriva sul pavimento anche accanto a un gradino e senza danno, e un telaio si smonta tutto da dentro il suo riquadro"
+  ```
+
 ### Task 9: Le quattro varianti: sequenze, server dedicati, scatti
 
 Tutto ciò che il cloud può provare, sull'ultimo codice (design §2.6, §6.2).
@@ -730,3 +750,4 @@ Se il limite settimanale lo chiede, come nella 4p-1:
 22. **Il pezzo si divide dopo il Task 5b, non dopo il Task 4**: il suggerimento dice "Protects more, but walks slower and uses more energy", e fino al per 3 non sarebbe vero. Costo: la prima unione aspetta altri due task.
 23. **La visuale del pesante è un task a parte, l'8b, prima delle quarantotto corse.** La risposta del proprietario è arrivata mentre girava il Task 8. Dopo le corse vorrebbe rifarle, perché cambia ciò che il client disegna. Le soglie misurate non si muovono: le esecuzioni con gli scatti del pesante hanno la vista piatta (`EXO_SHOT_PLAIN_VIEW=true`), e il telaio di oggi stringe come prima. Costo: circa un'ora in più prima delle corse.
 24. **Una rilettura a fondo del codice apre due task in più, l'8c e l'8d, a corse appena cominciate** (24/12). Ha trovato un difetto importante, il giocatore chiuso nel telaio a cella vuota, e quattro minori. Si correggono i tre che cambiano il gioco, perché le corse vanno rifatte comunque; per gli altri due, il clic tenuto e la salita su Fabric 1.20.1, bastano i documenti (design §12.14). Nella stessa finestra entrano le tre difese degli script, che altrimenti si potevano toccare solo a corse finite. Costo: le tredici corse già fatte si ripetono, circa un'ora di macchina, più il tempo dei due task.
+25. **Una seconda rilettura, del solo 8c, apre l'8e** (24/12). Nessun rilievo critico o importante; quattro minori, tre nel codice appena scritto dell'arrivo dal portale, il quarto un altro modo di restare chiusi, con un telaio addosso sopra un altro telaio in un pozzo largo uno, che c'era già. Si correggono ora perché dopo le corse ogni riga di `src/` le farebbe rifare. Dopo l'8e `src/` si riapre solo per un difetto critico o importante: un minore va nei riporti o nei limiti. Costo: le dodici corse di 1.21.1-neoforge, già passate sul codice dell'8c, si ripetono, circa un'ora di macchina.
