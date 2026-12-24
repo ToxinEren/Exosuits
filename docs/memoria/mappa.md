@@ -75,6 +75,8 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 ## Fuori dal repo (non durevole)
 
+Il solo posto che dura è la cartella `exosuits` del Drive del proprietario, per i file che passa lui (`regole.md`, 24/12). Il resto di questo elenco sparisce con la macchina.
+
 - `.superpowers/sdd/<piano>/`: la cartella del registro della parte in corso, ignorata da git.
 - Nel blocco appunti:
   - `<scratchpad>/m3c/note-direzione.md`, le note di direzione del 15-26/11, antenate di questa cartella, con le bozze dei messaggi al proprietario;
