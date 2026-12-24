@@ -3,8 +3,8 @@
 # con i passi qui sotto, la B con il giocatore mancino, la C con le gallerie, il percorso della portata, la visuale e la
 # telecamera, e poi i controlli, sugli scatti con arm_measure.sh e suit_reference.py e sui log della C. E' il cancello
 # del pesante (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui
-# due lati, da fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello (il
-# segnaposto di design exoframe pesante §4.5) e il suo strato delle luci; il secondo tipo di entita', heavy_exoframe,
+# due lati, da fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello e
+# il suo strato delle luci; il secondo tipo di entita', heavy_exoframe,
 # creato dal record del pesante all'uscita con V; il pilota nell'abitacolo; il braccio del pesante in prima persona, a
 # K 1,3 senza spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5, §10.4); la portata del pesante, 5,75
 # sui blocchi e 4,5 sulle entita', con gli scarti della mira su 1.20.1-fabric (design exoframe pesante §3.4, §10.2); la
@@ -25,8 +25,8 @@
 #   F             0,5 -60 0,5, dove si indossa e si piazza;
 #   S             0,5 -60 -8,5, l'osservatore dei telai piazzati in F, rivolto a sud;
 #   F2            0,5 -60 30,5, dove il pesante si lascia per la cella, con l'osservatore in 0,5 -60 35,5, rivolto a
-#                 nord e con l'inclinazione -15 (il centro della cella sta a circa 22 gradi sopra l'orizzonte: cosi'
-#                 sta sopra il mirino, che a -20 ne coprirebbe 56 pixel), e la scatola buia attorno ai due;
+#                 nord e con l'inclinazione -15 (il centro della cella sta a circa 20 gradi sopra l'orizzonte: cosi'
+#                 sta sopra il mirino, che a -20 ne coprirebbe 50 pixel [calcolo]), e la scatola buia attorno ai due;
 #   P             0,5 -60 -20,5, il pilota e il pugno.
 # Un telaio piazzato in F si toglie (REMOVE) da tre blocchi, con lo sguardo su di lui: "exoframe remove" lo elimina e
 # lascia a terra pezzi e cella, che "kill" toglie prima che finisca il ritardo di raccolta. I controlli fatti durante
@@ -71,7 +71,9 @@
 #                 guardando in basso (l'inclinazione 50: con 15 mappa e mani stanno sotto lo schermo, anche nel gioco
 #                 base): mappa, le due braccia del pesante ai lati; poi la mano vuota
 #  10. pugno      (design exoframe pesante §10.4) in P, una spada in mano e un piccone nella seconda mano, rivolto a
-#                 nord con l'inclinazione 35 (con 15 i pugni del pesante starebbero sul bordo in basso dello scatto); un
+#                 nord con l'inclinazione 35 (di quando la telecamera del pesante stava a 4 blocchi dagli occhi: con 15
+#                 i suoi pugni stavano sul bordo in basso dello scatto; a 6 blocchi, design exoframe pesante §14.8,
+#                 sono ben dentro anche con 15 [calcolo]); un
 #                 passo avanti e lo stesso tp allineano il corpo alla testa; F1 nasconde l'interfaccia e F5 porta la
 #                 telecamera da dietro: pugno-retro; F5 di fronte, con l'inclinazione -35: pugno-fronte; F5 due volte
 #                 la riporta da dietro, un passo avanti e lo stesso tp riallineano il corpo, e un tp con l'imbardata 270
@@ -168,7 +170,7 @@
 #   sagoma        differenza piazzato-pesante vuoto e differenza piazzato-oggi vuoto: la riga in fondo dei due
 #                 riquadri uguale entro SIL_BOTTOM_TOL (gli stessi piedi); l'altezza del pesante divisa per quella di
 #                 oggi fra SIL_RATIO_MIN e SIL_RATIO_MAX centesimi; il riquadro del pesante entro ROW_TOL pixel per
-#                 lato da SIL_RECT. Rifiuta il pesante disegnato a 2,75 invece che a 3 (il rapporto 1,48 [stima]), il
+#                 lato da SIL_RECT. Rifiuta il pesante disegnato a 2,75 invece che a 3 (il rapporto 1,45 [calcolo]), il
 #                 disegno di oggi al posto del pesante (1,00), un pesante piazzato altrove o di un'altra misura
 #   oggi          suit_reference.py compare piazzato-oggi vuoto (design exoframe pesante §14.9): lo scatto intero contro
 #                 il riferimento, il telaio di oggi disegnato dai suoi file, in F e visto da S; al piu' REF_MAX pixel
@@ -176,23 +178,30 @@
 #                 quello dei suoi file, anche con la stessa sagoma: un cambio nel disegno comune alle due corporature o
 #                 nelle tinte (provato con le due scambiate, 9055 pixel), uno scatto fatto con un altro atlante (provato
 #                 con il suo spostato di un texel, 3984). Un cambio nei file, scatti compresi, non lo vede, perche' il
-#                 riferimento li legge: la guardia ai file e' check_art.sh
+#                 riferimento li legge: la guardia ai file e' check_art.sh. Guarda una vista sola, da davanti, di
+#                 giorno e con i pezzi interi: non vede il dietro del telaio, ne' la passata delle luci che manca,
+#                 perche' di giorno i colori sono gli stessi
 #   indossato     magenta indossato-pesante e magenta indossato-oggi: l'altezza del primo divisa per quella del secondo
 #                 fra WORN_RATIO_MIN e WORN_RATIO_MAX centesimi; la riga in fondo del pesante al piu' WORN_BOTTOM_MAX
 #                 (i piedi nello scatto, con 2 pixel di margine dal bordo); la riga in cima e quella in fondo del
 #                 pesante entro ROW_TOL da quelle di WORN_RECT (la larghezza no: le braccia oscillano, design exoframe
-#                 pesante §10.3). Rifiuta il pesante disegnato a 2,75 (circa 1,20 [stima]), il disegno di oggi con la
-#                 grandezza del pesante (0,73 [stima]), un pesante tagliato dal bordo dello scatto e la testa della
+#                 pesante §10.3). Rifiuta il pesante disegnato a 2,75 (0,87 [calcolo]), il disegno di oggi con la
+#                 grandezza del pesante (circa 0,6 [calcolo]), il telaio di oggi al suo posto (il rapporto e' 1,00, ma
+#                 le righe sono la 221 e la 451), la telecamera a un'altra distanza (a 4 blocchi il rapporto e' 1,32, a
+#                 5,75 la riga in fondo e' 465 [calcolo]), un pesante tagliato dal bordo dello scatto e la testa della
 #                 tuta senza il limite di 20 gradi (design exoframe pesante §3.2): all'inclinazione 36 l'elmo scende
-#                 con lo sguardo e la cima torna alla riga 220, 5 righe sotto quella di WORN_RECT
+#                 con lo sguardo e la cima sta alla riga 238 [calcolo], 4 righe sotto quella di WORN_RECT
 #   cella         luci di cella-buio almeno CELL_MIN e lontane da quelle di cella-giorno al piu' un ventesimo di queste
 #                 (al buio la cella e' quella di giorno: la luce piena non dipende dalla luce del posto); il riquadro
-#                 delle luci di cella-buio dentro CELL_RECT. Rifiuta un pesante senza il suo strato delle luci, o con
-#                 la maschera di oggi, che sul segnaposto non accende nulla (0 luci al buio), e la cella fuori posto
+#                 delle luci di cella-buio dentro CELL_RECT. Di giorno si conta solo li' dentro, perche' fuori la misura
+#                 prende per luci anche gli anelli color rame degli avambracci (78 pixel, le facce di sotto, in ombra),
+#                 che al buio non si accendono; al buio si conta su tutto lo scatto, e cosi' il riquadro dice anche che
+#                 non si accende altro. Rifiuta un pesante senza il suo strato delle luci (0 luci al buio) o con la
+#                 maschera di oggi (268, tutte fuori da CELL_RECT [calcolo]), e la cella fuori posto
 #   finestra      differenza finestra finestra-invisibile in WINDOW_RECT, le colonne fra i due bracci della tuta (le
 #                 braccia oscillano da ferme, design exoframe pesante §10.3, e lo scatto intero ne avrebbe la
 #                 differenza anche con la finestra chiusa): almeno PILOT_MIN pixel, il pilota senza torso. Rifiuta un
-#                 segnaposto con la finestra chiusa (0 pixel del pilota) e un pilota nascosto senza torso (una regola
+#                 telaio con la finestra chiusa (0 pixel del pilota) e un pilota nascosto senza torso (una regola
 #                 che lo nasconde comunque). Con il telaio nudo e con tutti i pezzi la regola del pesante e quella di
 #                 oggi nascondono le stesse parti: l'elmo e le braccia senza torso li prova PilotPoseTest
 #   torso         differenza torso torso-invisibile in TORSO_RECT, le colonne di WINDOW_RECT dalla riga 0 al fondo di
@@ -201,7 +210,7 @@
 #                 regola nasconde tutto il pilota, quindi rifiuta una parte del pilota, o il suo secondo strato della
 #                 skin, che resta disegnata e si vede: fuori dal torso o dalla testa della tuta (con il sollevamento di
 #                 48 il pilota li toccherebbe, design exoframe pesante §3.1) o da una finestra che il torso non chiude
-#                 (che da sola, con il pilota nascosto, la prova HeavyPlaceholderGeometryTest). La riga dice anche la
+#                 (che da sola, con il pilota nascosto, la prova HeavyGeometryTest). La riga dice anche la
 #                 differenza nello scatto intero, che con le braccia fa migliaia di pixel: il riquadro le esclude
 # I controlli del braccio in prima persona, con i nomi di m3d_shots.sh e gli aiuti di measure_lib.sh che le due sequenze
 # condividono (design M3 §13 e design exoframe pesante §10.4), sugli scatti dei passi 8 e 9 e dell'esecuzione B; il
@@ -212,9 +221,10 @@
 #                 strumento, non la mod
 #   criteri       sagoma braccio-pesante tuta-senza destra: i criteri (b) e (c) di design M3 §13 (nulla in mirino,
 #                 barra e HUD della mano; copertura fra COVER_MIN e COVER_MAX centesimi di punto), il riquadro nel
-#                 quarto in basso a destra e ogni suo lato entro ROW_TOL pixel da ARM_RECT. Rifiuta i pezzi
-#                 dell'avambraccio che entrano nella barra (il segnaposto con le scatole piene sotto il gomito: barra
-#                 804, riquadro 261x170+658+370) e il braccio del pesante con i numeri di oggi (il palmo, K e lo
+#                 quarto in basso a destra e ogni suo lato entro ROW_TOL pixel da ARM_RECT. Rifiuta un braccio o
+#                 un suo pezzo che entra nella barra (a K 1,9 barra 1764, riquadro 325x209+635+331, design exoframe
+#                 pesante §10.4), un avambraccio di un'altra misura (provato con uno piu' largo di 18 pixel, 249x170) e
+#                 il braccio del pesante con i numeri di oggi (il palmo, K e lo
 #                 spostamento del telaio di oggi), che non sta sulla mano del gioco base [stima]
 #   nudo          magenta braccio-nudo; sagoma braccio-nudo nudo-senza destra; uguali base-prima braccio-nudo
 #                 base-senza: nessun magenta (il telaio nudo non ha pezzi), i criteri (b) e (c) e il quarto in basso a
@@ -222,7 +232,8 @@
 #                 telaio nudo, un braccio nudo fuori dai criteri e il braccio del pilota disegnato insieme
 #   solo-tuta     uguali base-prima braccio-pesante base-senza: dei pixel della sagoma del braccio del gioco, uguali in
 #                 base-prima e in braccio-pesante al piu' uno ogni SAME_FACTOR. Rifiuta il braccio del pilota disegnato
-#                 insieme a quello della tuta
+#                 insieme a quello della tuta; dietro la tuta con i pezzi ne resta poco, e lo ferma nudo (vedi
+#                 SAME_FACTOR)
 #   mappa         magenta di mappa nella meta' sinistra e in quella destra dello schermo (480x540+0+0 e
 #                 480x540+480+0), almeno MAP_MIN_HALF ciascuna: le due braccia del pesante. Rifiuta un braccio solo
 #   mancino-controllo
@@ -288,7 +299,7 @@
 #                 telecamera segue (6.0000 4.0000), e un aggancio che non c'e', che non scrive nessuna riga. La scrive
 #                 l'aggancio: dice la distanza chiesta, prima che il gioco la accorci contro i blocchi. Che il gioco la
 #                 usi davvero lo dicono le righe in cima e in fondo di indossato
-# Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
+# Da guardare, non misurati: vuoto e piazzato-* (il pesante con i suoi pezzi, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
 # torso (il torso chiuso, nessun pezzo del pilota fuori), braccio-pesante (il pugno intero in basso a destra, accanto
@@ -299,11 +310,10 @@
 # e piccone, dati dopo l'ultimo scatto misurato, solo negli scatti del pugno); le viste da osservatore e in terza
 # persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella; le viste del
 # braccio in prima persona con l'interfaccia visibile, perche' con F1 il gioco non disegna la mano. Nella
-# scatola buia, con l'interfaccia nascosta, lo scatto avrebbe solo il nero e i rossi della cella, 21 colori, e
-# client_shot.sh lo rifiuterebbe come schermo vuoto (ne vuole 64): con l'interfaccia visibile ha la barra degli
-# oggetti, la mano vuota e il mirino (224-230 colori), nessuno dei quali e' rosso lampada, tranne di giorno su
-# 1.20.1-fabric un pixel del bordo della mano (vedi CELL_MIN), e cella-giorno ha la stessa interfaccia, cosi' i due
-# scatti si confrontano.
+# scatola buia l'interfaccia resta visibile perche' lo scatto abbia piu' colori: client_shot.sh ne vuole almeno 64, o
+# lo rifiuta come schermo vuoto; cella-buio ne ha 423, e 173 fuori dalla barra degli oggetti, dalla mano vuota e dal
+# mirino. Nessuno dei loro pixel e' rosso lampada al buio, e cella-giorno, dove si guarda solo CELL_RECT, ha la stessa
+# interfaccia, cosi' i due scatti si confrontano.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo; la configurazione dei mixin solo di Fabric
 # nei jar la prova il controllo (e3) di check_jars.sh, e il mixin applicato nel jar la checklist sul PC); della portata,
@@ -319,7 +329,7 @@
 # sole braccia (la regola del pesante e' provata in PilotPoseTest); l'oggetto nel pugno, che si guarda negli scatti a
 # beccheggio 35 e non si misura: le braccia oscillano da ferme, e una posa ferma vorrebbe un mixin solo per una prova
 # (design exoframe pesante §10.3). E' una deviazione da design exoframe pesante §6.1, che mette l'oggetto nel pugno fra
-# i controlli: l'impugnatura sulla mano del segnaposto la provano i JUnit di PilotPoseTest. La testa della tuta del
+# i controlli: l'impugnatura nella mano del pesante la provano i JUnit di PilotPoseTest. La testa della tuta del
 # pesante, ferma a 20 gradi in giu', la sequenza la vede solo all'inclinazione 36, in indossato (vedi sopra); a 60
 # gradi la prova SuitRendererImplTest: in terza persona la telecamera segue il beccheggio, e la testa a 60 e a 20 gradi
 # sarebbe in due viste diverse (design exoframe pesante §3.2). Non prova nemmeno l'oggetto in mano al mancino in terza
@@ -332,10 +342,8 @@
 # La prima esecuzione di una variante dopo un riavvio della macchina, che compila la variante, dura di piu';
 # misurate quando le gallerie stavano nella A: 489, 109 e 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i
 # demoni di Gradle freddi), 277, 118 e 150 s su 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246,
-# 104 e 134 s su 1.21.1-fabric (514 s). I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che
-# i controlli ne leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i conti dei pixel cambiano di
-# qualche unita' (i valori accanto alle soglie, piu' sotto), e quelli del braccio in prima persona, della mappa e del
-# mancino sono uguali al pixel.
+# 104 e 134 s su 1.21.1-fabric (514 s). I riquadri, i rapporti e i conti dei pixel del pesante, qui
+# e accanto alle soglie, sono misurati su 1.21.1-neoforge.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre esecuzioni sono uscite con
@@ -372,11 +380,9 @@ u=${EXO_SHOT_USER:-Exo}
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # I riquadri si misurano sulla prima variante, 1.21.1-neoforge, e si scrivono qui con il valore misurato accanto (design
 # exoframe pesante §8); un riquadro vuoto fa scrivere al suo controllo il riquadro misurato, con KO "da misurare".
-# Il pesante piazzato in F, visto da S: il riquadro di "differenza piazzato-pesante vuoto" (misurato 154x226+403+120,
-# 26430 pixel; lo stesso riquadro sulle altre tre varianti, con 26426 pixel sulle due 1.20.1). Con il segnaposto intero
-# (design exoframe pesante §4.5) e i pezzi dell'avambraccio stretti davanti (design exoframe pesante §10.4) lo stesso
-# riquadro, con 25822 pixel su 1.21.1-neoforge, 25818 su 1.20.1-forge, 25818 su 1.20.1-fabric e 25822 su 1.21.1-fabric.
-SIL_RECT=154x226+403+120
+# Il pesante piazzato in F, visto da S: il riquadro di "differenza piazzato-pesante vuoto" (misurato 152x224+404+123,
+# 20456 pixel).
+SIL_RECT=152x224+404+123
 # Il telaio di oggi piazzato in F, visto da S, contro il riferimento (oggi): i pixel sbagliati al piu', nello scatto
 # intero, e quelli del telaio almeno, perche' un riferimento vuoto non ne avrebbe di sbagliati contro uno scatto senza
 # telaio (misurati 0 sbagliati su 12762 sulle quattro varianti).
@@ -384,47 +390,43 @@ REF_MAX=20
 REF_SUIT_MIN=10000
 # Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante", di cui il controllo legge solo
 # la riga in cima e quella in fondo (la larghezza segue le braccia, che oscillano: design exoframe pesante §10.3).
-# Misurato su 1.21.1-neoforge 288x308+336+215, 22706 pixel; nelle esecuzioni dopo, sulle quattro varianti, la cima 215 e
-# il fondo 522 sempre, larghezze da 284 a 295 e da 22444 a 23178 pixel (nell'ultima 295x308+331+215 su 1.21.1-neoforge,
-# 292x308+333+215 su 1.20.1-forge, 295x308+331+215 su 1.20.1-fabric e 284x308+337+215 su 1.21.1-fabric). La cima e'
+# Misurato 203x226+378+234, 21605 pixel: le righe 234 e 459. La cima e'
 # l'elmo: con il limite della testa della tuta (design exoframe pesante §3.2) resta a 20 gradi in giu' invece dei 36
-# dell'inclinazione, e una testa senza il limite, che scende con lo sguardo, porta la cima alla riga 220, 5 righe sotto,
-# oltre ROW_TOL: indossato la rifiuta (provato con lo scatto di prima del limite). Il fondo sono i piedi.
-WORN_RECT=288x308+336+215
+# dell'inclinazione, e una testa senza il limite, che scende con lo sguardo, porta la cima alla riga 238, 4 righe sotto,
+# oltre ROW_TOL: indossato la rifiuta [calcolo]. Il fondo sono i piedi.
+WORN_RECT=203x226+378+234
 # Le luci del pesante piazzato in F2, al buio, dall'osservatore: il riquadro di "luci cella-buio" (misurato
-# 50x12+455+229, la faccia della cella) allargato di 8 pixel per lato.
-CELL_RECT=66x28+447+221
+# 50x20+455+229, la faccia della cella fra le sue lamelle) allargato di 8 pixel per lato.
+CELL_RECT=66x36+447+221
 # Le luci di cella-buio: la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge (600, come di giorno; 600 al buio anche sulle altre tre varianti, e di giorno 601 su 1.20.1-fabric,
-# dove e' rosso lampada anche un pixel del bordo della mano).
-CELL_MIN=300
-# I rapporti fra le altezze, in centesimi: il pesante piazzato e quello di oggi visti da S (misurato 1,60, 226 su 141
-# pixel; il pesante disegnato a 2,75 darebbe 1,48 [stima]); il pesante e quello di oggi indossati, da dietro con
-# l'inclinazione 36 (misurato 1,31, 303 su 231 pixel; con il limite della testa della tuta 1,33, 308 su 231, sulle
-# quattro varianti; il pesante disegnato a 2,75 darebbe circa 1,20 [stima]).
+# 1.21.1-neoforge (588, come di giorno in CELL_RECT; di giorno in tutto lo scatto 666, con i 78 degli anelli).
+CELL_MIN=290
+# I rapporti fra le altezze, in centesimi: il pesante piazzato e quello di oggi visti da S (misurato 1,59, 224 su 141
+# pixel; il pesante disegnato a 2,75 darebbe 1,45 [calcolo]); il pesante e quello di oggi indossati, da dietro con
+# l'inclinazione 36 (misurato 0,98, 226 su 231 pixel: la telecamera sta a 6 blocchi dal pesante e a 4 da quello di oggi,
+# design exoframe pesante §14.8; il pesante disegnato a 2,75 darebbe 0,87 [calcolo]).
 SIL_RATIO_MIN=154
 SIL_RATIO_MAX=168
-WORN_RATIO_MIN=126
-WORN_RATIO_MAX=145
+WORN_RATIO_MIN=93
+WORN_RATIO_MAX=107
 # La riga in fondo del pesante indossato, al piu': i piedi dentro lo scatto, con 2 pixel di margine dal bordo, la riga
-# 539 (misurata 522).
+# 539 (misurata 459).
 WORN_BOTTOM_MAX=537
-# Pixel di scarto ammessi fra le righe in fondo dei due telai piazzati, gli stessi piedi (misurate 345 e 344).
+# Pixel di scarto ammessi fra le righe in fondo dei due telai piazzati, gli stessi piedi (misurate 346 e 344).
 SIL_BOTTOM_TOL=4
 # Il pilota dalla finestra del pesante nudo, di fronte: il riquadro della differenza finestra finestra-invisibile nelle
-# colonne fra i due bracci della tuta, allargato di 4 pixel per lato dentro quelle colonne (misurato 91x121+434+314,
-# 8871 pixel, nelle colonne da 370 a 589, e lo stesso con 12 pixel di margine per lato, 0,6 px del modello: la
-# differenza delle braccia, che oscillano, finisce alla colonna 369 e comincia alla 590, al bordo del busto, che di
-# fronte copre il resto del braccio). Nelle esecuzioni dopo, sulle quattro varianti, il pilota in 91x121+434+314,
-# 91x121+435+314 o 92x121+434+314, da 8722 a 8890 pixel: le sue braccia oscillano.
-WINDOW_RECT=99x129+430+310
+# colonne fra i due bracci della tuta, allargato di 4 pixel per lato dentro quelle colonne (misurato 58x65+451+308,
+# 2440 pixel, nessuno nelle righe da 340 a 349, coperte dalla traversa bassa della gabbia; le colonne sono da 435 a
+# 524: la differenza delle braccia, che oscillano, finisce alla 434 e comincia alla 525, dove i pistoni delle spalle
+# passano davanti al busto).
+WINDOW_RECT=66x73+447+304
 # I pixel del pilota in WINDOW_RECT, almeno: la meta', arrotondata per difetto alla decina, del valore misurato su
-# 1.21.1-neoforge (8871).
-PILOT_MIN=4430
+# 1.21.1-neoforge (2440).
+PILOT_MIN=1220
 # Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
 # (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
-# cioe' 99x439+430+0 (misurati 0 pixel sulle quattro varianti; nello scatto intero, tutti nelle braccia, che oscillano,
-# da 5378 a 9071 in una corsa per variante: il conto cambia da un'esecuzione all'altra).
+# cioe' 66x377+447+0 (misurati 0 pixel; nello scatto intero, tutti nelle braccia, che oscillano, 4659: il conto cambia
+# da un'esecuzione all'altra).
 TORSO_MAX=8
 # Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
 # arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
@@ -435,21 +437,19 @@ CONTROL_MIN=9030
 COVER_MIN=300
 COVER_MAX=1400
 # Il braccio del gioco, se fosse disegnato insieme a quello della tuta, lascerebbe uguali allo scatto senza tuta i
-# pixel della sua sagoma che la tuta non copre: se ne ammette al piu' uno su venti, come in m3d_shots.sh. Con il
-# segnaposto del pesante solo-tuta rifiuta quel guasto di poco: 976 pixel uguali su 18075, contro i 903 ammessi
-# [calcolo, composto sugli scatti veri di 1.21.1-neoforge]; nudo, dove la tuta copre meno, ne vedrebbe 7003. Con la
-# grafica vera (la 4p-3, design exoframe pesante §6.3) il numero va rimisurato.
+# pixel della sua sagoma che la tuta non copre: se ne ammette al piu' uno su venti, come in m3d_shots.sh. Quella
+# sagoma ha 18075 pixel, 903 ammessi; la tuta con i pezzi (braccio-pesante) ne lascia scoperti 432, il telaio nudo
+# (braccio-nudo) 1819 (misurati su 1.21.1-neoforge). Quindi un braccio disegnato dietro la tuta solo-tuta puo' non
+# vederlo, e lo ferma di sicuro nudo.
 SAME_FACTOR=20
 # Mappa a due mani: il magenta di ciascuna meta' dello schermo, almeno: la meta', arrotondata per difetto alla decina,
-# della meta' con meno magenta misurata su 1.21.1-neoforge (11542 a sinistra, nel riquadro 254x133+59+407, e 12290 a
-# destra, in 260x139+637+401). Un braccio solo ne lascerebbe una a zero.
-MAP_MIN_HALF=5770
+# della meta' con meno magenta misurata su 1.21.1-neoforge (8469 a sinistra, nel riquadro 257x113+56+427, e 10429 a
+# destra, in 262x119+637+421). Un braccio solo ne lascerebbe una a zero.
+MAP_MIN_HALF=4230
 # Il braccio del pesante in prima persona: il riquadro di "sagoma braccio-pesante tuta-senza destra", misurato su
-# 1.21.1-neoforge (28777 pixel, copertura 5,55 %). Con la geometria vera 231x170+670+370 (design exoframe pesante
-# §10.4): il segnaposto, con le scatole piene, e' piu' largo verso destra, e comincia alla stessa colonna 670, quella
-# del telaio nudo (190x170+670+370), perche' davanti i pezzi dell'avambraccio non vanno oltre z -2 (design exoframe
-# pesante §10.4: la scatola del segnaposto che entra nella barra si stringe, e K resta).
-ARM_RECT=249x170+670+370
+# 1.21.1-neoforge (23893 pixel, copertura 4,61 %). La colonna 670, la prima fuori dalla barra, e' la punta del pugno, la
+# stessa del telaio nudo (190x170+670+370, design exoframe pesante §10.4); i pezzi dell'avambraccio cominciano alla 678.
+ARM_RECT=231x170+670+370
 # Il braccio del mancino e' lo specchio del destro: il magenta fra l'80 % e il 120 % di quello del destro e il riquadro
 # specchiato (X' = 960 - X - L) entro 12 pixel per lato da ARM_RECT, come in m3d_shots.sh.
 MIRROR_MIN_PCT=80
@@ -776,15 +776,16 @@ checks() {
     want+=" ${WORN_RECT:-(vuoto)}"
     judge indossato "$rest" "$rect" "$WORN_RECT" "$got" "$want" "${hl}x${ha}+${hx}+${hy}"
 
-    # cella: le luci del pesante piazzato, al buio come di giorno, nel loro riquadro
+    # cella: le luci del pesante piazzato, al buio come di giorno, nel loro riquadro; di giorno si contano solo li'
+    # dentro (con CELL_RECT ancora vuoto, in tutto lo scatto)
     dark=$(take_measure luci "$out/cella-buio.png")
-    day=$(take_measure luci "$out/cella-giorno.png")
+    day=$(take_measure luci "$out/cella-giorno.png" ${CELL_RECT:+"$CELL_RECT"})
     box "$dark"
     rest=1
     [ "$(val "$dark" luci)" -ge "$CELL_MIN" ] && close "$(val "$dark" luci)" "$(val "$day" luci)" && rest=0
     rect=1
     [ -n "$CELL_RECT" ] && inside "$CELL_RECT" && rect=0
-    got="cella-buio $dark; cella-giorno $day"
+    got="cella-buio $dark; cella-giorno${CELL_RECT:+ in CELL_RECT} $day"
     want="buio >= $CELL_MIN e |buio - giorno| <= giorno / 20; il riquadro del buio dentro CELL_RECT"
     want+=" ${CELL_RECT:-(vuoto)}"
     measured="nessuna luce"

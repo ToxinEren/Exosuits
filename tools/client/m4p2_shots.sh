@@ -40,7 +40,7 @@
 #                  mezzo un clic destro con una cella carica in mano gliela monta; acceso-buio; pareti e tetto via
 #                  (il pavimento resta) e, 20 s dopo, acceso-giorno: la vignetta del gioco, che al buio scurisce i bordi
 #                  dello schermo, segue la luce dell'1 % a tick, e dopo 8 s ne resta un quinto. L'interfaccia resta
-#                  visibile: nella scatola buia, senza, client_shot.sh rifiuterebbe lo scatto (vuole almeno 64 colori)
+#                  visibile perche' nella scatola buia lo scatto abbia piu' colori (client_shot.sh ne vuole almeno 64)
 #   6. sulla       la stazione posata dall'oggetto in B, come in m4a_shots.sh; in piedi su una pietra dietro di lei,
 #      stazione    con l'oggetto del pesante in mano, un clic destro da accovacciati sulla faccia di sopra della
 #                  principale lo posa la' sopra (in piedi il clic la aprirebbe); scatto pesante-sulla-stazione, dal
@@ -95,7 +95,7 @@
 #                 quattro strisce del suo bordo; e in ciascuna striscia (STRIPS: le prime due righe, cioe' il pixel
 #                 dell'interfaccia libero sopra l'elmo, l'ultima riga, la prima e l'ultima colonna) nessun pixel diverso
 #                 dal fondo dell'anteprima senza tuta. Rifiuta il pesante a 32 pixel per blocco, che tocca la riga in
-#                 alto, e una parte grigia, non dipinta, che tocca il bordo a un angolo o a tutti e quattro: per questi
+#                 alto, e una parte non dipinta che tocca il bordo a un angolo o a tutti e quattro: per questi
 #                 ultimi il confronto e' con il fondo e non con anteprima-0, dove quella parte sarebbe la stessa. Uno
 #                 scatto della stazione senza tuta non si puo' fare (senza un telaio vicino non si apre): il fondo e' lo
 #                 sfondo della schermata com'e' nella sua texture (GUI_TEXTURE), con la scala 2, che il client disegna
@@ -112,8 +112,8 @@
 # punto neutro con la schermata aperta.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo); il rifiuto con quattro blocchi liberi, il
-# libro delle ricette vero e la fabbricazione (test in mondo e checklist); il vetro della visiera, spento o acceso, che
-# sta davanti e che nessuna misura vede (checklist); l'ordine dei pezzi cliccando oltre 0,25 dal centro e l'armatura
+# libro delle ricette vero e la fabbricazione (test in mondo e checklist); gli occhi dell'elmo e le spie, spenti o
+# accesi, che stanno davanti (m4p3_shots.sh); l'ordine dei pezzi cliccando oltre 0,25 dal centro e l'armatura
 # stivata, che torna per prima (test in mondo); un pezzo montato, smontato o riparato alla stazione su un pesante (test
 # in mondo); la portata di chi il pesante lo indossa (m4p1_shots.sh); un secondo giocatore.
 #
@@ -155,7 +155,7 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # Una soglia di pixel e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge, scritto accanto (uguale al pixel sulle altre tre varianti).
+# 1.21.1-neoforge, scritto accanto (quelli di icona e scelta uguali al pixel sulle altre tre varianti).
 # Il secondo posto della barra degli oggetti: il primo, 32x32+304+502, piu' i 40 pixel del passo.
 SLOT1_RECT=32x32+344+502
 # I pixel dell'icona del pesante che non sono quelli del posto vuoto (misurati 912, su 1024) e quelli che non sono
@@ -163,11 +163,11 @@ SLOT1_RECT=32x32+344+502
 ICON_MIN=450
 ICON_DIFF_MIN=380
 # Il pesante piazzato in F2, dall'osservatore: l'area che lo contiene, dove acceso e spento si confrontano, e il
-# riquadro e la soglia della cella, quelli di m4p1_shots.sh, con la stessa inquadratura (la faccia della cella,
-# misurata 50x12+455+229 e 600 pixel, allargata di 8 pixel per lato).
+# riquadro e la soglia della cella, quelli di m4p1_shots.sh, con la stessa inquadratura (la faccia della cella
+# fra le sue lamelle, misurata 50x20+455+229 e 588 pixel, allargata di 8 pixel per lato).
 HEAVY_RECT=400x400+280+100
-CELL_RECT=66x28+447+221
-CELL_MIN=300
+CELL_RECT=66x36+447+221
+CELL_MIN=290
 # Riquadri della schermata, quelli di m4a_shots.sh: la schermata, il ritaglio dell'anteprima, il pannello del telaio e
 # il pannello centrale insieme.
 SCREEN_RECT=632x464+164+38
@@ -178,16 +178,16 @@ PANELS_RECT=408x236+178+72
 INSIDE_RECT=182x229+597+76
 STRIPS=(184x2+596+74 184x1+596+305 1x232+596+74 1x232+779+74)
 # Il magenta del pesante nel ritaglio, a ogni angolo: la meta' del piu' piccolo dei quattro, quello di fianco (misurati
-# 15916 a 0 gradi, 16612 a 21, 6835 a 90 e 11356 a 180).
-PREVIEW_MIN=3410
+# 14146 a 0 gradi, 15905 a 21, 8009 a 90 e 13120 a 180).
+PREVIEW_MIN=4000
 # I pixel del ritaglio che cambiano fra due angoli: la meta' della coppia che cambia meno, il fronte e la schiena
-# (misurati 11058 fra 0 e 21 gradi, 16183 fra 0 e 90, 18519 fra 21 e 90, 9940 fra 0 e 180, 18660 fra 21 e 180 e
-# 18918 fra 90 e 180). Ogni angolo si confronta con tutti quelli prima e non con il solo precedente: una vista tornata a
+# (misurati 17821 fra 0 e 21 gradi, 19458 fra 0 e 90, 20605 fra 21 e 90, 12007 fra 0 e 180, 18741 fra 21 e 180 e
+# 19202 fra 90 e 180). Ogni angolo si confronta con tutti quelli prima e non con il solo precedente: una vista tornata a
 # 0 gradi al posto di 90 o di 180 differirebbe dal precedente quanto basta.
-ROT_MIN=4970
+ROT_MIN=6000
 # Il riquadro del magenta a 0 gradi (misurato). Il telaio di oggi, a 32 pixel per blocco, sta in 167x198+604+96; il
-# pesante a 32 in 184x219+596+74, fino al bordo del ritaglio.
-PREVIEW_RECT=146x216+615+77
+# pesante a 32 arriverebbe alla riga in alto e ai due lati del ritaglio.
+PREVIEW_RECT=147x217+614+77
 # I pixel dei due pannelli che cambiano scegliendo il torso (misurati 972, nel riquadro 232x88+222+78, gli stessi di
 # m4a_shots.sh: il bordo della scelta che passa dall'elmo al torso e il nome nell'intestazione).
 SEL_MIN=480

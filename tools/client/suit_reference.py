@@ -475,7 +475,7 @@ def measure(words, assets=ASSETS):
 
 REF_MAX = 20  # i pixel sbagliati che un controllo ammette (m4p1_shots.sh): ogni guasto ne deve dare di piu'
 SKY = (120, 170, 230)
-RED = (214, 36, 24)  # quello della cella del segnaposto
+RED = (214, 36, 24)  # il rosso acceso della tavolozza, 'red' in tools/art/paint.py
 EYE, CELL = (0, 8), (4, 8)  # i due texel accesi della tuta piccola: u e v
 
 
