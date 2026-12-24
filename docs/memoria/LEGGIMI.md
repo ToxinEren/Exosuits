@@ -10,14 +10,15 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (24/12, 00:38 UTC)
+## Dove siamo (24/12, 03:46 UTC)
 
 **La 4p-2 "Fabbricarlo, e la stazione" è in esecuzione** sul ramo `m4p2-banco` (nato il 23/12 da `43b0e26`): da qui la memoria sta su questo ramo. Il proprietario, il 23/12 alle 22:44 UTC: "limite resettato riparti lavora tutta la notte e domani mattina alle 9 fammi un resoconto", cioè il resoconto il 24/12 alle 08:00 UTC.
 
 - **Il piano**: `docs/superpowers/plans/2026-12-24-m4p2-fabbricarlo-e-la-stazione.md` (tredici task: 1, 2, 3, 4, 5a, 5b, 6a, 6b, 7, 8, 9, 10a, 10b; rivisto: 0 Critical, 3 Important, 5 Minor, tutti applicati). Si può dividere in due unioni dopo il 5b. Il design: pesante §12 e §6.2 (`25a64bc`). La ricognizione: `docs/superpowers/specs/ricognizioni/2026-12-24-m4p2.md`.
 - **Il registro**: `.superpowers/sdd/2026-12-24-m4p2-fabbricarlo-e-la-stazione/progress.md` (fuori da git), con la tabella dei conflitti; i modelli degli incarichi in `modelli/`. Le dieci decisioni di chi coordina ("Ruling 4p2-1" a "4p2-10") in `.superpowers/sdd/m4p2-preparazione/registro.md` e nel design §12.
 - **Da dire al proprietario nel resoconto**: la protezione per 3 con il massimo del gioco (30 punti), con il rovescio (il torso rotto non si vede) e l'alternativa per 2; i tre moltiplicatori nella config (sezione `heavy`); l'elmo in coda alla fascia di mezzo; le luci spente nella 4p-2, di giorno e di notte; il campo visivo a 54 gradi (domanda 12, aperta, con la proposta di toglierlo).
-- Task chiusi: nessuno (il Task 1 parte adesso).
+- **Task chiusi**: 1 (anteprima a 22 px, il cancello passa sulle quattro varianti), 2 (ricette, scheda, icona), 3 (piazzarlo dall'oggetto, ricerca dall'alto), 4 (stazione con un pesante, fasce del clic), 5a (il per 3), tutti con la revisione pulita. Conti: 492 JUnit e 310 test in mondo. Poi 5b, 6a, 6b, 7, 8, 9, 10a, 10b.
+- **Dopo il 6a chi coordina guarda gli scatti delle luci spente** e decide: si tiene il ridisegno scuro (0x383838) o si salta la passata.
 
 **La 4p-1 "Dentro e fuori dal pesante" è finita e sta su `main`** (`383a0e4`, 22/12 alle 20:05 UTC, con il permesso del 17/12; la prima metà era arrivata a `8594e14` il 18/12).
 
@@ -31,7 +32,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1** (dettagli nel registro archiviato e in design del pesante §11): il primo task della parte dopo corregge l'esempio del secchio al passo 24 della checklist (punta a un blocco già scavato); chi riapre le sequenze sistema i tempi di `m4p1_shots.sh` scritti (498-584 s misurati), l'intervallo informativo del controllo `torso`, i testi di `m3c` sulla riga "moved wrongly", `CRITERIA` con le soglie a mano e lo scheletro delle sequenze in `measure_lib.sh`; chi riapre i test sposta `pickUp`, `removeFramesAndDrops` e `sixScrapPieces` in `GameTestKit` e prova il riquadro del passo fuori (`FrameEntry.java`); `PilotPose.beforeHandTransform`, `afterHandTransform` e `raise` senza chiamanti.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b1-riparare.md` e `m4p1-pesante-dentro-e-fuori.md`, con i jar della CI di `main`), la domanda sui secchi, le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,95 anche dopo l'azzeramento ("Fino al 95%", 22/12, `regole.md`); 0,04 alle 00:31 UTC del 24/12 (sonda piccola); il prossimo azzeramento il 24/12 alle 16:00 UTC.
+- **Limite**: tetto 0,95 anche dopo l'azzeramento ("Fino al 95%", 22/12, `regole.md`); 0,11 alle 02:47 UTC del 24/12 (sonda piccola); il prossimo azzeramento il 24/12 alle 16:00 UTC.
 
 ## I file
 
