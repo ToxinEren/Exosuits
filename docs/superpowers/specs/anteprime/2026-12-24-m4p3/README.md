@@ -1,0 +1,68 @@
+# Anteprime dell'exoframe pesante con gli occhi rossi
+
+24 dicembre 2026. Anteprime per il proprietario: il 18/12 ha detto sì alle immagini dell'11/12 (`docs/superpowers/specs/anteprime/2026-12-11-pesante/README.md`) con un solo cambio, gli occhi: "falli rossi". La grafica del pesante entra nel gioco solo dopo un suo sì esplicito a queste immagini, e il silenzio non vale come sì (`docs/memoria/regole.md`).
+
+Rispetto all'11/12 cambia il colore degli occhi, da bianco-azzurro a rosso. Forma, atlante e cella accesa sono quelli a cui ha detto sì. Qui il pesante ha i colori del Rottame, quelli che avrà nel gioco senza vernice.
+
+## Le immagini
+
+| File | Che cosa mostra |
+|---|---|
+| `occhi-rossi.png` | Il pesante armato (telaio e sei pezzi integri, stato 0) da davanti, di giorno e al buio. Sotto, l'elmo da vicino, dall'altezza della visiera. Il pilota non si disegna: con tutti i pezzi montati è nascosto. |
+| `prima-e-adesso.png` | Lo stesso primo piano dell'elmo con gli occhi bianco-azzurri (a sinistra) e con quelli rossi (a destra), di giorno e al buio. Fra le due colonne cambiano solo gli occhi (controllato pixel per pixel). |
+| `luci-davanti.png` | Mezzo busto da davanti con le luci accese e spente, di giorno e al buio. Le luci si spengono quando manca la cella o la cella è a 0 RE. Da davanti le sole luci che si vedono sono gli occhi. |
+| `luci-dietro.png` | Lo stesso da dietro: la sola luce è la cella della schiena. |
+| `quattro-viste.png` | Il pesante armato nelle quattro viste dell'11/12, di giorno: davanti, dietro, lato destro, tre quarti. |
+| `telecamera.png` | Non riguarda gli occhi: il pesante visto in terza persona, da dietro, con la telecamera a 4 blocchi (il gioco di oggi) e a 6 (la proposta per la 4p-3). |
+
+## Da dove si vedono gli occhi
+
+Stanno in fondo a una fessura, fra 4,44 e 4,57 blocchi da terra: è la forma del modello, ed era così anche con gli occhi bianco-azzurri.
+
+- **Da terra**, un giocatore in piedi davanti alla tuta non li vede fino a 8 blocchi di distanza, perché li copre la parte bassa dell'elmo. Comincia a vederli da 9; a 15 ne vede circa il 40%, a 20 poco più di metà.
+- **All'altezza della visiera** si vedono per intero da davanti, per metà girando di 20 gradi, appena a 45 gradi (`quattro-viste.png`, tre quarti).
+- **Dall'alto** se ne vede circa metà a 15 gradi e nulla a 45.
+
+Sono misure del visore, senza prospettiva. Tornano con quelle prese nel gioco l'11/12, a 5 blocchi: da terra nessun pixel, all'altezza della visiera 108 da davanti e 3 a 45 gradi (`docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md`, §10.1).
+
+## Scale
+
+- Pesante, S 3: alto 4,92 blocchi armato, largo 3,34 con le braccia. Pavimento a quadrati di un blocco.
+- Gli occhi: tre pezzi per parte, 0,22 x 0,13 blocchi per occhio; un texel è 0,044 blocchi.
+- Camera ortografica, senza prospettiva. Le viste intere hanno la camera e la scala dell'11/12: 9 gradi sopra l'orizzonte, un blocco ogni 189 pixel circa. Controllo: la vista di fronte rifatta con le tinte e le luci dell'11/12 è uguale, pixel per pixel, al suo riquadro in `armato.png`.
+- Il mezzo busto ha la scala delle viste da vicino dell'11/12, un blocco ogni 322 pixel circa; l'elmo da vicino uno ogni 602 circa. In questi due la camera guarda dritto, senza angolo.
+
+## Come sono fatte
+
+- **Il visore della mod**, `tools/art/preview/shot.js` con `scene.html`, su una copia non modificata, con viste a piacere (`--jobs`). Le didascalie le mette uno script a parte.
+- **Il generatore del pacchetto** (`pacchetto:strumenti/genera.py`), letto per intero e poi eseguito su una copia, senza rete. Così com'è ridà i sette file del pacchetto byte per byte. Per queste immagini cambiano due righe: la cella accesa (`CELLA_ROSSA = True`) e il colore degli occhi. La geometria resta identica; nell'atlante gli occhi sono 5 texel per ogni stato dell'elmo, usati dai due lati.
+- **La cella** ora la dipinge il generatore, non più lo script dell'11/12: stessi 84 texel e stessa formula, cambia solo la grana.
+- **Il rosso degli occhi**: (255, 40, 32). Ne sono stati provati quattro, guardati di giorno e al buio, da vicino e a figura intera:
+  - (214, 36, 24), il rosso delle spie e della cella del telaio di oggi, e (230, 50, 30), quello delle spie del pesante: di giorno, accanto al marrone del Rottame, sembrano mattone o ruggine;
+  - (255, 84, 60): il più chiaro, ma va verso l'arancio delle strisce della tuta;
+  - (255, 40, 32), quello scelto: il più acceso fra i rossi pieni. Resta rosso accanto al marrone e non è il colore di nessuna spia.
+- **Gli elmi danneggiati** hanno occhi via via più scuri, come fa il generatore con le altre luci: (232, 36, 29), (209, 33, 26), (179, 28, 22); nell'elmo rotto i due pezzi interni sono spenti. Qui si vede solo l'elmo integro.
+- **Colori del Rottame**: `p1` #8A6F52 e `p2` #4A4F55, da `client/TierPalette.java` (percorso relativo al package della mod).
+- **Al buio**: come l'11/12, una copia dell'atlante con i colori moltiplicati per 0,22, sfondo e pavimento scuri. Il visore ha una luce di contorno fissa, quindi è una notte e non il nero.
+- **Fuori dal repository**: gli script, le copie del generatore, gli atlanti e il pacchetto. Nessuna immagine usa materiale escluso del pacchetto.
+- Metadati tolti: nelle PNG ci sono solo i blocchi IHDR, IDAT e IEND.
+
+## Le luci nelle immagini
+
+- **Accese, sono chiare come nel gioco, quindi meno che nelle immagini dell'11/12.** Allora il visore sommava la maschera luminosa alla luce della scena, e al buio dava il colore pieno dei texel. Nel gioco una luce accesa su una faccia vista da davanti o da dietro si vede al 73% del colore dipinto, uguale di giorno e al buio: misurato il 24/12 nel client vero, su 1.20.1 e su 1.21.1, sulle spie del telaio di oggi e sulla cella del segnaposto.
+  - Gli occhi rossi, dipinti (255, 40, 32), al buio sono (186, 29, 23) nelle immagini, il valore calcolato per il gioco; di giorno (182, 24, 18).
+  - Per lo stesso motivo gli occhi bianco-azzurri di `prima-e-adesso.png` sono meno bianchi di come si vedevano l'11/12: la luce è la stessa per le due colonne.
+- **Spente**, come le disegna il gioco (stesso design, §12.8): i texel accesi moltiplicati per il colore scuro `0x383838` e con la luce del posto. Di giorno restano un rosso quasi nero, al buio spariscono.
+- **Quando la tuta guarda a est o a ovest** il gioco scurisce di più le facce davanti e dietro, luci comprese: lì gli occhi scendono a circa (125, 20, 16). È un calcolo, non uno scatto; succede già alle spie del telaio di oggi.
+
+## La telecamera
+
+- Il proprietario l'ha chiesta "più lontana" per il pesante il 18/12 (domanda 9 del design, §3.12), senza un numero. A 6 blocchi il pesante è alto sullo schermo circa quanto il telaio di oggi a 4 (`docs/superpowers/specs/ricognizioni/2026-12-24-m4p3/camera.md`, §3).
+- `telecamera.png` è fatta con una copia del visore a cui è stata data una telecamera in prospettiva come quella del gioco: occhi a 4,455 blocchi, campo visivo 70, finestra 960x540. Le due figure per terra sono giocatori alla misura normale, per confronto.
+- Non aspetta una risposta: senza una parola del proprietario vale 6, e cambiarla dopo è un numero solo.
+
+## Domanda per il proprietario
+
+Mandate al proprietario il 24 dicembre 2026 alle 17:39 UTC.
+
+1. **Gli occhi rossi vanno bene così?** Con un sì la grafica del pesante entra nel gioco come in queste immagini (`occhi-rossi.png`, `prima-e-adesso.png`).
