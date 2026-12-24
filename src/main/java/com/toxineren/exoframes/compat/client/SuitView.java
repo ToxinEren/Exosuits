@@ -15,12 +15,14 @@ import java.util.function.ToIntFunction;
 
 /**
  * Cio' che il {@link SuitRenderer} disegna, senza tipi di versione: per ogni slot con un pezzo montato lo stato
- * visivo e i due colori gia' risolti, e la corporatura del telaio (design exoframe pesante §2.3), da cui il renderer
- * sceglie modello e numeri del disegno. Uno slot assente e' uno slot senza pezzo; la mappa vuota e' il telaio nudo.
- * La mappa e' una copia non modificabile, ordinata per slot. Chi costruisce la vista senza corporatura
- * ({@link #SuitView(Map)}, {@link #of}) ha il telaio di oggi; {@link #withBuild} da' un'altra corporatura.
+ * visivo e i due colori gia' risolti, la corporatura del telaio (design exoframe pesante §2.3), da cui il renderer
+ * sceglie modello e numeri del disegno, e se le luci sono accese ({@code lit}, design exoframe pesante §12.8). Uno slot
+ * assente e' uno slot senza pezzo; la mappa vuota e' il telaio nudo. La mappa e' una copia non modificabile, ordinata
+ * per slot. Chi costruisce la vista senza corporatura ({@link #SuitView(Map)}, {@link #of}) ha il telaio di oggi;
+ * {@link #withBuild} da' un'altra corporatura. Nessuna forma prende la corporatura senza le luci: una copia che le
+ * dimentica non compila.
  */
-public record SuitView(Map<PieceSlot, PieceView> pieces, FrameBuild build) {
+public record SuitView(Map<PieceSlot, PieceView> pieces, FrameBuild build, boolean lit) {
 
     public SuitView {
         Objects.requireNonNull(pieces, "pieces must not be null");
@@ -33,20 +35,21 @@ public record SuitView(Map<PieceSlot, PieceView> pieces, FrameBuild build) {
         pieces = Collections.unmodifiableMap(copy);
     }
 
-    /** La vista dei pezzi dati sul telaio di oggi ({@link FrameBuild#STANDARD}). */
+    /** La vista dei pezzi dati sul telaio di oggi ({@link FrameBuild#STANDARD}), a luci accese. */
     public SuitView(Map<PieceSlot, PieceView> pieces) {
-        this(pieces, FrameBuild.STANDARD);
+        this(pieces, FrameBuild.STANDARD, true);
     }
 
-    /** La stessa vista, con gli stessi pezzi, sul telaio della corporatura data. */
+    /** La stessa vista, con gli stessi pezzi e le stesse luci, sul telaio della corporatura data. */
     public SuitView withBuild(FrameBuild build) {
-        return new SuitView(pieces, build);
+        return new SuitView(pieces, build, lit);
     }
 
     /**
      * La vista di un riassunto visivo, sul telaio di oggi: lo stato visivo e' quello della condizione
      * ({@link #visualState}); un colore {@link Appearance#UNPAINTED} prende il colore predefinito del livello del pezzo
-     * dalla funzione della sua regione. Per un'altra corporatura, {@link #withBuild}.
+     * dalla funzione della sua regione; le luci sono quelle del riassunto. Per un'altra corporatura,
+     * {@link #withBuild}.
      */
     public static SuitView of(SuitSummary summary, ToIntFunction<Tier> primaryDefault,
             ToIntFunction<Tier> secondaryDefault) {
@@ -58,7 +61,7 @@ public record SuitView(Map<PieceSlot, PieceView> pieces, FrameBuild build) {
             int secondary = resolve(look.appearance().secondary(), look.tier(), secondaryDefault);
             pieces.put(entry.getKey(), new PieceView(state, primary, secondary));
         }
-        return new SuitView(pieces);
+        return new SuitView(pieces, FrameBuild.STANDARD, summary.lit());
     }
 
     /**

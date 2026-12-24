@@ -16,12 +16,16 @@ import net.minecraft.nbt.Tag;
 /**
  * Lettura e scrittura del riassunto visivo ({@link SuitSummary}) sotto la chiave {@link NbtKeys#VISUAL} del tag
  * radice di uno stack: {@code visual: {pieces: {<slot>: {tier, condition, color_primary?, color_secondary?,
- * decals?}}}}. Gli id di slot e livello passano da {@link SchemaIds}, l'aspetto da {@link PieceTags}. Nessuna
+ * decals?}}, unlit?}}. Gli id di slot e livello passano da {@link SchemaIds}, l'aspetto da {@link PieceTags}. Nessuna
  * condizione di versione.
+ * <p>
+ * {@link NbtKeys#UNLIT} si scrive solo a luci spente: il riassunto di un telaio acceso resta quello di prima della
+ * chiave (design exoframe pesante §12.8).
  * <p>
  * La lettura non lancia mai (i dati degli item non sono fidati): si guardano solo le voci dei sei slot noti, quindi
  * le chiavi sconosciute o in eccesso non costano nulla; una voce non compound, senza livello di tipo string o con un
- * livello sconosciuto si salta; una condizione assente, non string o sconosciuta vale {@link PieceCondition#INTACT}.
+ * livello sconosciuto si salta; una condizione assente, non string o sconosciuta vale {@link PieceCondition#INTACT};
+ * le luci sono accese se {@link NbtKeys#UNLIT} manca, e' falsa o non e' un numero.
  */
 final class SuitSummaryTags {
     private SuitSummaryTags() {
@@ -35,7 +39,8 @@ final class SuitSummaryTags {
         if (!root.contains(NbtKeys.VISUAL, Tag.TAG_COMPOUND)) {
             return Optional.empty();
         }
-        CompoundTag pieces = root.getCompound(NbtKeys.VISUAL).getCompound(NbtKeys.PIECES);
+        CompoundTag visual = root.getCompound(NbtKeys.VISUAL);
+        CompoundTag pieces = visual.getCompound(NbtKeys.PIECES);
         Map<PieceSlot, PieceLook> looks = new EnumMap<>(PieceSlot.class);
         for (PieceSlot slot : PieceSlot.values()) {
             String key = SchemaIds.slotId(slot);
@@ -51,7 +56,7 @@ final class SuitSummaryTags {
                 looks.put(slot, new PieceLook(tier, readCondition(entry), PieceTags.readAppearance(entry)));
             }
         }
-        return Optional.of(new SuitSummary(looks));
+        return Optional.of(new SuitSummary(looks, !visual.getBoolean(NbtKeys.UNLIT)));
     }
 
     /** Scrive il riassunto nel tag radice, sostituendo quello presente; le altre chiavi della radice restano. */
@@ -67,6 +72,9 @@ final class SuitSummaryTags {
         }
         CompoundTag visual = new CompoundTag();
         visual.put(NbtKeys.PIECES, pieces);
+        if (!summary.lit()) {
+            visual.putBoolean(NbtKeys.UNLIT, true);
+        }
         root.put(NbtKeys.VISUAL, visual);
     }
 

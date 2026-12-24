@@ -30,7 +30,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 //? if >=1.21 {
 import software.bernie.geckolib.renderer.specialty.DyeableGeoArmorRenderer;
@@ -49,12 +48,12 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * della sua; quello di una vista lo sceglie {@code ClientCompat.suitRenderer()}.
  * <p>
  * Comportamento: due passate sullo stesso modello in posa. La prima disegna la tuta con l'atlante; la seconda,
- * {@link GlowLayer}, la ridisegna con la maschera luminosa a luce piena, cosi' cella, spie e vetro della visiera
- * restano accesi anche al buio (design M4 §16). Visibilita' e colori delle ossa li decide {@link SuitBoneRules}, qui
- * solo applicati, e valgono per le due passate: ossa di primo livello e del telaio sempre visibili, del pezzo di ogni
- * slot solo le tre dello stato dato, decalcomanie nascoste; {@code _p1} e {@code _p2} con i colori del pezzo,
- * {@code _n} bianca. Un osso che la geometria non ha si salta, e il suo nome va nel log una volta sola per sessione
- * e per corporatura.
+ * {@link GlowLayer}, la ridisegna con la maschera luminosa: a luce piena se le luci della vista sono accese, cosi'
+ * cella, spie e vetro della visiera restano accesi anche al buio (design M4 §16), scura se sono spente (design exoframe
+ * pesante §12.8). Visibilita' e colori delle ossa li decide {@link SuitBoneRules}, qui solo applicati, e valgono per le
+ * due passate: ossa di primo livello e del telaio sempre visibili, del pezzo di ogni slot solo le tre dello stato dato,
+ * decalcomanie nascoste; {@code _p1} e {@code _p2} con i colori del pezzo, {@code _n} bianca. Un osso che la geometria
+ * non ha si salta, e il suo nome va nel log una volta sola per sessione e per corporatura.
  * {@link #renderArm} passa dallo stesso disegno con la regola di un braccio solo
  * ({@link SuitBoneRules#visibleForArm}); la visibilita' si decide a ogni disegno per tutte le ossa di
  * {@link SuitBoneRules#BONES}, quindi nessun disegno eredita ossa accese o spente da quello di prima.
@@ -206,25 +205,42 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
     }
 
     /**
-     * La passata delle luci (design M4 §16): ridisegna la tuta appena disegnata con la maschera luminosa, a luce
-     * piena, con il tipo di disegno e il colore che il renderer da' alla tuta (come {@code defaultRender}: se la
-     * passata della tuta cambia, questa la segue). Funziona perche' i texel accesi della maschera hanno i colori
-     * dell'atlante e una trasparenza solo 0 o 255, e il tipo della tuta da' la stessa profondita': dove la maschera e'
-     * accesa la passata ridisegna sopra la tuta gli stessi colori a luce piena, altrove non disegna nulla. Regge se il
-     * lotto delle luci arriva alla scheda dopo quello della tuta e con lo stesso stato: il gioco base disegna la tuta
-     * quando si chiede il buffer delle luci, e {@code endBatch} disegna subito le luci. E' l'ultimo strato: dopo la sua
-     * richiesta il buffer della tuta non si usa piu', quindi uno strato nuovo va aggiunto prima e chiede il suo
-     * buffer. Mai {@code AutoGlowingGeoLayer} ne' {@code AutoGlowingTexture}, nemmeno in futuro: la maschera ha il
-     * nome che {@code AutoGlowingTexture} cerca, e il suo ritaglio riporterebbe le luci spente dopo una ricarica delle
-     * risorse (design M4 §16). Un'eccezione di questa passata arriva, come una del disegno della tuta, ai chiamanti del
+     * La passata delle luci (design M4 §16): ridisegna la tuta appena disegnata con la maschera luminosa e con il tipo
+     * di disegno che il renderer da' alla tuta (come {@code defaultRender}: se la passata della tuta cambia, questa la
+     * segue). Le luci della vista del disegno in corso ({@link SuitView#lit}) decidono con che luce e che colore:
+     * <ul>
+     * <li>accese, a luce piena e con il colore che il renderer da' alla tuta;</li>
+     * <li>spente, con la luce del posto e un colore scuro ({@link #UNLIT_COLOR}). La passata si disegna lo stesso,
+     * perche' i texel accesi sono dipinti rossi anche nell'atlante: saltandola, di giorno le luci spente resterebbero
+     * come quelle accese (design exoframe pesante §12.8).</li>
+     * </ul>
+     * Funziona perche' i texel accesi della maschera hanno i colori dell'atlante e una trasparenza solo 0 o 255, e il
+     * tipo della tuta da' la stessa profondita': dove la maschera e' accesa la passata ridisegna sopra la tuta gli
+     * stessi colori, a luce piena o scuri, altrove non disegna nulla. Regge se il lotto delle luci arriva alla scheda
+     * dopo quello della tuta e con lo stesso stato: il gioco base disegna la tuta quando si chiede il buffer delle
+     * luci, e {@code endBatch} disegna subito le luci. E' l'ultimo strato: dopo la sua richiesta il buffer della tuta
+     * non si usa piu', quindi uno strato nuovo va aggiunto prima e chiede il suo buffer. Mai
+     * {@code AutoGlowingGeoLayer} ne' {@code AutoGlowingTexture}, nemmeno in futuro: la maschera ha il nome che
+     * {@code AutoGlowingTexture} cerca, e il suo ritaglio riporterebbe le luci spente dopo una ricarica delle risorse
+     * (design M4 §16). Un'eccezione di questa passata arriva, come una del disegno della tuta, ai chiamanti del
      * renderer ({@code SuitDraw}, {@code FirstPersonArm}), che la scrivono una volta nel log
      * ({@code Suit rendering failed}); la tuta resta, senza le luci o con una parte di esse.
      */
     private static final class GlowLayer extends GeoRenderLayer<SuitModelItem> {
+        /**
+         * Il colore della passata a luci spente, 0,22 su ogni canale, che si moltiplica per quello dell'osso e del
+         * texel (design exoframe pesante §12.8): il rosso della cella, (214, 36, 24), diventa (47, 8, 5), scuro quanto
+         * le spie morte dipinte nei pezzi critici e rotti. Da 0,24 in su la misura {@code luci} di
+         * tools/client/arm_measure.sh conterebbe di nuovo accesi dei texel della maschera.
+         */
+        private static final Color UNLIT_COLOR = Color.ofOpaque(0x383838);
+
+        private final SuitRendererImpl suit;
         private final ResourceLocation texture;
 
-        GlowLayer(GeoRenderer<SuitModelItem> renderer, ResourceLocation texture) {
-            super(renderer);
+        GlowLayer(SuitRendererImpl suit, ResourceLocation texture) {
+            super(suit);
+            this.suit = suit;
             this.texture = texture;
         }
 
@@ -236,13 +252,15 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
                 return; // GeckoLib non ha disegnato la tuta: niente luci
             }
             RenderType glow = getRenderer().getRenderType(animatable, texture, bufferSource, partialTick);
-            Color color = getRenderer().getRenderColor(animatable, partialTick, packedLight);
+            boolean lit = suit.view.lit();
+            int light = lit ? LightTexture.FULL_BRIGHT : packedLight;
+            Color color = lit ? getRenderer().getRenderColor(animatable, partialTick, packedLight) : UNLIT_COLOR;
             //? if >=1.21 {
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, glow, bufferSource.getBuffer(glow),
-                    partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color.argbInt());
+                    partialTick, light, OverlayTexture.NO_OVERLAY, color.argbInt());
             //?} else {
             /*getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, glow,
-                    bufferSource.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    bufferSource.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY,
                     color.getRedFloat(), color.getGreenFloat(), color.getBlueFloat(), color.getAlphaFloat());
             *///?}
             // il lotto delle luci subito, dietro quello della tuta; con il contorno dell'effetto minecraft:glowing il

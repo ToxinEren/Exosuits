@@ -118,7 +118,7 @@ class PilotPoseTest {
         }
         assertEquals(wholePilot, heavy(all), "heavy frame with every piece");
         assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.HEAD),
-                PilotPose.hiddenParts(new SuitView(Map.of(PieceSlot.HELMET, INTACT), FrameBuild.STANDARD)),
+                PilotPose.hiddenParts(new SuitView(Map.of(PieceSlot.HELMET, INTACT)).withBuild(FrameBuild.STANDARD)),
                 "standard frame with only the helmet");
     }
 
@@ -307,6 +307,6 @@ class PilotPoseTest {
     }
 
     private static Set<BodyPart> heavy(Map<PieceSlot, PieceView> pieces) {
-        return PilotPose.hiddenParts(new SuitView(pieces, FrameBuild.HEAVY));
+        return PilotPose.hiddenParts(new SuitView(pieces).withBuild(FrameBuild.HEAVY));
     }
 }

@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.compat.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,7 +20,7 @@ import java.util.Map;
 import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
-/** Vista del renderer ricavata dal riassunto visivo: stati per posizione e colori risolti. */
+/** Vista del renderer ricavata dal riassunto visivo: stati per posizione, colori risolti, corporatura e luci. */
 class SuitViewTest {
 
     /** Colori predefiniti finti, diversi per livello e per regione. */
@@ -114,6 +115,27 @@ class SuitViewTest {
         assertEquals(FrameBuild.HEAVY, heavy.build());
         assertEquals(standard.pieces(), heavy.pieces());
         assertNotEquals(standard, heavy, "the same pieces in another build are another view");
-        assertThrows(NullPointerException.class, () -> new SuitView(Map.of(), null));
+        assertThrows(NullPointerException.class, () -> standard.withBuild(null));
+    }
+
+    /**
+     * Ogni tuta nel mondo passa da {@code of} e poi da {@code withBuild}: una copia che rimettesse le luci accese le
+     * lascerebbe sempre accese, e lo si vedrebbe solo nel client (design exoframe pesante §12.8).
+     */
+    @Test
+    void lightsSurviveEveryCopy() {
+        Map<PieceSlot, PieceLook> pieces = Map.of(PieceSlot.TORSO,
+                new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, Appearance.DEFAULT));
+        SuitView lit = SuitView.of(new SuitSummary(pieces), PRIMARY, SECONDARY);
+        SuitView unlit = SuitView.of(new SuitSummary(pieces, false), PRIMARY, SECONDARY);
+
+        assertTrue(new SuitView(Map.of()).lit(), "a view made of pieces only is lit");
+        assertTrue(lit.lit(), "view of a lit summary");
+        assertFalse(unlit.lit(), "view of an unlit summary");
+        assertEquals(lit.pieces(), unlit.pieces());
+        for (FrameBuild build : FrameBuild.values()) {
+            assertTrue(lit.withBuild(build).lit(), "lit view on " + build);
+            assertFalse(unlit.withBuild(build).lit(), "unlit view on " + build);
+        }
     }
 }

@@ -15,12 +15,16 @@ import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
+import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
@@ -168,13 +172,79 @@ class SuitSummaryTagsTest {
                 PieceSlot.TORSO, new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, PAINTED),
                 PieceSlot.LEFT_LEG, new PieceLook(Tier.PROTOTYPE, PieceCondition.BROKEN, Appearance.DEFAULT)),
                 summary.pieces());
-        assertEquals(SuitSummary.BARE, SuitSummary.of(new FrameState(ExoframesConfig.defaults())));
+        // uno stato vuoto non ha la cella: telaio nudo a luci spente, non BARE
+        assertEquals(new SuitSummary(Map.of(), false), SuitSummary.of(new FrameState(ExoframesConfig.defaults())));
 
         // la mappa e' una copia non modificabile
         state.unmount(PieceSlot.HELMET);
         assertTrue(summary.pieces().containsKey(PieceSlot.HELMET));
         assertThrows(UnsupportedOperationException.class, () -> summary.pieces().remove(PieceSlot.TORSO));
         assertFalse(SuitSummary.of(state).pieces().containsKey(PieceSlot.HELMET));
+    }
+
+    /**
+     * Le luci sono accese solo se il telaio ha una cella con almeno 1 RE, nelle due corporature (design exoframe
+     * pesante §12.8): sotto il 10 % restano accese, a 0 RE e senza cella si spengono, e i pezzi non cambiano. Un
+     * riassunto fatto dai soli pezzi e' acceso.
+     */
+    @Test
+    void lightsFollowTheCellOfTheState() {
+        Map<PieceSlot, PieceLook> pieces = Map.of(PieceSlot.TORSO,
+                new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, PAINTED));
+        assertTrue(new SuitSummary(pieces).lit(), "a summary made of pieces only is lit");
+        assertTrue(SuitSummary.BARE.lit(), "BARE is lit");
+
+        for (FrameBuild build : FrameBuild.values()) {
+            FrameState state = new FrameState(ExoframesConfig.defaults(), build);
+            state.mount(new Piece(PieceSlot.TORSO, Tier.SCRAP, 100, 30));
+            state.setAppearance(PieceSlot.TORSO, PAINTED);
+            state.insertCell(EnergyCell.full(10_000));
+            assertEquals(new SuitSummary(pieces), SuitSummary.of(state), build + ": lit with a full cell");
+            state.insertCell(new EnergyCell(10_000, 1));
+            assertEquals(new SuitSummary(pieces), SuitSummary.of(state), build + ": lit at 1 RE");
+
+            state.insertCell(EnergyCell.empty(10_000));
+            assertEquals(new SuitSummary(pieces, false), SuitSummary.of(state), build + ": off at 0 RE");
+            state.removeCell();
+            assertEquals(new SuitSummary(pieces, false), SuitSummary.of(state), build + ": off without a cell");
+        }
+    }
+
+    /**
+     * Nel tag {@code visual} la chiave {@code unlit} c'e' solo a luci spente (design exoframe pesante §12.8): un telaio
+     * acceso resta scritto com'era, e un {@code visual} senza la chiave (quello di un jar di prima), con la chiave a
+     * falso o con un testo al suo posto si legge acceso.
+     */
+    @Test
+    void unlitIsWrittenOnlyWithTheLightsOff() {
+        Map<PieceSlot, PieceLook> pieces = Map.of(PieceSlot.TORSO,
+                new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, PAINTED));
+        SuitSummary lit = new SuitSummary(pieces);
+        SuitSummary unlit = new SuitSummary(pieces, false);
+        CompoundTag root = new CompoundTag();
+        SuitSummaryTags.write(root, lit);
+        CompoundTag litVisual = root.getCompound(NbtKeys.VISUAL);
+        assertEquals(Set.of(NbtKeys.PIECES), litVisual.getAllKeys(), "keys of a lit visual");
+        assertEquals(Optional.of(lit), SuitSummaryTags.read(root));
+
+        SuitSummaryTags.write(root, unlit);
+        CompoundTag visual = root.getCompound(NbtKeys.VISUAL);
+        assertEquals(Set.of(NbtKeys.PIECES, NbtKeys.UNLIT), visual.getAllKeys(), "keys of an unlit visual");
+        assertEquals(ByteTag.valueOf(true), visual.get(NbtKeys.UNLIT));
+        assertEquals(litVisual.get(NbtKeys.PIECES), visual.get(NbtKeys.PIECES), "the pieces do not change");
+        assertEquals(Optional.of(unlit), SuitSummaryTags.read(root));
+
+        visual.putBoolean(NbtKeys.UNLIT, false);
+        assertEquals(Optional.of(lit), SuitSummaryTags.read(root), "unlit set to false");
+        visual.putString(NbtKeys.UNLIT, "true");
+        assertEquals(Optional.of(lit), SuitSummaryTags.read(root), "a text in place of unlit");
+        visual.remove(NbtKeys.UNLIT);
+        assertEquals(Optional.of(lit), SuitSummaryTags.read(root), "no unlit, as an older jar writes it");
+
+        // le luci tornano accese: la chiave se ne va
+        SuitSummaryTags.write(root, unlit);
+        SuitSummaryTags.write(root, lit);
+        assertEquals(Set.of(NbtKeys.PIECES), root.getCompound(NbtKeys.VISUAL).getAllKeys(), "keys once lit again");
     }
 
     @Test

@@ -127,10 +127,16 @@ public final class NbtKeys {
 
     /**
      * Riassunto visivo del telaio indossato (compound con {@link #PIECES}: una voce per id di PieceSlot in minuscolo
-     * con {@link #TIER}, {@link #CONDITION} e le chiavi dell'aspetto), nel tag radice del segnaposto del torso; vedi
-     * SuitSummary. Assente = nessun riassunto.
+     * con {@link #TIER}, {@link #CONDITION} e le chiavi dell'aspetto; e, solo a luci spente, {@link #UNLIT}), nel tag
+     * radice del segnaposto del torso; vedi SuitSummary. Assente = nessun riassunto.
      */
     public static final String VISUAL = "visual";
+    /**
+     * Luci della tuta spente (boolean), nel riassunto {@link #VISUAL}, scritta solo quando e' vera: il telaio e' senza
+     * cella, o la cella e' a 0 RE. Assente = accese, cosi' un telaio carico resta scritto com'era prima di questa
+     * chiave (design exoframe pesante §12.8).
+     */
+    public static final String UNLIT = "unlit";
     /**
      * Stato visivo di un pezzo (string: il nome di PieceCondition in minuscolo, {@code intact}, {@code damaged},
      * {@code critical} o {@code broken}), dentro una voce del riassunto {@link #VISUAL}; assente o sconosciuto =

@@ -41,7 +41,8 @@ import org.junit.jupiter.api.Test;
  * nuovo; i widget della riparazione (design M4 §19.4): il riquadro del materiale nel suo stato, "Ripara" e "Tutto"
  * che mandano il loro numero solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le
  * etichette con il tetto; il clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa
- * dalla sua vista a quella della tuta (design exoframe pesante §12.11).
+ * dalla sua vista a quella della tuta (design exoframe pesante §12.11), e le luci dell'anteprima, dalla cella della
+ * vista (design exoframe pesante §12.8).
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -265,13 +266,33 @@ class StationLayoutTest {
     void previewCarriesTheBuildOfTheView() {
         Map<PieceSlot, StationView.PieceInfo> pieces = Map.of(PieceSlot.HELMET, scrap(180), PieceSlot.LEFT_LEG,
                 scrap(0));
-        SuitView standard = StationLayout.suitView(buildView(pieces, FrameBuild.STANDARD));
-        SuitView heavy = StationLayout.suitView(buildView(pieces, FrameBuild.HEAVY));
+        SuitView standard = StationLayout.suitView(buildView(pieces, Optional.empty(), FrameBuild.STANDARD));
+        SuitView heavy = StationLayout.suitView(buildView(pieces, Optional.empty(), FrameBuild.HEAVY));
 
         assertEquals(FrameBuild.STANDARD, standard.build());
         assertEquals(FrameBuild.HEAVY, heavy.build());
         assertEquals(pieces.keySet(), heavy.pieces().keySet());
         assertEquals(standard.pieces(), heavy.pieces());
+    }
+
+    /**
+     * L'anteprima accende le luci con la regola del telaio nel mondo, una cella con almeno 1 RE, letta dalla cella
+     * della vista (design exoframe pesante §12.8), e la corporatura resta la sua.
+     */
+    @Test
+    void previewOfAHeavyWithAnEmptyCellIsHeavyAndOff() {
+        Map<PieceSlot, StationView.PieceInfo> pieces = Map.of(PieceSlot.TORSO, scrap(180));
+        SuitView charged = StationLayout.suitView(buildView(pieces,
+                Optional.of(new StationView.CellInfo(1, 10_000)), FrameBuild.HEAVY));
+        assertEquals(FrameBuild.HEAVY, charged.build());
+        assertTrue(charged.lit(), "lit at 1 RE");
+
+        SuitView empty = StationLayout.suitView(buildView(pieces,
+                Optional.of(new StationView.CellInfo(0, 10_000)), FrameBuild.HEAVY));
+        assertEquals(FrameBuild.HEAVY, empty.build());
+        assertFalse(empty.lit(), "off at 0 RE");
+        assertFalse(StationLayout.suitView(buildView(pieces, Optional.empty(), FrameBuild.HEAVY)).lit(),
+                "off without a cell");
     }
 
     @Test
@@ -806,10 +827,11 @@ class StationLayoutTest {
         return new StationView(pieces, cell, false, false, false, false, selection, false, false);
     }
 
-    /** Una vista del telaio della corporatura data con i soli pezzi dati, le bandierine spente e la scelta 0. */
-    private static StationView buildView(Map<PieceSlot, StationView.PieceInfo> pieces, FrameBuild build) {
-        return new StationView(pieces, Optional.empty(), false, false, false, false, 0, false, false, "", 0,
-                Optional.empty(), build);
+    /** Una vista del telaio della corporatura data con i pezzi e la cella dati, le bandierine spente e la scelta 0. */
+    private static StationView buildView(Map<PieceSlot, StationView.PieceInfo> pieces,
+            Optional<StationView.CellInfo> cell, FrameBuild build) {
+        return new StationView(pieces, cell, false, false, false, false, 0, false, false, "", 0, Optional.empty(),
+                build);
     }
 
     /** Una vista senza pezzi e senza cella, con le tre bandierine del lucchetto date. */
