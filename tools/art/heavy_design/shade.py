@@ -6,7 +6,7 @@ from heavy_design.shapes import FACE_AXES, rotation_matrix
 from heavy_design.surfaces import side
 
 REACH = 1.0             # fin dove un cubo fa ombra, in pixel di modello
-MARGIN = 0.02           # un raggio parte da poco sopra la faccia e si ferma poco prima di REACH
+MARGIN = 0.02           # un raggio parte da poco sopra la faccia, e finisce comunque a REACH dal texel
 # Quanto scurisce una faccia tutta chiusa, nelle zone tinte e in quelle a colori veri.
 STRENGTH_GRAY, STRENGTH_COLORED = 0.45, 0.38
 # Per ogni faccia l'asse lungo cui vanno le colonne dei texel e quello lungo cui vanno le righe, e se la prima sta

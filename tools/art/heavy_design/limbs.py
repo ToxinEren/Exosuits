@@ -5,9 +5,8 @@ from heavy_design.shapes import SIDES, lerp
 
 def arm_frame(m):
     """Il telaio del braccio: spalla, omero, gomito, avambraccio, mano e i due pistoni."""
-    # L'omero parte da x 5,5: il suo fianco interno non sta sul piano di quello degli anelli della corazza (x 5,25). I
-    # nuclei della spalla e dell'omero riempiono la cupola e gli anelli senza avere un piano in comune con le loro
-    # fette.
+    # L'omero parte da x 5,5: il suo fianco interno non sta sul piano di quelli degli anelli della corazza (x 5 e 5,25).
+    # I nuclei della spalla e dell'omero riempiono la cupola e gli anelli, senza facce sovrapposte che si vedano.
     m.box('arm', 'frame', (4.5, 21.0, -1.0), (6.25, 23.0, 1.0), 'f_joint', name='sfera spalla')
     m.box('arm', 'frame', (5.5, 18.5, -0.5), (7.0, 21.0, 0.5), 'f_dark', details={side: [('fasce',)] for side in SIDES},
           name='omero')
@@ -24,8 +23,8 @@ def arm_frame(m):
     m.box('arm', 'frame', (8.25, 18.75, -0.25), (8.75, 19.25, 0.25), 'f_steel', name='perno gomito')
 
     # L'avambraccio, con i due anelli arancioni ai capi. Quello del polso avvolge una fascia d'acciaio che ne esce
-    # sopra e sotto; nessuno dei due ha una faccia sui piani del palmo (z -1,5 e 1,25), dei montanti (x 6,25 e 8,25) o
-    # della corazza.
+    # sopra e sotto: anello e fascia stanno fuori dai piani davanti e dietro del palmo (z -1,5 e 1,25) e da quelli dei
+    # fianchi dei montanti (x 6,25 e 8,25).
     m.box('arm', 'frame', (6.25, 14.0, -0.5), (6.75, 17.75, 0.5), 'f_steel', name='montante avambraccio int')
     m.box('arm', 'frame', (7.75, 14.0, -0.5), (8.25, 17.5, 0.5), 'f_steel', name='montante avambraccio est')
     m.box('arm', 'frame', (6.5, 14.75, -1.5), (8.0, 17.25, 1.5), 'f_dark', name='nucleo avambraccio',
@@ -47,7 +46,8 @@ def arm_frame(m):
     m.box('arm', 'frame', (6.0, 11.25, -2.0), (6.5, 11.75, -1.5), 'f_steel', name='punta pollice')
 
     # Il pistone davanti alla spalla: dalla guida sul petto (upper.py) sale verso l'esterno fino alla cupola, sotto lo
-    # spallaccio. Le profondita' sono in ottavi, fuori dai piani dei pettorali (z -3,75) e della cupola (z -2,5).
+    # spallaccio. Cilindro e stelo hanno le profondita' in ottavi, fuori dai piani dei pettorali (z -3,75) e della
+    # cupola (z -2,5).
     low, high = (3.75, 20.5), (6.0, 21.5)
     m.rod_z('arm', 'frame', low, lerp(low, high, 0.5), -3.625, -2.625, 1.0, 'f_steel', details={'north': [('fasce',)]},
             name='cilindro spalla')
@@ -94,9 +94,9 @@ def arm_pieces(m):
 def leg_frame(m):
     """Il telaio della gamba: anca, ginocchio, stinco, caviglia, piede e i due pistoni."""
     # L'anca: il perno, e sul fianco un disco con dietro un anello arancione, dipinto anche sulla faccia interna, che
-    # col solo telaio si vede. I montanti entrano nella cerniera del ginocchio (fino a y 10): nessuna faccia sul fondo
-    # della corazza della coscia. La coscia sono due scatole in croce, fuori dai piani delle fette che le stanno
-    # intorno.
+    # col solo telaio si vede. I montanti entrano nella cerniera del ginocchio, fino a y 10: non finiscono sul piano
+    # del fondo della corazza della coscia (y 10,25). La coscia sono due scatole in croce, dentro la corazza e senza
+    # facce sovrapposte alle sue.
     m.box('leg', 'frame', (3.5, 13.25, -0.75), (4.5, 14.0, 0.0), 'f_joint', name='perno anca')
     ring = {side: [('disco', 2.5, 'anello')] for side in ('east', 'west')}
     m.box('leg', 'frame', (4.5, 12.5, -1.5), (4.75, 15.0, 1.0), 'f_orange', details=ring, name='anello anca')
@@ -115,8 +115,8 @@ def leg_frame(m):
             name='cilindro coscia')
     m.rod_x('leg', 'frame', lerp(high, low, 0.45), low, 5.375, 5.625, 0.5, 'chrome', name='stelo coscia')
 
-    # Il ginocchio: una cerniera larga quanto la gamba, due scatole in croce, con un disco e il suo anello sul fianco
-    # esterno e un tappo su quello interno.
+    # Il ginocchio: una cerniera, due scatole in croce, con un disco e il suo anello sul fianco esterno e un tappo su
+    # quello interno.
     m.box('leg', 'frame', (1.25, 8.75, -0.5), (4.5, 10.25, 0.5), 'f_steel', details={'up': [('fasce',)]},
           name='cerniera ginocchio')
     m.box('leg', 'frame', (1.5, 9.0, -0.75), (4.25, 10.0, 0.75), 'f_dark', name='cerniera ginocchio fasce',

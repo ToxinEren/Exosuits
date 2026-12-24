@@ -67,8 +67,9 @@ risultato dell'altra macchina.
 Il telaio pesante fa eccezione: `heavy.py` prende tutti i numeri casuali da un solo generatore di numpy, nell'ordine
 dei cubi, delle facce e degli stati dell'usura (design exoframe pesante §4.1, punto 5, e §14.2). L'aspetto approvato
 dal proprietario e' nato cosi', e solo con lo stesso flusso si puo' provare, texel per texel, che il generatore lo
-rifa'. Due conseguenze: togliere, aggiungere o spostare un'estrazione, o un cubo, ridipinge tutto cio' che viene dopo;
-e chi aggiorna il numpy di `requirements.txt` rigenera il pesante e, se le impronte cambiano, guarda com'e' venuto.
+rifa'. Due conseguenze: un'estrazione in piu' o in meno, o un cubo aggiunto, tolto o di un'altra misura, ridipinge
+tutto cio' che viene dopo; e chi aggiorna il numpy di `requirements.txt` rigenera il pesante e, se le impronte
+cambiano, guarda com'e' venuto.
 L'ombra dipinta usa per ora il prodotto di matrici di numpy, che dipende dal processore: senza le istruzioni FMA
 quattro texel dell'atlante vengono diversi.
 
@@ -184,7 +185,7 @@ tuta con i pezzi Rottame 3.09 (misure complete in `docs/arte/README.md`).
   maschera, con i nomi e i formati di quelli del gioco; si ferma (uscita 1, senza scrivere nulla) se due facce che si
   vedono si sovrappongono. Stampa tre impronte, `atlante`, `maschera` e `ossa`: le prime 16 cifre dello SHA-256 dei
   pixel delle due texture e delle ossa della geometria. Se non cambiano, il disegno e' lo stesso.
-- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le ossa e la scrittura dei file. La forma e' in
+- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le facce, le ossa e la scrittura dei file. La forma e' in
   `shapes.py` (il cubo, anche ruotato, e le forme composte), `upper.py` (testa e busto) e `limbs.py` (braccia e gambe);
   `surfaces.py` toglie le facce nascoste e cerca quelle sovrapposte, `atlas.py` da' a ogni faccia il suo rettangolo,
   `export.py` scrive le ossa, le stesse del segnaposto, e la geometria. La pittura e' in `materials.py` (la base di
