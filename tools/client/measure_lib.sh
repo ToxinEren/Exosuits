@@ -11,7 +11,7 @@
 # percorso di arm_measure.sh), variant e SOLO, il valore della sua variabile <sequenza>_SOLO_CONTROLLI: con 1 la
 # sequenza salta le esecuzioni e rifa' solo i controlli ("solo controlli"). Caricare il file svuota tre elenchi,
 # problems (le ragioni di un FAIL, nell'ordine), missing (gli scatti che mancano) e failed (i controlli falliti, per
-# nome), e definisce lo scheletro:
+# nome), toglie una CLIENT_SHOT ereditata e definisce lo scheletro:
 #   known_variant <variante>
 #       vero se e' una delle quattro; altrimenti lo scrive su stderr ed e' falso. La sequenza la chiama prima di ogni
 #       altra cosa, anche in "solo controlli", e se e' falsa esce con 2
@@ -19,9 +19,10 @@
 #       toglie log-check.txt e gli scatti dati: un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati), o
 #       un'esecuzione che non parte, non lascia leggere quelli di un'altra volta
 #   run_shots <nome> <cartella> <passo>...
-#       un'esecuzione di client_shot.sh (o dello script in CLIENT_SHOT, per la prova) con la variante; se esce con un
-#       errore ne aggiunge la ragione a problems, con "esecuzione <nome>: " davanti se il nome non e' vuoto, ed e'
-#       falso. Le variabili EXO_SHOT_* dell'esecuzione le mette chi chiama, davanti alla chiamata
+#       un'esecuzione di client_shot.sh (o dello script in CLIENT_SHOT, che imposta solo la prova, dopo aver caricato il
+#       file) con la variante; se esce con un errore ne aggiunge la ragione a problems, con "esecuzione <nome>: "
+#       davanti se il nome non e' vuoto, ed e' falso. Le variabili EXO_SHOT_* dell'esecuzione le mette chi chiama,
+#       davanti alla chiamata
 #   logs_read <nome> <cartella>
 #       al posto di run_shots in "solo controlli": e' un problema anche li' un log-check.txt non vuoto (gli avvisi del
 #       mod dell'esecuzione che ha fatto gli scatti) e uno che manca. client_shot.sh lo toglie all'inizio e lo scrive
@@ -73,6 +74,9 @@
 problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
 missing=()  # gli scatti che mancano
 failed=()   # i controlli falliti, per nome
+# Una CLIENT_SHOT ereditata farebbe girare un altro script al posto di client_shot.sh senza dirlo: la imposta solo la
+# prova, dopo aver caricato il file.
+unset CLIENT_SHOT
 
 # --- lo scheletro ---------------------------------------------------------------------------------------------------
 known_variant() {
@@ -234,10 +238,10 @@ fi
 [ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 
 # --- prova dello scheletro (--selftest) -----------------------------------------------------------------------------
-# Ogni caso e' una sequenza finta, in una shell sua: carica questo file come le vere, al posto di client_shot.sh ha uno
-# script finto (CLIENT_SHOT), e tutto cio' che scrive e il codice con cui esce sono quelli attesi. Nessun client parte.
-# Stampa "OK measure_lib" (uscita 0) oppure, per ogni caso che fallisce, una riga "FAIL:" con l'atteso e il trovato
-# (uscita 1).
+# Ogni caso e' una sequenza finta, in una shell sua: carica questo file come le vere, poi al posto di client_shot.sh
+# prende uno script finto (CLIENT_SHOT), e tutto cio' che scrive e il codice con cui esce sono quelli attesi. Nessun
+# client parte. Stampa "OK measure_lib" (uscita 0) oppure, per ogni caso che fallisce, una riga "FAIL:" con l'atteso e
+# il trovato (uscita 1).
 set -u
 if [ "$#" -ne 1 ] || [ "$1" != --selftest ]; then
     echo "ERRORE: si carica con source da una sequenza; eseguito vuole --selftest e nessun altro argomento" >&2
@@ -263,6 +267,7 @@ CLIENT
 start='set -u
 here=$1 measure=$1/arm_measure.sh variant=1.21.1-neoforge SOLO=$2
 source "$here/measure_lib.sh" || exit 2
+CLIENT_SHOT=$3
 checks() { echo "controlli girati"; }
 '
 end='
@@ -277,7 +282,7 @@ try() {
     want=$([ "$#" -lt 5 ] || printf '%s\n' "${@:5}")
     rm -rf "$tmp/caso"
     mkdir -p "$tmp/caso/scatti"
-    (cd "$tmp/caso" && CLIENT_SHOT="$tmp/client.sh" bash -c "$start$body" sequenza "$here" "$solo") \
+    (cd "$tmp/caso" && bash -c "$start$body" sequenza "$here" "$solo" "$tmp/client.sh") \
         >"$tmp/stdout" 2>"$tmp/stderr"
     code=$?
     got=$(cat "$tmp/stdout"; sed 's/^/stderr: /' "$tmp/stderr")
@@ -320,6 +325,9 @@ try "una variabile EXO_SHOT_* davanti alla chiamata, solo per quella" "" \
 try "senza CLIENT_SHOT, client_shot.sh di here con la variante, la cartella e i passi" "" \
     'unset CLIENT_SHOT; here=$PWD; echo "printf \"[%s]\" \"\$@\"" >client_shot.sh
     run_shots "" scatti uno "d u e"' 0 "[1.21.1-neoforge][scatti][uno][d u e]"
+try "una CLIENT_SHOT ereditata non conta: client_shot.sh di here" "" \
+    'export CLIENT_SHOT; source "$here/measure_lib.sh"; here=$PWD; echo "echo quello di here" >client_shot.sh
+    run_shots "" scatti "crea uno.png"; ls scatti' 0 "quello di here"
 
 try "solo controlli, log-check.txt vuoto" 1 \
     'touch scatti/uno.png scatti/log-check.txt; logs_read "" scatti; logs_read A scatti'"$end" 0 \
