@@ -4,10 +4,10 @@ Genera da script la grafica della tuta (telaio nudo e pezzi, con i loro stati vi
 maschera luminosa e animazioni. Direzione
 artistica e scelte in `docs/arte/README.md`; convenzioni delle ossa in
 `docs/superpowers/specs/2026-11-13-m3-telaio-design.md`, §5.1. Il telaio pesante ha un generatore suo (`heavy.py`,
-design exoframe pesante §14), descritto in "Struttura"; la stazione di manutenzione un altro (`station.py`, parte 4d),
-descritto in fondo, in "Stazione di manutenzione"; la schermata della stazione, i disegni dell'HUD, la vignetta del
-casco e l'icona del kit di riparazione un altro ancora (`gui.py`, parte 4d), nell'ultima sezione, "Schermata, HUD,
-vignetta e icona del kit".
+design exoframe pesante §14), descritto in "Struttura" e in "Telaio pesante"; la stazione di manutenzione un altro
+(`station.py`, parte 4d), descritto in fondo, in "Stazione di manutenzione"; la schermata della stazione, i disegni
+dell'HUD, la vignetta del casco e l'icona del kit di riparazione un altro ancora (`gui.py`, parte 4d), nell'ultima
+sezione, "Schermata, HUD, vignetta e icona del kit".
 
 ## Comandi
 
@@ -18,9 +18,10 @@ Dalla radice del repository (serve Python 3 con numpy, versione in `tools/art/re
     python3 tools/art/build.py --out <dir>     li scrive in <dir>/geo, <dir>/textures/entity, <dir>/animations
     python3 tools/art/build.py --out <dir> --designs frame
                                                solo i design indicati (per esempio il telaio nudo, per le anteprime)
-    python3 -I tools/art/heavy.py --out <dir>  scrive la grafica del telaio pesante in <dir>/geo e
-                                               <dir>/textures/entity e ne stampa le impronte; nel gioco c'e' ancora
-                                               il segnaposto (vedi sotto)
+    python3 -I tools/art/heavy.py --out src/main/resources/assets/redstone_exoframes
+                                               rigenera i tre file del telaio pesante e ne stampa le impronte
+    python3 -I tools/art/heavy.py --out <dir>  li scrive in <dir>/geo e <dir>/textures/entity; --out e' obbligatorio
+                                               (vedi sotto, "Telaio pesante")
     bash tools/check_art.sh                    prove negative e controllo dei nomi, poi rigenera in una cartella
                                                temporanea e confronta; stampa le tre impronte di heavy.py e "OK art"
     python3 tools/art/selftest.py              solo le prove negative dei controlli (vedi sotto)
@@ -47,7 +48,16 @@ File generati (uguali sulle quattro varianti):
   per gli strati di GeckoLib, anche se ha il nome che cercano (`<texture>_glowmask.png`): la mod non li usa.
   `GlowMaskTest` prova le tre proprieta' su cui lo strato conta (la grandezza dell'atlante, trasparenza 0 o 255, i
   colori dell'atlante nei texel accesi);
-- `animations/exoframe.animation.json`: `{"format_version": "1.8.0", "animations": {}}`.
+- `animations/exoframe.animation.json`: `{"format_version": "1.8.0", "animations": {}}`;
+- `geo/exoframe_heavy.geo.json`: la geometria del telaio pesante, `geometry.exoframe_heavy`: le stesse 86 ossa, con gli
+  stessi perni, e 1527 cubi, di cui 116 ruotati;
+- `textures/entity/exoframe_heavy.png`: il suo atlante, 1024x1024;
+- `textures/entity/exoframe_heavy_glowmask.png`: la sua maschera, con 128 texel accesi: la cella, il sensore e le spie
+  del telaio nudo, gli occhi dell'elmo. `GlowMaskTest` ne prova le stesse tre proprieta', e delle due maschere anche che
+  nessun texel dell'elmo lasciato spento sembri acceso (gli occhi rotti, design exoframe pesante §14.4).
+
+I primi quattro li scrive `build.py`, gli altri tre `heavy.py`. Il pesante non ha un file di animazioni suo: il renderer
+usa `exoframe.animation.json` per tutti e due i telai.
 
 Chi ridipinge la tuta (per esempio un pacchetto di risorse con un altro `exoframe.png`) porta anche la sua maschera,
 `exoframe_glowmask.png`: della stessa grandezza del suo atlante, con i texel accesi copiati dal suo atlante e
@@ -77,9 +87,9 @@ scritti uno per uno, e i pixel sono gli stessi con e senza le istruzioni FMA.
 dei blocchi (solo IHDR, IDAT, IEND), IHDR e i pixel decompressi (`tools/art/compare_png.py`), perche' i byte
 compressi cambiano con la build di zlib (per esempio zlib-ng) anche a pixel identici.
 
-La grafica che `heavy.py` genera non e' ancora nel gioco e non ha file con cui confrontarsi: `check_art.sh` confronta le
-tre impronte che stampa con quelle della grafica approvata, scritte accanto al comando, e le mostra sempre, perche'
-anche il registro della CI dica che cosa e' uscito li'. Se un'impronta non torna si cerca la causa, non la si riscrive
+I tre file di `heavy.py` li confronta allo stesso modo, e delle sue tre impronte mostra sempre le righe, anche quando
+tutto torna: cosi' il registro della CI dice ogni volta che cosa e' uscito li'. La grafica del pesante e' quella
+approvata dal proprietario: se un file non torna si cerca la causa, non lo si rigenera per far tornare il controllo
 (design exoframe pesante §14.3 e §14.6).
 
 `build.py` si ferma (uscita 1, senza scrivere nulla) se il modello non passa i controlli di `exo.Model.check()` o
@@ -204,6 +214,15 @@ stesse scatole e stiano ognuna nella sua zona dell'atlante, che braccia e gambe 
 destre (scatole e rettangoli), che le decalcomanie siano piatte e trasparenti, dimensione dell'atlante e UV.
 `SuitScaleTest.matchesTheArtGenerator` confronta `exo.SUIT_SCALE` con la scala del gioco.
 
+`HeavyGeometryTest` (JUnit) legge i file del pesante (design exoframe pesante §14.7). Controlla che le ossa siano quelle
+del telaio di oggi e gli ingombri quelli del design, con le rotazioni; che un cubo ruotato giri su un asse solo, attorno
+al proprio centro e nel verso giusto; che i quattro stati di un pezzo abbiano gli stessi cubi e la sinistra sia lo
+specchio della destra; che ogni toppa stia nella sua fascia dell'atlante, senza coprirne un'altra; che la cella sia
+accesa dietro le sue lamelle e nessun altro cubo le stia davanti; che non ci sia luce su un cubo ruotato o su una zona
+dipinta; che la mano lasci libera l'impugnatura; che il pilota non tocchi nulla e si veda dalla finestra, finche' il
+torso non la chiude. `SuitScaleTest.heavyMatchesTheArtGenerator` confronta `SUIT_SCALE` e `PILOT_LIFT_PX` di
+`heavy_design/checks.py` con la scala e il sollevamento del gioco.
+
 Misure in blocchi: il giocatore e' reso a 15/16, quindi un blocco vale 16 / 0.9375 = 17.07 px di modello non
 scalati, e una misura in px del modello vale px * 1.65 * 0.9375 / 16 blocchi: il telaio nudo e' alto 3.02 blocchi, la
 tuta con i pezzi Rottame 3.09 (misure complete in `docs/arte/README.md`).
@@ -225,12 +244,12 @@ tuta con i pezzi Rottame 3.09 (misure complete in `docs/arte/README.md`).
   geometria, atlante e maschera, con i nomi e i formati di quelli del gioco. Stampa tre impronte, `atlante`, `maschera`
   e `ossa`: le prime 16 cifre dello SHA-256 dei pixel delle due texture e delle ossa della geometria. Se non cambiano,
   il disegno e' lo stesso.
-- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le facce, le ossa, il pilota e la scrittura dei file. La
-  forma e' in `shapes.py` (il cubo, anche ruotato, e le forme composte), `upper.py` (testa e busto) e `limbs.py`
-  (braccia e gambe); `surfaces.py` toglie le facce nascoste e cerca quelle sovrapposte, `atlas.py` da' a ogni faccia il
-  suo rettangolo, `export.py` scrive le ossa, le stesse del segnaposto, e la geometria. La pittura e' in `materials.py`
-  (la base di ogni faccia), `details.py` (giunzioni, fori, bulloni), `shade.py` (l'ombra e il tono) e `wear.py` (gli
-  stati consumati), che `paint.py` mette insieme. `checks.py` controlla l'una e l'altra.
+- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le facce, le ossa, il pilota e la scrittura dei file.
+  La forma e' in `shapes.py` (il cubo, anche ruotato, e le forme composte), `upper.py` (testa e busto) e `limbs.py`
+  (braccia e gambe); `surfaces.py` toglie le facce nascoste e cerca quelle sovrapposte, `atlas.py` da' a ogni faccia
+  il suo rettangolo, `export.py` scrive le ossa, le stesse del telaio di oggi, e la geometria. La pittura e' in
+  `materials.py` (la base di ogni faccia), `details.py` (giunzioni, fori, bulloni), `shade.py` (l'ombra e il tono) e
+  `wear.py` (gli stati consumati), che `paint.py` mette insieme. `checks.py` controlla l'una e l'altra.
 - `preview/`: il visore (vedi sotto).
 
 ## Come un design dichiara ossa, scatole, materiali e regioni di colore
@@ -341,6 +360,21 @@ pezzo dichiarato con le stesse scatole nei quattro stati finisce nella stessa po
 specchiata (`sym`) riusa i rettangoli della sorgente con `uv_size` negativo. Le righe usate le stampa `build.py`
 (`righe usate: ...`).
 
+L'atlante del telaio pesante e' un altro, 1024x1024 e con 4 texel per pixel di modello (`heavy_design/atlas.py`). Anche
+li' ogni fascia si impacchetta a scaffali, dalla faccia piu' alta alla piu' bassa, e una copia specchiata cita il
+rettangolo della faccia da cui viene, con `uv_size` negativo:
+
+| Righe | Contenuto |
+|---|---|
+| 0..223 | telaio nudo (oggi ne usa 45) |
+| 224..255 | le due decalcomanie, 14x14 texel trasparenti |
+| 256..447 | i sei pezzi, stato 0 (oggi 67 righe su 192, come gli altri stati) |
+| 448..639 | stato 1 |
+| 640..831 | stato 2 |
+| 832..1023 | stato 3 |
+
+Si impacchetta il solo stato 0: i rettangoli degli altri stati sono i suoi, 192 righe piu' in basso per stato.
+
 ### Aggiungere un livello
 
 Il generatore oggi fa un livello solo (il Rottame), e chi aggiunge il secondo incontra tre limiti:
@@ -362,8 +396,10 @@ regioni per livello e stato.
 GeckoLib, caricando il file, nega x (`BakedModelFactory`): la faccia `east` di una scatola e' quella a **x minima**
 del file, `west` quella a x massima (lo spike le aveva al contrario). Per ogni faccia `exo.face_frame` dice dove
 cade l'angolo in alto a sinistra del rettangolo e in che direzione crescono u e v; e' ricavato da `VertexSet` e
-`GeoQuad.build` di GeckoLib 4.x e confermato dal visore. Le rotazioni (non usate dal telaio) seguono la stessa
-lettura: GeckoLib usa (-rx, -ry, rz) attorno al perno con x negata, applicate in ordine Z, Y, X.
+`GeoQuad.build` di GeckoLib 4.x e confermato dal visore. Le rotazioni seguono la stessa lettura: GeckoLib usa
+(-rx, -ry, rz) attorno al perno con x negata, applicate in ordine Z, Y, X; nelle coordinate del file un cubo gira quindi
+di (-rx, ry, -rz). Il telaio di oggi non ne ha; nel pesante girano 116 cubi, ognuno su un asse solo e attorno al proprio
+centro, e nessun osso.
 Le facce `down` si scrivono con `uv_size` positivo, a differenza di Blockbench (e dell'esempio di GeckoLib) che usa
 una v negativa: per GeckoLib e' giusto, ma importato in Blockbench e riesportato il sotto apparira' capovolto.
 
@@ -441,39 +477,26 @@ file) e che si piega poco verso l'alto nei due segmenti successivi (+5 gradi). T
 sopra e sotto comprese, facce specchiate (`uv_size` negativo) specchiate. La texture d'esempio e' animata
 (64x192, tre fotogrammi): se il visore la mostra stirata, ha perso la gestione dei fotogrammi.
 
-## Segnaposto del telaio pesante (design exoframe pesante §4.5)
+## Telaio pesante (design exoframe pesante §14)
 
-Finche' la sua grafica non entra nel gioco, il pesante si disegna con un segnaposto: scatole a tinte piatte con le
-misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Il proprietario ha detto si' alle anteprime
-il 18 dicembre 2026 (design exoframe pesante §3.12): la grafica vera, che `heavy.py` genera gia', arriva nel gioco con
-la 4p-3. Il segnaposto lo scrive `heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a
-ogni esecuzione):
-`geo/exoframe_heavy.geo.json` (`geometry.exoframe_heavy`: le 86 ossa della mod con i loro perni, ogni osso con le
-scatole del suo ingombro, tolti i vuoti, cioe' l'abitacolo in ogni osso, la finestra nel telaio del busto e il tunnel
-della cella; nel braccio la mano del pacchetto, 12 cubi dritti nel telaio e vuota nei pezzi, e sotto il gomito
-l'avambraccio non piu' largo di quello vero, con le facce davanti dei pezzi scalate, `n` a z -2, `p1` a -1,95 e `p2` a
--1,75, perche' in prima persona non entrino nella barra degli oggetti (design exoframe pesante §10.4): l'osso `n` dei
-pezzi del braccio, che ha scatole solo li', non tocca piu' il davanti del suo ingombro (z -2,75), ed e' l'eccezione che
-`HeavyPlaceholderGeometryTest` nomina; rientrate di 0,05 px le facce di `p2` che starebbero sullo stesso piano
-di un altro osso disegnato insieme, cioe' il davanti e il dietro del torso, il fianco esterno del braccio e la suola
-della gamba, dal polso al gomito il fianco interno e il gradino del gomito dell'avambraccio, e sotto il gomito il suo
-dietro, tranne la lastra dietro il polso, spessa 0,25 px, che rientrando sarebbe piu' sottile del minimo (design
-exoframe pesante §4.5); e la cella nel telaio del busto),
-`textures/entity/exoframe_heavy.png` (atlante 1024x1024: quattro campioni di 8x8 texel, grigio medio per il telaio,
-grigio chiaro per le zone `p1` e `p2`, grigio scuro per le `n`, trasparente per le decalcomanie, e la faccia dietro
-della cella in rosso a UV (357, 25), 14x6; il resto trasparente) e `textures/entity/exoframe_heavy_glowmask.png`
-(accesa solo la faccia della cella). `check_art.sh` lo rigenera in una cartella temporanea e confronta i tre file come
-quelli di `build.py`; `HeavyPlaceholderGeometryTest` e `GlowMaskTest` ne provano le regole. La grafica del pesante,
-quando arriva, sostituisce gli stessi tre file.
+La grafica del pesante la scrive `heavy.py`: forma, atlante, pittura e controlli stanno in `heavy_design/` ("Struttura",
+sopra). E' quella che il proprietario ha approvato il 24 dicembre 2026, nei quattro stati, sulle immagini di
+`docs/superpowers/specs/anteprime/2026-12-24-m4p3/`: un cambio che si vede chiede un altro si' (design exoframe pesante
+§14.1).
 
-    python3 -I tools/art/heavy_placeholder.py  rigenera i tre file in
-                                               src/main/resources/assets/redstone_exoframes/
-    python3 -I tools/art/heavy_placeholder.py --out <dir>
-                                               li scrive in <dir>/geo e <dir>/textures/entity
+    python3 -I tools/art/heavy.py --out src/main/resources/assets/redstone_exoframes
+                                               rigenera i tre file del gioco
+    python3 -I tools/art/heavy.py --out <dir>  li scrive in <dir>/geo e <dir>/textures/entity
 
-`python3 -I` nasconde i pacchetti dell'utente: numpy va installato per l'interprete (nei suoi pacchetti o in un
-ambiente virtuale), non con `pip install --user`, che farebbe passare `build.py` e fallire `heavy_placeholder.py` a
-meta' di `check_art.sh`.
+- **Una sola opzione**, `--out`, obbligatoria: senza, lo script esce con 2, e una corsa a mano non riscrive per sbaglio
+  i file del gioco. Il resto e' fisso: la cella accesa, gli occhi rossi (`EYE_RGB` in `heavy_design/paint.py`), gli
+  occhi rotti e quanto scurisce ogni stato (`BROKEN_EYE_RGB` e `LEVELS` in `heavy_design/wear.py`).
+- **Un cambio di forma ridipinge tutto cio' che viene dopo** (sopra, l'eccezione a "Stesso input, stessi byte"): si
+  riguarda la tuta intera, non solo la parte toccata. Le tre impronte dicono se il disegno e' cambiato, non dove.
+- **Quanto costa**: circa sei secondi, due terzi per l'ombra dipinta (`heavy_design/shade.py`).
+- **`python3 -I`** nasconde i pacchetti dell'utente: numpy va installato per l'interprete (nei suoi pacchetti o in un
+  ambiente virtuale), non con `pip install --user`, che farebbe passare `build.py` e fallire `heavy.py` a meta' di
+  `check_art.sh`.
 
 ## Stazione di manutenzione (parte 4d)
 

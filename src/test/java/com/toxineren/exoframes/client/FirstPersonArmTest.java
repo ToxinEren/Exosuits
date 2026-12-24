@@ -45,9 +45,8 @@ class FirstPersonArmTest {
     }
 
     /**
-     * Il palmo del pesante (design exoframe pesante §3.5): il centro del cubo del palmo di frameRightArm nel
-     * segnaposto, che ha la mano di quella vera (design exoframe pesante §4.5), meno il perno (-5, 22), con la z:
-     * (-2,125; 8,875; -0,125); il sinistro e' lo specchio in x.
+     * Il palmo del pesante (design exoframe pesante §3.5): il centro del cubo del palmo di frameRightArm nella sua
+     * geometria, meno il perno (-5, 22), con la z: (-2,125; 8,875; -0,125); il sinistro e' lo specchio in x.
      */
     @Test
     void heavyPalmIsTheCentreOfTheHeavyPalmCube() throws IOException {

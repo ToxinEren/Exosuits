@@ -6,7 +6,7 @@ Uso, dalla radice del repository (serve numpy, versione in tools/art/requirement
         scrive <dir>/geo/exoframe_heavy.geo.json, <dir>/textures/entity/exoframe_heavy.png e
         <dir>/textures/entity/exoframe_heavy_glowmask.png
 
-`--out` e' obbligatorio. I tre file del gioco sono ancora quelli di heavy_placeholder.py, con gli stessi nomi.
+`--out` e' obbligatorio. I tre file del gioco si rigenerano con --out src/main/resources/assets/redstone_exoframes.
 
 Forma, atlante e pittura stanno nel pacchetto heavy_design. Il programma stampa tre righe, `atlante`, `maschera` e
 `ossa`, con le prime 16 cifre di un'impronta SHA-256: dei pixel delle due texture (RGBA, riga per riga, non del file

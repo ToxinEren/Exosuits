@@ -17,9 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * posto di quello del giocatore in prima persona (design, par. 13). Senza stato e senza logica: ogni aggancio e' una
  * chiamata a {@link PilotPose} o a {@link FirstPersonArm}.
  * <p>
- * Il sollevamento si aggancia in coda a {@code scale(AbstractClientPlayer, PoseStack, float)} (non al ponte che prende
- * un {@code LivingEntity}): {@code LivingEntityRenderer.render} lo chiama dentro il proprio push/pop, dopo le rotazioni
- * della posa, quindi la traslazione e' nello spazio del modello e sparisce con quel pop, senza nulla da annullare.
+ * Il sollevamento, e lo spostamento di chi e' accovacciato nel pesante (design exoframe pesante §14.13), si agganciano
+ * insieme in coda a {@code scale(AbstractClientPlayer, PoseStack, float)} (non al ponte che prende un
+ * {@code LivingEntity}): {@code LivingEntityRenderer.render} lo chiama dentro il proprio push/pop, dopo le rotazioni
+ * della posa, quindi le due traslazioni sono nello spazio del modello e spariscono con quel pop, senza nulla da
+ * annullare.
  * <p>
  * Bersagli verificati con javap sui jar di 1.20.1 e 1.21.1, vanilla e con le patch di Forge e NeoForge: {@code scale}
  * ha un solo {@code return} e una sola chiamata, dal ponte, tra il push e il pop di

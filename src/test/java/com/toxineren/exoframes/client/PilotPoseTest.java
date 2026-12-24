@@ -2,6 +2,7 @@ package com.toxineren.exoframes.client;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,7 +40,7 @@ class PilotPoseTest {
     /** Il taglio della mano della tuta di oggi: i cubi che finiscono sotto il polso. */
     static final double HAND_CUT = 11.25;
 
-    /** La geometria del segnaposto del pesante (design exoframe pesante §4.5), con la mano di quella vera. */
+    /** La geometria generata del pesante (design exoframe pesante §14.5). */
     static final String HEAVY_GEO = "/assets/redstone_exoframes/geo/exoframe_heavy.geo.json";
 
     /**
@@ -288,10 +289,9 @@ class PilotPoseTest {
      * L'oggetto nel pugno del pesante (design exoframe pesante §3.5, §10.4): con l'impugnatura della sua tabella
      * (0,75 in fuori, 0 lungo il braccio, +0,75 in z) il punto d'impugnatura del gioco base va in (-6,75; 12; -1,25)
      * per il braccio destro (x = -5 - 1 - 0,75, y = 22 - (10 + 0), z = -2 + 0,75), nella base della terza colonna di
-     * dita della mano del segnaposto, che ha i cubi di quella vera (design exoframe pesante §4.5), ad almeno 0,25 da
-     * ogni faccia; il sinistro e' lo specchio. Il taglio a y <= 14,25 prende i 12 cubi della mano. Con la terna del
-     * pacchetto (1,125 in fuori, 0, 0) il punto, (-7,125; 12; -2), cade fuori dalla mano: fra due colonne di dita e
-     * davanti a loro.
+     * dita, ad almeno 0,25 da ogni faccia; il sinistro e' lo specchio. Il taglio a y <= 14,25 prende i 12 cubi della
+     * mano, tutti dritti ({@link #handCubes}). Con la terna del pacchetto (1,125 in fuori, 0, 0) il punto, (-7,125; 12;
+     * -2), cade fuori dalla mano: fra due colonne di dita e davanti a loro.
      */
     @Test
     void heavyGripFallsInsideTheHeavyHand() throws IOException {
@@ -348,7 +348,8 @@ class PilotPoseTest {
 
     /**
      * I cubi della mano di un osso del telaio nella geometria data: quelli che finiscono sotto il polso, entro il
-     * taglio (y <= 11,25 per la tuta di oggi, 14,25 per il pesante).
+     * taglio (y <= 11,25 per la tuta di oggi, 14,25 per il pesante). Nessuno e' ruotato: i conti sulle scatole non
+     * vedrebbero la rotazione, e direbbero di si' per un punto che ne e' fuori (design exoframe pesante §14.7).
      */
     static List<double[]> handCubes(String geo, String bone, double cut) throws IOException {
         List<double[]> cubes = new ArrayList<>();
@@ -371,6 +372,7 @@ class PilotPoseTest {
                             max[i] = min[i] + c.getAsJsonArray("size").get(i).getAsDouble();
                         }
                         if (max[1] <= cut) {
+                            assertFalse(c.has("rotation"), "rotated cube in the hand of " + bone + ": " + c);
                             cubes.add(new double[] {min[0], min[1], min[2], max[0], max[1], max[2]});
                         }
                     }

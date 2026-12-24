@@ -1,32 +1,43 @@
 package com.toxineren.exoframes.art;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
  * Le maschere luminose della tuta contro i loro atlanti: quella del telaio di oggi, generata da tools/art/build.py, e
- * quella del segnaposto del pesante, generata da tools/art/heavy_placeholder.py (design exoframe pesante §4.5). Il
- * renderer della tuta ridisegna il modello con la maschera della sua corporatura, a luce piena e con il tipo di
- * disegno della tuta, quindi alla stessa profondita': dove la maschera e' accesa ridisegna sopra la tuta i colori
- * dell'atlante, altrove non disegna nulla (design M4 §16). Regge solo se la maschera ha la grandezza dell'atlante, una
- * trasparenza 0 o 255 e, nei texel accesi, i colori dell'atlante: queste prove tengono ferme le tre proprieta' per le
- * due coppie, ciascuna nominata nei messaggi dal percorso della sua maschera. Il percorso della maschera e' un
- * contratto fra il generatore e il renderer, provato nel client vero.
+ * quella del pesante, generata da tools/art/heavy.py (design exoframe pesante §14.5). Il renderer della tuta ridisegna
+ * il modello con la maschera della sua corporatura, a luce piena e con il tipo di disegno della tuta, quindi alla
+ * stessa profondita': dove la maschera e' accesa ridisegna sopra la tuta i colori dell'atlante, altrove non disegna
+ * nulla (design M4 §16). Regge solo se la maschera ha la grandezza dell'atlante, una trasparenza 0 o 255 e, nei texel
+ * accesi, i colori dell'atlante: queste prove tengono ferme le tre proprieta' per le due coppie, ciascuna nominata nei
+ * messaggi dal percorso della sua maschera. L'ultima guarda i texel che la maschera lascia spenti: quelli dell'elmo non
+ * devono sembrare accesi. Il percorso della maschera e' un contratto fra il generatore e il renderer, provato nel
+ * client vero.
  */
 class GlowMaskTest {
 
     private static final String ENTITY_TEXTURES = "/assets/redstone_exoframes/textures/entity/";
+    private static final String GEOMETRIES = "/assets/redstone_exoframes/geo/";
 
     /** Le coppie lette: quella del telaio di oggi, poi quella del pesante. */
     private static final List<Pair> PAIRS = new ArrayList<>();
@@ -34,7 +45,8 @@ class GlowMaskTest {
     @BeforeAll
     static void load() throws IOException {
         PAIRS.add(pair("exoframe", "python3 tools/art/build.py"));
-        PAIRS.add(pair("exoframe_heavy", "python3 -I tools/art/heavy_placeholder.py"));
+        PAIRS.add(pair("exoframe_heavy",
+                "python3 -I tools/art/heavy.py --out src/main/resources/assets/redstone_exoframes"));
     }
 
     @Test
@@ -92,6 +104,34 @@ class GlowMaskTest {
         }
     }
 
+    /**
+     * Un occhio rotto non sembra acceso (design exoframe pesante §14.4). Non sta nella maschera, quindi con la cella
+     * vuota non si spegne insieme agli altri: di un rosso vivo brillerebbe piu' di quelli sani. Nessun texel dell'elmo
+     * fuori dalla maschera e' rosso per la regola della misura {@code luci} (tools/client/arm_measure.sh).
+     */
+    @Test
+    void brokenEyesAreNotRed() {
+        for (Pair pair : PAIRS) {
+            Set<String> red = new LinkedHashSet<>();
+            for (int[] patch : pair.helmet()) {
+                for (int v = patch[1]; v < patch[3]; v++) {
+                    for (int u = patch[0]; u < patch[2]; u++) {
+                        if (pair.mask().getRGB(u, v) >>> 24 == 0 && looksLit(pair.atlas().getRGB(u, v))) {
+                            red.add("(" + u + ", " + v + ")");
+                        }
+                    }
+                }
+            }
+            assertEquals(Set.of(), red, "red texels (u, v) of the helmet that " + pair.path() + " does not light");
+        }
+    }
+
+    /** La regola di {@code luci}: il rosso oltre 0,2, il verde e il blu sotto 0,45 volte il rosso. */
+    private static boolean looksLit(int rgb) {
+        int red = rgb >> 16 & 0xFF;
+        return red > 0.2 * 255 && (rgb >> 8 & 0xFF) < 0.45 * red && (rgb & 0xFF) < 0.45 * red;
+    }
+
     /** Vero se la maschera accende almeno un texel (alfa 255). */
     private static boolean lightsSomeTexel(BufferedImage mask) {
         for (int v = 0; v < mask.getHeight(); v++) {
@@ -104,10 +144,44 @@ class GlowMaskTest {
         return false;
     }
 
-    /** L'atlante {@code <name>.png} e la sua maschera {@code <name>_glowmask.png}, fra le texture delle entita'. */
+    /**
+     * L'atlante {@code <name>.png} e la sua maschera {@code <name>_glowmask.png}, fra le texture delle entita', con le
+     * toppe che la geometria {@code <name>.geo.json} da' all'elmo.
+     */
     private static Pair pair(String name, String regenerate) throws IOException {
         String mask = ENTITY_TEXTURES + name + "_glowmask.png";
-        return new Pair(mask, read(ENTITY_TEXTURES + name + ".png", regenerate), read(mask, regenerate));
+        return new Pair(mask, read(ENTITY_TEXTURES + name + ".png", regenerate), read(mask, regenerate),
+                helmetPatches(GEOMETRIES + name + ".geo.json", regenerate));
+    }
+
+    /** Le toppe delle facce dell'elmo, in ogni stato e zona, ciascuna come {u0, v0, u1, v1} in texel. */
+    private static List<int[]> helmetPatches(String path, String regenerate) throws IOException {
+        List<int[]> patches = new ArrayList<>();
+        try (InputStream in = GlowMaskTest.class.getResourceAsStream(path)) {
+            assertNotNull(in, "missing resource: " + path + " (regenerate with " + regenerate + ")");
+            JsonObject geometry = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+            for (JsonElement element : geometry.getAsJsonArray("bones")) {
+                JsonObject bone = element.getAsJsonObject();
+                if (!bone.get("name").getAsString().startsWith("pieceHelmet_")) {
+                    continue;
+                }
+                for (JsonElement cube : bone.getAsJsonArray("cubes")) {
+                    for (JsonElement face : cube.getAsJsonObject().getAsJsonObject("uv").asMap().values()) {
+                        JsonArray start = face.getAsJsonObject().getAsJsonArray("uv");
+                        JsonArray size = face.getAsJsonObject().getAsJsonArray("uv_size");
+                        int u = start.get(0).getAsInt();
+                        int v = start.get(1).getAsInt();
+                        int width = size.get(0).getAsInt();
+                        int height = size.get(1).getAsInt();
+                        patches.add(new int[] {Math.min(u, u + width), Math.min(v, v + height),
+                            Math.max(u, u + width), Math.max(v, v + height)});
+                    }
+                }
+            }
+        }
+        assertFalse(patches.isEmpty(), "no face of the helmet in " + path);
+        return patches;
     }
 
     private static BufferedImage read(String path, String regenerate) throws IOException {
@@ -119,7 +193,7 @@ class GlowMaskTest {
         }
     }
 
-    /** Una coppia letta: il percorso della maschera, per i messaggi, l'atlante e la maschera. */
-    private record Pair(String path, BufferedImage atlas, BufferedImage mask) {
+    /** Una coppia letta: il percorso della maschera, per i messaggi, l'atlante, la maschera e le toppe dell'elmo. */
+    private record Pair(String path, BufferedImage atlas, BufferedImage mask, List<int[]> helmet) {
     }
 }

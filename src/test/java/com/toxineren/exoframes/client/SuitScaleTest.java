@@ -29,6 +29,9 @@ class SuitScaleTest {
     /** Il generatore della grafica, che ha la sua copia della scala. */
     private static final String ART_GENERATOR = "tools/art/exo.py";
 
+    /** I controlli del generatore del pesante, che hanno la loro copia della scala e del sollevamento. */
+    private static final String HEAVY_ART_CHECKS = "tools/art/heavy_design/checks.py";
+
     @Test
     void raiseAlignsTheHeadPivots() {
         // Il perno di testa e busto (y = 24 px) della tuta in scala attorno ai piedi finisce a 24 * S: il pilota
@@ -111,10 +114,27 @@ class SuitScaleTest {
      */
     @Test
     void matchesTheArtGenerator() throws IOException {
-        String exo = Files.readString(findInRepository(ART_GENERATOR), StandardCharsets.UTF_8);
-        Matcher m = Pattern.compile("(?m)^SUIT_SCALE = ([0-9]+(?:\\.[0-9]+)?)$").matcher(exo);
-        assertTrue(m.find(), "SUIT_SCALE non trovato in " + ART_GENERATOR);
-        assertEquals(Float.parseFloat(m.group(1)), SuitScale.S, 0f);
+        assertEquals(constantIn(ART_GENERATOR, "SUIT_SCALE"), SuitScale.S, 0f);
+    }
+
+    /**
+     * Lo stesso per il pesante (design exoframe pesante §14.7): i controlli del suo generatore mettono il pilota
+     * nell'abitacolo con la scala e il sollevamento con cui il gioco disegna la tuta e il pilota.
+     */
+    @Test
+    void heavyMatchesTheArtGenerator() throws IOException {
+        BuildLook heavy = BuildLook.HEAVY;
+
+        assertEquals(constantIn(HEAVY_ART_CHECKS, "SUIT_SCALE"), heavy.scale(), 0f, "scale of the heavy suit");
+        assertEquals(constantIn(HEAVY_ART_CHECKS, "PILOT_LIFT_PX"), heavy.pilotRaisePx(), 0f, "raise of its pilot");
+    }
+
+    /** Il numero di una costante di uno script, scritta da sola sulla sua riga: "NOME = numero". */
+    private static float constantIn(String script, String name) throws IOException {
+        String text = Files.readString(findInRepository(script), StandardCharsets.UTF_8);
+        Matcher m = Pattern.compile("(?m)^" + name + " = ([0-9]+(?:\\.[0-9]+)?)$").matcher(text);
+        assertTrue(m.find(), name + " not found in " + script);
+        return Float.parseFloat(m.group(1));
     }
 
     /** Un file del repository, cercato risalendo dalla cartella di lavoro (i test girano in versions/<variante>). */

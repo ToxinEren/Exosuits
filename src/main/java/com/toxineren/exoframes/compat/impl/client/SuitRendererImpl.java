@@ -229,9 +229,12 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
     private static final class GlowLayer extends GeoRenderLayer<SuitModelItem> {
         /**
          * Il colore della passata a luci spente, 0,22 su ogni canale, che si moltiplica per quello dell'osso e del
-         * texel (design exoframe pesante §12.8): il rosso della cella, (214, 36, 24), diventa (47, 8, 5), scuro quanto
-         * le spie morte dipinte nei pezzi critici e rotti. Da 0,24 in su la misura {@code luci} di
-         * tools/client/arm_measure.sh conterebbe di nuovo accesi dei texel della maschera.
+         * texel (design exoframe pesante §12.8): gli occhi del pesante, (255, 40, 32), il rosso piu' vivo delle due
+         * maschere, diventano (56, 9, 7), scuri quasi quanto le spie morte dipinte nei pezzi critici e rotti. Non si
+         * schiarisce (design exoframe pesante §14.4). La misura {@code luci} di tools/client/arm_measure.sh conta
+         * acceso un rosso da 52 in su: su una faccia verticale, come negli scatti, nessun texel fino a 0x46; su una
+         * girata in su, che prende tutta la luce, quelli con il rosso da 239, e per non contarne nessuno il limite
+         * sarebbe 0x39 con le spie del pesante, 0x37 con la cella e 0x34 con gli occhi.
          */
         private static final Color UNLIT_COLOR = Color.ofOpaque(0x383838);
 
