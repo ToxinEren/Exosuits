@@ -46,7 +46,7 @@ import net.minecraft.world.phys.shapes.Shapes;
  * ({@link #registerNet()}).
  */
 public final class FrameEntry {
-    /** Messaggio sulla barra delle azioni quando il telaio non ha una cella con carica. */
+    /** Messaggio sulla barra delle azioni a chi vuole entrare da fuori in un telaio senza una cella con carica. */
     public static final String NO_CELL = "message." + RedstoneExoframes.MOD_ID + ".no_cell";
     /** Messaggio sulla barra delle azioni a chi e' gia' dentro un telaio. */
     public static final String ALREADY_INSIDE = "message." + RedstoneExoframes.MOD_ID + ".already_inside";
@@ -85,16 +85,23 @@ public final class FrameEntry {
     }
 
     /**
-     * Mette il giocatore dentro il telaio, sul server. Rifiuti, in quest'ordine, ciascuno con il suo messaggio e
-     * senza toccare nulla: senza permesso ({@link FrameInteractions#LOCKED}); senza una cella con carica
-     * ({@link #NO_CELL}); il giocatore indossa gia' un telaio ({@link #ALREADY_INSIDE}); il riquadro in piedi della
-     * corporatura del record nel punto del telaio ({@link SuitSize#standingBox(FrameBuild, Vec3)}: 0,8 x 2,97 il telaio
-     * di oggi, 0,8 x 4,95 il pesante, design exoframe pesante §3.3) non e' libero ({@link ExoframeItem#NO_ROOM}): per
-     * entrare nel pesante servono cinque blocchi liberi; il telaio contiene ancora armatura stivata che si legge
-     * (lasciata da una morte) e il giocatore non ne e' il proprietario, o il telaio non ne ha uno
-     * ({@link #HOLDS_ARMOR}): quell'armatura esce solo con un atto voluto, il clic accovacciato di chi puo' toccare il
-     * telaio, e non resta mai a terra a sparire. Se il record non e' piu' piazzato o sta in un'altra dimensione, o il
-     * giocatore e' morto o spettatore, non succede nulla e non si dice nulla.
+     * Mette il giocatore dentro il telaio, sul server. Rifiuti, in quest'ordine, ciascuno con il suo messaggio e senza
+     * toccare nulla: senza permesso ({@link FrameInteractions#LOCKED}); senza una cella con carica, per chi ha gli
+     * occhi fuori dal riquadro del telaio ({@link #NO_CELL}; vedi sotto); il giocatore indossa gia' un telaio
+     * ({@link #ALREADY_INSIDE}); il riquadro in piedi della corporatura del record nel punto del telaio
+     * ({@link SuitSize#standingBox(FrameBuild, Vec3)}: 0,8 x 2,97 il telaio di oggi, 0,8 x 4,95 il pesante, design
+     * exoframe pesante §3.3) non e' libero ({@link ExoframeItem#NO_ROOM}): per entrare nel pesante servono cinque
+     * blocchi liberi; il telaio contiene ancora armatura stivata che si legge (lasciata da una morte) e il giocatore
+     * non ne e' il proprietario, o il telaio non ne ha uno ({@link #HOLDS_ARMOR}): quell'armatura esce solo con un atto
+     * voluto, il clic accovacciato di chi puo' toccare il telaio, e non resta mai a terra a sparire. Se il record non
+     * e' piu' piazzato o sta in un'altra dimensione, o il giocatore e' morto o spettatore, non succede nulla e non si
+     * dice nulla.
+     * <p>
+     * La cella non si guarda per chi ha gli occhi nel riquadro del telaio ({@link #eyesInside}, design exoframe pesante
+     * §12.14): entra anche a 0 RE o senza cella. E' chi e' uscito dove il passo fuori ({@link #stepOut}) non trova un
+     * posto, come in un pozzo largo un blocco: da li' la mira prende sempre il telaio e mai un blocco, quindi senza
+     * rientrare non potrebbe ne' scavare ne' posare nulla, e resterebbe chiuso li'. Vale anche all'aperto: il telaio
+     * non e' un ostacolo, e chi puo' usarlo e ci cammina dentro lo indossa a secco.
      * <p>
      * Poi, nello stesso tick: {@link FrameStateAccess#enter}, e se rifiuta ci si ferma; l'armatura gia' stivata nel
      * telaio (quella lasciata dal proprietario morendo) resta nel record e torna all'uscita come il resto, quindi
@@ -130,8 +137,10 @@ public final class FrameEntry {
             FrameInteractions.tell(player, FrameInteractions.LOCKED);
             return false;
         }
+        FrameBuild build = record.state().build();
+        Vec3 spot = record.position();
         EnergyCell cell = record.state().cell();
-        if (cell == null || cell.isEmpty()) {
+        if ((cell == null || cell.isEmpty()) && !eyesInside(player, build, spot)) {
             FrameInteractions.tell(player, NO_CELL);
             return false;
         }
@@ -139,8 +148,7 @@ public final class FrameEntry {
             FrameInteractions.tell(player, ALREADY_INSIDE);
             return false;
         }
-        Vec3 spot = record.position();
-        if (!level.noCollision(frame, SuitSize.standingBox(record.state().build(), spot))) {
+        if (!level.noCollision(frame, SuitSize.standingBox(build, spot))) {
             FrameInteractions.tell(player, ExoframeItem.NO_ROOM);
             return false;
         }
@@ -153,7 +161,7 @@ public final class FrameEntry {
             return false;
         }
         stowWornArmor(player, frames);
-        dress(player, record.state().build(), SuitSummary.of(record.state()));
+        dress(player, build, SuitSummary.of(record.state()));
         player.stopRiding();
         player.teleportTo(level, spot.x, spot.y, spot.z, record.yaw(), player.getXRot());
         frame.discard();
@@ -367,8 +375,7 @@ public final class FrameEntry {
     private static void stepOut(ServerPlayer player, RestingSpot spot, FrameBuild build) {
         Vec3 frame = spot.position();
         ServerLevel level = player.serverLevel();
-        if (spot.level() != level || player.isPassenger()
-                || !SuitSize.standingBox(build, frame).contains(player.getEyePosition())) {
+        if (spot.level() != level || player.isPassenger() || !eyesInside(player, build, frame)) {
             return;
         }
         double yaw = Math.toRadians(player.getYRot());
@@ -385,6 +392,15 @@ public final class FrameEntry {
                 return;
             }
         }
+    }
+
+    /**
+     * Vero se gli occhi del giocatore stanno nel riquadro in piedi di un telaio della corporatura {@code build} con i
+     * piedi in {@code frame}: da li' ogni suo clic prende quel telaio, mai un blocco. All'uscita vuol dire un passo
+     * fuori ({@link #stepOut}), al ritorno un ingresso che non guarda la cella ({@link #enter}).
+     */
+    private static boolean eyesInside(ServerPlayer player, FrameBuild build, Vec3 frame) {
+        return SuitSize.standingBox(build, frame).contains(player.getEyePosition());
     }
 
     /**

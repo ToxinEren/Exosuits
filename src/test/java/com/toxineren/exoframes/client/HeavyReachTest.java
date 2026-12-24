@@ -69,6 +69,21 @@ class HeavyReachTest {
     }
 
     @Test
+    void jumpingTowerIsOutOfReach() {
+        // in un salto i piedi stanno abbastanza in alto da posarci sotto un blocco intero dal terzo tick, a 1,0013 dal
+        // pavimento, all'ottavo, a 1,0244: da li' il centro del blocco su cui si posa e' gia' oltre 5,95 dagli occhi in
+        // piedi, che contano anche da accovacciati (design exoframe pesante §12.14)
+        for (double eyes : new double[] {STANDING_EYES, CROUCHING_EYES}) {
+            assertTrue(floorBelow(1.0013, eyes),
+                    "feet 1.0013 above the floor, 5.9563 from the standing eyes, eyes at " + eyes);
+            assertTrue(floorBelow(1.0244, eyes),
+                    "feet 1.0244 above the floor, 5.9794 from the standing eyes, eyes at " + eyes);
+            assertFalse(floorBelow(0.99, eyes),
+                    "feet 0.99 above the floor, 5.945 from the standing eyes, eyes at " + eyes);
+        }
+    }
+
+    @Test
     void onlyTheHeavyDiscards() {
         for (double eyes : new double[] {STANDING_EYES, CROUCHING_EYES, CRAWLING_EYES}) {
             for (int[] cell : COURSE_CELLS) {
@@ -90,6 +105,11 @@ class HeavyReachTest {
         assertEquals(20.25, HeavyReach.entityRangeSqr(true, false, 9.0), EPS, "heavy squared entity range");
         assertEquals(9.0, HeavyReach.entityRangeSqr(true, true, 9.0), "heavy squared entity range in creative");
         assertEquals(9.0, HeavyReach.entityRangeSqr(false, false, 9.0), "squared entity range without the heavy");
+    }
+
+    /** Lo scarto del blocco sotto i piedi, con i piedi al centro della sua cella e a {@code height} dalla sua cima. */
+    private static boolean floorBelow(double height, double eyes) {
+        return HeavyReach.discards(FrameBuild.HEAVY, 0.5, -60.0 + height, 0.5, 0, -61, 0, eyes);
     }
 
     /** Lo scarto di una cella del percorso, con i piedi in (0,5; -60; 0,2) e gli occhi dati. */

@@ -150,8 +150,9 @@ public final class FramePlacement {
     /**
      * Rifa' il riassunto visivo dell'entita' di un telaio piazzato dallo stato del suo record, dopo un cambio (le mani,
      * la stazione): se il record e' piazzato e il livello ha la sua entita' ({@code getEntity} con l'identita' del
-     * telaio). Altrimenti non fa nulla: un'entita' che non e' caricata prende il riassunto dal record quando torna, al
-     * suo primo tick, e una che manca la ricrea il riallineamento con il riassunto del record ({@link #spawnView}).
+     * telaio). Altrimenti non fa nulla: un'entita' che non e' caricata prende il riassunto dal record quando si rilegge
+     * dal disco, prima di ogni tick (design exoframe pesante §12.14), e una che manca la ricrea il riallineamento con
+     * il riassunto del record ({@link #spawnView}).
      */
     public static void refreshView(ServerLevel level, UUID frameId) {
         Objects.requireNonNull(level, "level must not be null");

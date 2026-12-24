@@ -99,8 +99,8 @@ public final class ExoframeEntity extends CompatEntity {
      * Al primo tick sul server (l'entita' e' gia' nel livello) si confronta con il registro: senza un record piazzato
      * con la sua identita', con il record in un'altra dimensione, o con un tipo che non e' quello della corporatura
      * del record, si elimina (il riallineamento la ricrea dove deve stare, del tipo giusto); altrimenti si porta nel
-     * punto e con l'orientamento del record e ne prende il riassunto visivo, che non sta nell'NBT e dopo un
-     * caricamento manca.
+     * punto e con l'orientamento del record e ne prende il riassunto visivo, che un'entita' riletta dal disco ha gia'
+     * ({@link #readAdditionalSaveData}).
      */
     @Override
     public void tick() {
@@ -206,9 +206,19 @@ public final class ExoframeEntity extends CompatEntity {
         return getBoundingBox().inflate(margin, 0.0, margin);
     }
 
+    /**
+     * Nel tag non c'e' nulla di proprio: il contenuto sta nel registro, l'identita' e' l'UUID vanilla, che qui il gioco
+     * ha gia' letto. Con quella si prende subito dal record piazzato, se c'e', il riassunto visivo (design exoframe
+     * pesante §12.14): il gioco puo' mandare l'entita' a un client prima del suo primo tick, che in un chunk visto da
+     * lontano non arriva finche' un giocatore non si avvicina. Solo sul thread del server: le strutture creano entita'
+     * anche dai thread che generano il mondo, e li' il registro non si legge.
+     */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        // nulla di proprio: il contenuto sta nel registro, l'identita' e' l'UUID vanilla
+        if (level() instanceof ServerLevel serverLevel && serverLevel.getServer().isSameThread()) {
+            Compat.frameState().placed(serverLevel.getServer(), frameId())
+                    .ifPresent(frame -> setSummary(SuitSummary.of(frame.state())));
+        }
     }
 
     @Override

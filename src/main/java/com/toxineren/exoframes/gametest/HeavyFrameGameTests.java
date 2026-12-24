@@ -69,6 +69,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -83,11 +84,12 @@ import net.minecraft.world.phys.Vec3;
  * il riquadro del pesante, lo smontaggio a mano da terra, elmo compreso (§12.6), la raccolta che da' l'oggetto del
  * pesante e l'oggetto che piazza un pesante, con cinque blocchi liberi, anche sulla stazione, e con il proprietario e
  * le bandierine che porta (design exoframe pesante §3.3, §6); la posa, l'uscita e il passo fuori che vedono la testa di
- * un pesante anche quando i suoi piedi stanno nella sezione di entita' di sotto ({@link HeavyUnderABorder}, §12.12). Le
- * prove dei segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo
- * {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso del pesante le farebbe passare a vuoto.
- * Infine la portata, che segue la corporatura con i modificatori degli attributi (design exoframe pesante §3.4). Ogni
- * test mette i suoi giocatori in sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
+ * un pesante anche quando i suoi piedi stanno nella sezione di entita' di sotto ({@link HeavyUnderABorder}, §12.12);
+ * l'arrivo da un portale con i piedi dentro il pavimento (§12.14). Le prove dei segnaposto nominano gli id dei due
+ * torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un
+ * predicato che dimenticasse il torso del pesante le farebbe passare a vuoto. Infine la portata, che segue la
+ * corporatura con i modificatori degli attributi (design exoframe pesante §3.4). Ogni test mette i suoi giocatori in
+ * sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
  * ({@link SlotGuard#tick}, {@link SuitSize#tick}, {@link SuitTick#tick}) si chiamano a mano, come dice
  * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
@@ -176,6 +178,7 @@ public final class HeavyFrameGameTests {
         add(tests, "steppingOutSeesAHeavyAcrossASection", HeavyFrameGameTests::steppingOutSeesAHeavyAcrossASection);
         add(tests, "steppingOutOfAHeavyInTheAirUsesItsBox",
                 HeavyFrameGameTests::steppingOutOfAHeavyInTheAirUsesItsBox);
+        add(tests, "arrivalInsideTheFloorIsLiftedOntoIt", HeavyFrameGameTests::arrivalInsideTheFloorIsLiftedOntoIt);
         add(tests, "reachModifiersFollowTheBuild", HeavyFrameGameTests::reachModifiersFollowTheBuild);
         return tests;
     }
@@ -1069,6 +1072,93 @@ public final class HeavyFrameGameTests {
             removeFramesAndDrops(helper);
         }
         helper.succeed();
+    }
+
+    /**
+     * Da un portale si arriva sul pavimento e non dentro (design exoframe pesante §12.14): il gioco rimette chi viaggia
+     * alla sua altezza nel portale di partenza in proporzione al suo riquadro, e il pesante, piu' alto dei tre blocchi
+     * di un portale nuovo, puo' arrivare con i piedi fino a 1,95 sotto il pavimento, dove non sta nemmeno a carponi. Un
+     * pavimento di pietra spesso tre, tre blocchi d'aria sopra e un soffitto; il giocatore nel pesante con i piedi 1,95
+     * sotto la cima del pavimento. Un tick senza cambio di dimensione non lo muove; il tick che la vede cambiata lo
+     * porta sulla cima, con la stessa x e la stessa z, e al suo tick il gioco lo mette a carponi. Ci resta anche alla
+     * fine del tick della connessione, dove il gioco rimette il giocatore dov'era all'inizio se nessuno gli dice che si
+     * e' spostato. Lo stesso cambio non lo muove con i piedi gia' sul pavimento, ne' a mezz'aria sopra il pavimento,
+     * ne' cosi' in basso che la cima e' oltre i due posti che si provano.
+     */
+    private static void arrivalInsideTheFloorIsLiftedOntoIt(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        long t0 = now(helper);
+        try {
+            for (int x = 2; x <= 4; x++) {
+                for (int z = 2; z <= 4; z++) {
+                    for (int y : new int[] {0, 1, 2, 6}) {
+                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                    }
+                }
+            }
+            DebugWear.wear(player, FrameBuild.HEAVY, sixScrapPieces());
+            SuitSize.tick(player);
+            Vec3 floor = helper.absoluteVec(new Vec3(3.3, 3.0, 3.6));
+            Vec3 inTheFloor = floor.add(0.0, -1.95, 0.0);
+
+            player.moveTo(inTheFloor.x, inTheFloor.y, inTheFloor.z, 0f, 0f);
+            SuitTick.tick(player, t0);
+            helper.assertTrue(player.position().equals(inTheFloor), "a tick in the same dimension moved the player "
+                    + "from " + inTheFloor + " to " + player.position());
+
+            Vec3 arrived = arriveFromTheNether(helper, player, inTheFloor, t0 + 1);
+            helper.assertTrue(arrived.equals(floor), "arrived with the feet 1.95 below the floor at " + floor
+                    + ", the player is at " + arrived);
+            player.doTick();
+            helper.assertTrue(player.getPose() == Pose.SWIMMING && player.position().equals(floor),
+                    "the heavy lifted onto the floor is not crawling on it: " + size(player) + " at "
+                            + player.position());
+
+            returnFromTheNether(helper, player, inTheFloor, t0 + 3);
+            player.connection.tick();
+            helper.assertTrue(player.getPose() == Pose.SWIMMING && player.position().equals(floor),
+                    "after the tick of his connection the heavy who arrived 1.95 below the floor at " + floor
+                            + " is at " + player.position() + ": " + size(player));
+
+            for (double height : new double[] {0.0, 0.4, -2.95}) {
+                Vec3 feet = floor.add(0.0, height, 0.0);
+                arrived = arriveFromTheNether(helper, player, feet, t0 + 5);
+                helper.assertTrue(arrived.equals(feet), "arrived with the feet " + height + " from the floor, the "
+                        + "player was moved from " + feet + " to " + arrived);
+            }
+        } finally {
+            cleanUp(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Un viaggio fino a {@code feet} ({@link #returnFromTheNether}) e il tick della mod che vede la dimensione
+     * cambiata. Da' dove sta il giocatore alla fine.
+     */
+    private static Vec3 arriveFromTheNether(GameTestHelper helper, ServerPlayer player, Vec3 feet, long now) {
+        returnFromTheNether(helper, player, feet, now);
+        SuitTick.tick(player, now + 1);
+        return player.position();
+    }
+
+    /**
+     * Un viaggio fino a {@code feet} senza il tick che lo vede, tutto nello stesso tick del server: un tick della mod
+     * nel Nether e il ritorno. Il livello non vede mai il giocatore nell'altra dimensione, e il Nether del server di
+     * test li' non ha blocchi caricati.
+     */
+    private static void returnFromTheNether(GameTestHelper helper, ServerPlayer player, Vec3 feet, long now) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "no nether on the test server");
+        player.moveTo(feet.x, feet.y, feet.z, 0f, 0f);
+        try {
+            player.setServerLevel(nether);
+            SuitTick.tick(player, now);
+        } finally {
+            player.setServerLevel(helper.getLevel());
+        }
+        helper.assertTrue(player.position().equals(feet), "premise: the tick in the Nether moved the player from "
+                + feet + " to " + player.position());
     }
 
     /**

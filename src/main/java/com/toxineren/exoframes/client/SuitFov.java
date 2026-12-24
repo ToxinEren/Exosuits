@@ -22,8 +22,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  * pesante. Senza torso la lentezza rimasta della tuta si toglie comunque: a chi esce arrivano prima gli slot e poi,
  * fino a due tick dopo, gli attributi, e contarla in quell'intervallo farebbe scattare la visuale e tornare indietro.
  * <p>
- * Il conto e' una funzione pura del pacchetto, provata senza il gioco. Il punto d'ingresso, chiamato a ogni tick, non
- * lancia: una {@code RuntimeException} va nel log una volta per avvio del client, e resta il valore del gioco.
+ * La scelta e il conto sono funzioni pure del pacchetto, provate senza il gioco. Il punto d'ingresso, chiamato a ogni
+ * tick, non lancia: una {@code RuntimeException} va nel log una volta per avvio del client, e resta il valore del
+ * gioco.
  */
 public final class SuitFov {
     /** Vero dopo la prima eccezione: le altre non vanno nel log. */
@@ -38,21 +39,31 @@ public final class SuitFov {
      *
      * @param player il giocatore di cui il gioco calcola la visuale
      * @param modifier il valore del gioco dopo il passo della velocita'
-     * @return il valore del gioco se il torso che il giocatore indossa e' di una corporatura che stringe la visuale;
-     *         altrimenti, anche senza torso, {@link #withoutSuit}
+     * @return {@link #forBuild} con la corporatura del torso che il giocatore indossa e le velocita' del giocatore
      */
     public static float onSpeedApplied(AbstractClientPlayer player, float modifier) {
         try {
-            Optional<FrameBuild> build = SuitSize.build(player);
-            if (build.isPresent() && BuildLook.of(build.get()).slownessNarrowsView()) {
-                return modifier;
-            }
-            return withoutSuit(modifier, player.getAttributeValue(Attributes.MOVEMENT_SPEED),
+            return forBuild(SuitSize.build(player), modifier, player.getAttributeValue(Attributes.MOVEMENT_SPEED),
                     player.getAbilities().getWalkingSpeed(), Compat.attributes().speedChange(player));
         } catch (RuntimeException e) {
             logFailureOnce(e);
             return modifier;
         }
+    }
+
+    /**
+     * Il valore del gioco se la corporatura c'e' e la sua lentezza stringe la visuale
+     * ({@link BuildLook#slownessNarrowsView()}); altrimenti, anche senza torso, {@link #withoutSuit}, che spiega gli
+     * altri quattro numeri.
+     *
+     * @param build la corporatura del torso che il giocatore indossa, o vuota
+     */
+    static float forBuild(Optional<FrameBuild> build, float modifier, double speed, double walkingSpeed,
+            double suitChange) {
+        if (build.isPresent() && BuildLook.of(build.get()).slownessNarrowsView()) {
+            return modifier;
+        }
+        return withoutSuit(modifier, speed, walkingSpeed, suitChange);
     }
 
     /**

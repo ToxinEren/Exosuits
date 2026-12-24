@@ -2,12 +2,15 @@ package com.toxineren.exoframes.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
  * Il conto della visuale nel pesante (design exoframe pesante §12.7, §6.2): dal valore del gioco esce la lentezza della
- * tuta, e tutto il resto conta come prima. Le velocita' sono quelle dell'attributo del giocatore, con il cammino a 0,1
- * e la corsa a 0,13, moltiplicate per 0,55 nel pesante e per 0,165 a cella vuota.
+ * tuta, e tutto il resto conta come prima; con il telaio di oggi resta il valore del gioco. Le velocita' sono quelle
+ * dell'attributo del giocatore, con il cammino a 0,1 e la corsa a 0,13, moltiplicate per 0,55 nel pesante e per 0,165 a
+ * cella vuota.
  */
 class SuitFovTest {
     /** La velocita' di cammino del giocatore ({@code Abilities.getWalkingSpeed()}). */
@@ -20,6 +23,12 @@ class SuitFovTest {
         assertTakenOut(1.0, 0.775, 0.055, -0.45, "walking");
         assertTakenOut(1.15, 0.8575, 0.0715, -0.45, "sprinting");
         assertTakenOut(1.0, 0.5825, 0.0165, -0.835, "walking on an empty cell");
+
+        // la corporatura del torso decide se si toglie; senza torso si toglie, perche' a chi esce gli slot arrivano
+        // prima degli attributi
+        assertEquals(1.0, walkingWith(Optional.of(FrameBuild.HEAVY)), TOLERANCE, "with the heavy's torso");
+        assertEquals(0.775, walkingWith(Optional.of(FrameBuild.STANDARD)), TOLERANCE, "with today's torso");
+        assertEquals(1.0, walkingWith(Optional.empty()), TOLERANCE, "without a torso");
     }
 
     @Test
@@ -47,5 +56,10 @@ class SuitFovTest {
 
     private static double view(double game, double speed, double suitChange) {
         return SuitFov.withoutSuit((float) game, speed, WALKING_SPEED, suitChange);
+    }
+
+    /** La visuale di chi cammina con la lentezza del pesante, con il torso della corporatura data o senza. */
+    private static double walkingWith(Optional<FrameBuild> build) {
+        return SuitFov.forBuild(build, 0.775f, 0.055, WALKING_SPEED, -0.45);
     }
 }

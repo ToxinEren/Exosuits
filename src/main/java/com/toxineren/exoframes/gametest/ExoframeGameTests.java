@@ -27,6 +27,7 @@ import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.entity.ExoframeEntity;
@@ -147,6 +148,8 @@ public final class ExoframeGameTests {
         add(tests, "entityWithoutRecordDiscardsItself", ExoframeGameTests::entityWithoutRecordDiscardsItself);
         add(tests, "entityOfRecordInAnotherDimensionDiscardsItself",
                 ExoframeGameTests::entityOfRecordInAnotherDimensionDiscardsItself);
+        add(tests, "reloadedFrameShowsItsRecordBeforeAnyTick",
+                ExoframeGameTests::reloadedFrameShowsItsRecordBeforeAnyTick);
         add(tests, "missingEntityIsRecreated", ExoframeGameTests::missingEntityIsRecreated);
         add(tests, "movedEntityIsBroughtBack", ExoframeGameTests::movedEntityIsBroughtBack);
         add(tests, "realignLeavesUnloadedChunksAlone", ExoframeGameTests::realignLeavesUnloadedChunksAlone);
@@ -205,6 +208,8 @@ public final class ExoframeGameTests {
         add(tests, "quitSavesTheRegistryWithThePlayers", ExoframeGameTests::quitSavesTheRegistryWithThePlayers);
         add(tests, "exitStepsOutOfTheFrame", ExoframeGameTests::exitStepsOutOfTheFrame);
         add(tests, "exitInAShaftStaysInPlace", ExoframeGameTests::exitInAShaftStaysInPlace);
+        add(tests, "deadCellLetsYouBackInFromInsideTheFrame",
+                ExoframeGameTests::deadCellLetsYouBackInFromInsideTheFrame);
         add(tests, "exitStepsAroundFireAndDrops", ExoframeGameTests::exitStepsAroundFireAndDrops);
         add(tests, "exitDoesNotStepThroughADoorLeafOnItsSide",
                 ExoframeGameTests::exitDoesNotStepThroughADoorLeafOnItsSide);
@@ -1104,6 +1109,53 @@ public final class ExoframeGameTests {
     }
 
     /**
+     * Un telaio riletto dal disco ha il riassunto del suo record gia' prima di ogni tick (design exoframe pesante
+     * §12.14): il gioco puo' mandarlo a un client prima del suo primo tick, che in un chunk visto da lontano non arriva
+     * finche' un giocatore non si avvicina. L'entita' di un telaio piazzato con tre pezzi e senza cella (diverso dal
+     * telaio nudo nei pezzi e nelle luci) si salva in un tag con l'id del suo tipo e si rilegge nello stesso livello
+     * come fa il gioco con quelle di un chunk. Riletta con un'identita' che il registro non conosce resta il telaio
+     * nudo, e non lancia. Le due entita' rilette non entrano nel livello.
+     */
+    private static void reloadedFrameShowsItsRecordBeforeAnyTick(GameTestHelper helper) {
+        ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
+        ServerLevel level = helper.getLevel();
+        try {
+            ExoframeEntity frame = placeFrame(helper,
+                    withPieces(player, PieceSlot.HELMET, PieceSlot.TORSO, PieceSlot.LEFT_LEG), new Vec3(3.5, 1.0, 3.5),
+                    0f);
+            SuitSummary recorded = SuitSummary.of(recordState(helper, frame));
+            helper.assertTrue(!recorded.pieces().equals(SuitSummary.BARE.pieces())
+                    && recorded.lit() != SuitSummary.BARE.lit(),
+                    "premise: the record looks like a bare frame in its pieces or its lights: " + recorded);
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(frame.getType()).toString());
+            frame.saveWithoutId(tag);
+
+            SuitSummary reloaded = reloadedFrame(helper, level, tag, frame.frameId()).summary();
+            helper.assertTrue(reloaded.equals(recorded), "the frame read back shows " + reloaded
+                    + " before its first tick, its record " + recorded);
+
+            UUID unknown = UUID.randomUUID();
+            tag.putUUID("UUID", unknown);
+            SuitSummary stranger = reloadedFrame(helper, level, tag, unknown).summary();
+            helper.assertTrue(stranger.equals(SuitSummary.BARE),
+                    "a frame the registry does not know shows " + stranger + ", expected the bare frame");
+        } finally {
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /** L'entita' telaio letta dal tag con la strada del gioco ({@code EntityType.loadEntityRecursive}), mai in tick. */
+    private static ExoframeEntity reloadedFrame(GameTestHelper helper, ServerLevel level, CompoundTag tag,
+            UUID frameId) {
+        Entity entity = EntityType.loadEntityRecursive(tag, level, loaded -> loaded);
+        helper.assertTrue(entity instanceof ExoframeEntity && entity.getUUID().equals(frameId),
+                "the tag was read back as " + entity + ", expected the frame " + frameId);
+        return (ExoframeEntity) entity;
+    }
+
+    /**
      * Un'entita' eliminata con {@code discard()} torna alla seconda verifica consecutiva (la prima la ricorda
      * soltanto): una sola, con lo stesso UUID, nel punto e con l'orientamento del record.
      */
@@ -1782,11 +1834,14 @@ public final class ExoframeGameTests {
 
     /**
      * Senza cella, e con una cella scarica, l'ingresso si rifiuta e non tocca nulla: record piazzato, entita',
-     * armatura del giocatore, nessun record indossato.
+     * armatura del giocatore, nessun record indossato. Il giocatore sta a un blocco dal centro del telaio: da dentro
+     * il suo riquadro la cella non si guarda ({@link #deadCellLetsYouBackInFromInsideTheFrame}).
      */
     private static void enterRefusedWithoutAChargedCell(GameTestHelper helper) {
         ServerPlayer player = Compat.gameTests().mockServerPlayer(helper);
         MinecraftServer server = helper.getLevel().getServer();
+        Vec3 beside = helper.absoluteVec(new Vec3(2.5, 1.0, 3.5));
+        player.moveTo(beside.x, beside.y, beside.z, -90f, 0f);
         player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
         FrameState state = ownedBy(player);
         ExoframeEntity frame = placeFrame(helper, state, new Vec3(3.5, 1.0, 3.5), 0f);
@@ -3010,6 +3065,91 @@ public final class ExoframeGameTests {
         helper.assertTrue(Compat.frameState().placed(server, frameId).isPresent(), "frame not placed");
         removeFrame(server, (ExoframeEntity) level.getEntity(frameId));
         helper.succeed();
+    }
+
+    /**
+     * A cella scarica, e poi senza cella, chi e' uscito in un pozzo largo un blocco rientra nel telaio (design exoframe
+     * pesante §12.14): nessun passo fuori e' libero, quindi resta nel riquadro del telaio, dove la mira prende sempre
+     * il telaio e mai un blocco, e tenerlo fuori vorrebbe dire non poter piu' scavare ne' posare nulla. Per il telaio
+     * di oggi e per il pesante, in un pozzo piu' alto di tutti e due: il giocatore esce, resta dov'e' con gli occhi nel
+     * riquadro, e il clic a mano vuota, con il punto colpito negli occhi come lo manda il client, lo riporta nello
+     * stesso telaio senza il messaggio {@link FrameEntry#NO_CELL}. Un altro giocatore, padrone di un telaio uguale e a
+     * un blocco dal suo centro, con lo stesso clic resta fuori e ha quel messaggio.
+     */
+    private static void deadCellLetsYouBackInFromInsideTheFrame(GameTestHelper helper) {
+        ServerPlayer inside = Compat.gameTests().survivalPlayer(helper);
+        ServerPlayer outside = Compat.gameTests().survivalPlayer(helper);
+        try {
+            for (int y = 2; y <= 7; y++) {
+                for (BlockPos wall : List.of(new BlockPos(2, y, 3), new BlockPos(4, y, 3), new BlockPos(3, y, 2),
+                        new BlockPos(3, y, 4))) {
+                    helper.setBlock(wall, Blocks.STONE);
+                }
+            }
+            for (FrameBuild build : FrameBuild.values()) {
+                assertBackInFromInside(helper, inside, outside, build, true);
+                assertBackInFromInside(helper, inside, outside, build, false);
+            }
+        } finally {
+            leaveTestFrame(inside);
+            leaveTestFrame(outside);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Un giro di {@link #deadCellLetsYouBackInFromInsideTheFrame}: la corporatura data, con la cella a 0 RE
+     * ({@code withCell}) o senza cella. Alla fine nessuno dei due giocatori indossa un telaio, e nella struttura non ne
+     * resta nessuno.
+     */
+    private static void assertBackInFromInside(GameTestHelper helper, ServerPlayer inside, ServerPlayer outside,
+            FrameBuild build, boolean withCell) {
+        String when = build + (withCell ? " with an empty cell" : " without a cell");
+        ServerLevel level = helper.getLevel();
+        FrameStateAccess frames = Compat.frameState();
+        UUID frameId = wearFrameAt(helper, inside, charged(ownedBy(inside, build)), new Vec3(3.5, 2.0, 3.5));
+        helper.assertTrue(frames.changeWorn(inside, state -> killCell(state, withCell)), when + ": no worn frame");
+        Vec3 spot = inside.position();
+        helper.assertTrue(FrameEntry.exit(inside), when + ": exit refused");
+        ExoframeEntity frame = (ExoframeEntity) level.getEntity(frameId);
+        helper.assertTrue(frame != null, when + ": no frame entity after the exit");
+        Vec3 eyes = inside.getEyePosition();
+        helper.assertTrue(inside.position().equals(spot)
+                && SuitSize.standingBox(build, frame.position()).contains(eyes),
+                when + ": premise: the player is not inside the frame after the exit: feet " + inside.position()
+                        + ", eyes " + eyes + ", frame " + frame.position());
+
+        Vec3 hit = eyes.subtract(frame.position());
+        int refused = messages(inside, FrameEntry.NO_CELL);
+        click(frame, inside, hit.x, hit.y, hit.z);
+        helper.assertTrue(frames.wornFrameId(inside).equals(Optional.of(frameId))
+                && messages(inside, FrameEntry.NO_CELL) == refused, when + ": the click from inside the frame left "
+                + "the player with the worn frame " + frames.wornFrameId(inside) + ", expected " + frameId + ", and "
+                + (messages(inside, FrameEntry.NO_CELL) - refused) + " no-cell messages, expected 0");
+
+        FrameState dead = charged(ownedBy(outside, build));
+        killCell(dead, withCell);
+        ExoframeEntity other = placeFrame(helper, dead, new Vec3(6.5, 1.0, 6.5), 0f);
+        Vec3 beside = other.position().add(-1.0, 0.0, 0.0);
+        outside.moveTo(beside.x, beside.y, beside.z, -90f, 0f);
+        refused = messages(outside, FrameEntry.NO_CELL);
+        click(other, outside, hit.x, hit.y, hit.z);
+        helper.assertTrue(frames.wornFrameId(outside).isEmpty()
+                && messages(outside, FrameEntry.NO_CELL) == refused + 1, when + ": the click from a block away left "
+                + "the player with the worn frame " + frames.wornFrameId(outside) + ", expected none, and "
+                + (messages(outside, FrameEntry.NO_CELL) - refused) + " no-cell messages, expected 1");
+
+        leaveTestFrame(inside);
+        removeFramesAndDrops(helper);
+    }
+
+    /** Porta a 0 RE la cella dello stato, o la toglie se {@code withCell} e' falso. */
+    private static void killCell(FrameState state, boolean withCell) {
+        EnergyCell cell = state.removeCell();
+        if (withCell) {
+            state.insertCell(new EnergyCell(cell.capacity(), 0));
+        }
     }
 
     /**

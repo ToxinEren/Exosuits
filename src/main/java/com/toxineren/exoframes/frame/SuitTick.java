@@ -124,10 +124,12 @@ public final class SuitTick {
 
     /**
      * Un tick dell'energia del giocatore, passi 1-9 di §12.3: senza telaio indossato scarta il record e toglie gli
-     * attributi; altrimenti crea il record se manca, fa scendere un passeggero, calcola attivita' e salto e, fuori da
-     * creativa e spettatore, consuma con {@link FrameRules#tick} e {@link FrameRules#jump} in un solo {@code mutate};
-     * poi valuta gli effetti, applica gli attributi e dice le transizioni, spegne la corsa senza scatto, sincronizza
-     * il proprietario con la regola di §12.4 e, al primo contatto con l'acqua del record, manda il suggerimento
+     * attributi; altrimenti crea il record se manca, fa scendere un passeggero, in una dimensione nuova fa ripartire la
+     * finestra dell'attivita' e tira fuori dal pavimento chi un portale ci ha messo dentro
+     * ({@link PortalArrival#settle}, design exoframe pesante §12.14), calcola attivita' e salto e, fuori da creativa e
+     * spettatore, consuma con {@link FrameRules#tick} e {@link FrameRules#jump} in un solo {@code mutate}; poi valuta
+     * gli effetti, applica gli attributi e dice le transizioni, spegne la corsa senza scatto, sincronizza il
+     * proprietario con la regola di §12.4 e, al primo contatto con l'acqua del record, manda il suggerimento
      * {@link SuitMovement#WATER_HINT} (non a uno spettatore).
      *
      * @param now il tick del server ({@code server.getTickCount()})
@@ -167,6 +169,7 @@ public final class SuitTick {
                 r.activity.reset();
                 r.lastDimension = player.level().dimension();
                 distance = 0.0; // campione IDLE
+                PortalArrival.settle(player); // cambia solo l'altezza: x e z restano quelle di pos
             }
             r.lastPos = pos;
             Activity activity = r.activity.next(distance, player.isSprinting(), passenger);
