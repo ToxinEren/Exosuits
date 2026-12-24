@@ -1,6 +1,6 @@
 # Anteprime dell'exoframe pesante con gli occhi rossi
 
-24 dicembre 2026. Anteprime per il proprietario: il 18/12 ha detto sì alle immagini dell'11/12 (`docs/superpowers/specs/anteprime/2026-12-11-pesante/README.md`) con un solo cambio, gli occhi: "falli rossi". La grafica del pesante entra nel gioco solo dopo un suo sì esplicito a queste immagini, e il silenzio non vale come sì (`docs/memoria/regole.md`).
+24 dicembre 2026. Anteprime per il proprietario: il 18/12 ha detto sì alle immagini dell'11/12 (`docs/superpowers/specs/anteprime/2026-12-11-pesante/README.md`) con un solo cambio, gli occhi: "falli rossi". La grafica del pesante entra nel gioco solo dopo un suo sì esplicito a queste immagini, e il silenzio non vale come sì (`docs/memoria/regole.md`). **Il sì è arrivato il 24/12 alle 18:56 UTC** (in fondo).
 
 Rispetto all'11/12 cambia il colore degli occhi, da bianco-azzurro a rosso. Forma, atlante e cella accesa sono quelli a cui ha detto sì. Qui il pesante ha i colori del Rottame, quelli che avrà nel gioco senza vernice.
 
@@ -19,7 +19,7 @@ Rispetto all'11/12 cambia il colore degli occhi, da bianco-azzurro a rosso. Form
 
 Stanno in fondo a una fessura, fra 4,44 e 4,57 blocchi da terra: è la forma del modello, ed era così anche con gli occhi bianco-azzurri.
 
-- **Da terra**, un giocatore in piedi davanti alla tuta non li vede fino a 8 blocchi di distanza, perché li copre la parte bassa dell'elmo. Comincia a vederli da 9; a 15 ne vede circa il 40%, a 20 poco più di metà.
+- **Da terra**, un giocatore in piedi davanti alla tuta non li vede fino a 8 blocchi di distanza, perché li copre la parte bassa dell'elmo. Comincia a vederli da 9; a 15 ne vede circa il 40%, a 20 poco più di metà. Sullo schermo è comunque poco: con la prospettiva del gioco, nulla fino a 5 blocchi e al più una decina di pixel più lontano, in una finestra di 960x540, salvo quando chi porta la tuta guarda in giù (`docs/superpowers/specs/ricognizioni/2026-12-24-m4p3/prove.md`, §5.1).
 - **All'altezza della visiera** si vedono per intero da davanti, per metà girando di 20 gradi, appena a 45 gradi (`quattro-viste.png`, tre quarti).
 - **Dall'alto** se ne vede circa metà a 15 gradi e nulla a 45.
 
@@ -61,8 +61,10 @@ Sono misure del visore, senza prospettiva. Tornano con quelle prese nel gioco l'
 - `telecamera.png` è fatta con una copia del visore a cui è stata data una telecamera in prospettiva come quella del gioco: occhi a 4,455 blocchi, campo visivo 70, finestra 960x540. Le due figure per terra sono giocatori alla misura normale, per confronto.
 - Non aspetta una risposta: senza una parola del proprietario vale 6, e cambiarla dopo è un numero solo.
 
-## Domanda per il proprietario
+## Domanda per il proprietario, e la sua risposta
 
 Mandate al proprietario il 24 dicembre 2026 alle 17:39 UTC.
 
 1. **Gli occhi rossi vanno bene così?** Con un sì la grafica del pesante entra nel gioco come in queste immagini (`occhi-rossi.png`, `prima-e-adesso.png`).
+
+**Risposta** (24 dicembre 2026, 18:56 UTC): "Mi piacciono le immagini del pesante con gli occhi rossi". È un sì a ciò che queste immagini mostrano: la grafica entra nel gioco con la 4p-3. Sulla fessura dell'elmo e sulla telecamera non ha detto nulla: la fessura resta com'è, la telecamera va a 6 blocchi.

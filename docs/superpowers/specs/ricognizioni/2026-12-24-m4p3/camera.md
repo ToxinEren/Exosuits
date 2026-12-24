@@ -10,7 +10,7 @@ Segni: **[letto]** file e riga; **[bytecode]** `javap -c -p` sui quattro jar con
 |---|---|
 | Dove si decide | `Camera.setup`, che passa 4 blocchi a `Camera.getMaxZoom`; i raggi la accorciano contro i blocchi. 4 su 1.20.1, 4 · scala su 1.21.1, e su NeoForge un evento in mezzo |
 | Come si allunga | Un `@ModifyArg` sull'argomento di `getMaxZoom`: lo stesso punto nei quattro jar. Il tipo cambia con la versione (`double` su 1.20.1, `float` su 1.21.1), quindi due classi sottili, una per versione, come `PlayerSize120Mixin` e `PlayerSize121Mixin`. **Non serve un aggancio per loader, né l'evento di NeoForge** |
-| Quanto | **6 blocchi**, cioè per 1,5 la distanza che il gioco chiede. Il pesante è alto sullo schermo quanto il telaio di oggi in gioco: 318 e 316 pixel su 540 |
+| Quanto | **6 blocchi**, cioè per 1,5 la distanza che il gioco chiede. Il pesante è **alto** sullo schermo quanto il telaio di oggi in gioco, 318 e 316 pixel su 540; con la grafica vera ne copre però circa metà della superficie (8,3 % dello schermo contro 15,8 %) |
 | Chi decide | L'entità che la telecamera segue: se è un giocatore con il torso del pesante nello slot del petto, per 1,5; ogni altra, la distanza del gioco |
 | Ammorbidire il salto | No |
 | Prove | `SuitCameraTest`, `BuildLookTest`, una riga `Camera dist=` in `AimLog`, un controllo `telecamera` nell'esecuzione C di `m4p1_shots.sh` |
@@ -73,7 +73,7 @@ Ostacoli trovati: nessuno.
 
 | | 4 | 6 | 6,67 | |
 |---|---|---|---|---|
-| Volume dei propri suoni (l'orecchio è la telecamera, raggio 16, attenuazione lineare) | 0,75 | 0,625 | 0,583 | −1,6 dB a 6, −2,2 a 6,67 [bytecode, calcolato: 1 − d/16] |
+| Volume dei propri suoni, guardando dritto (l'orecchio è la telecamera, il suono nasce ai piedi di chi gioca, raggio 16, attenuazione lineare) | 0,63 | 0,53 | 0,50 | −1,4 dB a 6, −2,0 a 6,67 [bytecode: `LocalPlayer.playSound` passa la posizione del giocatore; calcolato: 1 − d/16, con d = √(distanza² + 4,455²) = 5,99, 7,47 e 8,02] |
 | Nebbia della cecità sulla schiena del pesante (da 1,25 a 5 blocchi dalla telecamera) | 51 % | **100 %** | 100 % | da circa 5,8 blocchi in poi, con la cecità, il proprio pesante in terza persona è tutto nero [bytecode, calcolato] |
 
 ## 2. L'aggancio
@@ -168,7 +168,7 @@ Proiezione della geometria (`exoframe_heavy.geo.json`, `exoframe.geo.json`) con 
 
 ### 3.2 Quanto è alto, campo visivo 70 [calcolato: `proj.py`, `fovs.py`]
 
-Il fuoco è 270 / tan 35° = 385,6 pixel. "Scatola" è l'ingombro (4,95 e 2,97 blocchi, occhi a 4,455 e 2,673); "disegnato" è il telaio armato, righe e altezza intera anche se esce dallo schermo. La riga in fondo allo schermo è la 539. La geometria è quella del segnaposto; la grafica vera ha lo stesso ingombro (design §4.5, :318), quindi le righe in cima e in fondo restano circa queste e l'area cambia [dedotto].
+Il fuoco è 270 / tan 35° = 385,6 pixel. "Scatola" è l'ingombro (4,95 e 2,97 blocchi, occhi a 4,455 e 2,673); "disegnato" è il telaio armato, righe e altezza intera anche se esce dallo schermo. La riga in fondo allo schermo è la 539. Nelle prime due tabelle la geometria del pesante è quella del segnaposto; la terza lo rifà con la grafica vera, che ha lo stesso ingombro (design §4.5, :318): le righe cambiano al più di 3, la sagoma è circa un quinto più piccola.
 
 **Da dietro.**
 
@@ -195,6 +195,17 @@ Il fuoco è 270 / tan 35° = 385,6 pixel. "Scatola" è l'ingombro (4,95 e 2,97 b
 | Pesante a 7 | 242-549, 308 | 241-583, 343 | 240-450, 211 | 8,4 % |
 | Pesante a 8 | 246-510, 265 | 245-530, 286 | 244-432, 189 | 6,4 % |
 
+**Con la grafica vera** [calcolato: `fatti-b/s/telecamera.py`].
+
+| | Da dietro, incl. 0 | incl. 15 | incl. 36 | Sagoma, incl. 0 | Di fronte, incl. 0 | incl. 15 | incl. −35 | Sagoma, incl. 0 |
+|---|---|---|---|---|---|---|---|---|
+| Pesante a 4 | 225-783, 559 | 225-651, 427 | 217-522, 306 | 15,2 % | 220-819, 600 | 219-1055, 837 | 218-543, 326 | 15,6 % |
+| Pesante a 5 | 234-664, 431 | 234-582, 349 | 227-486, 260 | 10,9 % | 231-686, 456 | 230-793, 564 | 229-503, 275 | 11,1 % |
+| **Pesante a 6** | 240-590, 351 | 240-534, 295 | 234-459, 226 | 8,3 % | 238-604, 367 | 237-662, 426 | 236-473, 238 | 8,6 % |
+| Pesante a 6,67 | 243-555, 313 | 243-509, 267 | 238-445, 208 | 7,1 % | 241-566, 326 | 241-606, 366 | 239-457, 219 | 7,4 % |
+| Pesante a 7 | 244-540, 297 | 244-498, 255 | 239-438, 200 | 6,6 % | 243-549, 307 | 242-583, 342 | 241-450, 210 | 6,9 % |
+| Pesante a 8 | 247-503, 257 | 247-471, 225 | 243-422, 180 | 5,0 % | 246-510, 265 | 246-531, 286 | 245-432, 188 | 5,2 % |
+
 A 4 blocchi e sguardo dritto si vedono 317 delle 560 righe del pesante: la metà di sopra.
 
 ### 3.3 A che distanza sembra grande come il telaio di oggi [calcolato: `equiv.py`]
@@ -206,6 +217,8 @@ A 4 blocchi e sguardo dritto si vedono 317 delle 560 righe del pesante: la metà
 | Altezza disegnata, da dietro a 0 / 15 / 36 | 6,23 / 6,09 / 5,90 | 5,70 / 5,47 / 5,18 |
 | Larghezza disegnata, da dietro a 0 / 15 / 36 | 5,01 / 4,85 / 4,65 | 4,59 / 4,43 / 4,23 |
 | Area della sagoma, da dietro a 0 / 15 / 36 | 4,97 / 5,09 / 4,95 | 4,44 / 4,42 / 4,39 |
+
+Le righe sono calcolate sul segnaposto. Con la grafica vera l'altezza torna a 6,23 / 6,08 / 5,84 negli scatti e a 5,70 / 5,46 / 5,13 in gioco; la sagoma solo a 4,33 / 4,36 / 4,25 e a 3,89 / 3,80 / 3,75 [calcolato: `fatti-b/s/uguale.py`].
 
 Il pesante è più slanciato: largo 0,68 volte la sua altezza, il telaio di oggi 0,84. Con un altro campo visivo scelto dal giocatore la prima riga, in gioco, resta fra 6,15 (30 gradi) e 5,74 (110); di corsa, a 70, è 5,90.
 
@@ -233,17 +246,17 @@ Distanza vera della telecamera da dietro. Inclinazione positiva: si guarda in gi
 | | 60 in su (la ferma il pavimento) | 4,00 | 5,07 | 5,07 |
 
 - In una stanza alta 5, la misura minima per il pesante, la distanza più lunga serve solo guardando quasi dritto. Oltre circa 6 gradi in giù la telecamera sta dove sta oggi, perché gli occhi sono a mezzo blocco dal soffitto. È il gioco, non la mod: a 10 gradi il telaio di oggi in una stanza alta 3 ha la telecamera a 1,24 e un giocatore in un corridoio alto 2 a 1,54.
-- **La distanza più lunga non la porta mai sensibilmente più vicina di oggi**: in 51 268 mondi di cubi a caso a 6 è più lontana che a 4 in 27 978, e più vicina in 86, al più di 0,09 blocchi (è l'ordine degli otto raggi agli spigoli).
+- **La distanza più lunga non la porta mai sensibilmente più vicina di oggi**: in 51 268 mondi di cubi a caso a 6 è più lontana che a 4 in 27 978, e più vicina in 86, al più di 0,09 blocchi (è l'ordine degli otto raggi agli spigoli). Il limite del conto è 0,17: un raggio parte al più a tanto dagli occhi (0,1 sui tre assi) e, se a 4 non urtava nulla, urta oltre i 4 blocchi [calcolato].
 
 ### 3.5 Il valore consigliato: 6 blocchi, fattore 1,5
 
-1. **In gioco il pesante è grande come il telaio di oggi**, la cui vista il proprietario non ha chiesto di cambiare: 318 e 316 pixel da fermi e camminando, 263 e 268 di corsa; i piedi sulla stessa riga, 590 e 593 guardando dritto, 533 e 542 a 15 gradi. "Come il telaio di oggi" si misura con gli effetti sul campo visivo accesi, che sono il predefinito.
-2. **6,67 è l'uguaglianza dei nostri scatti**, che quegli effetti li spengono. In gioco il pesante sarebbe più basso del telaio di oggi (286 pixel contro 316), e la sua sagoma poco più di metà (8,8 % dello schermo contro 15,8 %): il pesante sembrerebbe il più piccolo dei due. A 6 è già il 10,2 %.
+1. **In gioco il pesante è alto sullo schermo come il telaio di oggi**, la cui vista il proprietario non ha chiesto di cambiare: 318 e 316 pixel da fermi e camminando, 263 e 268 di corsa; i piedi sulla stessa riga, 590 e 593 guardando dritto, 533 e 542 a 15 gradi. "Come il telaio di oggi" si misura con gli effetti sul campo visivo accesi, che sono il predefinito.
+2. **6,67 è l'uguaglianza dei nostri scatti**, che quegli effetti li spengono. In gioco il pesante sarebbe più basso del telaio di oggi (286 pixel contro 316): sembrerebbe il più piccolo dei due. **La superficie non aiuta a scegliere**: con la grafica vera la sagoma è il 7,1 % dello schermo a 6,67 e l'8,3 % a 6, contro il 15,8 % del telaio di oggi, e lo pareggia solo sotto i 4 blocchi (§3.3). A 6 l'uguaglianza è di altezza, non di superficie.
 3. 6 è il limite alto delle misure fatte in gioco (§3.3) e sta in mezzo a quelle fatte sugli scatti.
 4. Con 1,5 il conto è esatto nei due tipi: 4 diventa 6,0 senza arrotondamenti.
 5. I passi delle checklist restano veri. Per esempio la cella vista da dietro a −15 (`m4p2-pesante-banco-e-stazione.md:237`): la cella sta a 3,15 blocchi da terra, la telecamera a 2,90 (oggi 3,42) [calcolato].
 
-**Alternative.** 6,67 se chi gioca tiene "FOV Effects" a 0. Da 7 in su se si vogliono i piedi nello schermo guardando dritto (a 6 ci stanno da circa 15 gradi in giù). Cambiare idea costa un numero in `BuildLook` e le misure di §5.4. Il proprietario ha chiesto "più lontana" senza un numero: conviene fargli vedere il pesante a 4 e a 6 insieme all'anteprima con gli occhi rossi, senza aspettare una risposta su questo.
+**Alternative.** 6,67 se chi gioca tiene "FOV Effects" a 0. Da 7 in su se si vogliono i piedi nello schermo guardando dritto (a 6 ci stanno da circa 15 gradi in giù). Cambiare idea costa un numero in `BuildLook` e le misure di §5.4. Il proprietario ha chiesto "più lontana" senza un numero: con le immagini degli occhi rossi gli sono stati detti i 6 blocchi come valore seguito se non dice altro, e non ha detto altro (`registro.md`, ruling M4p3-18).
 
 ## 4. Chi decide, e che cosa succede nei passaggi
 
@@ -292,30 +305,30 @@ distanza = lunghezza orizzontale di (`getPosition()` − posizione dell'entità)
 
 - Misurare dagli occhi darebbe una quindicina di righe a ogni cambio di tuta, perché l'altezza degli occhi è ammorbidita e un fotogramma può durare più tick. In orizzontale l'altezza non entra.
 - A quattro decimali è stabile: con i `float` del gioco lo scarto massimo è 3 · 10⁻⁶ su 40 000 pose [calcolato: `logline.py`].
-- Vale da fermi e non guardando a piombo. Nella C basta.
+- Vale da fermi e non guardando a piombo. Nella C basta, con una regola: mentre la telecamera è fuori niente `tp`, e il bersaglio di uno `/spectate` va alle stesse x e z del giocatore, perché `ServerPlayer.setCamera` porta lì anche lui (`teleportTo`). Il client legge i pacchetti, fa i tick e poi disegna: a fine tick la telecamera è ancora quella dell'ultimo fotogramma e la posizione è già la nuova, e uscirebbe una riga con un numero sbagliato [bytecode: `Minecraft.runTick`, `runAllTasks` prima di `tick` prima di `GameRenderer.render`, dove sta `Camera.setup`; uguale su 1.20.1 e 1.21.1].
 
 ### 5.3 Il controllo `telecamera`
 
 Nell'esecuzione C di `m4p1_shots.sh`, passo 6 (:629): lì il giocatore ha già il pesante, poi nulla, poi il telaio di oggi, poi nulla. Si aggiungono un `tp` all'aperto e un F5 all'inizio, due F5 alla fine. Atteso, in tutto il log: `6.0000 4.0000`. Il telaio di oggi a una distanza diversa da 4 scriverebbe altre righe, quindi il controllo prova anche che oggi non cambia. I tre scatti finali di `client_shot.sh` sono a 4 anche loro, senza tuta e all'aperto, e non aggiungono righe [dedotto]. I controlli passano da 16 a 17 (:913-914).
 
-**Controllo negativo**, su una variante: `cameraFactor` del pesante a 1. Attesi `telecamera` `KO` con `4.0000`, e `indossato` `KO` con le righe di oggi, 215 e 522.
+**Controllo negativo**, su una variante: `cameraFactor` del pesante a 1. Attesi `telecamera` `KO` con `4.0000`, e `indossato` `KO` con le righe di 4 blocchi: 215 e 522 con il segnaposto, 217 e 522 con la grafica vera.
 
 ### 5.4 Scatti e soglie che cambiano
 
-Solo `m4p1_shots.sh` guarda da fuori il pesante **indossato**. I numeri a 6 blocchi sono calcolati sul segnaposto e servono a riconoscere una misura sbagliata: con la grafica vera cambiano ancora, e si misura una volta sola, con tutte e due le cose dentro.
+Solo `m4p1_shots.sh` guarda da fuori il pesante **indossato**. I numeri a 6 blocchi sono calcolati e servono a riconoscere una misura sbagliata. Si misura una volta sola, con la grafica e la telecamera dentro: vale l'ultima colonna, uguale a `prove.md` §1.1 [calcolato: `fatti-b/s/indossato.py`, `finestra.py`].
 
-| Riga | Costante | Oggi | A 6 blocchi [calcolato] |
-|---|---|---|---|
-| 361 | `WORN_RECT` (contano le righe in cima e in fondo) | 288x308+336+215: 215 e 522 | 232 e 459, alto 228 |
-| 375-376 | `WORN_RATIO_MIN`, `WORN_RATIO_MAX` | 126 e 145 (1,33) | circa 93 e 107 (0,99) |
-| 379 | `WORN_BOTTOM_MAX` | 537 (misurata 522) | vero, ma non stringe più (459) |
-| 388 | `WINDOW_RECT` | 99x129+430+310 | circa 64x82+448+296 (le colonne fra i bracci da 370-589 a circa 409-551) |
-| 391 | `PILOT_MIN` | 4430 (misurati 8871) | circa 1830 (circa 3670) |
-| derivata | `TORSO_RECT` | 99x439+430+0 | circa 64x378+448+0 |
+| Riga | Costante | Oggi | A 6 blocchi, segnaposto | A 6 blocchi, grafica vera |
+|---|---|---|---|---|
+| 361 | `WORN_RECT` (contano le righe in cima e in fondo) | 288x308+336+215: 215 e 522 | 232 e 459, alto 228 | **234 e 459**, alto 226 |
+| 375-376 | `WORN_RATIO_MIN`, `WORN_RATIO_MAX` | 126 e 145 (1,33) | circa 93 e 107 (0,99) | 93 e 107 (0,98) |
+| 379 | `WORN_BOTTOM_MAX` | 537 (misurata 522) | vero, ma non stringe più (459) | come a sinistra |
+| 388 | `WINDOW_RECT` | 99x129+430+310 | circa 64x82+448+296 (le colonne fra i bracci da 370-589 a circa 409-551) | **66x73+447+304** (pilota 58x65+451+308) |
+| 391 | `PILOT_MIN` | 4430 (misurati 8871) | circa 1830 (circa 3670) | circa **1220** (circa 2450) |
+| derivata | `TORSO_RECT` | 99x439+430+0 | circa 64x378+448+0 | 66x377+447+0 |
 
 - Scatti: `indossato-pesante` (:483), `finestra` e `finestra-invisibile` (:496), `torso` e `torso-invisibile` (:497), `pugno-retro` (:514), `pugno-fronte` (:515), `pugno-tre-quarti` (:517).
 - Scatti di riferimento: 12 file su 24 in `docs/test-in-gioco/m4p1-screenshot/`, sei nomi (`indossato-pesante`, `finestra`, `torso`, i tre `pugno-*`) per due varianti.
-- **`indossato` rifiuta ancora tutto ciò che rifiuta oggi.** Il pesante a 2,75 (cima 254, rapporto 0,88); la testa senza il limite dei 20 gradi (cima 237 invece di 232: 5 righe, `ROW_TOL` è 2; a 6,67 sarebbero 4); in più la distanza sbagliata (a 5,75 il fondo è 465, a 6,25 è 453).
+- **`indossato` rifiuta ancora tutto ciò che rifiuta oggi.** Con la grafica vera: il pesante a 2,75 (cima 256, rapporto 0,87); la testa senza il limite dei 20 gradi (cima 238 invece di 234: 4 righe, `ROW_TOL` è 2); in più la distanza sbagliata (a 5,75 il fondo è 465, a 6,25 è 454).
 - Testi: `m4p1_shots.sh:47-50` e i commenti attorno alle costanti; README delle sequenze, righe 247, 249, 250.
 
 **Non cambiano.** `indossato-oggi`; `piazzato-*` e `cella-*` (osservatore in prima persona); il braccio, la mappa e il mancino (prima persona); `VIEWS`; i tre scatti finali; tutto `m4p2_shots.sh`, dove il pesante si indossa solo in prima persona (:254) e si lascia subito; le dieci sequenze di oggi, che non hanno il pesante [misurato: `grep heavy` su `m3*`, `m4a*`, `m4b*`, `m4c*`, `m4d*`, nessuna riga] e restano a 4 per 1.
@@ -324,22 +337,22 @@ Solo `m4p1_shots.sh` guarda da fuori il pesante **indossato**. I numeri a 6 bloc
 
 ### 5.5 Sul PC
 
-Nella checklist della 4p-3, sulle quattro varianti: F5 con il pesante all'aperto (tuta intera, grande come il telaio di oggi), in una stanza alta 5, entrando e uscendo in terza persona (il salto), e uno spettatore che guarda un compagno nel pesante. È la sola prova del mixin nel jar di produzione.
+Nella checklist della 4p-3, sulle quattro varianti: F5 con il pesante all'aperto (tuta intera, alta come il telaio di oggi), in una stanza alta 5, entrando e uscendo in terza persona (il salto), e uno spettatore che guarda un compagno nel pesante. È la sola prova del mixin nel jar di produzione.
 
 ## 6. Con la grafica o da sola
 
-È indipendente dalla grafica: si prova con il segnaposto e si toglie da sola. Consiglio: **dentro la 4p-3, in un commit suo, prima delle misure**, come dice il ruling M4p3-1. Si può scrivere anche mentre l'anteprima con gli occhi rossi aspetta la risposta del proprietario.
+È indipendente dalla grafica: si prova con il segnaposto e si toglie da sola. Consiglio: **dentro la 4p-3, in un commit suo, prima delle misure**, come dice il ruling M4p3-1.
 
 | | Nella 4p-3, prima delle misure | Da sola, dopo |
 |---|---|---|
 | Codice, test, documenti | gli stessi | gli stessi |
-| Prova sua | `m4p1_shots.sh` su una variante, due volte: buona, e con il fattore a 1 (466 s l'una) | idem |
-| `m4p1` e `m4p2` sulle quattro varianti | già previste (§6.3) | da rifare: circa 47 minuti |
-| Le dieci sequenze di oggi (§2.6) | già previste | da rifare: 40 corse, da 2 ore e 25 a 2 ore e 52 |
+| Prova sua | `m4p1_shots.sh` su una variante, due volte: buona, e con il fattore a 1 (466-507 s l'una) | idem |
+| `m4p1` e `m4p2` sulle quattro varianti | già previste (§6.3) | da rifare: da 47 a 51 minuti |
+| Le dieci sequenze di oggi (§2.6) | già previste | da rifare: 40 corse, da 2 ore e 43 a 3 ore e 21 |
 | Soglie di §5.4 e 12 scatti di riferimento | misurati una volta | misurati due volte |
 | Checklist, server dedicato, revisione | quelli del pezzo | un altro giro |
 
-[calcolato dai tempi di `tools/client/README.md:350`: `m4p1` 466 s e `m4p2` 240 s per variante, le dieci di oggi da 2182 a 2578 s per variante]. È la stessa ragione per cui la visuale entrò nella 4p-2 (§12.7: "una parte a sé, che costerebbe da sola quelle quaranta esecuzioni").
+[calcolato dai tempi misurati il 24/12 sulle quattro varianti (`prove.md` §6.1): per variante `m4p1` da 466 a 507 s, `m4p2` da 243 a 251, le dieci di oggi da 2439 a 3019; `tools/client/README.md:350` dà di meno, da 2182 a 2578]. È la stessa ragione per cui la visuale entrò nella 4p-2 (§12.7: "una parte a sé, che costerebbe da sola quelle quaranta esecuzioni").
 
 ## 7. Frasi sbagliate o vecchie
 
@@ -371,4 +384,4 @@ Diventano vecchie quando la telecamera entra: `docs/memoria/trappole.md:76` ("st
 
 ## 9. Rifare i conti
 
-Gli script stanno in `<scratchpad>/m4p3/camera/tools/` e si lanciano con `python3 -I`: `proj.py` (proiezione e tabelle di §3.2), `equiv.py` (§3.3), `rays.py` (§3.4), `fovs.py` (campi visivi, suono, nebbia), `shots.py` e `six.py` (§5.4), `placed.py` (l'area della sagoma), `logline.py` (§5.2), `scan.py`, `decl.py` e `scanlibs.py` (chi nomina la telecamera nei jar). Leggono la geometria dal checkout e non scrivono nulla. Le uscite di `javap` sono accanto, `cam-<variante>.txt` e `gr-<variante>.txt`.
+Gli script stanno in `<scratchpad>/m4p3/camera/tools/` e si lanciano con `python3 -I`: `proj.py` (proiezione e tabelle di §3.2), `equiv.py` (§3.3), `rays.py` (§3.4), `fovs.py` (campi visivi, suono, nebbia), `shots.py` e `six.py` (§5.4), `placed.py` (l'area della sagoma), `logline.py` (§5.2), `scan.py`, `decl.py` e `scanlibs.py` (chi nomina la telecamera nei jar). Leggono la geometria dal checkout e non scrivono nulla. Le uscite di `javap` sono accanto, `cam-<variante>.txt` e `gr-<variante>.txt`. I conti con la grafica vera sono di `<scratchpad>/m4p3/fatti-b/s/`: `telecamera.py` (§3.2), `uguale.py` (§3.3), `indossato.py` e `finestra.py` (§5.4).

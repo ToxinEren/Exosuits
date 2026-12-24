@@ -4,19 +4,19 @@
 
 **I tre file** sono `geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png` e `textures/entity/exoframe_heavy_glowmask.png`. "Vero" vuol dire `pacchetto:exoframe-pesante-completo.geo.json` con `pacchetto:exoframe-pesante.png` e la sua maschera, con la cella accesa rifatta dalla formula del pacchetto (la cella spenta rifatta allo stesso modo è identica all'atlante del pacchetto, quindi le 84 estrazioni sono quelle giuste).
 
-**Come si leggono i fatti.** [letto `file:riga`], [bytecode], [misurato: script], [calcolato: somma], [dedotto]. I percorsi Java partono da `src/main/java/com/toxineren/exoframes/`, quelli con `test:` da `src/test/java/com/toxineren/exoframes/`, quelli con `pacchetto:` dalla radice del pacchetto. Gli script miei stanno in `<scratchpad>/m4p3/codice/` e si lanciano `nice -n 19 python3 -I <script> <cartella> <geometria> <atlante> <maschera>`. Codice e test al commit `2955447`.
+**Come si leggono i fatti.** [letto `file:riga`], [bytecode], [misurato: script], [calcolato: somma], [dedotto]. I percorsi Java partono da `src/main/java/com/toxineren/exoframes/`, quelli con `test:` da `src/test/java/com/toxineren/exoframes/`, quelli con `pacchetto:` dalla radice del pacchetto. Gli script stanno in `<scratchpad>/m4p3/codice/` e si lanciano `nice -n 19 python3 -I <script> <cartella> <geometria> <atlante> <maschera>`; quelli segnati `fatti-b:` stanno in `<scratchpad>/m4p3/fatti-b/s/` e si lanciano senza argomenti. Codice e test al commit `2955447`.
 
-**Le misure sullo schermo sono calcolate, non scattate**: un tracciato dei raggi con la camera del gioco (960x540, campo visivo 70, una scala 3 attorno ai piedi). Tre numeri dello stesso calcolo coincidono con quelli del client vero: la cella del segnaposto, 600 pixel in `50x12+455+229` (il valore di `m4p1_shots.sh`); la cella vera, 588 pixel in 50x21 (spike 1, §10.1; il calcolo li dà con il beccheggio −10); gli occhi veri all'altezza della visiera a 5 blocchi, 108 pixel, e 0 da terra (spike 1) [misurato: `camera.py`, `cella_inquadrature.py`].
+**Le misure sullo schermo sono calcolate, non scattate**: la tuta ridisegnata faccia per faccia con la camera e la luce del gioco (960x540, campo visivo 70, scala 3 attorno a `FEET_Y` 1,501, che la porta 0,0028 blocchi più in alto dei piedi: 0,001 × 3 × 0,9375). Con lo stesso conto il segnaposto e il telaio di oggi tornano agli scatti veri, pixel per pixel, su 1.20.1 e su 1.21.1 [misurato: `fatti-b:prova1.py`, `prova2.py`, `prova3.py`]. La luce del posto non arriva mai a 1: di giorno all'aperto vale 251/255, la luce piena 252/255 [calcolato dal bytecode di `LightTexture`; misurato: con 251 i colori di `piazzato-oggi` tornano tutti uguali, `fatti-b:luce251.py`]. I numeri dello spike 1 (cella vera 588 pixel in 50x21, occhi 108) sono di un disegno senza quei 0,0028 blocchi: rifatti senza, tornano tutti e due, la cella con il beccheggio −10 [calcolato: `fatti-b:resti.py`].
 
 ## 0. In breve
 
 - **Nessun numero Java cambia.** `BuildLook.HEAVY`, `FrameBuild.HEAVY`, i colori del Rottame e i percorsi dei file valgono già per la geometria vera: il segnaposto ha lo stesso ingombro, la stessa mano e la stessa cella. Nel codice cambia un Javadoc; nei test, uno intero e qualche commento.
 - **Una sola classe di test fallisce: `HeavyPlaceholderGeometryTest`** (otto prove su nove; tutte e nove se l'identificatore resta quello del pacchetto). Gli altri test che leggono i file del pesante passano così come sono: `GlowMaskTest`, `PilotPoseTest`, `FirstPersonArmTest`.
 - **Una trappola per il test nuovo**: tutti i 116 cubi ruotati girano attorno al proprio centro, quindi l'ingombro di un osso è lo stesso con l'angolo del segno sbagliato. Il controllo dell'ingombro non vede quell'errore: servono valori scritti (§2.4).
-- **Luci spente (0x383838)**: spie, sensore e occhi rossi non contano più per la misura `luci`, sul filo (R 230 diventa 51, il primo valore contato è 52). Regola per ogni rosso acceso: **R al più 234**. Due texel della cella contano ancora, ma solo su una faccia girata verso l'alto (a nuoto o carponi).
-- **Gli occhi rotti dello stato 3 sono la sorpresa.** Il generatore spegne due occhi su sei dipingendoli a ×0,45 e togliendoli dalla maschera. In rosso diventano (73, 16, 9): più luminosi degli occhi sani a luci spente (36, 8, 5), e contano per `luci` anche senza cella.
-- **Il controllo `cella` di `m4p1_shots.sh` fallirà per due motivi**, uno dei quali nessuno lo aspetta: la cella vera è alta 21 righe invece di 12 ed esce di una riga da `CELL_RECT`; e di giorno la misura `luci` conta come rossi 78 pixel di due anelli color rame dell'avambraccio, che non sono luci.
-- **Da terra gli occhi non si vedono** fino a 10 blocchi: stanno in fondo a una fessura. Le spie non si vedono mai su una tuta armata. Un'anteprima al proprietario con gli occhi rossi deve dire da dove si vedono.
+- **Luci spente (0x383838)**: negli scatti la misura `luci` non ne conta nessuna, qualunque sia il rosso, perché le facce accese sono verticali (R 255 scende a 41, il primo valore contato è 52). Conta solo una faccia girata verso l'alto, e solo da R 239 in su di giorno, da 238 accanto a una luce piena. Quindi: spie e sensore (R 230, che scende a 50) mai; della cella un texel (R 239), con la schiena in su di almeno 38 gradi; gli occhi del rosso scelto, (255, 40, 32), quando chi porta la tuta guarda in su di almeno 30 gradi.
+- **Gli occhi rotti dello stato 3 sono la sorpresa.** Il generatore spegne due occhi su sei dipingendoli a ×0,45 e togliendoli dalla maschera. Con il rosso scelto diventano (81, 13, 10): il doppio degli occhi sani a luci spente (39, 6, 5), e contano per `luci` anche senza cella.
+- **Il controllo `cella` di `m4p1_shots.sh` fallirà per un motivo che nessuno aspetta**: di giorno la misura `luci` conta come rossi anche 78 pixel degli anelli color rame degli avambracci, che non sono luci. La cella vera, alta 20 righe invece di 12, sta ancora in `CELL_RECT`, ma senza margine: 586 pixel in 50x20+455+229, fino alla riga 248, l'ultima del riquadro.
+- **Da terra gli occhi non si vedono**: 0 pixel fino a 5 blocchi, al più una decina più lontano, perché stanno in fondo a una fessura; se chi porta la tuta guarda in giù di 20 gradi, da 18 a 44 pixel fra 5 e 8 blocchi. Le spie non si vedono mai su una tuta armata. Un'anteprima al proprietario con gli occhi rossi deve dire da dove si vedono.
 - **Costo**: +5,7 % di facce per tuta rispetto al telaio di oggi (5648 contro 5344, con la passata delle luci); +306 KB in ogni jar (+25,8 %); memoria video uguale a quella che il segnaposto usa già. Saltare nella passata delle luci i cubi spenti toglie il 49 % delle facce e costa circa 75 righe: §4.4.
 
 ## 1. Le classi e le costanti
@@ -109,7 +109,7 @@ Risultato delle stesse regole, trascritte in Python, sui file veri [misurato: `j
 | `cockpitIsEmptyAndTheWindowOpen` `:520` | cade nelle due metà | sotto | regole nuove |
 
 - **L'abitacolo.** Senza rotazioni cadono 16 cubi; con le rotazioni ne restano 8, `pieceTorso_s*_p2` numeri 11 e 12, che entrano di 0,147 px negli angoli in alto. Con il soffitto a 22,75 invece di 23, o con la mezza larghezza a 2,4, non entra nulla [misurato: `abitacolo.py`].
-- **La finestra.** La attraversano quattro cubi di `frameBody`: la barra 0 (y 21,5..22,25), la barra 1 (y 18,25..19), i montanti 2 e 3 (x ±1,75..2,25, y 19..21,5). Guardando dritto, a telaio nudo restano liberi 17,75 px² contro i 27,0 del segnaposto (66 %). Con il torso è chiusa del tutto, dall'unione dei cubi e non da uno solo: la regola "un cubo di `p1` copre tutta la finestra" cade.
+- **La finestra.** La attraversano quattro cubi di `frameBody`: la barra 0 (y 21,5..22,25), la barra 1 (y 18,25..19), i montanti 2 e 3 (x ±1,75..2,25, y 19..21,5). Guardando dritto, a telaio nudo restano liberi 17,75 px² contro i 27,0 del segnaposto (66 %). Con il torso è chiusa del tutto, dall'unione dei cubi e non da uno solo: la regola "un cubo di `p1` copre tutta la finestra" cade. Non bastano nemmeno tutti i cubi di `p1`: ne resta aperta una striscia di 2,25 px² (y 16,5..17), che chiudono quelli di `p2`.
 
 ### 2.3 Gli altri test
 
@@ -165,59 +165,59 @@ La visibilità è un tracciato da 45 direzioni [misurato: `dove.py`]. La faccia 
 
 ### 3.2 Quanto diventano scure
 
-Pixel spento = texel × 56/255 × luce della faccia × luce del posto. La luce della faccia vale 1 su una faccia orizzontale in su, 0,74 davanti e dietro, 0,50 di lato, al più 0,83 nell'interfaccia [bytecode, `Lighting` e `light.glsl`; calcolato]. Nel client si è misurato 0,73 di giorno: (200, 30, 20) → (146, 22, 15).
+Pixel spento = texel × 56/255 × luce della faccia × luce del posto. La luce della faccia vale 1 su una faccia orizzontale in su, 0,74 davanti e dietro, 0,50 di lato, al più 0,83 nell'interfaccia [bytecode, `Lighting` e `light.glsl`; calcolato]. La luce del posto è 251/255 di giorno all'aperto e al più 252/255. Nel client si è misurato 0,73 di giorno, cioè 0,74 × 251/255: (200, 30, 20) → (146, 22, 15).
 `luci` conta un pixel se R > 0,2 (cioè da 52), G < 0,45 R e B < 0,45 R [letto `tools/client/arm_measure.sh:133-136`].
 
-| Texel accesi | Spenti, luce 1 | Spenti, dietro o davanti di giorno | Contano accesi | Contano spenti |
+| Texel accesi | Spenti, faccia in su, luce piena | Spenti, dietro o davanti di giorno | Contano accesi | Contano spenti |
 |---|---|---|---|---|
-| spie, sensore: (143, 31, 19) .. (230, 50, 30) | (31, 7, 4) .. (51, 11, 7) | (23, 5, 3) .. (37, 8, 5) | 26 su 26 | **0** |
-| cella: (159, 24, 14) .. (239, 73, 35) | (35, 5, 3) .. (52, 16, 8) | (26, 4, 2) .. (38, 12, 6) | 84 su 84 | **2** con luce 1 (R 239 e 235), **0** sulla faccia verticale |
-| occhi del pacchetto, stati 0-3 | (49, 53, 56), (45, 48, 51), (40, 43, 46), (35, 37, 39) | (36, 39, 41) .. (26, 27, 28) | 0 | 0; per la misura `chiari` quelli degli stati 0-2 contano ancora, a luce 1 |
-| occhi rossi (230, 50, 30), stati 0-3 | (51, 11, 7), (46, 10, 6), (42, 9, 5), (36, 8, 5) | (37, 8, 5) .. (26, 6, 4) | 18 su 18 | **0** |
+| spie, sensore: (143, 31, 19) .. (230, 50, 30) | (31, 7, 4) .. (50, 11, 7) | (23, 5, 3) .. (37, 8, 5) | 26 su 26 | **0** |
+| cella: (159, 24, 14) .. (239, 73, 35) | (35, 5, 3) .. (52, 16, 8) | (25, 4, 2) .. (38, 12, 6) | 84 su 84 | **1** in su (R 239), **0** sulla faccia verticale |
+| occhi del pacchetto, stati 0-3 | (49, 52, 55) .. (35, 37, 39) | (36, 38, 41) .. (25, 27, 29) | 0 | 0; per la misura `chiari` quelli degli stati 0-2 contano ancora, su una faccia in su |
+| occhi rossi (255, 40, 32), stati 0-3 | (55, 9, 7), (50, 8, 6), (45, 7, 6), (39, 6, 5) | (41, 6, 5), (37, 6, 5), (33, 5, 4), (29, 4, 4) | 18 su 18 | in su i **5** dello stato 0, **0** sulla faccia verticale |
 
-[calcolato: `luci.py`, `occhi.py`]
+[calcolato: `fatti-b:limiti.py`, `fatti-b:tabelle.py`]
 
-- **Il margine è di un livello.** 51 non conta, 52 sì. Un texel acceso deve avere **R al più 234** [calcolato: 234 × 56/255 = 51,4]. Rossi più vivi per gli occhi, (240, 48, 36), (255, 60, 36) o (250, 80, 38), conterebbero da spenti.
-- **Fin dove si può schiarire il colore spento** con zero texel contati a luce 1: 0x39 per spie e occhi, 0x36 per la cella. Sulla sola faccia verticale di giorno, 0x4A. Con 0x3A contano già 6 texel di spie, 6 di cella e 5 di occhi. Il design dice che si può arrivare a 0x3A: vale solo per la maschera del segnaposto e del telaio di oggi (§7).
-- La cella con luce 1 si ha solo con la schiena in su, a nuoto o carponi [dedotto]. Accovacciati il busto si piega di 28,6 gradi, la luce della faccia è al più 0,93 e non conta nessun texel [calcolato].
+- **Quando un rosso spento conta.** 51 non conta, 52 sì. Su una faccia verticale mai, nemmeno R 255 (41). Su una faccia rivolta del tutto in su, da R 239 di giorno e da 238 con la luce piena [calcolato: 239 × 56/255 × 251/255 = 51,7]. Un rosso con R 230 non conta mai; R 255 conta se la faccia riceve almeno 0,93, cioè se chi porta la tuta guarda in su di 30 gradi o più.
+- **Fin dove si può schiarire il colore spento** con zero texel contati su una faccia in su: 0x39 per le spie, 0x37 per la cella, 0x34 per gli occhi (255, 40, 32). Sulla faccia verticale, quella degli scatti: 0x4E, 0x4B e 0x46. Con 0x3A e la luce piena contano, in su, 6 texel di spie, 3 di cella e 10 di occhi. Il design dice che si può arrivare a 0x3A: vale solo per la maschera del segnaposto e del telaio di oggi (§7).
+- La cella con la faccia in su si ha solo a nuoto o carponi [dedotto]. Accovacciati il busto si piega di 28,6 gradi, la luce della faccia è al più 0,93 e non conta nessun texel [calcolato].
 
 ### 3.3 Gli occhi rossi
 
-- **Il rosso.** Quello delle spie, (230, 50, 30), è già il rosso del pacchetto per il sensore, che sta dietro di loro nella stessa testa. Conta acceso in ogni stato e mai spento.
+- **Il rosso** è (255, 40, 32) (ruling M4p3-5), più netto di quello delle spie e del sensore, (230, 50, 30). Conta acceso in ogni stato, e spento solo nello stato 0 con la testa in su di almeno 30 gradi (§3.2).
 - **Gli occhi rotti.** Nello stato 3 il generatore prende la prima metà dei texel degli occhi, li moltiplica per 0,45 e li toglie dalla maschera [letto `pacchetto:strumenti/genera.py:1881-1891`]. Sono i texel (346, 898) e (347, 898), cioè i cubi 0 e 1: due occhi su sei.
-  - Oggi sono (71, 76, 81). In rosso diventano (73, 16, 9).
-  - Non stando nella maschera non si spengono: la passata scura non li tocca. A luci spente un occhio sano vale (36, 8, 5) e uno rotto (73, 16, 9): il rotto brilla il doppio.
-  - `luci` li conta di giorno e nell'anteprima, con o senza cella: 42 pixel all'altezza della visiera a 5 blocchi.
+  - Nel pacchetto sono (71, 76, 81). In rosso diventano (81, 13, 10): 255 × 0,703 × 0,45.
+  - Non stando nella maschera non si spengono: la passata scura non li tocca. A luci spente un occhio sano vale (39, 6, 5) e uno rotto (81, 13, 10): il rotto brilla il doppio.
+  - `luci` li conta di giorno e nell'anteprima, con o senza cella: 56 pixel in `22x4+469+271` all'altezza della visiera a 5 blocchi, 72 a 4.
   - Il telaio di oggi ha già la risposta: la spia morta è (48, 18, 14) [letto `tools/art/paint.py:508`], sotto la soglia e scura quanto una spenta.
-- **Da dove si vedono** (testa ferma, a 5 blocchi, in percentuale dei 108 pixel) [misurato: `occhi.py`]:
+- **Da dove si vedono** (testa dritta, a 5 blocchi, mirando gli occhi, in pixel) [calcolato: `fatti-b:tabelle.py`]:
 
   | Altezza degli occhi di chi guarda | 3,0 | 3,5 | 4,0 | 4,5 | 5,0 | 5,5 | 6,0 | 7,0 |
   |---|---|---|---|---|---|---|---|---|
-  | visibili | 1 % | 26 % | 75 % | 100 % | 90 % | 55 % | 45 % | 30 % |
+  | pixel | 0 | 36 | 88 | 116 | 116 | 94 | 44 | 30 |
 
-  Da terra: 0 fino a 10 blocchi, 25 % a 12-14, metà a 16-20, 75 % a 24-32 (ma sono 2-6 pixel). Girando attorno alla testa, all'altezza della visiera: 65 % a 15 gradi, 20 % a 30, 8 % a 45, nulla da 60.
+  I conti vanno a scatti con il beccheggio di chi guarda: a 3,5 blocchi sono 36 o 48, a 5 sono 102 o 116. Da terra: 0 fino a 5 blocchi, da 0 a 10 fra 6 e 32, anche questi a scatti; con la testa della tuta in giù di 20 gradi 18 a 5 blocchi, 38 a 6, 44 a 8, 26 a 10. Girando attorno alla testa, all'altezza della visiera: 116 di fronte, 81-89 a 15 gradi, 23 a 30, 8 a 45, nulla da 60.
 
 ### 3.4 Gli anelli color rame
 
 Il telaio vero ha due anelli arancioni in ogni avambraccio, `frame…Arm` 13 (polso, y 13,75) e 14 (gomito, y 18), più un texel del cubo 7. Diciannove texel, 18 degli anelli e quello del cubo 7, per esempio (150, 66, 0) e (139, 62, 0), rispettano la regola di `luci` senza essere luci [misurato: `rossi.py`]. Nel telaio di oggi i texel così sono 0.
 
-- Dalla camera degli scatti `cella-*`, di giorno, `luci` ne conta **78** in `234x58+363+249`, uguali a luci accese e spente. Il numero è incerto: fra 14 e 98 con un livello di arrotondamento [misurato: `giorno.py`, `rame.py`].
-- Di fronte: 100 pixel all'altezza della visiera, 6 da terra. Di fianco: 24.
+- Dalla camera degli scatti `cella-*`, di giorno, `luci` ne conta **78** in `234x58+363+249`, uguali a luci accese e spente, e gli stessi su 1.20.1 e 1.21.1: è il conto con la luce misurata di giorno, 251/255 [calcolato: `fatti-b:rame2.py`]. Il numero sta sul filo: con un livello di arrotondamento in più o in meno andrebbe da 14 a 98.
+- Di fronte, all'altezza della visiera a 5 blocchi: da 58 a 132 secondo dove si mira. Di fianco: 24.
 - Al buio sono neri e non contano.
 
 ### 3.5 Che cosa succede ai controlli del client
 
 | Controllo | Con la grafica vera | Rimedio |
 |---|---|---|
-| `cella` (`m4p1_shots.sh:728-742`), riquadro | al buio 616 pixel in **50x21**+455+229: l'ultima riga è la 249, e `CELL_RECT` `66x28+447+221` finisce alla 248 | rimisurare: allargato di 8 per lato viene `66x37+447+221`. `CELL_MIN` 300 resta la metà |
-| `cella`, buio contro giorno | giorno 616 + 78 di rame = 694; scarto 78 contro 34 ammessi (giorno / 20) | misurare `luci` di giorno dentro `CELL_RECT`, che lo strumento sa già fare; al buio resta su tutto lo scatto, così prova anche che non si accende altro |
-| `luci-giorno`, `luci-buio` (`m4p2_shots.sh:324-332`) | spento 0 in `CELL_RECT`: passa. Acceso contro spento: il riquadro esce di una riga come sopra | basta il nuovo `CELL_RECT`; il rame non cambia fra acceso e spento |
-| occhi (da scrivere, `m4p3_shots.sh`) | da un osservatore con gli occhi a 4,5, a 5 blocchi: 108 pixel in `44x11+458+264`; stato 3: 66 in `44x7+458+264` | contare in un riquadro sulla testa, non su tutto lo scatto: di giorno il rame aggiunge 100 pixel |
-| spie (da scrivere) | sulla tuta armata 0. Telaio nudo da terra a 5 blocchi: di fronte 90 pixel (sensore 12, petto 78), di fianco 55 (gamba) | si guardano solo sul telaio nudo |
+| `cella` (`m4p1_shots.sh:728-742`), riquadro | al buio 586 pixel in **50x20**+455+229: l'ultima riga è la 248, l'ultima di `CELL_RECT` `66x28+447+221`. Passa, senza margine | rimisurare: allargato di 8 per lato viene `66x36+447+221`; la metà di 586 è 290 (`CELL_MIN`, oggi 300, passa) |
+| `cella`, buio contro giorno | **cade**: giorno 586 + 78 di rame = 664 in `234x78+363+229`; scarto 78 contro 33 ammessi (giorno / 20) | misurare `luci` di giorno dentro `CELL_RECT`, che lo strumento sa già fare; al buio resta su tutto lo scatto, così prova anche che non si accende altro |
+| `luci-giorno`, `luci-buio` (`m4p2_shots.sh:324-332`) | passano: spento 0 in `CELL_RECT`; acceso 586, con il riquadro senza margine come sopra | il nuovo `CELL_RECT`; il rame non cambia fra acceso e spento |
+| occhi (da scrivere, `m4p3_shots.sh`) | da un osservatore con gli occhi a 4,5, a 5 blocchi: 116 pixel in `44x11+458+264`; stato 3: 60 in `44x7+458+264` | contare in un riquadro sulla testa, non su tutto lo scatto: di giorno il rame aggiunge da 58 a 132 pixel |
+| spie (da scrivere) | sulla tuta armata 0. Telaio nudo da terra a 5 blocchi: di fronte 99-144 pixel secondo la mira (sensore 18-24, petto 81-120), di fianco 39-52 (gamba) | si guardano solo sul telaio nudo |
 
-La cella vista a 45 gradi, a 5 blocchi: 47 pixel (87 con il segnaposto).
+La cella vista a 45 gradi, a 5 blocchi: una cinquantina di pixel (circa 88 con il segnaposto).
 
-Altre soglie da rimisurare, tutte tarate sul segnaposto: `SIL_RECT`, `WORN_RECT`, `WINDOW_RECT`, `ARM_RECT` e `SAME_FACTOR` in `m4p1_shots.sh`; `PREVIEW_RECT`, `PREVIEW_MIN` e `ROT_MIN` in `m4p2_shots.sh`. `PILOT_MIN` (4430) dovrebbe reggere: nello spike 3 il pilota dalla finestra vera faceva 6166 pixel [letto design §10.3; dedotto].
+Altre soglie da rimisurare, tutte tarate sul segnaposto: `SIL_RECT`, `WORN_RECT`, `WINDOW_RECT`, `ARM_RECT` e `SAME_FACTOR` in `m4p1_shots.sh`; `PREVIEW_RECT`, `PREVIEW_MIN` e `ROT_MIN` in `m4p2_shots.sh`. `PILOT_MIN` (4430) regge solo con la telecamera a 4 blocchi, dove il pilota dalla finestra vera fa circa 6230 pixel (6166 nello spike 3, design §10.3); con quella a 6 di `camera.md` ne fa circa 2450, e va rimisurato [calcolato: `fatti-b:finestra.py`]. I valori attesi stanno in `prove.md` §1.
 
 ## 4. Il costo
 
@@ -235,7 +235,7 @@ Altre soglie da rimisurare, tutte tarate sul segnaposto: `SIL_RECT`, `WORN_RECT`
 
 [misurato: `pesi.py`. La compressione è la stessa di Gradle: per i file di oggi ridà i byte del jar.] La geometria riscritta e riletta è uguale a quella del pacchetto.
 
-- I tre file del pesante nel jar passano da 3 778 a 309 654 byte: **+305 876 per jar, +25,8 %** di 1 184 915 (1.20.1-fabric; gli altri tre jar sono entro l'1 %).
+- I tre file del pesante nel jar passano da 3 778 a 309 654 byte: **+305 876 per jar, +25,8 %** di 1 184 915 (1.20.1-fabric; gli altri tre jar sono entro l'1,1 %).
 - La PNG del pacchetto, copiata com'è, fallirebbe `tools/art/compare_png.py` contro quella scritta da `exo.write_png`: ha filtri misti, e il confronto è sui dati decompressi, che comprendono il byte del filtro. I suoi cinque blocchi IDAT invece sono ammessi [letto `tools/art/compare_png.py:60-67`]. Va riscritta.
 - Memoria video: 4 194 304 byte per l'atlante e altrettanti per la maschera, contro 1 048 576 e 1 048 576 del telaio di oggi [calcolato: lato² × 4]. Non è un costo nuovo: il segnaposto è già a 1024.
 
@@ -316,8 +316,9 @@ Cioè come la geometria di oggi, circa 15 ms in più del segnaposto. GeckoLib le
 
 Design del pesante (`docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md`):
 
-- **:856** "fino a 0,23 la misura `luci` … non conta più acceso nessun texel delle due maschere", e **:956** "Nessun texel delle due maschere conta acceso fino a 0x3C … può arrivare a 0x3A". Vero per il segnaposto e il telaio di oggi. Con la maschera vera il limite è 0x39 per spie e occhi rossi e 0x36 per la cella a luce piena; a 0x38 contano 2 texel della cella, solo con la schiena in su. Lo stesso vale per il Javadoc `SuitRendererImpl.java:231-234` ("Da 0,24 in su").
-- **:956** "la cella del pesante piazzato 600": è il segnaposto. Vera: 616 in 50x21 dalla stessa camera (588 nello spike 1).
+- **:856** "fino a 0,23 la misura `luci` … non conta più acceso nessun texel delle due maschere", e **:956** "Nessun texel delle due maschere conta acceso fino a 0x3C … può arrivare a 0x3A". Vero per il segnaposto e il telaio di oggi. Con la maschera vera il limite su una faccia in su è 0x39 per le spie, 0x37 per la cella e 0x34 per gli occhi (255, 40, 32); su una faccia verticale 0x46. A 0x38 contano un texel della cella e i cinque degli occhi dello stato 0, solo su una faccia girata in su. Lo stesso vale per il Javadoc `SuitRendererImpl.java:231-234` ("Da 0,24 in su").
+- **:956** "la cella del pesante piazzato 600": è il segnaposto. Vera: 586 in 50x20 dalla stessa camera.
+- **:578** la cella vera 588 pixel in 50x21, e **:585** gli occhi "108 pixel di fronte, 3 a 45 gradi": sono del disegno dello spike, senza i 0,0028 blocchi di oggi. Con quelli 560 in 50x20 dalla stessa camera, 116 e 8 (§3.3).
 - **:347** "la 4p-3 cambia solo i tre file e gli scatti di riferimento": cambiano anche un test intero, i testi di §1.4, `check_art.sh` e le soglie delle sequenze (lo dice già :527).
 - **:501** "le luci al buio (la cella da dietro, gli occhi, le spie…)": sulla tuta armata le spie sono tutte coperte, e 16 texel su 34 (spalle e gomiti) non si vedono mai, nemmeno a telaio nudo.
 - **:226** "Le luci sono sempre accese": superata da §12.8 (l'elenco delle sezioni superate, :746, la copre).
@@ -338,9 +339,9 @@ M4, `2026-11-19-m4-stazione-design.md:732`, e `docs/compat.md:217`: 2672 facce e
 
 1. **Identificatore**: il generatore scrive `geometry.exoframe_heavy` e i limiti visibili del segnaposto. Il primo lo leggono solo i test, i secondi nessuno, e il cancello ammette già la differenza dell'identificatore (:498); quella dei limiti va aggiunta alla sua eccezione.
 2. **Formato dei file**: `exo.dumps_json` ed `exo.write_png`, non la copia dei file del pacchetto. Metà dei byte, differenze leggibili, e `check_art.sh` confronta con quello che il generatore riscrive.
-3. **Rosso degli occhi**: (230, 50, 30), quello del sensore. Contano accesi e mai spenti. Se il proprietario ne vuole uno più vivo, R non oltre 234.
+3. **Rosso degli occhi**: (255, 40, 32) (ruling M4p3-5). Contano accesi; da spenti contano solo con la testa in su di almeno 30 gradi, che nessuno scatto guarda. Fino a R 237 non conterebbero mai.
 4. **Occhi rotti**: (48, 18, 14), la spia morta del telaio di oggi, non il rosso × 0,45. Altrimenti a luci spente l'occhio rotto è più acceso di quello sano. Si mostra nella stessa anteprima.
-5. **Colore spento**: resta 0x383838. Non si schiarisce più: il margine è di un livello. Si riscrivono i numeri del Javadoc.
+5. **Colore spento**: resta 0x383838. Non si schiarisce più: su una faccia girata in su il margine è già finito. Si riscrivono i numeri del Javadoc.
 6. **Test della geometria**: `HeavyGeometryTest` al posto di `HeavyPlaceholderGeometryTest`, con le regole di §2.4; `ExoframeGeometryTest` non si tocca. Le eccezioni del segnaposto spariscono invece di moltiplicarsi.
 7. **Specchio**: tolleranza 0,001 nella chiave, e non un ritocco della geometria, perché il cancello la vuole uguale al pacchetto cubo per cubo.
 8. **Abitacolo**: soffitto della prova a 22,75. I due cubi che entrano di 0,147 px stanno negli angoli, lontani dalla testa del pilota; ritoccarli cambierebbe la forma approvata.
@@ -351,7 +352,7 @@ M4, `2026-11-19-m4-stazione-design.md:732`, e `docs/compat.md:217`: 2672 facce e
 
 ## 9. Rischi
 
-- `cella`, `luci-giorno` e `luci-buio` falliscono appena entrano i file, finché `CELL_RECT` non è rimisurato; `cella` anche dopo, per il rame, se la misura di giorno resta su tutto lo scatto.
+- `cella` cade appena entrano i file, per il rame, finché la misura di giorno resta su tutto lo scatto; `luci-giorno` e `luci-buio` passano, ma il fondo della cella è l'ultima riga di `CELL_RECT`. Con `cella` cadono `sagoma`, `criteri` e `mancino`, e con la telecamera a 6 blocchi anche `indossato` e `finestra` (`prove.md` §1.1).
 - Un errore di segno nelle rotazioni passa tutti i controlli d'ingombro (§2.4, punto 3). Lo prende il confronto cubo per cubo con il pacchetto, ma solo finché il pacchetto c'è.
 - Il proprietario ha chiesto gli occhi rossi, e da terra vicino alla tuta non li vedrà. Meglio dirglielo con l'anteprima.
 - Accanto al telaio di oggi, con gli stessi colori, il pesante è circa il 30 % più chiaro.
@@ -364,6 +365,6 @@ M4, `2026-11-19-m4-stazione-design.md:732`, e `docs/compat.md:217`: 2672 facce e
 |---|---|
 | I fotogrammi al secondo con venti pesanti su una scheda video vera | la checklist sul PC del proprietario, prima con venti telai di oggi e poi con venti pesanti, stesso punto |
 | Come si vedono gli occhi rossi e le spie spenti, di giorno e al buio (il conto dice che non contano, non che sembrano spenti) | due scatti nel client all'altezza della visiera, acceso e spento, con la maschera vera |
-| Quanti pixel di rame conta davvero `luci` di giorno: 78, fra 14 e 98 | `arm_measure.sh luci` sul primo `cella-giorno` con la grafica vera |
-| Se da terra si vedono gli occhi quando chi indossa la tuta guarda in giù di 20 gradi: la fessura si inclina verso chi guarda | uno scatto da terra a 5 blocchi, con chi indossa il pesante a beccheggio 20 |
+| Quanti pixel di rame conta davvero `luci` di giorno: attesi 78, e 664 in tutto lo scatto | `arm_measure.sh luci` sul primo `cella-giorno` con la grafica vera |
+| Se nel client da terra si vedono gli occhi quando chi indossa la tuta guarda in giù di 20 gradi: attesi 18 pixel a 5 blocchi, 44 a 8 | uno scatto da terra a 8 blocchi, con chi indossa il pesante a beccheggio 20 |
 | Quanto dura il primo caricamento dell'atlante da 1024 | il tempo del primo fotogramma con un pesante, nel client di sviluppo |
