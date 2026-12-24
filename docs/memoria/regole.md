@@ -53,6 +53,7 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
 ## Licenza, dati, repo
 
 - **Licenza** (13/11): "si va bene 'tutti i diritti riservati', non ho scadenze".
+  - Confermata il 24/12 (prima delle 09:02 UTC): "Licenza resta chiusa", alla domanda se aprire il codice con la MIT per il programma dell'abbonamento (voce qui sotto), che vuole un progetto con una licenza open source. Non lo si chiede più.
 - **Il repo resta pubblico** (24/12, verso le 08:53 UTC: "lascialo pubblico", perché il progetto gli serve per un programma che regala sei mesi di abbonamento a chi ha un progetto pubblico). Vale al posto di "repo privato" del 12 e 13/11 (design generale §7.2). La visibilità non si tocca, e non lo si chiede più.
   - Quindi tutto ciò che si committa lo legge chiunque, anche questa memoria e i documenti: niente email, niente dati di altri, niente pezzi di terzi. Il suo nome c'è già, e lo sa.
 - **Dati personali**: "l'importante è che non ci siano dati personali sul jar pubblicato su curseforge" (dai riassunti, data non trovata).
