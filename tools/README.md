@@ -67,8 +67,8 @@ diciannove file:
 
 La grafica del telaio sul giocatore e a terra (`textures/entity/exoframe.png` e `exoframe_glowmask.png`) non viene da
 qui ma da `tools/art/build.py`, e quella del telaio pesante (`textures/entity/exoframe_heavy.png` e
-`exoframe_heavy_glowmask.png`, con la sua geometria, per ora un segnaposto: la grafica vera, di `tools/art/heavy.py`, non
-è ancora nel gioco) da `tools/art/heavy_placeholder.py`.
+`exoframe_heavy_glowmask.png`, con la sua geometria) da `tools/art/heavy_placeholder.py`: per ora è un segnaposto, la
+grafica vera, di `tools/art/heavy.py`, non è ancora nel gioco.
 Nemmeno quella della stazione di manutenzione: dalla parte 4d i modelli delle due
 metà, le loro texture e l'icona dell'oggetto (`models/block/station_*.json`, `textures/block/station_*.png`,
 `textures/item/station.png`) li scrive `tools/art/station.py` nella direzione scelta dal proprietario, A, "Officina"

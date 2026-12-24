@@ -10,7 +10,8 @@ from heavy_design.shapes import SIDES
 
 @dataclass(frozen=True)
 class Material:
-    """Le misure sono livelli di colore (0-255) da aggiungere; dove c'e' 0 il passo si salta."""
+    """Le misure sono livelli di colore (0-255) da aggiungere; dove c'e' 0 il passo si salta, tranne il rumore, che si
+    estrae sempre (base_face)."""
     base: object            # il colore; per un grigio un numero solo
     fade: float             # sulle facce verticali: tanto in piu' in cima e tanto in meno in fondo
     noise: float            # rumore, uno scarto per texel
@@ -34,7 +35,8 @@ GRAY = {
     # le lastre a 45 gradi dell'elmo: come trim ma senza bordi, cosi' non si stacca dalle facce accanto
     'trim_smooth': Material(146, fade=10, noise=3.5, light=0, dark=0, mottle=0.8, speck=0.03, speck_value=-11, round=18,
                             gloss=16, brick=4),
-    # i tappi ai capi di quelle lastre: facce di uno o due texel, dove ogni altro passo darebbe puntini isolati
+    # i tappi ai capi di quelle lastre: facce di 3 texel per lato al massimo, dove ogni altro passo darebbe puntini
+    # isolati
     'trim_corner': Material(146, fade=0, noise=2.5, light=0, dark=0),
 }
 # Il telaio e la zona n dei pezzi: colori veri, che il gioco non tinge.

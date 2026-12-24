@@ -120,7 +120,7 @@ class Model:
 
     def disc_x(self, group, zone, x0, yc, zc, diameter, material, name):
         """Un disco girato verso +x: due scatole in croce, la prima alta e stretta (K1), la seconda larga e bassa (K2)
-        0,25 piu' in fuori, cosi' nessuna faccia sta sul piano di un'altra. Il cerchio lo dipinge il dettaglio
+        0,25 piu' in fuori, cosi' le loro facce di fuori non si sovrappongono. Il cerchio lo dipinge il dettaglio
         'disco'."""
         r, s = diameter / 2, quarter(0.3 * diameter)
         details = {'east': [('disco', diameter)]}
@@ -132,8 +132,8 @@ class Model:
     def slab(self, group, zone, x0, x1, y0, y1, z0, z1, material, inset=0.5, details=None, name='', holes=(),
              cross_holes=None):
         """Un blocco con gli spigoli tagliati: una scatola piena in x e rientrata di `inset` davanti e dietro, e una
-        seconda (' B') piena in z e rientrata di `inset` in x e di 0,25 in y. Le due non hanno mai una faccia sullo
-        stesso piano. holes: i vuoti da togliere; cross_holes: quelli della seconda scatola, se sono altri."""
+        seconda (' B') piena in z e rientrata di `inset` in x e di 0,25 in y. Le loro facce di fuori non stanno mai
+        sullo stesso piano. holes: i vuoti da togliere; cross_holes: quelli della seconda scatola, se sono altri."""
         whole = (x0, y0, z0 + inset), (x1, y1, z1 - inset)
         for lo, hi in subtract(*whole, holes):
             self.box(group, zone, lo, hi, material, details=outer_details(details, lo, hi, whole), name=name)

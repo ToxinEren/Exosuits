@@ -1,8 +1,8 @@
 """I dettagli dipinti sulla base di una faccia: giunzioni, fori, bulloni, griglie, dischi, spie.
 
 Un cubo li chiede per parola, faccia per faccia (shapes.Cube.details), e si dipingono nell'ordine in cui li elenca. Le
-righe si contano dall'alto e le colonne da sinistra, in texel; un foro o un bullone e' largo HALF. Nessun dettaglio
-estrae numeri casuali.
+righe si contano dall'alto e le colonne da sinistra, in texel; un foro o un bullone e' largo HALF, se il dettaglio non
+dice un'altra misura. Nessun dettaglio estrae numeri casuali.
 """
 import math
 

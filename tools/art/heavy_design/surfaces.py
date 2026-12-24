@@ -1,8 +1,8 @@
 """Le facce del pesante che non si vedono mai, da non disegnare, e quelle che si sovrappongono, da non avere.
 
-Due facce sovrapposte stanno sullo stesso piano, girate dalla stessa parte, e si coprono in parte: nel gioco si
-contendono la profondita' e si vedono a strisce. Contano solo se si vedono, cioe' se almeno un punto della zona comune
-resta fuori da tutti i cubi che ci sono sempre insieme a loro.
+Due facce sovrapposte stanno sullo stesso piano, girate dalla stessa parte, e si coprono, anche solo in parte: nel gioco
+si contendono la profondita' e si vedono a strisce. Contano solo se si vedono, cioe' se almeno un punto della zona
+comune resta fuori da tutti i cubi che ci sono sempre insieme a loro.
 """
 import numpy as np
 

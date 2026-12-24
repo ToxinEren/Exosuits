@@ -2,13 +2,13 @@
 from exo import FACES
 from heavy_design.shapes import SIDES, lerp, mirror_box, quarter, shift, subtract
 
-# Il vuoto del pilota: la tuta si disegna 3 volte piu' grande di lui, che ci sta intero nel busto, con i piedi a y 12
-# (design exoframe pesante §3.1).
+# Il vuoto del pilota: la tuta e' 3 volte piu' grande di lui, che ci sta con i piedi a y 12. Qui dentro ha il busto, le
+# braccia e la testa; le gambe non si disegnano (design exoframe pesante §3.1 e §3.2).
 COCKPIT = ((-2.75, 15.75, -1.5), (2.75, 23.0, 1.5))
 # Il vuoto davanti, nel solo telaio: senza il torso montato il pilota si vede da qui (design exoframe pesante §3.2).
 WINDOW = ((-2.25, 16.5, -4.75), (2.25, 22.5, -1.5))
-# Il vuoto nella corazza, 0,25 piu' largo da ogni lato: le sue pareti cadono dentro il nucleo del telaio, mai sul
-# piano di quelle dell'abitacolo.
+# Il vuoto nella corazza, 0,25 piu' largo da ogni lato: le sue pareti stanno dietro a quelle dell'abitacolo, mai sullo
+# stesso piano.
 PLATING_COCKPIT = ((-3.0, 15.5, -1.75), (3.0, 23.25, 1.75))
 
 # Gli occhi, lato destro: tre blocchi che salgono a gradini verso l'esterno.
@@ -57,7 +57,7 @@ def head(m):
 
     # La cresta: tre pezzi dritti, davanti, sopra e dietro, uniti da due pieghe a 45 gradi. Le pieghe sono larghe 0,05
     # in piu' per lato, cosi' i loro fianchi non cadono sul piano dei pezzi dritti, e spesse 0,75, abbastanza da
-    # coprire da dentro la linea dove le lastre toccano il blocco alto del guscio.
+    # coprire, davanti e dietro, la linea dove la testa delle lastre tocca quella del blocco alto.
     m.box('head', 'p1', (-0.75, 25.5, -3.0), (0.75, 27.0, -2.5), 'plate', details={'north': [('cresta',)]},
           name='cresta')
     m.box('head', 'p1', (-0.75, 27.75, -2.0), (0.75, 28.0, 0.0), 'plate', name='cresta sopra')
@@ -126,9 +126,9 @@ def torso_frame(m):
     m.box('body', 'frame', (-2.25, 14.75, -1.75), (2.25, 15.5, 0.75), 'f_joint', name='vita')
 
     # Il nucleo: fette ottagonali piene, vuotate dell'abitacolo e della finestra, che le barre della gabbia
-    # attraversano. Le quote delle fette sono sfasate di 0,25 da quelle della corazza e i fianchi rientrano di almeno
-    # 0,5: nessun piano in comune. Dietro, le quattro fette all'altezza della cella le lasciano il posto (recess). Le
-    # spie stanno sulla sola fetta grande.
+    # attraversano. Le quote delle fette sono sfasate di 0,25 da quelle della corazza, e alla stessa altezza il nucleo
+    # rientra di almeno 0,5 da ogni lato: le facce di fuori dei due non si sovrappongono. Dietro, le quattro fette
+    # all'altezza della cella le lasciano il posto (recess). Le spie stanno sulla sola fetta grande.
     plain = {part: [('piastra_telaio',)]
              for part in ('M:east', 'M:west', 'F1:north', 'F2:north', 'B2:south', 'B1:south')}
     lamps = {part: marks + ([('spia', 0.2, 0.5)] if part in ('M:east', 'M:west', 'F1:north') else [])
@@ -191,8 +191,8 @@ def torso_pieces(m):
           name='barra petto')
     m.box('body', 'p2', (-0.5, 22.75, -5.0), (0.5, 23.25, -4.5), 'trim', details={'north': [('bullone',)]},
           name='giunto Y')
-    # La guida del pistone della spalla (limbs.py): quando il braccio oscilla, il capo del pistone sale e scende lungo
-    # la guida, fra y 19 e 22,5, e non si stacca dal petto.
+    # La guida del pistone della spalla (limbs.py), da y 19 a 22,5: quando il braccio oscilla il capo del pistone sale e
+    # scende, e fino a 30 gradi il suo centro resta fra quelle quote.
     m.box('body', 'p2', (3.5, 19.0, -3.75), (4.25, 22.5, -2.5), 'trim', sym=True, details={'north': [('guida',)]},
           name='staffa pistone spalla')
     m.box('body', 'p1', (0.5, 23.25, -4.5), (2.5, 23.5, -4.25), 'plate', sym=True, name='clavicola bassa')
@@ -206,8 +206,8 @@ def torso_pieces(m):
           name='borchia pancia')
 
     # Gli spallacci: tre lastre parallele, inclinate di circa 28 gradi verso l'esterno. Lo scudo; una piastra piu'
-    # corta, 0,25 sopra di lui; e una terza spessa quanto lo scudo, 0,25 piu' in basso, che esce davanti e dietro, con
-    # sei fori su ogni capo. Nessuna faccia sul piano di un'altra.
+    # corta, che ne sporge sopra di 0,25; e una terza spessa quanto lo scudo, 0,25 piu' in basso, che esce davanti e
+    # dietro, con sei fori su ogni capo. Nessuna faccia si sovrappone a un'altra.
     top, end = (3.0, 25.25), (6.75, 23.25)
     m.rod_z('body', 'p2', top, end, -4.125, 4.125, 2.0, 'trim', sym=True, below=True, name='spallaccio')
     m.rod_z('body', 'p2', lerp(top, end, 0.08), lerp(top, end, 0.85), -3.375, 3.375, 0.5, 'trim', sym=True,
@@ -216,7 +216,8 @@ def torso_pieces(m):
     m.rod_z('body', 'p2', top, end, -4.625, 4.75, 2.0, 'trim', sym=True, below=True, name='spallaccio muso',
             details={'north': [('fori', 2, 3)], 'south': [('fori', 2, 3)]})
 
-    # La schiena: il dorsale in due pezzi, uno per fetta della corazza, e ai lati le due turbine con il mozzo.
+    # La schiena: il dorsale in due pezzi, perche' la fetta piu' alta della corazza finisce 0,25 piu' avanti, e ai lati
+    # le due turbine con il mozzo.
     m.box('body', 'p2', (-0.25, 22.25, 4.25), (0.25, 23.5, 4.5), 'trim', details={'south': [('bulloni_v',)]},
           name='dorsale basso')
     m.box('body', 'p2', (-0.25, 23.5, 4.0), (0.25, 24.5, 4.25), 'trim', details={'south': [('bulloni_v',)]},
@@ -225,8 +226,8 @@ def torso_pieces(m):
           name='turbina')
     m.box('body', 'p2', (1.25, 21.25, 4.5), (1.75, 21.75, 4.75), 'trim', sym=True, name='mozzo turbina')
 
-    # La cintura: nella scatola che arriva piu' avanti e piu' indietro il vuoto e' 0,25 piu' lungo in z, cosi' le
-    # pareti interne delle due scatole non stanno sullo stesso piano.
+    # La cintura: nella scatola che arriva piu' avanti e piu' indietro il vuoto e' piu' lungo di 0,25 davanti e dietro,
+    # cosi' le pareti interne delle due scatole non stanno sullo stesso piano.
     m.slab('body', 'p2', -3.5, 3.5, 16.0, 17.0, -3.75, 2.75, 'trim', name='cintura',
            details={side: [('solco',), ('rivetti_fila',)] for side in SIDES}, holes=[PLATING_COCKPIT],
            cross_holes=[((-3.0, 15.5, -2.0), (3.0, 23.25, 2.0))])

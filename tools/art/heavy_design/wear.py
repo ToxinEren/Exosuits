@@ -14,7 +14,7 @@ from heavy_design.materials import gray_rgb
 @dataclass(frozen=True)
 class Level:
     """Quanto e' consumato uno stato."""
-    dim: float              # per quanto si moltiplicano i grigi delle zone tinte; le altre scuriscono meno della meta'
+    dim: float              # per quanto si moltiplicano i grigi delle zone tinte; le altre scuriscono meno, il 45%
     scratches: float        # di ogni tipo di segno, la parte dei texel che copre, piu' o meno
     dents: float
     cracks: float = 0

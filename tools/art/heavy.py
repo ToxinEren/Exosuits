@@ -13,8 +13,8 @@ Forma, atlante e pittura stanno nel pacchetto heavy_design. Il programma stampa 
 PNG) e delle ossa della geometria (JSON con le chiavi in ordine e senza spazi). Dicono se un cambio del generatore ha
 cambiato il disegno.
 
-Esce con 1, senza scrivere nulla, se due facce che si vedono si sovrappongono (heavy_design/surfaces.py) o se la forma
-o l'atlante non sono validi; con 2 se gli argomenti non vanno.
+Esce con 1, senza scrivere nulla, se due facce che si vedono si sovrappongono (heavy_design/surfaces.py) o se la forma,
+un dettaglio o l'atlante non sono validi; con 2 se gli argomenti non vanno.
 """
 import argparse
 import hashlib
