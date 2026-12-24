@@ -120,18 +120,26 @@ if (loader == "forge") {
 // altrimenti resta tra un'esecuzione e l'altra e che nasce da server.properties: con i predefiniti di quel file avrebbe
 // un seme a caso, il terreno vero e le strutture, e i test, a y -60, starebbero nella roccia, dove una miniera
 // abbandonata lascia cadere binari e torce fra i loro blocchi. Il gioco riscrive il file con tutte le sue chiavi a ogni
-// avvio, quindi si riparte ogni volta dalle tre che servono. Via anche il file di config della mod, come fa
-// tools/run_gametests.sh: i numeri attesi dei test sono quelli dei predefiniti, e la mod lo riscrive con i predefiniti
-// all'avvio.
+// avvio, quindi si riparte ogni volta dalle quattro che servono: il tipo piatto, il seme, niente strutture e, in
+// generator-settings, gli strati delle altre varianti con il bioma del vuoto al posto della pianura. Nel vuoto non
+// nasce nulla e non piove. Sulle altre tre varianti la nascita delle creature e' spenta; qui resta accesa
+// (spawn-monsters il server dei test non lo legge), e nella pianura un animale o uno slime vicino a un giocatore finto
+// puo' far fallire un test a caso. La piattaforma di pietra del vuoto non compare, perche' "features" manca e vale
+// falso. Strati e bioma si scrivono insieme: se ne manca uno il gioco torna alla pianura, con una riga ERROR nel log.
+// Via anche il file di config della mod, come fa tools/run_gametests.sh: i numeri attesi dei test sono quelli dei
+// predefiniti, e la mod lo riscrive con i predefiniti all'avvio.
 val cleanGameTestWorld = tasks.register<Delete>("cleanGameTestWorld") {
     description = "Cancella il mondo dei test e il file di config della mod; su Forge scrive server.properties."
     delete(layout.projectDirectory.dir("$gameTestRunDir/world"))
     delete(layout.projectDirectory.file("$gameTestRunDir/config/redstone_exoframes.json"))
     if (loader == "forge") {
         val serverProperties = layout.projectDirectory.file("$gameTestRunDir/server.properties").asFile
+        val flat = """{"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},""" +
+                """{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:the_void"}"""
         doLast {
             serverProperties.parentFile.mkdirs()
-            serverProperties.writeText("level-type=minecraft\\:flat\nlevel-seed=0\ngenerate-structures=false\n")
+            serverProperties.writeText("level-type=minecraft\\:flat\nlevel-seed=0\ngenerate-structures=false\n" +
+                    "generator-settings=$flat\n")
         }
     }
 }
