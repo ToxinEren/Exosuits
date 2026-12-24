@@ -158,6 +158,13 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - Si legge con `gh run list -L 3` dalla cartella del repo, o `gh run list --branch <ramo>`, poi `gh run view <id> --json status,conclusion` a intervalli.
   - Su `main` si unisce solo con la CI verde.
 
+## File nel Drive del proprietario
+
+- La regola (che cosa si salva, quando) è in `regole.md`; l'id della cartella `exosuits` si trova cercandola per nome, e nel repo non si scrive.
+- **Scaricare**: `download_file_content` con l'id del file. Un file binario finisce sul disco, nella cartella dei risultati degli strumenti, e la risposta ne dà il percorso: non passa dal contesto (provato il 24/12 con 4,1 MB). Poi lo si copia in una cartella nuova del blocco appunti e si controlla l'impronta prima di estrarlo.
+- **Copiare** da un'altra sua cartella: `copy_file` con `parentId` e `title`; l'originale non si tocca. Si rilegge la cartella con `search_files` (`parentId = '<id>'`): nomi e `fileSize`.
+- **Caricare** dal disco: `create_file` con `base64Content` uguale a `sha256:<impronta>:<percorso assoluto>`, `parentId` e `disableConversionToGoogleType`. Non ancora provato.
+
 ## Checklist PC
 
 - Sono per l'assistente sul PC, che non ha seguito il lavoro, le segue alla lettera e non può fare domande. Dicono il ramo; i jar vengono dall'artefatto `redstone-exoframes-jars` dell'ultima corsa verde della CI su quel ramo.
