@@ -31,6 +31,10 @@ import net.minecraft.world.entity.LivingEntity;
  * ({@link com.toxineren.exoframes.frame.SuitSize}), perche' sta all'altezza dell'ingombro piu' 0,5, cioe' a 3,47 con il
  * telaio di oggi e a 5,45 con il pesante.
  * <p>
+ * Accovacciato, il pilota del pesante si sposta anche in giu' e verso la schiena, nello stesso spazio
+ * ({@link #crouchShiftPx}): si muove con il busto della tuta invece di uscirle dal collo. La tuta e l'oggetto nella sua
+ * mano non lo seguono. Nel telaio di oggi lo spostamento e' zero (design exoframe pesante §14.13).
+ * <p>
  * La logica del pilota sta qui. I due mixin client ({@code mixin/client/PlayerRendererMixin} e
  * {@code mixin/client/ItemInHandLayerMixin}) non hanno stato e fanno una sola chiamata per aggancio: gli agganci del
  * pilota (i due di {@code PlayerRendererMixin} sulla scala e sul modello in posa, i due di
@@ -106,11 +110,32 @@ public final class PilotPose {
     }
 
     /**
+     * Quanto il pilota accovacciato si sposta in piu' di quanto lo muove il gioco, nello spazio del modello del
+     * giocatore: (0, giu', verso la schiena), i numeri della corporatura ({@link BuildLook#crouchDownPx},
+     * {@link BuildLook#crouchBackPx}). In piedi zero.
+     * <p>
+     * Il gioco abbassa il busto del modello di 3,2 pixel e lo china di 0,5 radianti; la tuta copia quella posa ed e'
+     * disegnata S volte piu' grande, quindi scende S volte tanto. Nel pesante la testa del pilota le uscirebbe dal
+     * collo: con lo spostamento il pilota si muove rigido con il busto della tuta, e rispetto a lui sta dov'e' in
+     * piedi. In altezza dai piedi il collo della tuta scende da 72 a 62,4 pixel; quello del pilota, 12 piu' in basso,
+     * gira con il busto e va a 62,4 - 12 cos 0,5 = 51,869, e di 12 sin 0,5 = 5,753 verso la schiena; il gioco lo
+     * lascerebbe a 56,8, 4,931 piu' in alto (design exoframe pesante §14.13). Nel telaio di oggi lo scarto e' un sesto
+     * di blocco e non cambia: i due numeri sono zero (design exoframe pesante §2.6). Java puro.
+     *
+     * @param crouching {@code isCrouching()} del giocatore: la domanda con cui il gioco sceglie la posa del modello
+     *                  ({@code PlayerRenderer.setModelProperties}), per chi gioca e per i giocatori che vede
+     */
+    static Shift crouchShiftPx(BuildLook look, boolean crouching) {
+        return crouching ? new Shift(0f, look.crouchDownPx(), look.crouchBackPx()) : new Shift(0f, 0f, 0f);
+    }
+
+    /**
      * Spostamento dal perno di un braccio del pilota al perno del braccio della tuta nel telaio di oggi:
-     * {@link #handShiftPx(BuildLook, float, float, float)} con la sua tabella. Java puro.
+     * {@link #handShiftPx(BuildLook, boolean, float, float, float)} con la sua tabella, in cui accovacciarsi non toglie
+     * nulla. Java puro.
      */
     static Shift handShiftPx(float x, float y, float z) {
-        return handShiftPx(BuildLook.STANDARD, x, y, z);
+        return handShiftPx(BuildLook.STANDARD, false, x, y, z);
     }
 
     /**
@@ -120,16 +145,14 @@ public final class PilotPose {
      * braccio del modello di base: ((S - 1) x, (S - 1)(y - 24) + sollevamento, (S - 1) z). A riposo (perno
      * (+-5, 2, 0)) da' (+-3,25, 1,3, 0) nel telaio di oggi (S = 1,65, sollevamento 15,6) e (+-10, -8, 0) nel pesante
      * (S = 3, sollevamento 36, design exoframe pesante §3.1, §3.5); cambia accovacciati (y = 5,2) e con la skin
-     * sottile (y = 2,5). Java puro.
+     * sottile (y = 2,5). Accovacciati si toglie anche lo spostamento del pilota ({@link #crouchShiftPx}), che la tuta
+     * non segue: l'oggetto resta nel suo pugno (design exoframe pesante §14.13). Java puro.
      */
-    static Shift handShiftPx(BuildLook look, float x, float y, float z) {
+    static Shift handShiftPx(BuildLook look, boolean crouching, float x, float y, float z) {
         float k = look.scale() - 1f;
-        return new Shift(k * x, k * (y - FEET_Y_PX) + look.pilotRaisePx(), k * z);
-    }
-
-    /** Solleva il disegno del pilota quanto nel telaio di oggi: {@link #raise(PoseStack, float)} con il suo numero. */
-    public static void raise(PoseStack pose) {
-        raise(pose, BuildLook.STANDARD.pilotRaisePx());
+        Shift crouch = crouchShiftPx(look, crouching);
+        return new Shift(k * x - crouch.x(), k * (y - FEET_Y_PX) + look.pilotRaisePx() - crouch.y(),
+                k * z - crouch.z());
     }
 
     /**
@@ -138,6 +161,29 @@ public final class PilotPose {
      */
     public static void raise(PoseStack pose, float raisePx) {
         pose.translate(0f, -raisePx / 16f, 0f);
+    }
+
+    /**
+     * Sposta il disegno del pilota accovacciato ({@link #crouchShiftPx}), nello stesso spazio di {@link #raise}. Se lo
+     * spostamento e' zero non tocca {@code pose}, che resta uguale al bit (design exoframe pesante §2.6).
+     */
+    static void applyCrouch(PoseStack pose, BuildLook look, boolean crouching) {
+        translate(pose, crouchShiftPx(look, crouching), 1f);
+    }
+
+    /**
+     * Toglie cio' che {@link #applyCrouch} ha messo con gli stessi argomenti, per la tuta ({@link SuitLayer}), che si
+     * disegna dentro la posa del pilota e non lo segue. Come lui, con uno spostamento zero non tocca {@code pose}.
+     */
+    static void undoCrouch(PoseStack pose, BuildLook look, boolean crouching) {
+        translate(pose, crouchShiftPx(look, crouching), -1f);
+    }
+
+    /** Trasla di {@code sign} volte lo spostamento; se e' zero non chiama nulla. */
+    private static void translate(PoseStack pose, Shift shift, float sign) {
+        if (shift.x() != 0f || shift.y() != 0f || shift.z() != 0f) {
+            pose.translate(sign * shift.x() / 16f, sign * shift.y() / 16f, sign * shift.z() / 16f);
+        }
     }
 
     /** Spegne le parti date e il loro secondo strato della skin. */
@@ -171,19 +217,12 @@ public final class PilotPose {
     }
 
     /**
-     * Prima di {@code translateToHand}, nel telaio di oggi: {@link #beforeHandTransform(PoseStack, ModelPart,
-     * BuildLook)} con la sua tabella.
-     */
-    public static void beforeHandTransform(PoseStack pose, ModelPart arm) {
-        beforeHandTransform(pose, arm, BuildLook.STANDARD);
-    }
-
-    /**
      * Prima di {@code translateToHand}, nello spazio del modello del giocatore: dal perno attuale del braccio del
-     * pilota a quello del braccio della tuta della corporatura ({@link #handShiftPx(BuildLook, float, float, float)}).
+     * pilota a quello del braccio della tuta della corporatura
+     * ({@link #handShiftPx(BuildLook, boolean, float, float, float)}).
      */
-    public static void beforeHandTransform(PoseStack pose, ModelPart arm, BuildLook look) {
-        Shift shift = handShiftPx(look, arm.x, arm.y, arm.z);
+    public static void beforeHandTransform(PoseStack pose, ModelPart arm, BuildLook look, boolean crouching) {
+        Shift shift = handShiftPx(look, crouching, arm.x, arm.y, arm.z);
         pose.translate(shift.x() / 16f, shift.y() / 16f, shift.z() / 16f);
     }
 
@@ -208,14 +247,6 @@ public final class PilotPose {
     }
 
     /**
-     * Dopo {@code translateToHand}, nel telaio di oggi: {@link #afterHandTransform(PoseStack, boolean, BuildLook)} con
-     * la sua tabella.
-     */
-    public static void afterHandTransform(PoseStack pose, boolean leftArm) {
-        afterHandTransform(pose, leftArm, BuildLook.STANDARD);
-    }
-
-    /**
      * Dopo {@code translateToHand}: l'oggetto e la sua distanza dal perno crescono come la tuta della corporatura
      * ({@link BuildLook#scale}: 1,65 nel telaio di oggi, 3 nel pesante, design exoframe pesante §3.5), e l'oggetto
      * passa dalla mano del gioco base a quella della tuta ({@link #handOffsetPx(BuildLook, boolean)}), nel sistema del
@@ -234,15 +265,18 @@ public final class PilotPose {
      * In coda a {@code PlayerRenderer.scale(AbstractClientPlayer, PoseStack, float)}, che
      * {@code LivingEntityRenderer.render} chiama dentro il proprio push/pop dopo rotazioni e ribaltamento: solleva il
      * pilota di quanto dice la corporatura della vista ({@link BuildLook#pilotRaisePx}, design exoframe pesante §3.1),
-     * lo stesso sollevamento che {@link SuitLayer} annulla per la tuta; il sollevamento sparisce con quel pop. Solo per
-     * chi indossa la tuta ({@link SuitLayer#suitView}) e non e' spettatore (per lo spettatore il gioco non disegna i
-     * layer, quindi nemmeno la tuta), come gli altri punti d'ingresso; nessuno lancia.
+     * e se e' accovacciato lo sposta ({@link #applyCrouch}, design exoframe pesante §14.13): le due cose che
+     * {@link SuitLayer} annulla per la tuta, e che spariscono con quel pop. Solo per chi indossa la tuta
+     * ({@link SuitLayer#suitView}) e non e' spettatore (per lo spettatore il gioco non disegna i layer, quindi nemmeno
+     * la tuta), come gli altri punti d'ingresso; nessuno lancia.
      */
     public static void onScale(AbstractClientPlayer player, PoseStack pose) {
         if (!player.isSpectator()) {
             SuitView view = SuitLayer.suitView(player);
             if (view != null) {
-                raise(pose, BuildLook.of(view.build()).pilotRaisePx());
+                BuildLook look = BuildLook.of(view.build());
+                raise(pose, look.pilotRaisePx());
+                applyCrouch(pose, look, player.isCrouching());
             }
         }
     }
@@ -272,7 +306,7 @@ public final class PilotPose {
             SuitView view = SuitLayer.suitView(player);
             if (view != null) {
                 beforeHandTransform(pose, arm == HumanoidArm.LEFT ? humanoid.leftArm : humanoid.rightArm,
-                        BuildLook.of(view.build()));
+                        BuildLook.of(view.build()), player.isCrouching());
             }
         }
     }

@@ -22,9 +22,10 @@ import net.minecraft.world.item.ItemStack;
  * dei due segnaposto del torso, {@link ModItems#EXOFRAME_TORSO} o {@link ModItems#EXOFRAME_HEAVY_TORSO}, nello slot
  * del petto) e il segnaposto ha un riassunto visivo leggibile, costruisce la {@link SuitView} con la corporatura che
  * dice il segnaposto ({@link Placeholders#torsoBuild}, {@link SuitDraw#view}) e la disegna con {@link SuitDraw#draw},
- * annullando il sollevamento del pilota della stessa corporatura (design exoframe pesante §2.4, §3.1). In ogni altro
- * caso non disegna nulla, e non lancia mai: un errore si scrive nel log una volta per caricamento dei renderer (vedi
- * {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una tuta incompleta.
+ * annullando il sollevamento del pilota della stessa corporatura e, se e' accovacciato, il suo spostamento (design
+ * exoframe pesante §2.4, §3.1, §14.13). In ogni altro caso non disegna nulla, e non lancia mai: un errore si scrive nel
+ * log una volta per caricamento dei renderer (vedi {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una
+ * tuta incompleta.
  * <p>
  * Il riassunto si decodifica una volta per stack, non a ogni fotogramma (vedi {@link #view(Player)}).
  */
@@ -48,10 +49,15 @@ public final class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         SuitView view = suitView(player);
         if (view != null) {
             // Il disegno del giocatore e' sollevato nello spazio del modello dal mixin del renderer (PilotPose, in coda
-            // a PlayerRenderer.scale), di quanto dice la corporatura della stessa vista: la tuta non lo segue, cosi' i
-            // suoi piedi restano sul corpo a terra in ogni posa.
+            // a PlayerRenderer.scale), di quanto dice la corporatura della stessa vista, e da accovacciato anche
+            // spostato: la tuta non lo segue, cosi' i suoi piedi restano sul corpo a terra in ogni posa. Lo spostamento
+            // si toglie qui, il sollevamento lo toglie SuitDraw.draw, che non lancia: il pop arriva sempre.
+            BuildLook look = BuildLook.of(view.build());
+            pose.pushPose();
+            PilotPose.undoCrouch(pose, look, player.isCrouching());
             SuitDraw.draw(player, getParentModel(), pose, buffers, packedLight, partialTick, view,
-                    BuildLook.of(view.build()).pilotRaisePx());
+                    look.pilotRaisePx());
+            pose.popPose();
         }
     }
 

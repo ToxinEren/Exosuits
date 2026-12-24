@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /**
  * I numeri del solo disegno per corporatura (design exoframe pesante §2.3): il telaio di oggi tiene le costanti di
  * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5, §12.7,
- * §12.11, §14.8).
+ * §12.11, §14.8, §14.13).
  */
 class BuildLookTest {
 
@@ -34,6 +34,8 @@ class BuildLookTest {
         assertEquals(32f, look.previewPxPerBlock(), "station preview pixels per block, today's value");
         assertTrue(look.slownessNarrowsView(), "the suit's slowness narrows the view");
         assertEquals(1.0, look.cameraFactor(), "the camera stays where the game puts it");
+        assertEquals(0f, look.crouchDownPx(), "the crouched pilot goes no further down than the game puts it");
+        assertEquals(0f, look.crouchBackPx(), "the crouched pilot goes no further back than the game puts it");
         assertSame(look, BuildLook.of(FrameBuild.STANDARD));
     }
 
@@ -55,6 +57,8 @@ class BuildLookTest {
         assertEquals(22f, look.previewPxPerBlock(), "station preview pixels per block");
         assertFalse(look.slownessNarrowsView(), "the suit's slowness leaves the view alone");
         assertEquals(1.5, look.cameraFactor(), "third person camera, times the game's distance");
+        assertEquals(4.931f, look.crouchDownPx(), "crouched pilot, further down");
+        assertEquals(5.753f, look.crouchBackPx(), "crouched pilot, further back");
         assertSame(look, BuildLook.of(FrameBuild.HEAVY));
     }
 }

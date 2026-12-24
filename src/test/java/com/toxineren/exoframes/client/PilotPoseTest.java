@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -7,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import com.toxineren.exoframes.client.PilotPose.BodyPart;
 import com.toxineren.exoframes.compat.client.SuitView;
@@ -24,6 +26,8 @@ import java.util.List;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.model.geom.ModelPart;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 /** Parti del pilota che non si disegnano dentro la tuta (design, par. 4.7 e 5.2). */
@@ -59,6 +63,13 @@ class PilotPoseTest {
     private static final float VANILLA_GRIP_X_PX = 1f;
     private static final float VANILLA_GRIP_Y_PX = 10f;
     private static final float VANILLA_GRIP_Z_PX = -2f;
+
+    /**
+     * Che cosa fa il gioco al busto del modello accovacciato ({@code HumanoidModel.setupAnim}, verificato con javap nei
+     * quattro jar): lo gira di 0,5 radianti e lo abbassa di 3,2 pixel.
+     */
+    private static final double CROUCHED_BODY_TILT = 0.5;
+    private static final double CROUCHED_BODY_DOWN_PX = 3.2;
 
     private static final PieceView INTACT = new PieceView(0, 0x808080, 0x404040);
     private static final PieceView BROKEN = new PieceView(3, 0x808080, 0x404040);
@@ -153,15 +164,16 @@ class PilotPoseTest {
 
     /**
      * Nel pesante lo spostamento usa la scala 3 e il sollevamento 36 della sua tabella (design exoframe pesante §3.1,
-     * §3.5): ((3 - 1) x, (3 - 1)(y - 24) + 36, (3 - 1) z). Con la tabella di oggi, e senza tabella, e' uguale al bit
-     * alla formula di oggi (design exoframe pesante §2.6), scritta qui con le costanti di {@link SuitScale}:
-     * ((S - 1) x, (S - 1)(y - 24) + PILOT_RAISE_PX, (S - 1) z), nei casi dei test qui sopra (a riposo, accovacciati,
-     * con la skin sottile, con il perno spostato in z).
+     * §3.5): ((3 - 1) x, (3 - 1)(y - 24) + 36, (3 - 1) z), qui senza cio' che accovacciati si toglie
+     * ({@link #crouchedHandShiftKeepsTheGrip}). Con la tabella di oggi, in piedi e accovacciati, e senza tabella, e'
+     * uguale al bit alla formula di oggi (design exoframe pesante §2.6, §14.13), scritta qui con le costanti di
+     * {@link SuitScale}: ((S - 1) x, (S - 1)(y - 24) + PILOT_RAISE_PX, (S - 1) z), nei casi dei test qui sopra (a
+     * riposo, accovacciati, con la skin sottile, con il perno spostato in z).
      */
     @Test
     void heavyHandShiftUsesTheHeavyScaleAndRaise() {
-        assertShift(-10f, -8f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, -5f, 2f, 0f));
-        assertShift(-10f, -1.6f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, -5f, 5.2f, 0f));
+        assertShift(-10f, -8f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, false, -5f, 2f, 0f));
+        assertShift(-10f, -1.6f, 0f, PilotPose.handShiftPx(BuildLook.HEAVY, false, -5f, 5.2f, 0f));
         float[][] pivots = {{-5f, 2f, 0f}, {5f, 2f, 0f}, {-5f, 5.2f, 0f}, {5f, 5.2f, 0f}, {-5f, 2.5f, 0f},
                 {5f, 2f, -1f}};
         float k = SuitScale.S - 1f;
@@ -169,9 +181,86 @@ class PilotPoseTest {
             PilotPose.Shift today = new PilotPose.Shift(k * p[0], k * (p[1] - 24f) + SuitScale.PILOT_RAISE_PX,
                     k * p[2]);
             String at = " at (" + p[0] + ", " + p[1] + ", " + p[2] + ")";
-            assertEquals(today, PilotPose.handShiftPx(BuildLook.STANDARD, p[0], p[1], p[2]), "standard shift" + at);
+            assertEquals(today, PilotPose.handShiftPx(BuildLook.STANDARD, false, p[0], p[1], p[2]),
+                    "standard shift, standing" + at);
+            assertEquals(today, PilotPose.handShiftPx(BuildLook.STANDARD, true, p[0], p[1], p[2]),
+                    "standard shift, crouching" + at);
             assertEquals(today, PilotPose.handShiftPx(p[0], p[1], p[2]), "shift without a table" + at);
         }
+    }
+
+    /**
+     * Il pilota del pesante accovacciato sta, rispetto al busto della tuta, dov'e' in piedi (design exoframe pesante
+     * §14.13). La tuta copia la posa del busto del modello ed e' tre volte piu' grande, quindi scende tre volte tanto:
+     * senza lo spostamento ogni punto del busto del pilota sarebbe a 7,59 pixel da dov'era. Con lo spostamento gli otto
+     * vertici del busto ci stanno entro 0,02: 0,016 vengono dai piedi del modello, che sono a 1,501 blocchi
+     * ({@link SuitDraw#FEET_Y}) e non a 1,5. I perni di testa e braccia, che il gioco abbassa di 4,2 e di 3,2 pixel
+     * senza girarli con il busto, entro 1,01.
+     */
+    @Test
+    void crouchedPilotKeepsItsPlaceInTheSuit() {
+        for (double x : new double[] {-4, 4}) {
+            for (double y : new double[] {0, 12}) {
+                for (double z : new double[] {-2, 2}) {
+                    double[] crouched = turnX(CROUCHED_BODY_TILT, x, y, z);
+                    crouched[1] += CROUCHED_BODY_DOWN_PX;
+                    assertSamePlaceInTheSuit(0.02, "body vertex (" + x + ", " + y + ", " + z + ")",
+                            new double[] {x, y, z}, crouched);
+                }
+            }
+        }
+        assertSamePlaceInTheSuit(1.01, "head pivot", new double[] {0, 0, 0}, new double[] {0, 4.2, 0});
+        assertSamePlaceInTheSuit(1.01, "right arm pivot", new double[] {-5, 2, 0}, new double[] {-5, 5.2, 0});
+        assertSamePlaceInTheSuit(1.01, "left arm pivot", new double[] {5, 2, 0}, new double[] {5, 5.2, 0});
+    }
+
+    /**
+     * L'oggetto resta nel pugno della tuta, che il pilota accovacciato non porta con se' (design exoframe pesante
+     * §14.13): per le due mani lo spostamento del pilota piu' quello dell'oggetto e' quello dell'oggetto senza lo
+     * spostamento, in pixel e nella posa.
+     */
+    @Test
+    void crouchedHandShiftKeepsTheGrip() {
+        PilotPose.Shift pilot = PilotPose.crouchShiftPx(BuildLook.HEAVY, true);
+        for (float x : new float[] {-5f, 5f}) {
+            String hand = x < 0 ? "right hand, " : "left hand, ";
+            PilotPose.Shift alone = PilotPose.handShiftPx(BuildLook.HEAVY, false, x, 5.2f, 0f);
+            PilotPose.Shift item = PilotPose.handShiftPx(BuildLook.HEAVY, true, x, 5.2f, 0f);
+            assertEquals(alone.x(), pilot.x() + item.x(), 1e-4, hand + "x");
+            assertEquals(alone.y(), pilot.y() + item.y(), 1e-4, hand + "y");
+            assertEquals(alone.z(), pilot.z() + item.z(), 1e-4, hand + "z");
+
+            ModelPart arm = new ModelPart(List.of(), Map.of());
+            arm.setPos(x, 5.2f, 0f);
+            PoseStack still = modelSpace();
+            PilotPose.beforeHandTransform(still, arm, BuildLook.HEAVY, false);
+            PoseStack crouched = modelSpace();
+            PilotPose.applyCrouch(crouched, BuildLook.HEAVY, true);
+            PilotPose.beforeHandTransform(crouched, arm, BuildLook.HEAVY, true);
+            assertArrayEquals(matrix(still), matrix(crouched), 1e-6f, hand + "pose");
+        }
+    }
+
+    /**
+     * La tuta non segue il pilota accovacciato (design exoframe pesante §14.13): {@code applyCrouch} porta la posa
+     * 4,931 pixel piu' in basso e 5,753 verso la schiena, nello spazio del modello, e {@code undoCrouch} la rimette
+     * dov'era. In piedi, e nel telaio di oggi sempre, nessuno dei due la tocca: resta uguale al bit (design exoframe
+     * pesante §2.6).
+     */
+    @Test
+    void crouchShiftIsUndoneForTheSuit() {
+        PoseStack pose = modelSpace();
+        float[] before = matrix(pose);
+        float[] moved = new Matrix4f(pose.last().pose()).translate(0f, 4.931f / 16f, 5.753f / 16f).get(new float[16]);
+
+        PilotPose.applyCrouch(pose, BuildLook.HEAVY, true);
+        assertArrayEquals(moved, matrix(pose), 1e-6f, "heavy, crouching: the pilot goes down and back");
+        PilotPose.undoCrouch(pose, BuildLook.HEAVY, true);
+        assertArrayEquals(before, matrix(pose), 1e-6f, "heavy, crouching: the suit stays");
+
+        assertCrouchLeavesThePose("heavy, standing", BuildLook.HEAVY, false);
+        assertCrouchLeavesThePose("standard, standing", BuildLook.STANDARD, false);
+        assertCrouchLeavesThePose("standard, crouching", BuildLook.STANDARD, true);
     }
 
     /**
@@ -223,7 +312,8 @@ class PilotPoseTest {
         BuildLook h = BuildLook.HEAVY;
         BuildLook packageGrip = new BuildLook(h.scale(), h.pilotRaisePx(), h.palmOutPx(), h.palmDownPx(),
                 h.palmZPx(), 1.125f, 0f, 0f, h.armScale(), h.armShiftPx(), h.headDownLimitDeg(),
-                h.previewPxPerBlock(), h.slownessNarrowsView(), h.cameraFactor());
+                h.previewPxPerBlock(), h.slownessNarrowsView(), h.cameraFactor(), h.crouchDownPx(),
+                h.crouchBackPx());
         double[] packagePoint = gripPoint(false, PilotPose.handOffsetPx(packageGrip, false));
         assertPoint(-7.125, 12, -2, packagePoint);
         assertEquals(0, cubesHolding(right, packagePoint, 0), "cubes of frameRightArm holding the package's grip");
@@ -288,6 +378,61 @@ class PilotPoseTest {
             }
         }
         return cubes;
+    }
+
+    /** Un punto del modello del pilota accovacciato, visto dal busto della tuta, contro lo stesso punto in piedi. */
+    private static void assertSamePlaceInTheSuit(double tolerance, String what, double[] standing, double[] crouched) {
+        double[] a = fromSuitBody(standing, false);
+        double[] b = fromSuitBody(crouched, true);
+        double away = Math.hypot(Math.hypot(b[0] - a[0], b[1] - a[1]), b[2] - a[2]);
+        assertEquals(0, away, tolerance, what + " of the crouched pilot, pixels away from its standing place");
+    }
+
+    /**
+     * Un punto del modello del pilota del pesante nel sistema del busto della tuta, in pixel del modello del giocatore
+     * (y verso il basso, z verso la schiena). Il pilota si disegna con il sollevamento e lo spostamento da accovacciato
+     * della tabella; il perno del busto della tuta e' quello del modello, scalato attorno ai piedi.
+     */
+    private static double[] fromSuitBody(double[] p, boolean crouching) {
+        BuildLook look = BuildLook.HEAVY;
+        PilotPose.Shift shift = PilotPose.crouchShiftPx(look, crouching);
+        double feet = SuitDraw.FEET_Y * 16;
+        double suitPivot = feet + look.scale() * ((crouching ? CROUCHED_BODY_DOWN_PX : 0) - feet);
+        return turnX(crouching ? -CROUCHED_BODY_TILT : 0, p[0] + shift.x(),
+                p[1] - look.pilotRaisePx() + shift.y() - suitPivot, p[2] + shift.z());
+    }
+
+    /** Il punto girato attorno all'asse x, come il gioco gira una parte del modello. */
+    private static double[] turnX(double angle, double x, double y, double z) {
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        return new double[] {x, y * cos - z * sin, y * sin + z * cos};
+    }
+
+    /** I due metodi dello spostamento da accovacciato lasciano la posa uguale al bit. */
+    private static void assertCrouchLeavesThePose(String what, BuildLook look, boolean crouching) {
+        PoseStack pose = modelSpace();
+        float[] before = matrix(pose);
+        PilotPose.applyCrouch(pose, look, crouching);
+        assertArrayEquals(before, matrix(pose), what + ": applyCrouch leaves the pose");
+        PilotPose.undoCrouch(pose, look, crouching);
+        assertArrayEquals(before, matrix(pose), what + ": undoCrouch leaves the pose");
+    }
+
+    /**
+     * Una posa come quella dello spazio del modello del giocatore: una traslazione, x e y ribaltate e la scala 15/16.
+     * La x della traslazione e' uno zero negativo, che anche una traslazione di zero farebbe positivo: cosi' il
+     * confronto al bit vede una chiamata che non sposta nulla.
+     */
+    private static PoseStack modelSpace() {
+        PoseStack pose = new PoseStack();
+        pose.translate(-0f, 1.5f, -3f);
+        pose.scale(-0.9375f, -0.9375f, 0.9375f);
+        return pose;
+    }
+
+    private static float[] matrix(PoseStack pose) {
+        return pose.last().pose().get(new float[16]);
     }
 
     private static void assertShift(float x, float y, float z, PilotPose.Shift shift) {
