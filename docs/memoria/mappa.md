@@ -29,7 +29,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `2026-11-13-m1-setup`, `-m2a-core`, `-m2b-compat`, `-m3a-vedere-il-telaio`, `-m3b-entrare-e-uscire`, più `2026-11-13-m3-note-dalla-revisione-m2b`;
   - `2026-11-15-m3c1-consumare`, `2026-11-16-m3c2-ricaricare`, `2026-11-17-m3d-braccio-prima-persona`;
   - `2026-11-19-m4a1-il-banco`, `2026-11-20-m4c-hud`, `2026-11-27-m4a2-il-banco-al-lavoro`, `2026-12-03-m4d-luci-della-tuta`.
-  - `2026-12-04-m4b1-riparare`, `2026-12-11-m4p1-pesante-dentro-e-fuori`, `2026-12-24-m4p2-fabbricarlo-e-la-stazione`.
+  - `2026-12-04-m4b1-riparare`, `2026-12-11-m4p1-pesante-dentro-e-fuori`, `2026-12-24-m4p2-fabbricarlo-e-la-stazione`, `2026-12-24-m4p3-l-arte-del-pesante` (sul ramo `m4p3-generatore` finché la 4p-3 non arriva su `main`).
   - Forma: titolo "Milestone N, parte X — <nome>: piano di implementazione"; Goal, Architecture, Tech Stack, Spec; Global Constraints (con i conti JUnit e GameTest), Review Focus, "Nomi, numeri e testi comuni" (con i fatti del gioco letti con javap), i task, e in fondo "Decisioni del piano" (così negli ultimi due piani). Si copia l'ultimo.
 - Checklist PC, in `docs/test-in-gioco/<parte>.md`, con gli scatti di riferimento in `<parte>-screenshot/`:
   - `m1-setup.md`, `m2b-compat.md`, `m3a-vedere-il-telaio.md`, `m3b-entrare-e-uscire.md`;
@@ -66,7 +66,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 ## Rami
 
-- Sul server: `main`, `m4-stazione` (la M4, nato il 18/11 da `b82a8da`; fermo a `2de7530` mentre si fa il pesante), `m4p1-pesante` (il pezzo 4p-1 del pesante, nato l'11/12 da `m4-stazione`), `m4p2-banco` (il pezzo 4p-2, nato il 23/12 da `m4p1-pesante`), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
+- Sul server: `main`, `m4-stazione` (la M4, nato il 18/11 da `b82a8da`; fermo a `2de7530` mentre si fa il pesante), `m4p1-pesante` (il pezzo 4p-1 del pesante, nato l'11/12 da `m4-stazione`), `m4p2-banco` (il pezzo 4p-2, nato il 23/12 da `m4p1-pesante`), `m4p3-generatore` (i primi task della 4p-3, nato il 24/12 da `m4p2-banco`), `m4p3-preparazione` (superato da quello), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
 
 ## Ramo d'archivio `archivio/m3c-fascicoli`
 
