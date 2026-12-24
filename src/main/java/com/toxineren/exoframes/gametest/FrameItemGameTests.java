@@ -13,6 +13,7 @@ import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameInteractions;
@@ -49,7 +50,8 @@ import net.minecraft.world.phys.Vec3;
  * proprietario, il proprietario ({@link ExoframeItem#pickedUp}); la posa li rilegge, e chi posa un telaio libero ne
  * diventa il proprietario; un telaio senza nulla da portare torna un oggetto senza dati, come uno fabbricato; un
  * oggetto con pezzi o una cella nei dati non si posa e resta in mano; il suggerimento dell'oggetto mostra "Sbloccato"
- * e "Rinforzato", mai il proprietario.
+ * e "Rinforzato", mai il proprietario, e quello del pesante dice in piu' quanto spazio vuole e che cosa si guadagna e
+ * si paga (design exoframe pesante §12.10).
  * <p>
  * I giocatori A e B sono giocatori finti di {@code mockServerPlayer} in sopravvivenza, in piedi nella struttura e
  * rivolti a nord: il livello di permesso 0 li tiene fuori dalla regola degli operatori di
@@ -83,6 +85,15 @@ public final class FrameItemGameTests {
             "tooltip.redstone_exoframes.exoframe.mount", "tooltip.redstone_exoframes.exoframe.enter",
             "tooltip.redstone_exoframes.exoframe.unmount");
 
+    /**
+     * Le sei righe grigie del suggerimento del pesante, nell'ordine: quanto spazio vuole, che cosa si guadagna e si
+     * paga, e le quattro di {@link #CONTROL_LINES}.
+     */
+    private static final List<String> HEAVY_LINES = List.of("tooltip.redstone_exoframes.heavy_exoframe.room",
+            "tooltip.redstone_exoframes.heavy_exoframe.tradeoff", "tooltip.redstone_exoframes.exoframe.place",
+            "tooltip.redstone_exoframes.exoframe.mount", "tooltip.redstone_exoframes.exoframe.enter",
+            "tooltip.redstone_exoframes.exoframe.unmount");
+
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public FrameItemGameTests() {
     }
@@ -98,6 +109,8 @@ public final class FrameItemGameTests {
         add(tests, "frameItemWithPiecesOrACellIsNotPlaced", FrameItemGameTests::frameItemWithPiecesOrACellIsNotPlaced);
         add(tests, "frameTooltipShowsTheFlagsNeverTheOwner",
                 FrameItemGameTests::frameTooltipShowsTheFlagsNeverTheOwner);
+        add(tests, "heavyTooltipSaysTheRoomAndTheTradeoff",
+                FrameItemGameTests::heavyTooltipSaysTheRoomAndTheTradeoff);
         return tests;
     }
 
@@ -251,16 +264,38 @@ public final class FrameItemGameTests {
         ItemStack lent = ExoframeItem.pickedUp(both, picker);
         helper.assertTrue(ownerInData(lent).equals(Optional.of(a.getUUID())), "the item of the unlocked and"
                 + " reinforced frame does not carry A as its owner: " + Compat.itemData().frame(lent));
-        assertTooltip(helper, a, lent, List.of(UNLOCKED_LINE, REINFORCED_LINE), "unlocked and reinforced");
+        assertTooltip(helper, a, lent, List.of(UNLOCKED_LINE, REINFORCED_LINE), CONTROL_LINES,
+                "unlocked and reinforced");
 
         FrameState reinforced = ownedBy(a);
         reinforced.setReinforced(true);
         ItemStack shielded = ExoframeItem.pickedUp(reinforced, picker);
         helper.assertTrue(ownerInData(shielded).equals(Optional.of(a.getUUID())), "the item of the reinforced frame"
                 + " does not carry A as its owner: " + Compat.itemData().frame(shielded));
-        assertTooltip(helper, a, shielded, List.of(REINFORCED_LINE), "only reinforced");
+        assertTooltip(helper, a, shielded, List.of(REINFORCED_LINE), CONTROL_LINES, "only reinforced");
 
-        assertTooltip(helper, a, new ItemStack(ModItems.EXOFRAME.get()), List.of(), "without data");
+        assertTooltip(helper, a, new ItemStack(ModItems.EXOFRAME.get()), List.of(), CONTROL_LINES, "without data");
+        helper.succeed();
+    }
+
+    /**
+     * Il suggerimento dell'oggetto del pesante (design exoframe pesante §12.10): senza dati, le sei righe grigie di
+     * {@link #HEAVY_LINES}, prima quanto spazio vuole e che cosa si guadagna e si paga, poi i comandi; quello di un
+     * pesante di A sbloccato e rinforzato, raccolto da un altro, ha prima le righe "Sbloccato" e "Rinforzato" in oro.
+     * Che l'oggetto del telaio di oggi abbia solo le righe dei comandi lo tiene fermo
+     * {@link #frameTooltipShowsTheFlagsNeverTheOwner}.
+     */
+    private static void heavyTooltipSaysTheRoomAndTheTradeoff(GameTestHelper helper) {
+        ServerPlayer a = survivor(helper, STAND_A);
+        assertTooltip(helper, a, new ItemStack(ModItems.HEAVY_EXOFRAME.get()), List.of(), HEAVY_LINES,
+                "heavy without data");
+
+        FrameState both = ownedBy(a, FrameBuild.HEAVY);
+        both.setUnlocked(true);
+        both.setReinforced(true);
+        ItemStack lent = ExoframeItem.pickedUp(both, UUID.randomUUID());
+        assertTooltip(helper, a, lent, List.of(UNLOCKED_LINE, REINFORCED_LINE), HEAVY_LINES,
+                "heavy unlocked and reinforced");
         helper.succeed();
     }
 
@@ -319,19 +354,19 @@ public final class FrameItemGameTests {
     }
 
     /**
-     * Il suggerimento dell'oggetto ha le righe delle bandierine attese, in oro, e poi le quattro righe grigie; nessuna
-     * riga contiene il nome o l'identita' del proprietario.
+     * Il suggerimento dell'oggetto telaio ha le righe delle bandierine attese, in oro, e poi le righe grigie attese;
+     * nessuna riga contiene il nome o l'identita' del proprietario.
      */
     private static void assertTooltip(GameTestHelper helper, ServerPlayer owner, ItemStack stack, List<String> flags,
-            String what) {
+            List<String> grayLines, String what) {
         List<Component> lines = new ArrayList<>();
-        ModItems.EXOFRAME.get().tooltip(stack, lines, false);
+        ((ExoframeItem) stack.getItem()).tooltip(stack, lines, false);
         List<String> keys = new ArrayList<>();
         for (Component line : lines) {
             keys.add(line.getContents() instanceof TranslatableContents contents ? contents.getKey() : "?");
         }
         List<String> expected = new ArrayList<>(flags);
-        expected.addAll(CONTROL_LINES);
+        expected.addAll(grayLines);
         helper.assertTrue(keys.equals(expected), what + ": tooltip " + keys + ", expected " + expected);
         TextColor gold = TextColor.fromLegacyFormat(ChatFormatting.GOLD);
         TextColor gray = TextColor.fromLegacyFormat(ChatFormatting.GRAY);

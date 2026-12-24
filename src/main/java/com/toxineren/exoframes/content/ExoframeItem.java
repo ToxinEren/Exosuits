@@ -35,9 +35,10 @@ import net.minecraft.world.phys.Vec3;
  * Ogni oggetto telaio ha una corporatura ({@link #build()}), quella del telaio che piazza (design exoframe pesante
  * §2.2): {@code exoframe} il telaio di oggi, {@code heavy_exoframe} il pesante ({@link ModItems#frameItem}). La
  * raccolta da' l'oggetto della corporatura del record, cosi' un pesante raccolto e piazzato di nuovo resta un pesante
- * (design exoframe pesante §6, "Dove passa la linea"). L'oggetto del pesante non ha ancora una ricetta, non sta nella
- * scheda creativa e ha l'icona dell'oggetto di oggi: arrivano con il pezzo che lo fa fabbricare (design exoframe
- * pesante §6).
+ * (design exoframe pesante §6, "Dove passa la linea"). Tutti e due si fabbricano al banco da lavoro (la ricetta del
+ * pesante in design exoframe pesante §12.9) e stanno nella scheda creativa, ciascuno con la sua icona; il suggerimento
+ * del pesante ha due righe in piu', quanto spazio vuole e che cosa si guadagna e si paga (design exoframe pesante
+ * §12.10).
  */
 public final class ExoframeItem extends CompatItem {
     /** Messaggio sulla barra delle azioni quando il telaio li' non ci sta. */
@@ -60,6 +61,14 @@ public final class ExoframeItem extends CompatItem {
             "tooltip." + RedstoneExoframes.MOD_ID + ".exoframe.mount",
             "tooltip." + RedstoneExoframes.MOD_ID + ".exoframe.enter",
             "tooltip." + RedstoneExoframes.MOD_ID + ".exoframe.unmount");
+    /**
+     * Le chiavi delle righe grigie che solo l'oggetto del pesante ha nel suggerimento, nell'ordine: quanto spazio
+     * vuole, che cosa si guadagna e si paga (design exoframe pesante §12.10). Senza numeri di bilanciamento: il client
+     * non conosce la config del server.
+     */
+    private static final List<String> HEAVY_TOOLTIP_KEYS = List.of(
+            "tooltip." + RedstoneExoframes.MOD_ID + ".heavy_exoframe.room",
+            "tooltip." + RedstoneExoframes.MOD_ID + ".heavy_exoframe.tradeoff");
     /** La riga del suggerimento di un oggetto che porta lo sblocco. */
     private static final String TOOLTIP_UNLOCKED = "tooltip." + RedstoneExoframes.MOD_ID + ".exoframe.unlocked";
     /** La riga del suggerimento di un oggetto che porta il rinforzo. */
@@ -67,10 +76,10 @@ public final class ExoframeItem extends CompatItem {
 
     /**
      * Tutte le chiavi dei testi dell'oggetto, che il file di lingua deve avere: le quattro righe grigie del
-     * suggerimento, le due delle bandierine e {@link #FULL}.
+     * suggerimento, le due del pesante, le due delle bandierine e {@link #FULL}.
      */
-    public static final List<String> TEXT_KEYS = Stream.concat(TOOLTIP_KEYS.stream(),
-            Stream.of(TOOLTIP_UNLOCKED, TOOLTIP_REINFORCED, FULL)).toList();
+    public static final List<String> TEXT_KEYS = Stream.of(TOOLTIP_KEYS, HEAVY_TOOLTIP_KEYS,
+            List.of(TOOLTIP_UNLOCKED, TOOLTIP_REINFORCED, FULL)).flatMap(List::stream).toList();
 
     /** La corporatura del telaio che l'oggetto piazza. */
     private final FrameBuild build;
@@ -112,9 +121,9 @@ public final class ExoframeItem extends CompatItem {
     }
 
     /**
-     * Le righe "Sbloccato" e "Rinforzato" in oro, quando i dati dell'oggetto le portano, e poi quattro righe grigie che
-     * insegnano i comandi: piazzarlo, montare pezzi e cella, entrare, togliere le cose. Il proprietario non si mostra
-     * mai.
+     * Le righe "Sbloccato" e "Rinforzato" in oro, quando i dati dell'oggetto le portano; poi, grigie, quelle della sua
+     * corporatura ({@link #ownTooltipKeys}) e le quattro che insegnano i comandi: piazzarlo, montare pezzi e cella,
+     * entrare, togliere le cose. Il proprietario non si mostra mai.
      */
     @Override
     public void tooltip(ItemStack stack, List<Component> lines, boolean advanced) {
@@ -125,9 +134,19 @@ public final class ExoframeItem extends CompatItem {
         if (data.isPresent() && data.get().reinforced()) {
             lines.add(Component.translatable(TOOLTIP_REINFORCED).withStyle(ChatFormatting.GOLD));
         }
-        for (String key : TOOLTIP_KEYS) {
-            lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
-        }
+        Stream.concat(ownTooltipKeys().stream(), TOOLTIP_KEYS.stream())
+                .forEach(key -> lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /**
+     * Le chiavi delle righe grigie proprie della corporatura dell'oggetto, nell'ordine: nessuna per il telaio di oggi,
+     * le due di {@link #HEAVY_TOOLTIP_KEYS} per il pesante (design exoframe pesante §12.10).
+     */
+    private List<String> ownTooltipKeys() {
+        return switch (build) {
+            case STANDARD -> List.of();
+            case HEAVY -> HEAVY_TOOLTIP_KEYS;
+        };
     }
 
     /**

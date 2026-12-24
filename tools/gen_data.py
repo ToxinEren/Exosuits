@@ -32,28 +32,34 @@ MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "ma
 MOD = "redstone_exoframes"
 
 # Simbolo nelle righe di RECIPES -> id dell'oggetto. Id semplici, senza i tag convenzionali (diversi fra i due loader
-# di 1.20.1). Il vuoto si scrive EMPTY nelle righe e uno spazio nel file.
+# di 1.20.1). Il vuoto si scrive EMPTY nelle righe e uno spazio nel file. C e' il lingotto di rame e K il blocco: con
+# C al posto di K il pesante si farebbe con due lingotti di rame, non con due blocchi. A e' la sola incudine intera:
+# quelle rovinate, che stanno anche loro nel tag minecraft:anvil del gioco, sono altri oggetti (design exoframe
+# pesante par. 12.9).
 EMPTY = "_"
 INGREDIENTS = {
     "I": "minecraft:iron_ingot",
+    "B": "minecraft:iron_block",
     "C": "minecraft:copper_ingot",
+    "K": "minecraft:copper_block",
     "R": "minecraft:redstone_block",
     "r": "minecraft:redstone",
     "Q": "minecraft:quartz",
-    "T": "minecraft:crafting_table",
+    "A": "minecraft:anvil",
 }
 
 # (oggetto, categoria del libro delle ricette, righe della forma). L'id della ricetta e' redstone_exoframes:<oggetto>,
 # quello del suo sblocco redstone_exoframes:recipes/<categoria>/<oggetto>; il risultato e' sempre uno.
 RECIPES = (
     ("exoframe", "equipment", ("ICI", "IRI", "I_I")),
+    ("heavy_exoframe", "equipment", ("BKB", "BRB", "BKB")),
     ("scrap_helmet", "equipment", ("ICI", "I_I")),
     ("scrap_torso", "equipment", ("I_I", "ICI", "III")),
     ("scrap_arm", "equipment", ("CI", "_I", "_I")),
     ("scrap_leg", "equipment", ("I_", "I_", "IC")),
     ("redstone_cell", "redstone", ("_C_", "rQr", "_C_")),
     ("charger", "redstone", ("ICI", "CRC", "III")),
-    ("station", "misc", ("CCC", "ITI", "IrI")),
+    ("station", "misc", ("CCC", "IAI", "IRI")),
     ("repair_kit", "equipment", ("_I_", "CrC", "_I_")),
 )
 

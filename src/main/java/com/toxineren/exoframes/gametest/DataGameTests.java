@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Test in gioco dei dati per versione (design §12.12): le nove ricette, i loro avanzamenti di sblocco, la tabella di
+ * Test in gioco dei dati per versione (design §12.12): le dieci ricette, i loro avanzamenti di sblocco, la tabella di
  * bottino e il tag del caricatore, che {@code tools/gen_data.py} scrive in due alberi (uno per versione del gioco) e
  * che il gioco ignora in silenzio se stanno nella cartella con il nome dell'altra versione; il bottino e il tag della
  * stazione li provano i test del suo blocco ({@code StationBlockGameTests}). Qui si chiede al server che cosa ha
@@ -41,24 +41,25 @@ import net.minecraft.world.phys.Vec3;
  * {@code craft} e {@code hasAdvancement} di {@link Compat#gameTests()} (il gestore delle ricette, il contenitore del
  * banco da lavoro e il gestore degli avanzamenti hanno tipi diversi sulle due versioni); lo sblocco e la rottura sono
  * quelli veri del gioco (il criterio {@code inventory_changed} e {@code ServerPlayerGameMode.destroyBlock}). La tabella
- * {@link #RECIPES} ripete a mano le forme di design §12.12, quella della stazione (design M4 §5.1) e quella del kit di
- * riparazione (design M4 §5.8): non le legge dai file, cosi' un file sbagliato non si conferma da solo. Gli aiuti
- * comuni stanno in {@link GameTestKit}.
+ * {@link #RECIPES} ripete a mano le forme di design §12.12, quelle del pesante e della stazione (design exoframe
+ * pesante §12.9) e quella del kit di riparazione (design M4 §5.8): non le legge dai file, cosi' un file sbagliato non
+ * si conferma da solo. Gli aiuti comuni stanno in {@link GameTestKit}.
  */
 public final class DataGameTests {
     /**
-     * Le nove ricette della mod: oggetto, categoria e forma (design §12.12 e, per la stazione e il kit di riparazione,
-     * design M4 §5.1 e §5.8), tutte con un risultato da uno.
+     * Le dieci ricette della mod: oggetto, categoria e forma (design §12.12; per il pesante e la stazione design
+     * exoframe pesante §12.9; per il kit di riparazione design M4 §5.8), tutte con un risultato da uno.
      */
     private static final List<RecipeCase> RECIPES = List.of(
             new RecipeCase("exoframe", "equipment", ModItems.EXOFRAME, "ICI", "IRI", "I_I"),
+            new RecipeCase("heavy_exoframe", "equipment", ModItems.HEAVY_EXOFRAME, "BKB", "BRB", "BKB"),
             new RecipeCase("scrap_helmet", "equipment", ModItems.SCRAP_HELMET, "ICI", "I_I"),
             new RecipeCase("scrap_torso", "equipment", ModItems.SCRAP_TORSO, "I_I", "ICI", "III"),
             new RecipeCase("scrap_arm", "equipment", ModItems.SCRAP_ARM, "CI", "_I", "_I"),
             new RecipeCase("scrap_leg", "equipment", ModItems.SCRAP_LEG, "I_", "I_", "IC"),
             new RecipeCase("redstone_cell", "redstone", ModItems.REDSTONE_CELL, "_C_", "rQr", "_C_"),
             new RecipeCase("charger", "redstone", ModItems.CHARGER, "ICI", "CRC", "III"),
-            new RecipeCase("station", "misc", ModItems.STATION, "CCC", "ITI", "IrI"),
+            new RecipeCase("station", "misc", ModItems.STATION, "CCC", "IAI", "IRI"),
             new RecipeCase("repair_kit", "equipment", ModItems.REPAIR_KIT, "_I_", "CrC", "_I_"));
 
     /** Dove stanno i piedi del giocatore che rompe i caricatori, relativo alla struttura. */
@@ -82,6 +83,13 @@ public final class DataGameTests {
         }
     }
 
+    /**
+     * Un posto cambiato in una griglia 3x3: {@code slot} e' il posto, da 0 a 8 per righe, {@code right} l'oggetto che
+     * la forma giusta ci mette, {@code wrong} quello quasi giusto che prende il suo posto.
+     */
+    private record Swap(int slot, Item right, Item wrong) {
+    }
+
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public DataGameTests() {
     }
@@ -91,6 +99,7 @@ public final class DataGameTests {
         List<TestFunction> tests = new ArrayList<>();
         add(tests, "everyRecipeIsFoundByKey", DataGameTests::everyRecipeIsFoundByKey);
         add(tests, "everyRecipeCraftsFromItsShape", DataGameTests::everyRecipeCraftsFromItsShape);
+        add(tests, "nearMissesCraftNothing", DataGameTests::nearMissesCraftNothing);
         add(tests, "everyRecipeHasItsUnlockAdvancement", DataGameTests::everyRecipeHasItsUnlockAdvancement);
         add(tests, "aCopperIngotUnlocksEveryRecipe", DataGameTests::aCopperIngotUnlocksEveryRecipe);
         add(tests, "chargerNeedsAPickaxeToDropItself", DataGameTests::chargerNeedsAPickaxeToDropItself);
@@ -98,7 +107,7 @@ public final class DataGameTests {
     }
 
     /**
-     * Il gestore delle ricette del server ha le nove ricette sotto la loro chiave, ciascuna con un risultato da uno
+     * Il gestore delle ricette del server ha le dieci ricette sotto la loro chiave, ciascuna con un risultato da uno
      * dell'oggetto giusto; la cella esce vuota e senza dati. Una chiave che non c'e' da' vuoto (controllo).
      */
     private static void everyRecipeIsFoundByKey(GameTestHelper helper) {
@@ -120,7 +129,7 @@ public final class DataGameTests {
     }
 
     /**
-     * Il banco da lavoro da' ciascuno dei nove oggetti, uno, dalla sua forma. Controlli: la forma del telaio con un
+     * Il banco da lavoro da' ciascuno dei dieci oggetti, uno, dalla sua forma. Controlli: la forma del telaio con un
      * lingotto d'oro al posto del rame e la griglia vuota non danno nulla.
      */
     private static void everyRecipeCraftsFromItsShape(GameTestHelper helper) {
@@ -144,7 +153,34 @@ public final class DataGameTests {
     }
 
     /**
-     * Il server ha i nove avanzamenti di sblocco, ciascuno nella cartella della categoria della sua ricetta.
+     * Un ingrediente quasi giusto non fabbrica nulla (design exoframe pesante §12.9): ogni caso parte dalla griglia
+     * giusta, che da' l'oggetto, e cambia solo i posti che nomina. Il pesante vuole due blocchi di rame: non due
+     * lingotti (li chiederebbe la ricetta scritta con la lettera {@code C}, il lingotto, al posto di {@code K}), non un
+     * lingotto e un blocco, non un blocco ossidato o cerato. La stazione vuole un'incudine intera: non una scheggiata o
+     * danneggiata, che pure stanno nel tag {@code minecraft:anvil} del gioco; e la sua forma di prima, con il banco da
+     * lavoro e la polvere di redstone, non la fabbrica piu'.
+     */
+    private static void nearMissesCraftNothing(GameTestHelper helper) {
+        RecipeCase heavy = recipe("heavy_exoframe");
+        assertNearMiss(helper, heavy, "copper ingots for both copper blocks",
+                new Swap(1, Items.COPPER_BLOCK, Items.COPPER_INGOT),
+                new Swap(7, Items.COPPER_BLOCK, Items.COPPER_INGOT));
+        assertNearMiss(helper, heavy, "one copper ingot", new Swap(7, Items.COPPER_BLOCK, Items.COPPER_INGOT));
+        assertNearMiss(helper, heavy, "an exposed copper block",
+                new Swap(1, Items.COPPER_BLOCK, Items.EXPOSED_COPPER));
+        assertNearMiss(helper, heavy, "a waxed copper block",
+                new Swap(1, Items.COPPER_BLOCK, Items.WAXED_COPPER_BLOCK));
+
+        RecipeCase station = recipe("station");
+        assertNearMiss(helper, station, "a chipped anvil", new Swap(4, Items.ANVIL, Items.CHIPPED_ANVIL));
+        assertNearMiss(helper, station, "a damaged anvil", new Swap(4, Items.ANVIL, Items.DAMAGED_ANVIL));
+        assertNearMiss(helper, station, "a crafting table and redstone dust",
+                new Swap(4, Items.ANVIL, Items.CRAFTING_TABLE), new Swap(7, Items.REDSTONE_BLOCK, Items.REDSTONE));
+        helper.succeed();
+    }
+
+    /**
+     * Il server ha i dieci avanzamenti di sblocco, ciascuno nella cartella della categoria della sua ricetta.
      * Controllo: il telaio non ne ha uno nella categoria {@code misc}.
      */
     private static void everyRecipeHasItsUnlockAdvancement(GameTestHelper helper) {
@@ -159,8 +195,8 @@ public final class DataGameTests {
     }
 
     /**
-     * Un giocatore in sopravvivenza che non conosce le ricette le ha tutte e nove nel libro appena il gioco vede un
-     * lingotto di rame nel suo inventario (il criterio {@code inventory_changed} dei nove avanzamenti).
+     * Un giocatore in sopravvivenza che non conosce le ricette le ha tutte e dieci nel libro appena il gioco vede un
+     * lingotto di rame nel suo inventario (il criterio {@code inventory_changed} dei dieci avanzamenti).
      */
     private static void aCopperIngotUnlocksEveryRecipe(GameTestHelper helper) {
         ServerPlayer p = Compat.gameTests().survivalPlayer(helper);
@@ -238,6 +274,30 @@ public final class DataGameTests {
         helper.assertTrue(itemsIn(helper).isEmpty(), "the charger broken without a pickaxe dropped "
                 + itemsIn(helper).stream().map(ItemEntity::getItem).toList());
         helper.succeed();
+    }
+
+    /** La ricetta di {@link #RECIPES} dell'oggetto dato. */
+    private static RecipeCase recipe(String item) {
+        return RECIPES.stream().filter(recipe -> recipe.item().equals(item)).findFirst().orElseThrow();
+    }
+
+    /**
+     * La griglia giusta della ricetta da' il suo oggetto, uno (premessa); la stessa griglia con i posti cambiati, che
+     * prima tenevano l'oggetto giusto (premessa), non da' nulla.
+     */
+    private static void assertNearMiss(GameTestHelper helper, RecipeCase recipe, String what, Swap... swaps) {
+        ServerLevel level = helper.getLevel();
+        List<ItemStack> grid = craftingGrid(recipe.rows());
+        ItemStack right = Compat.gameTests().craft(level, 3, 3, grid);
+        helper.assertTrue(right.is(recipe.result().get()) && right.getCount() == 1, "premise: the shape of "
+                + recipe.item() + " crafts " + right + ", not one " + recipe.item());
+        for (Swap swap : swaps) {
+            helper.assertTrue(grid.get(swap.slot()).is(swap.right()), "premise: slot " + swap.slot() + " of the "
+                    + recipe.item() + " shape holds " + grid.get(swap.slot()) + ", not " + swap.right());
+            grid.set(swap.slot(), new ItemStack(swap.wrong()));
+        }
+        ItemStack crafted = Compat.gameTests().craft(level, 3, 3, grid);
+        helper.assertTrue(crafted.isEmpty(), "the shape of " + recipe.item() + " with " + what + " crafts " + crafted);
     }
 
     /**

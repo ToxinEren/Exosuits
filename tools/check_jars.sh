@@ -359,7 +359,7 @@ PY
     #      ignora in silenzio: la ricetta o il bottino che contiene non esiste, senza una riga nel log. Quindi nessun
     #      percorso nelle cartelle dell'altra versione, sui cinque tipi (ricette, avanzamenti, tabelle di bottino, tag
     #      dei blocchi, tag degli oggetti: questi ultimi oggi non li scrive nessuno), in qualunque spazio dei nomi; e
-    #      presenti, nelle cartelle della versione del jar, le nove ricette, i loro nove sblocchi, le tabelle di
+    #      presenti, nelle cartelle della versione del jar, le dieci ricette, i loro dieci sblocchi, le tabelle di
     #      bottino del caricatore e della stazione e il tag minecraft:mineable/pickaxe che scrive tools/gen_data.py.
     #      Le due strutture vuote dei test (data/redstone_exoframes/structure/empty.nbt e structures/empty.nbt) non
     #      sono fra i cinque tipi e restano ammesse in tutti i jar.
@@ -374,8 +374,9 @@ PY
         err "$name" "cartella di dati di un'altra versione: $p"
     done <<< "$wrong"
     data=data/redstone_exoframes
-    for entry in exoframe:equipment scrap_helmet:equipment scrap_torso:equipment scrap_arm:equipment \
-            scrap_leg:equipment redstone_cell:redstone charger:redstone station:misc repair_kit:equipment; do
+    for entry in exoframe:equipment heavy_exoframe:equipment scrap_helmet:equipment scrap_torso:equipment \
+            scrap_arm:equipment scrap_leg:equipment redstone_cell:redstone charger:redstone station:misc \
+            repair_kit:equipment; do
         object=${entry%%:*}
         category=${entry##*:}
         for f in "$data/$recipes/$object.json" "$data/$advancements/recipes/$category/$object.json"; do

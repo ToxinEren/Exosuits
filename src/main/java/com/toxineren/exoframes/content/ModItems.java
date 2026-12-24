@@ -20,9 +20,10 @@ public final class ModItems {
             () -> new ExoframeItem(FrameBuild.STANDARD, new Item.Properties().stacksTo(1)));
 
     /**
-     * L'oggetto che piazza un pesante vuoto (design exoframe pesante §2.3, §6), in pile da 1: lo da' la raccolta di
-     * un pesante ({@link #frameItem}). Fuori dalla scheda creativa, senza ricetta e con l'icona dell'oggetto di oggi:
-     * la ricetta, la scheda e l'icona sua arrivano con il pezzo che lo fa fabbricare (design exoframe pesante §6).
+     * L'oggetto che piazza un pesante vuoto (design exoframe pesante §2.3), in pile da 1: si fabbrica al banco da
+     * lavoro (design exoframe pesante §12.9) e lo da' la raccolta di un pesante ({@link #frameItem}). Nella scheda
+     * creativa sta subito dopo {@link #EXOFRAME}, e ha un'icona sua, un segnaposto di tools/gen_placeholders.py
+     * (design exoframe pesante §12.10).
      */
     public static final RegistrySupplier<ExoframeItem> HEAVY_EXOFRAME = ITEMS.register("heavy_exoframe",
             () -> new ExoframeItem(FrameBuild.HEAVY, new Item.Properties().stacksTo(1)));

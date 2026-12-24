@@ -339,8 +339,31 @@ EXOFRAME = (
     "................",
 )
 
+# Telaio pesante vuoto, l'oggetto che lo piazza (design exoframe pesante par. 12.10): lo stesso acciaio e lo stesso
+# nucleo, ma una sagoma larga e tozza che si distingue a colpo d'occhio da EXOFRAME: le spalle alte e larghe fino ai
+# bordi, la testa piccola incassata fra loro, braccia e gambe grosse.
+HEAVY_EXOFRAME = (
+    "................",
+    ".ssss......ssss.",
+    ".sSSSk.ss.sSSSk.",
+    ".sSSSk.kk.sSSSk.",
+    ".sSSSssssssSSSk.",
+    ".kkkkSSSSSSkkkk.",
+    ".sSk.SkRRkS.sSk.",
+    ".sSk.SkRRkS.sSk.",
+    ".sSk.SSkkSS.sSk.",
+    ".sSSk.SSSS.sSSk.",
+    ".kkkk.kkkk.kkkk.",
+    ".....sSSSSk.....",
+    "...sSSk..sSSk...",
+    "...sSSk..sSSk...",
+    "..sSSSk..sSSSk..",
+    "................",
+)
+
 SCRAP_ICONS = (("scrap_helmet", SCRAP_HELMET), ("scrap_torso", SCRAP_TORSO),
-               ("scrap_arm", SCRAP_ARM), ("scrap_leg", SCRAP_LEG), ("exoframe", EXOFRAME))
+               ("scrap_arm", SCRAP_ARM), ("scrap_leg", SCRAP_LEG), ("exoframe", EXOFRAME),
+               ("heavy_exoframe", HEAVY_EXOFRAME))
 
 
 # Caricatore di celle (parte 3c-2): un cubo pieno, quindi cinque texture 16x16 del tutto opache. Piastra grigio ferro

@@ -123,6 +123,8 @@
   "tooltip.redstone_exoframes.exoframe.unmount": "Sneak and right-click with an empty hand to take things off",
   "tooltip.redstone_exoframes.exoframe.unlocked": "Unlocked",
   "tooltip.redstone_exoframes.exoframe.reinforced": "Reinforced",
+  "tooltip.redstone_exoframes.heavy_exoframe.room": "Needs 5 free blocks of height",
+  "tooltip.redstone_exoframes.heavy_exoframe.tradeoff": "Protects more, but walks slower and uses more energy",
   "tooltip.redstone_exoframes.cell.charge": "%s / %s RE",
   "tooltip.redstone_exoframes.cell.empty": "Empty: charge it in a charger",
   "tooltip.redstone_exoframes.piece.durability": "Durability %s / %s",

@@ -1,0 +1,24 @@
+{
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "K": {
+      "item": "minecraft:copper_block"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "pattern": [
+    "BKB",
+    "BRB",
+    "BKB"
+  ],
+  "result": {
+    "count": 1,
+    "item": "redstone_exoframes:heavy_exoframe"
+  },
+  "type": "minecraft:crafting_shaped"
+}

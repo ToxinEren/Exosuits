@@ -1022,9 +1022,10 @@ final class GameTestKit {
      * Nove stack per una griglia 3x3 del banco da lavoro, per righe, in una lista nuova che chi chiama puo' cambiare:
      * al piu' tre righe, ciascuna da uno a tre caratteri, riempite a destra e in basso con il vuoto. {@code I} lingotto
      * di ferro, {@code C} lingotto di rame, {@code R} blocco di redstone, {@code r} polvere di redstone, {@code Q}
-     * quarzo, {@code T} banco da lavoro, {@code _} vuoto: le lettere delle forme di design §12.12 e, per la stazione,
-     * di design M4 §5.1. {@link IllegalArgumentException} per un altro carattere, per una riga vuota o troppo lunga e
-     * per piu' di tre righe.
+     * quarzo, {@code B} blocco di ferro, {@code K} blocco di rame, {@code A} incudine, {@code _} vuoto: le lettere
+     * delle forme di design §12.12 e, per il pesante e la stazione, di design exoframe pesante §12.9.
+     * {@link IllegalArgumentException} per un altro carattere, per una riga vuota o troppo lunga e per piu' di tre
+     * righe.
      */
     static List<ItemStack> craftingGrid(String... rows) {
         if (rows.length > CRAFTING_GRID_SIDE) {
@@ -1044,7 +1045,9 @@ final class GameTestKit {
                     case 'R' -> new ItemStack(Items.REDSTONE_BLOCK);
                     case 'r' -> new ItemStack(Items.REDSTONE);
                     case 'Q' -> new ItemStack(Items.QUARTZ);
-                    case 'T' -> new ItemStack(Items.CRAFTING_TABLE);
+                    case 'B' -> new ItemStack(Items.IRON_BLOCK);
+                    case 'K' -> new ItemStack(Items.COPPER_BLOCK);
+                    case 'A' -> new ItemStack(Items.ANVIL);
                     case '_' -> ItemStack.EMPTY;
                     default -> throw new IllegalArgumentException("unknown crafting letter '" + letter + "' in '"
                             + cells + "'");

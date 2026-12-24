@@ -1,23 +1,23 @@
 {
   "category": "misc",
   "key": {
+    "A": {
+      "item": "minecraft:anvil"
+    },
     "C": {
       "item": "minecraft:copper_ingot"
     },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "T": {
-      "item": "minecraft:crafting_table"
-    },
-    "r": {
-      "item": "minecraft:redstone"
+    "R": {
+      "item": "minecraft:redstone_block"
     }
   },
   "pattern": [
     "CCC",
-    "ITI",
-    "IrI"
+    "IAI",
+    "IRI"
   ],
   "result": {
     "count": 1,
