@@ -101,13 +101,16 @@
 #                     gia' nati. Un altro valore ferma lo script prima di avviare qualunque cosa
 #   EXO_SHOT_AIM_LOG  true o false, default false: con true il client parte con la proprieta' di sviluppo
 #                     redstone_exoframes.aim_log (Gradle riceve -Pexo.shot.aimlog=true, e shot.init.gradle la passa al
-#                     solo client), e in client.log scrive due righe INFO. "Aim pose=<posa> rot=<yaw>,<pitch>
+#                     solo client), e in client.log scrive tre righe INFO. "Aim pose=<posa> rot=<yaw>,<pitch>
 #                     hit=<BLOCK x,y,z | ENTITY <id del tipo> | MISS>" a ogni tick in cui la sua mira cambia: l'esito
 #                     letto sul server da solo non distingue un blocco non mirato da uno mirato e rifiutato (design
 #                     exoframe pesante §10.2). "Move pose=<posa> pos=<x>,<y>,<z>" a ogni tick in cui la sua posa o la
 #                     sua posizione cambia: un client che in movimento urta con un riquadro diverso da quello del server
-#                     torna indietro senza una riga nel log del server (design exoframe pesante §6.2, §11). Un altro
-#                     valore ferma lo script prima di avviare qualunque cosa
+#                     torna indietro senza una riga nel log del server (design exoframe pesante §6.2, §11). "View
+#                     fov=<valore>" a ogni tick in cui cambia quanto il gioco allarga o stringe la visuale (1.0000 se
+#                     non la cambia, come con EXO_SHOT_PLAIN_VIEW=true): nel pesante la lentezza della tuta non la deve
+#                     stringere, nel telaio di oggi si' (design exoframe pesante §6.2, §12.7). Un altro valore ferma lo
+#                     script prima di avviare qualunque cosa
 #
 # Uscite: 0 scatti salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando rifiutato,
 # passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt); 2 uso o ambiente sbagliati (variante,

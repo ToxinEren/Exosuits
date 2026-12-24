@@ -6,10 +6,12 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
- * Le due righe del log del client che i controlli di {@code m4p1_shots.sh} leggono: {@code Aim}, la posa, la rotazione
- * con quattro decimali e il colpo, per la mira (design exoframe pesante §10.2), e {@code Move}, la posa e la posizione
- * con quattro decimali, per il riquadro in movimento (§6.2). Con il punto decimale qualunque sia la lingua della
- * macchina, perche' i controlli confrontano il testo con la rotazione o con la posizione del loro {@code tp}.
+ * Le tre righe del log del client che i controlli di {@code m4p1_shots.sh} leggono: {@code Aim}, la posa, la rotazione
+ * con quattro decimali e il colpo, per la mira (design exoframe pesante §10.2), {@code Move}, la posa e la posizione
+ * con quattro decimali, per il riquadro in movimento (§6.2), e {@code View}, quanto il gioco allarga o stringe la
+ * visuale, con quattro decimali, per la visuale del pesante (§6.2, §12.7). Con il punto decimale qualunque sia la
+ * lingua della macchina, perche' i controlli confrontano il testo: con la rotazione o con la posizione del loro
+ * {@code tp}, e con i valori attesi della visuale.
  */
 class AimLogTest {
     @Test
@@ -36,6 +38,18 @@ class AimLogTest {
         }
     }
 
+    @Test
+    void viewCarriesTheModifier() {
+        Locale before = Locale.getDefault();
+        try {
+            assertView();
+            Locale.setDefault(Locale.ITALY); // una lingua con la virgola decimale
+            assertView();
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
     /** Le due righe del percorso: il bersaglio vicino in piedi e il caso a carponi. */
     private static void assertLines() {
         assertEquals("Aim pose=STANDING rot=-180.0000,63.4092 hit=BLOCK 0,-61,-3",
@@ -50,5 +64,10 @@ class AimLogTest {
                 "locale " + Locale.getDefault());
         assertEquals("Move pose=CROUCHING pos=23.7080,-59.9375,10.5000",
                 AimLog.move("CROUCHING", 23.708, -59.9375, 10.5), "locale " + Locale.getDefault());
+    }
+
+    /** Il telaio di oggi, da fermo o in cammino: la visuale stretta dalla sua lentezza. */
+    private static void assertView() {
+        assertEquals("View fov=0.9250", AimLog.view(0.925f), "locale " + Locale.getDefault());
     }
 }

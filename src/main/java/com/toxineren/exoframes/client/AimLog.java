@@ -12,14 +12,17 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * La mira e la posizione del giocatore locale nel log del client: due righe INFO, ciascuna a ogni tick del client in
- * cui cambia. Le leggono i controlli di {@code tools/client/m4p1_shots.sh}:
+ * La mira, la posizione e la visuale del giocatore locale nel log del client: tre righe INFO, ciascuna a ogni tick del
+ * client in cui cambia. Le leggono i controlli di {@code tools/client/m4p1_shots.sh}:
  * <ul>
  * <li>{@code Aim pose=<posa> rot=<yaw>,<pitch> hit=<colpo>}, perche' l'esito letto sul server da solo non distingue un
  * blocco non mirato da uno mirato e rifiutato (design exoframe pesante §10.2);</li>
  * <li>{@code Move pose=<posa> pos=<x>,<y>,<z>}, perche' un client che in movimento urta con un riquadro diverso da
  * quello del server torna indietro in silenzio, senza una riga nel log del server (design exoframe pesante §6.2,
- * §11).</li>
+ * §11);</li>
+ * <li>{@code View fov=<valore>}, quanto il gioco allarga o stringe la visuale scelta dal giocatore
+ * ({@code getFieldOfViewModifier}, 1 quando non la cambia), perche' nel pesante la lentezza della tuta non la deve
+ * stringere e nel telaio di oggi si' (design exoframe pesante §6.2, §12.7).</li>
  * </ul>
  * Solo con la proprieta' di sviluppo {@code -Dredstone_exoframes.aim_log=true}, che {@code tools/client/client_shot.sh}
  * da' al client con {@code EXO_SHOT_AIM_LOG=true}: senza, nessun ascoltatore e nessuna riga.
@@ -28,13 +31,13 @@ import net.minecraft.world.phys.HitResult;
  * {@code ENTITY <id del tipo>}, {@code MISS} per ogni altro tipo e senza colpo. Il tipo, non la classe: gli scarti della
  * mira del pesante su Fabric 1.20.1 e il filtro della portata di 1.21.1 danno un {@code BlockHitResult} di tipo
  * {@code MISS}. La posa e' {@code Pose.name()}, la rotazione quella del giocatore, in gradi, con quattro decimali; la
- * posizione e' quella dei piedi a fine tick, con quattro decimali anche lei.
+ * posizione e' quella dei piedi a fine tick, con quattro decimali anche lei, come il valore della visuale.
  * <p>
  * Chiamata a ogni tick, non lancia, perche' un errore di queste righe non deve fermare il client: una
  * {@code RuntimeException} va nel log una volta per avvio del client, e il tick dopo riprova.
  */
 public final class AimLog {
-    /** La proprieta' di sistema che accende le due righe. */
+    /** La proprieta' di sistema che accende le tre righe. */
     static final String PROPERTY = "redstone_exoframes.aim_log";
 
     /** L'ultima riga {@code Aim} scritta: la riga si scrive solo quando cambia. Solo sul thread del client. */
@@ -43,6 +46,9 @@ public final class AimLog {
     /** L'ultima riga {@code Move} scritta, con la stessa regola. */
     private static String lastMove;
 
+    /** L'ultima riga {@code View} scritta, con la stessa regola. */
+    private static String lastView;
+
     /** Vero dopo la prima eccezione: le altre non vanno nel log. */
     private static boolean failureLogged;
 
@@ -50,7 +56,7 @@ public final class AimLog {
     }
 
     /**
-     * Aggancia le due righe al tick del client, solo con la proprieta' {@link #PROPERTY}. Una volta, da
+     * Aggancia le tre righe al tick del client, solo con la proprieta' {@link #PROPERTY}. Una volta, da
      * {@link RedstoneExoframesClient#init()}.
      */
     static void register() {
@@ -83,18 +89,29 @@ public final class AimLog {
         return String.format(Locale.ROOT, "Move pose=%s pos=%.4f,%.4f,%.4f", pose, x, y, z);
     }
 
-    /** A ogni tick del client: le due righe di adesso, ciascuna se e' diversa dall'ultima scritta. */
+    /**
+     * La riga {@code View}, con il punto decimale qualunque sia la lingua della macchina.
+     *
+     * @param modifier quanto il gioco allarga (oltre 1) o stringe (sotto 1) la visuale scelta dal giocatore
+     */
+    static String view(float modifier) {
+        return String.format(Locale.ROOT, "View fov=%.4f", modifier);
+    }
+
+    /** A ogni tick del client: le tre righe di adesso, ciascuna se e' diversa dall'ultima scritta. */
     private static void tick(Minecraft minecraft) {
         try {
             LocalPlayer player = minecraft.player;
             if (player == null) {
                 lastAim = null; // rientrati nel mondo, la prima riga di ciascuna si scrive comunque
                 lastMove = null;
+                lastView = null;
                 return;
             }
             String pose = player.getPose().name();
             lastAim = write(line(pose, player.getYRot(), player.getXRot(), hit(minecraft.hitResult)), lastAim);
             lastMove = write(move(pose, player.getX(), player.getY(), player.getZ()), lastMove);
+            lastView = write(view(player.getFieldOfViewModifier()), lastView);
         } catch (RuntimeException e) {
             if (!failureLogged) {
                 failureLogged = true;

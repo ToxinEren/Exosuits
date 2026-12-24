@@ -24,16 +24,19 @@ import java.util.Objects;
  * @param headDownLimitDeg di quanti gradi al piu' la testa della tuta guarda in giu'; infinito: nessun limite
  * @param previewPxPerBlock i pixel dell'interfaccia per blocco nell'anteprima della stazione (design exoframe pesante
  *                          §12.11)
+ * @param slownessNarrowsView vero se la lentezza della tuta stringe la visuale di chi la indossa, come fa nel gioco
+ *                            ogni lentezza; falso se {@link SuitFov} la toglie dal conto (design exoframe pesante
+ *                            §12.7)
  */
 public record BuildLook(float scale, float pilotRaisePx, float palmOutPx, float palmDownPx, float palmZPx,
         float gripOutPx, float gripDownPx, float gripZPx, float armScale, float armShiftPx, float headDownLimitDeg,
-        float previewPxPerBlock) {
+        float previewPxPerBlock, boolean slownessNarrowsView) {
 
     /** Il telaio di oggi: le costanti di oggi, e la testa senza limite. */
     public static final BuildLook STANDARD = new BuildLook(SuitScale.S, SuitScale.PILOT_RAISE_PX,
             FirstPersonArm.SUIT_PALM_OUT_PX, FirstPersonArm.SUIT_PALM_DOWN_PX, 0f, PilotPose.HAND_OFFSET_OUT_PX,
             PilotPose.HAND_OFFSET_DOWN_PX, 0f, FirstPersonArm.SCALE, FirstPersonArm.SIDE_SHIFT_PX,
-            Float.POSITIVE_INFINITY, SuitPreview.PIXELS_PER_BLOCK);
+            Float.POSITIVE_INFINITY, SuitPreview.PIXELS_PER_BLOCK, true);
 
     /**
      * Il pesante: scala 3 e il pilota sollevato di 12 volte la scala, 36 px (design exoframe pesante §3.1); il palmo
@@ -41,10 +44,10 @@ public record BuildLook(float scale, float pilotRaisePx, float palmOutPx, float 
      * che porta il punto del gioco base dentro la base di una colonna di dita della mano (§3.5, §10.4); il braccio in
      * prima persona a K 1,3 senza spostamento (§3.5); la testa al piu' 20 gradi in giu' (§3.2); l'anteprima a 22 pixel
      * per blocco, il numero intero piu' alto con cui il pesante armato sta tutto nel ritaglio della stazione (§3.7,
-     * §12.11).
+     * §12.11); la sua lentezza non stringe la visuale (§12.7).
      */
     public static final BuildLook HEAVY = new BuildLook(3f, 36f, 2.125f, 8.875f, -0.125f, 0.75f, 0f, 0.75f, 1.3f,
-            0f, 20f, 22f);
+            0f, 20f, 22f, false);
 
     /** La riga della corporatura. */
     public static BuildLook of(FrameBuild build) {

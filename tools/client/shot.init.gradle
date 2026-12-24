@@ -4,8 +4,8 @@
 // limita la memoria e, per il client, aggiunge nome del giocatore offline, server da raggiungere e misura della
 // finestra. Il tag finisce tra gli argomenti della JVM: lo script lo usa per trovare e chiudere solo i propri processi.
 // Con -Pexo.shot.aimlog=true (EXO_SHOT_AIM_LOG=true di client_shot.sh) il solo client ha in piu' la proprieta' di
-// sviluppo redstone_exoframes.aim_log, che gli fa scrivere nel log le righe "Aim ..." della mira e "Move ..." della
-// posizione (design exoframe pesante §6.2, §10.2); il server non la riceve.
+// sviluppo redstone_exoframes.aim_log, che gli fa scrivere nel log le righe "Aim ..." della mira, "Move ..." della
+// posizione e "View ..." della visuale (design exoframe pesante §6.2, §10.2, §12.7); il server non la riceve.
 allprojects { p ->
     p.afterEvaluate {
         def tag = p.findProperty("exo.shot.tag")

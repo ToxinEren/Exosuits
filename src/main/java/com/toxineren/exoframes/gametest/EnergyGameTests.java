@@ -850,7 +850,11 @@ public final class EnergyGameTests {
         helper.succeed();
     }
 
-    /** I modificatori {@code frame_armor} e {@code frame_speed} del giocatore sono quelli dati. */
+    /**
+     * I modificatori {@code frame_armor} e {@code frame_speed} del giocatore sono quelli dati, e lo stesso importo di
+     * {@code frame_speed} lo legge {@code FrameAttributes.speedChange}, da cui dipende la visuale (design exoframe
+     * pesante §12.7).
+     */
     private static void assertModifiers(GameTestHelper helper, ServerPlayer player, String when, double armor,
             double speed) {
         OptionalDouble frameArmor = Compat.gameTests().frameModifier(player, "frame_armor");
@@ -858,6 +862,9 @@ public final class EnergyGameTests {
         helper.assertTrue(frameArmor.equals(OptionalDouble.of(armor)) && frameSpeed.isPresent()
                 && Math.abs(frameSpeed.getAsDouble() - speed) < 1e-9, "frame_armor " + frameArmor + " and frame_speed "
                         + frameSpeed + " " + when + ", expected " + armor + " and " + speed);
+        double speedChange = Compat.attributes().speedChange(player);
+        helper.assertTrue(Math.abs(speedChange - speed) < 1e-9,
+                "speedChange " + speedChange + " " + when + ", expected " + speed);
     }
 
     /**

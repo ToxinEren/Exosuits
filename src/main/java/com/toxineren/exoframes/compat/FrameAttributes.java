@@ -73,4 +73,12 @@ public interface FrameAttributes {
      * dagli attributi). Vuota su Fabric 1.20.1, che non ha attributi della portata.
      */
     Optional<Reach> reach(Player player);
+
+    /**
+     * Quanto la tuta cambia la velocita' del giocatore: l'importo del suo modificatore {@code frame_speed}, "moltiplica
+     * totale" (-0,15 con il telaio di oggi carico, -0,45 con il pesante), 0,0 se non c'e'. Vale sul server e sul
+     * client, che riceve il modificatore con gli attributi: lo legge {@code client/SuitFov} per la visuale del pesante
+     * (design exoframe pesante §12.7).
+     */
+    double speedChange(Player player);
 }

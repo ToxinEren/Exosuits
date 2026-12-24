@@ -1,14 +1,17 @@
 package com.toxineren.exoframes.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import org.junit.jupiter.api.Test;
 
 /**
  * I numeri del solo disegno per corporatura (design exoframe pesante §2.3): il telaio di oggi tiene le costanti di
- * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5, §12.11).
+ * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5, §12.7,
+ * §12.11).
  */
 class BuildLookTest {
 
@@ -29,6 +32,7 @@ class BuildLookTest {
         assertEquals(Float.POSITIVE_INFINITY, look.headDownLimitDeg(), "no head limit");
         assertEquals(SuitPreview.PIXELS_PER_BLOCK, look.previewPxPerBlock(), "station preview pixels per block");
         assertEquals(32f, look.previewPxPerBlock(), "station preview pixels per block, today's value");
+        assertTrue(look.slownessNarrowsView(), "the suit's slowness narrows the view");
         assertSame(look, BuildLook.of(FrameBuild.STANDARD));
     }
 
@@ -48,6 +52,7 @@ class BuildLookTest {
         assertEquals(0f, look.armShiftPx(), "first person arm shift");
         assertEquals(20f, look.headDownLimitDeg(), "head down limit");
         assertEquals(22f, look.previewPxPerBlock(), "station preview pixels per block");
+        assertFalse(look.slownessNarrowsView(), "the suit's slowness leaves the view alone");
         assertSame(look, BuildLook.of(FrameBuild.HEAVY));
     }
 }

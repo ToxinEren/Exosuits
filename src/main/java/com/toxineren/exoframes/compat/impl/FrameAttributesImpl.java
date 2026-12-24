@@ -54,11 +54,12 @@ import java.util.UUID;*/
  * {@code applyReach} e {@code clearReach} non fanno nulla, {@code reach} e' vuota, e la portata del pesante la porta il
  * mixin della mira del client.
  * <p>
- * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same}, {@code applyStep},
- * {@code clearStep}, {@code localStep}, {@code applyReach}, {@code clearReach}, {@code setBonus} e {@code reach}: su
- * 1.21.1 l'id del modificatore e' il ResourceLocation stesso; su 1.20.1 e' un UUID derivato dal ResourceLocation con
- * {@code UUID.nameUUIDFromBytes}, quindi uguale a ogni avvio, calcolato una volta sola in un campo statico per
- * ciascuno dei sei modificatori (i due della portata servono solo su Forge).
+ * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same},
+ * {@code speedChange}, {@code applyStep}, {@code clearStep}, {@code localStep}, {@code applyReach},
+ * {@code clearReach}, {@code setBonus} e {@code reach}: su 1.21.1 l'id del modificatore e' il ResourceLocation stesso;
+ * su 1.20.1 e' un UUID derivato dal ResourceLocation con {@code UUID.nameUUIDFromBytes}, quindi uguale a ogni avvio,
+ * calcolato una volta sola in un campo statico per ciascuno dei sei modificatori (i due della portata servono solo su
+ * Forge).
  */
 public final class FrameAttributesImpl implements FrameAttributes {
     private static final ResourceLocation SPEED = Ids.of("frame_speed");
@@ -155,6 +156,13 @@ public final class FrameAttributesImpl implements FrameAttributes {
                 ? AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL : AttributeModifier.Operation.ADD_VALUE);
     }
 
+    @Override
+    public double speedChange(Player player) {
+        AttributeInstance inst = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier present = inst == null ? null : inst.getModifier(key(SPEED));
+        return present == null ? 0.0 : present.amount();
+    }
+
     /** Il gradino della tuta: il quinto modificatore, +0,4 sul passo. */
     private static void applyStep(LivingEntity e) {
         set(e.getAttribute(Attributes.STEP_HEIGHT), STEP, false, STEP_BONUS);
@@ -207,6 +215,13 @@ public final class FrameAttributesImpl implements FrameAttributes {
     private static boolean same(AttributeModifier m, boolean multiplyTotal, double amount) {
         return m.getAmount() == amount && m.getOperation() == (multiplyTotal
                 ? AttributeModifier.Operation.MULTIPLY_TOTAL : AttributeModifier.Operation.ADDITION);
+    }
+
+    @Override
+    public double speedChange(Player player) {
+        AttributeInstance inst = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier present = inst == null ? null : inst.getModifier(key(SPEED));
+        return present == null ? 0.0 : present.getAmount();
     }
 
     // Su 1.20.1 il passo e' un campo del client: localStep. key(STEP) qui non si chiama mai.

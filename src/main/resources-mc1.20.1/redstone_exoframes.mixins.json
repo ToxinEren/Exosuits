@@ -11,7 +11,8 @@
     "client.ItemInHandLayerMixin",
     "client.LivingEntityCullingMixin",
     "client.PlayerRendererMixin",
-    "client.LocalPlayerSprintMixin"
+    "client.LocalPlayerSprintMixin",
+    "client.AbstractClientPlayerFovMixin"
   ],
   "injectors": {
     "defaultRequire": 1
