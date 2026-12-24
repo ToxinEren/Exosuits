@@ -1,7 +1,7 @@
 # Graph Report - exosuits  (2026-12-24)
 
 ## Corpus Check
-- 515 files · ~1,235,173 words
+- 515 files · ~1,235,580 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: .properties 6, (none) 3, .patch 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6403fc4e`
+- Built from commit: `908f7ed2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -238,16 +238,16 @@
 10. `ExoframesConfig` - 88 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `2.3 Che cosa del segnaposto serve ancora` --references--> `child_bones()`  [INFERRED]
-  docs/superpowers/specs/ricognizioni/2026-12-24-m4p3/strumenti.md → tools/art/heavy_design/export.py
-- `Task 3: Cella, ombra, occhi, rotto più chiaro, nomi in inglese (cancello, passi 2-6)` --references--> `paint_cell()`  [INFERRED]
-  docs/superpowers/plans/2026-12-24-m4p3-l-arte-del-pesante.md → tools/art/heavy_design/paint.py
-- `Task 11: La sequenza della fila, `m4p3_shots.sh`` --references--> `lights()`  [INFERRED]
-  docs/superpowers/plans/2026-12-24-m4p3-l-arte-del-pesante.md → tools/client/suit_reference.py
-- `Codice da sapere` --references--> `GlowMaskTest`  [INFERRED]
-  docs/memoria/mappa.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
-- `Task 13: Checklist, documenti, design` --references--> `TierPaletteTest`  [INFERRED]
-  docs/superpowers/plans/2026-12-24-m4p3-l-arte-del-pesante.md → src/test/java/com/toxineren/exoframes/client/TierPaletteTest.java
+- `2.5 I numeri` --references--> `PilotPoseTest`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/client/PilotPoseTest.java
+- `3.4 Occhi, portata, telecamera (R§5.4)` --references--> `FrameAttributesImpl`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/main/java/com/toxineren/exoframes/compat/impl/FrameAttributesImpl.java
+- `3.5 Braccio in prima persona e oggetto in mano (R§5.5)` --references--> `FirstPersonArmTest`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/client/FirstPersonArmTest.java
+- `4.1 La strada (R§4.3)` --references--> `Box`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → tools/art/exo.py
+- `4.4 La cella accesa` --references--> `GlowMaskTest`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
 
 ## Import Cycles
 - None detected.
@@ -872,7 +872,7 @@ Nodes (4): `Platform` — ambiente di esecuzione, PlatformHolder, PlatformImpl, 
 
 ### Community 183 - "Memoria dell'assistente"
 Cohesion: 0.22
-Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (24/12, 20:53 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
+Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (24/12, 21:18 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
 
 ### Community 184 - "Redstone Exoframes — Documento di design"
 Cohesion: 0.14
@@ -963,7 +963,7 @@ Cohesion: 0.50
 Nodes (3): Milestone 3d — Il braccio in prima persona: piano di implementazione, Minori della 3c-2 lasciati aperti, Review Focus
 
 ## Knowledge Gaps
-- **177 isolated node(s):** `LC_ALL`, `DISPLAY`, `BELOW`, `SAFE_SPOT`, `SPAWN` (+172 more)
+- **177 isolated node(s):** `DISPLAY`, `LC_ALL`, `BROKEN`, `CRITICAL`, `DAMAGED` (+172 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1717 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -971,16 +971,16 @@ Nodes (3): Milestone 3d — Il braccio in prima persona: piano di implementazion
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `PieceSlot` connect `PieceSlot` to `DamageGameTests`, `net.minecraft.network.chat.Component`, `HeavyFrameGameTests`, `.itemData`, `Sound`, `Task 3: `RepairRule`, `Piece.repair`, l'aiuto che paga e la vista che cresce`, `ExoframeGeometryTest.java`, `SuitBoneRules`, `RedstoneExoframes.java`, `FrameBuild`, `.cell`, `DamageKind`, `.mount`, `RepairRule`, `SuitSummaryTagsTest`, `.use`, `RepairGameTests`, `.standFacingNorth`, `SuitView`, `.recordState`, `ExoframeGameTests.java`, `HudLevelTest`, `Task 4: La vista del telaio: `StationView`, il codec, i dati extra e `station_view``, `org.junit.jupiter.api.Test`, `net.minecraft.client.gui.GuiGraphics`, `StationLayoutTest`, `StationLayout`, `ItemDataAccess`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `optional`, `FirstPersonArmTest`, `Task 4: La stazione con un pesante sopra, e i clic`, `net.minecraft.client.player.AbstractClientPlayer`, `ModuleType`, `.fromPiece`, `Sprite`, `.canInstall`, `.durability`, `.give`, `DamageRouterTest`, `PilotPoseTest`, `PieceLook`, `HudLayoutTest`, `FrameBuild`, `ModuleType`, `ExoframeGeometryTest`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `.frameState`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
-- **What connects `LC_ALL`, `DISPLAY`, `BELOW` to the rest of the system?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **What connects `DISPLAY`, `LC_ALL`, `BROKEN` to the rest of the system?**
   _177 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PieceSlot` be split into smaller, more focused modules?**
   _Cohesion score 0.05093427602626073 - nodes in this community are weakly interconnected._
 - **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `PieceSlot`, `HeavyPlaceholderGeometryTest`, `Exoframe pesante: progetto`, `numpy`, `M4 "Stazione e HUD" — il codice su cui si costruisce`, `exo.py`, `ExoframeGeometryTest.java`, `GlowMaskTest`, `FrameBuild`, `GuiMapTest`, `Le nove interfacce comuni`, `6. Che cosa è in comune con il telaio di oggi, e chi lo guarda`, `PilotPoseTest`, `5. Il progetto`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `gui_officina.py`, `PieceLook`, `LangFilesTest`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `shapes.py` be split into smaller, more focused modules?**
   _Cohesion score 0.028393452122265683 - nodes in this community are weakly interconnected._
-- **Why does `GlowMaskTest` connect `GlowMaskTest` to `shapes.py`, `HeavyPlaceholderGeometryTest`, `Exoframe pesante: progetto`, `Le sequenze del client, gli scatti di riferimento e le checklist (ricognizione per la 4p-3, 24/12)`, `I controlli sulla geometria del pesante (4p-3)`, `Avvio del client e layer sul giocatore (`client/`)`, `ExoframeGeometryTest`, `ExoframeGeometryTest.java`, `FrameBuild`, `GuiMapTest`, `6. Che cosa è in comune con il telaio di oggi, e chi lo guarda`, `PilotPoseTest`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `gui_officina.py`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `Comandi` connect `gui_officina.py` to `Bench`, `HashRng`, `numpy`, `exo.py`, `ExoframeGeometryTest`, `GlowMaskTest`, `FrameBuild`, `GuiMapTest`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `net.minecraft.network.chat.Component` be split into smaller, more focused modules?**
   _Cohesion score 0.05423728813559322 - nodes in this community are weakly interconnected._
