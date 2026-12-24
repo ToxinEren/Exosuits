@@ -35,7 +35,7 @@
 #       Dei pixel in cui a differisce da senza (la sagoma di a), quanti sono uguali in a e in b.
 #   bash tools/client/arm_measure.sh --selftest
 #       OK arm_measure
-#       Costruisce cinque immagini di prova e controlla venti uscite note.
+#       Costruisce cinque immagini di prova e un file vuoto, e controlla ventuno uscite note.
 #
 # Senza pixel il riquadro e' 0x0+0+0. I rettangoli si scrivono LxA+X+Y (larghezza, altezza, angolo in alto a sinistra)
 # e devono stare dentro lo scatto.
@@ -285,11 +285,12 @@ selftest() {
             -fill 'rgb(200,120,30)' -draw 'rectangle 100,200 119,209' \
             -fill 'rgb(45,5,5)' -draw 'rectangle 200,200 229,209' \
             -fill 'rgb(30,50,60)' -draw 'rectangle 300,200 319,209' "$d/buio.png" \
+        && : >"$d/vuoto.png" \
         || fail "selftest: immagini di prova non costruite"
-    expect() { # atteso argomenti...
+    expect() { # atteso argomenti... (un'uscita diversa da 0 e' in fondo alla riga trovata, "(uscita N)")
         local want=$1 got
         shift
-        got=$(bash "$0" "$@" 2>&1)
+        got=$(bash "$0" "$@" 2>&1) || got+=" (uscita $?)"
         if [ "$got" != "$want" ]; then
             echo "selftest: $(printf '%s ' "$@" | sed "s|$d/||g; s|\\.png||g")" >&2
             echo "  atteso:  $want" >&2
@@ -316,6 +317,8 @@ selftest() {
     expect "luci=1100 riquadro=130x20+100+100" luci "$d/buio.png"
     expect "luci=300 riquadro=30x10+200+100" luci "$d/buio.png" 100x30+150+95
     expect "luci=0 riquadro=0x0+0+0" luci "$d/con.png"
+    # uno scatto che non si legge e' un errore, non zero luci
+    expect "ERRORE: lo scatto '$d/vuoto.png' non si legge come immagine (uscita 2)" luci "$d/vuoto.png"
     # chiari il rosso lampada chiaro, l'azzurro, l'arancio e il blu scuro appena sopra la soglia (luminosita' 45,2), non
     # i due rossi scuri ne' il fondo
     expect "chiari=1400 riquadro=220x110+100+100" chiari "$d/buio.png"

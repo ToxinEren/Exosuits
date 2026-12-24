@@ -121,11 +121,11 @@
 # <variante>: ..." su stderr (uscita 1). I controlli girano solo se ci sono tutti gli scatti. Con M4D_SOLO_CONTROLLI=1
 # lo script salta le esecuzioni e rifa' i controlli sugli scatti e sul client.log che la cartella ha gia' (per fissare
 # le soglie senza riavviare il client): un log-check.txt non vuoto nella cartella o in <cartella>/spenta fa fallire
-# anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata al controllo dei log); la riga finale e' "OK
-# <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante
-# che non e' delle quattro, prima di ogni altra cosa (e anche con M4D_SOLO_CONTROLLI=1). Le variabili d'ambiente sono
-# quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_PLAIN_VIEW la imposta questo script per ogni
-# esecuzione, qualunque valore abbia nell'ambiente. Istruzioni in tools/client/README.md.
+# anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata in fondo al controllo dei log); la riga finale e'
+# "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una
+# variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4D_SOLO_CONTROLLI=1). Le variabili
+# d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_PLAIN_VIEW la imposta questo script
+# per ogni esecuzione, qualunque valore abbia nell'ambiente. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -373,5 +373,5 @@ checks() {
 
 want_shots "$out" "" "${shots_a[@]}"
 want_shots "$off" spenta/ "${shots_b[@]}"
-run_checks checks
+run_checks checks 11
 finish "$out"

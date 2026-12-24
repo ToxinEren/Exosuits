@@ -11,10 +11,11 @@
 # i log: gradle-server.log e gradle-client.log (uscita di Gradle e del gioco), server.log e client.log (latest.log
 # delle due cartelle di esecuzione), rcon.log (comandi e risposte), xvfb.log (uscita di Xvfb), log-check.txt
 # (avvisi ed errori del mod o dei mixin nei due log fuori da tools/log_allowlist.txt, vuoto se non ce ne sono: se non
-# e' vuoto l'esecuzione esce con 1) e redstone_exoframes-client.json (il file delle preferenze del client com'e' dopo
-# i tre scatti finali, se il client ne ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con
-# EXO_SHOT_CLIENT_PREFS). Prima di cominciare cancella dalla cartella solo questi file, per nome (e gli scatti dei
-# passi @scatto). Alla fine chiude server, client e Xvfb, anche dopo un errore o Ctrl-C.
+# e' vuoto, o se tools/check_log.py non riesce e il file non c'e', l'esecuzione esce con 1) e
+# redstone_exoframes-client.json (il file delle preferenze del client com'e' dopo i tre scatti finali, se il client ne
+# ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con EXO_SHOT_CLIENT_PREFS). Prima di
+# cominciare cancella dalla cartella solo questi file, per nome (e gli scatti dei passi @scatto). Alla fine chiude
+# server, client e Xvfb, anche dopo un errore o Ctrl-C.
 #
 # Fra i comandi possono stare passi del client, che cominciano con @ e si eseguono nello stesso ordine:
 #   @click destro|sinistro [maiuscole] un clic del mouse dove punta il mirino; con maiuscole il giocatore e'
@@ -113,12 +114,12 @@
 #                     script prima di avviare qualunque cosa
 #
 # Uscite: 0 scatti salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando rifiutato,
-# passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt); 2 uso o ambiente sbagliati (variante,
-# passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG o di
-# EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW,
-# EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte o non
-# risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice
-# cosa non e' andato.
+# passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o
+# ambiente sbagliati (variante, passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di
+# EXO_SHOT_SERVER_CONFIG o di EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right,
+# EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non
+# parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
+# "ERRORE: ..." che dice cosa non e' andato.
 # Istruzioni complete in tools/client/README.md.
 set -u
 
@@ -775,11 +776,17 @@ fi
 # "UUID of added entity already exists: ExoframeEntity[...]"), gli errori di applicazione dei mixin e le tracce che
 # passano dal codice del mod, fuori dall'elenco degli avvisi voluti (tools/log_allowlist.txt, ambito client, con i
 # conteggi del loader della variante), vanno in log-check.txt; se non e' vuoto l'esecuzione fallisce (uscita 1),
-# dopo aver salvato scatti e log.
+# dopo aver salvato scatti e log. Fallisce anche se check_log.py esce con un errore senza scrivere nulla (per esempio
+# ucciso): un file vuoto vorrebbe dire "log puliti", e si toglie, cosi' chi rifa' solo i controlli sulla cartella non lo
+# prende per buono.
 python3 -I "$root/tools/check_log.py" client --variant "$variant" "$out/gradle-client.log" "$out/gradle-server.log" \
     >"$out/log-check.txt" 2>&1
+code=$?
 if [ -s "$out/log-check.txt" ]; then
     fail "$(wc -l <"$out/log-check.txt") righe del mod fuori dall'elenco degli avvisi voluti: $out/log-check.txt"
+elif [ "$code" -ne 0 ]; then
+    rm -f "$out/log-check.txt"
+    fail "tools/check_log.py e' uscito con $code senza scrivere nulla: i log non sono stati controllati"
 fi
 log "log: nessun avviso o errore del mod fuori dall'elenco degli avvisi voluti"
 log "fatto in $(($(date +%s) - t0)) s, chiusura"

@@ -317,12 +317,12 @@
 # quattro della B, e quelli della C solo se ci sono percorso/client.log e percorso/server.log. Con M4P1_SOLO_CONTROLLI=1
 # lo script salta le tre esecuzioni e rifa' i controlli sugli scatti e sui log che le cartelle hanno gia' (per fissare
 # soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella cartella, in <cartella>/mancino o in
-# <cartella>/percorso fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata al controllo dei
-# log), e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso
-# sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4P1_SOLO_CONTROLLI=1).
-# Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND,
-# EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script per ogni esecuzione,
-# qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
+# <cartella>/percorso fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata in fondo al
+# controllo dei log), e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)".
+# Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con
+# M4P1_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
+# EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script per ogni
+# esecuzione, qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -909,7 +909,8 @@ course_checks() {
 
 want_shots "$out" "" "${shots_a[@]}"
 want_shots "$out/mancino" mancino/ "${shots_b[@]}"
-run_checks checks
+# Sedici: i dodici di checks e i quattro di course_checks, sui log della C.
+run_checks checks 16
 if [ -f "$percorso/client.log" ] && [ -f "$percorso/server.log" ]; then
     course_checks
 elif [ "${#problems[@]}" -eq 0 ]; then

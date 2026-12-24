@@ -3,7 +3,7 @@
 # m4a_shots.sh, m4b_shots.sh, m4c_shots.sh, m4d_shots.sh, m4p1_shots.sh, m4p2_shots.sh; design exoframe pesante
 # §12.12): le esecuzioni di client_shot.sh, le ragioni di un FAIL, gli scatti che mancano e l'ultima riga; e gli aiuti
 # che trasformano le righe delle misure in controlli "ok" o "KO". Si carica con source dalla sequenza, prima di avviare
-# qualunque cosa; eseguito fa solo la prova dello scheletro, senza client, e stampa "OK measure_lib":
+# qualunque cosa; eseguito fa solo la prova dello scheletro e degli aiuti, senza client, e stampa "OK measure_lib":
 #
 #   bash tools/client/measure_lib.sh --selftest
 #
@@ -11,7 +11,8 @@
 # percorso di arm_measure.sh), variant e SOLO, il valore della sua variabile <sequenza>_SOLO_CONTROLLI: con 1 la
 # sequenza salta le esecuzioni e rifa' solo i controlli ("solo controlli"). Caricare il file svuota tre elenchi,
 # problems (le ragioni di un FAIL, nell'ordine), missing (gli scatti che mancano) e failed (i controlli falliti, per
-# nome), toglie una CLIENT_SHOT ereditata e definisce lo scheletro:
+# nome), azzera due conti, verdicts (i controlli valutati) ed expected (quelli dichiarati), toglie una CLIENT_SHOT
+# ereditata e definisce lo scheletro:
 #   known_variant <variante>
 #       vero se e' una delle quattro; altrimenti lo scrive su stderr ed e' falso. La sequenza la chiama prima di ogni
 #       altra cosa, anche in "solo controlli", e se e' falsa esce con 2
@@ -26,16 +27,22 @@
 #   logs_read <nome> <cartella>
 #       al posto di run_shots in "solo controlli": e' un problema anche li' un log-check.txt non vuoto (gli avvisi del
 #       mod dell'esecuzione che ha fatto gli scatti) e uno che manca. client_shot.sh lo toglie all'inizio e lo scrive
-#       in fondo: senza, l'esecuzione si e' fermata prima e i suoi log non li ha letti nessuno
+#       in fondo: senza, l'esecuzione si e' fermata prima, o il controllo dei log non e' riuscito, e i suoi log non li
+#       ha letti nessuno
 #   want_shots <cartella> <prefisso> <scatto>...
 #       aggiunge a missing gli scatti che mancano, con il prefisso (per esempio "mancino/") davanti al nome
-#   run_checks <funzione>
+#   run_checks <funzione> <quanti>
 #       chiama la funzione dei controlli se non manca nessuno scatto; altrimenti gli scatti che mancano sono un
-#       problema, se non ce n'e' gia' uno
+#       problema, se non ce n'e' gia' uno. Il secondo argomento dice quanti controlli valuta la sequenza, compresi
+#       quelli che valuta dopo, fuori dalla funzione: senza, o se non e' un intero positivo, la funzione non gira e c'e'
+#       un "KO run_checks" che lo dice
 #   finish <cartella>
-#       aggiunge a problems i controlli falliti, scrive l'ultima riga ed esce: "OK <variante>: scatti in <cartella>" con
-#       0, seguita in "solo controlli" da " (esecuzione saltata, solo i controlli)", oppure "FAIL <variante>: <le
-#       ragioni>" su stderr con 1
+#       aggiunge a problems i controlli falliti e, se quelli valutati non sono quanti ne dichiara run_checks,
+#       "controlli valutati N, attesi M"; scrive l'ultima riga ed esce: "OK <variante>: scatti in <cartella>" con 0,
+#       seguita in "solo controlli" da " (esecuzione saltata, solo i controlli)", oppure "FAIL <variante>: <le ragioni>"
+#       su stderr con 1. Il conto serve perche' in bash un errore aritmetico abbandona la funzione dei controlli e lo
+#       script riprende dalla riga dopo: i controlli mai valutati non sono falliti, e l'ultima riga direbbe OK. Se
+#       mancano degli scatti i controlli non girano, la ragione c'e' gia' e il conto non si guarda
 # Gli aiuti delle misure:
 #   take_measure <argomenti di arm_measure.sh>
 #       stampa la riga della misura, oppure "misura-non-riuscita" se arm_measure.sh esce con un errore
@@ -53,7 +60,7 @@
 #       vero se a dista da b al piu' un ventesimo di b
 #   verdict <nome> <0 se vale> <misure> <atteso>
 #       stampa "ok <nome>: <misure>" oppure "KO <nome>: <misure> (atteso <atteso>)" e aggiunge il nome a failed; una
-#       misura non riuscita fa fallire il controllo comunque
+#       misura non riuscita fa fallire il controllo comunque. Conta un controllo valutato
 #   judge <nome> <0 se il resto vale> <0 se il riquadro vale> <riquadro> <misure> <atteso> <misurato>
 #       verdict per un controllo che ha anche un riquadro della sequenza: con il riquadro ancora vuoto (da misurare) il
 #       controllo e' KO, e la riga dice il riquadro misurato e se il resto vale
@@ -74,6 +81,8 @@
 problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
 missing=()  # gli scatti che mancano
 failed=()   # i controlli falliti, per nome
+verdicts=0  # i controlli valutati, una riga di verdict ciascuno
+expected=0  # i controlli che la sequenza dichiara a run_checks; vuoto se non girano, e allora finish non li conta
 # Una CLIENT_SHOT ereditata farebbe girare un altro script al posto di client_shot.sh senza dirlo: la imposta solo la
 # prova, dopo aver caricato il file.
 unset CLIENT_SHOT
@@ -108,7 +117,7 @@ run_shots() {
 logs_read() {
     local name=$1 log=$2/log-check.txt
     if [ ! -f "$log" ]; then
-        problems+=("${name:+esecuzione $name: }manca $log, l'esecuzione non e' arrivata al controllo dei log")
+        problems+=("${name:+esecuzione $name: }manca $log, l'esecuzione non e' arrivata in fondo al controllo dei log")
     elif [ -s "$log" ]; then
         problems+=("${name:+esecuzione $name: }avvisi del mod fuori elenco in $log")
     fi
@@ -119,7 +128,11 @@ want_shots() {
     for s in "$@"; do [ -f "$dir/$s.png" ] || missing+=("$prefix$s"); done
 }
 run_checks() {
-    if [ "${#missing[@]}" -eq 0 ]; then
+    expected=""
+    if ! [[ "${2:-}" =~ ^[1-9][0-9]*$ ]]; then
+        verdict run_checks 1 "il numero dei controlli e' '${2:-}'" "un intero positivo"
+    elif [ "${#missing[@]}" -eq 0 ]; then
+        expected=$2
         "$1"
     elif [ "${#problems[@]}" -eq 0 ]; then
         problems+=("mancano gli scatti: ${missing[*]}")
@@ -128,6 +141,8 @@ run_checks() {
 finish() {
     local skipped="" reason
     [ "${#failed[@]}" -eq 0 ] || problems+=("controlli falliti: ${failed[*]}")
+    [ -z "$expected" ] || [ "$verdicts" -eq "$expected" ] \
+        || problems+=("controlli valutati $verdicts, attesi $expected")
     if [ "${#problems[@]}" -eq 0 ]; then
         [ "$SOLO" = 1 ] && skipped=" (esecuzione saltata, solo i controlli)"
         echo "OK $variant: scatti in $1$skipped"
@@ -182,6 +197,7 @@ close() {
 # verdict <nome> <0 se vale> <misure> <atteso>: la riga del controllo; una misura non riuscita lo fa fallire comunque.
 verdict() {
     local good=$2
+    verdicts=$((verdicts + 1))
     case "$3" in *misura-non-riuscita*) good=1 ;; esac
     if [ "$good" -eq 0 ]; then
         echo "ok $1: $3"
@@ -263,16 +279,16 @@ for step in "${@:3}"; do
     esac
 done
 CLIENT
-# L'inizio e la fine di una sequenza finta: la sua cartella e' scatti, e i suoi controlli dicono solo di girare.
+# L'inizio e la fine di una sequenza finta: la sua cartella e' scatti, e ha un controllo solo, che vale sempre.
 start='set -u
 here=$1 measure=$1/arm_measure.sh variant=1.21.1-neoforge SOLO=$2
 source "$here/measure_lib.sh" || exit 2
 CLIENT_SHOT=$3
-checks() { echo "controlli girati"; }
+checks() { verdict controlli 0 girati attesi; }
 '
 end='
 want_shots scatti "" uno
-run_checks checks
+run_checks checks 1
 finish scatti'
 wrong=0
 # try <nome> <SOLO> <passi della sequenza> <uscita attesa> [<riga attesa>...]: un caso, nella sua cartella vuota. Le
@@ -305,17 +321,17 @@ try "una variante sconosciuta" 1 'known_variant 1.19.2-forge || exit 2' 2 "stder
 '1.19.2-forge' (varianti: 1.20.1-forge 1.20.1-fabric 1.21.1-fabric 1.21.1-neoforge)"
 
 try "un'esecuzione riuscita" "" 'run_shots "" scatti "crea uno.png" "crea log-check.txt"'"$end" 0 \
-    "controlli girati" "$ok"
+    "ok controlli: girati" "$ok"
 try "un'uscita con 3" "" 'run_shots "" scatti "crea uno.png" "esce 3"'"$end" 1 \
-    "controlli girati" "$fail client_shot.sh e' uscito con 3"
+    "ok controlli: girati" "$fail client_shot.sh e' uscito con 3"
 try "un'uscita con 3, con il nome: quella dopo non parte" "" \
     'run_shots A scatti "crea uno.png" "esce 3" && run_shots B scatti vista'"$end" 1 \
-    "controlli girati" "$fail esecuzione A: client_shot.sh e' uscito con 3"
+    "ok controlli: girati" "$fail esecuzione A: client_shot.sh e' uscito con 3"
 try "gli avvisi del mod" "" 'run_shots "" scatti "crea uno.png" "scrive log-check.txt" "esce 1"'"$end" 1 \
-    "controlli girati" "$fail avvisi del mod fuori elenco in scatti/log-check.txt"
+    "ok controlli: girati" "$fail avvisi del mod fuori elenco in scatti/log-check.txt"
 try "gli avvisi del mod, con il nome" "" \
     'run_shots A scatti "crea uno.png" && run_shots B scatti "scrive log-check.txt" "esce 1"'"$end" 1 \
-    "controlli girati" "$fail esecuzione B: avvisi del mod fuori elenco in scatti/log-check.txt"
+    "ok controlli: girati" "$fail esecuzione B: avvisi del mod fuori elenco in scatti/log-check.txt"
 try "un'uscita subito, con lo scatto e gli avvisi di una volta prima" "" \
     'touch scatti/uno.png; echo vecchia >scatti/log-check.txt; fresh scatti uno; run_shots "" scatti "esce 2"'"$end" \
     1 "$fail client_shot.sh e' uscito con 2"
@@ -331,22 +347,47 @@ try "una CLIENT_SHOT ereditata non conta: client_shot.sh di here" "" \
 
 try "solo controlli, log-check.txt vuoto" 1 \
     'touch scatti/uno.png scatti/log-check.txt; logs_read "" scatti; logs_read A scatti'"$end" 0 \
-    "controlli girati" "$ok (esecuzione saltata, solo i controlli)"
+    "ok controlli: girati" "$ok (esecuzione saltata, solo i controlli)"
 try "solo controlli, log-check.txt non vuoto" 1 \
     'touch scatti/uno.png; echo riga >scatti/log-check.txt; logs_read "" scatti; logs_read A scatti'"$end" 1 \
-    "controlli girati" "$fail avvisi del mod fuori elenco in scatti/log-check.txt; esecuzione A: avvisi del mod fuori \
-elenco in scatti/log-check.txt"
+    "ok controlli: girati" "$fail avvisi del mod fuori elenco in scatti/log-check.txt; esecuzione A: avvisi del mod \
+fuori elenco in scatti/log-check.txt"
 try "solo controlli, log-check.txt che manca" 1 \
     'touch scatti/uno.png; logs_read "" scatti; logs_read A scatti'"$end" 1 \
-    "controlli girati" "$fail manca scatti/log-check.txt, l'esecuzione non e' arrivata al controllo dei log; \
-esecuzione A: manca scatti/log-check.txt, l'esecuzione non e' arrivata al controllo dei log"
+    "ok controlli: girati" "$fail manca scatti/log-check.txt, l'esecuzione non e' arrivata in fondo al controllo dei \
+log; esecuzione A: manca scatti/log-check.txt, l'esecuzione non e' arrivata in fondo al controllo dei log"
 
-try "scatti che mancano: i controlli non girano" "" \
+try "scatti che mancano: i controlli non girano, e il conto non aggiunge una ragione" "" \
     'mkdir scatti/mancino; touch scatti/mancino/due.png; want_shots scatti/mancino mancino/ due tre'"$end" 1 \
     "$fail mancano gli scatti: mancino/tre uno"
-try "controlli falliti" "" 'verdict a 1 misura altra; verdict b 0 misura misura; verdict c 1 misura altra
-    problems+=("una ragione"); finish scatti' 1 "KO a: misura (atteso altra)" "ok b: misura" \
+try "scatti che mancano, e un controllo valutato dopo run_checks: nemmeno" "" \
+    'want_shots scatti "" uno; run_checks checks 2; verdict dopo 0 misura attesa; finish scatti' 1 \
+    "ok dopo: misura" "$fail mancano gli scatti: uno"
+try "controlli falliti" "" 'checks() { verdict a 1 misura altra; verdict b 0 misura misura; verdict c 1 misura altra; }
+    run_checks checks 3; problems+=("una ragione"); finish scatti' 1 "KO a: misura (atteso altra)" "ok b: misura" \
     "KO c: misura (atteso altra)" "$fail una ragione; controlli falliti: a c"
+
+# Un errore aritmetico abbandona la funzione dei controlli, e bash riprende dalla riga dopo: finish. Il messaggio di
+# bash, che cambia con la versione, il caso lo butta.
+try "un errore aritmetico a meta' dei controlli" "" \
+    'checks() { verdict a 0 misura attesa; verdict b $((1 / 0)) misura attesa; verdict c 1 misura attesa; }
+run_checks checks 3 2>/dev/null
+finish scatti' 1 "ok a: misura" "$fail controlli valutati 1, attesi 3"
+try "un controllo in piu' di quelli dichiarati" "" 'run_checks checks 1; checks; finish scatti' 1 \
+    "ok controlli: girati" "ok controlli: girati" "$fail controlli valutati 2, attesi 1"
+try "un controllo senza run_checks" "" 'checks; finish scatti' 1 \
+    "ok controlli: girati" "$fail controlli valutati 1, attesi 0"
+try "una sequenza senza controlli" "" 'finish scatti' 0 "$ok"
+try "run_checks senza il numero dei controlli, o con uno che non e' un intero positivo" "" \
+    'run_checks checks; for n in 0 -1 1.5 uno; do run_checks checks "$n"; done; finish scatti' 1 \
+    "KO run_checks: il numero dei controlli e' '' (atteso un intero positivo)" \
+    "KO run_checks: il numero dei controlli e' '0' (atteso un intero positivo)" \
+    "KO run_checks: il numero dei controlli e' '-1' (atteso un intero positivo)" \
+    "KO run_checks: il numero dei controlli e' '1.5' (atteso un intero positivo)" \
+    "KO run_checks: il numero dei controlli e' 'uno' (atteso un intero positivo)" \
+    "$fail controlli falliti: run_checks run_checks run_checks run_checks run_checks"
+try "i conti con set -euo pipefail" "" 'set -euo pipefail; run_shots "" scatti "crea uno.png"'"$end" 0 \
+    "ok controlli: girati" "$ok"
 
 try "CRITERIA da COVER_MIN e COVER_MAX" "" \
     'for c in 300,1400 305,999; do
@@ -362,6 +403,20 @@ try "judge" "" 'judge a 0 0 1x1+0+0 misura attesa 1x1+0+0; judge b 0 1 1x1+0+0 m
     "KO c: misura (atteso attesa)" \
     "KO d: misura (atteso attesa; il riquadro e' da misurare: misurato 2x2+0+0, il resto del controllo ok)" \
     "KO e: misura (atteso attesa; il riquadro e' da misurare: misurato 2x2+0+0, il resto del controllo KO)" "b c d e"
+try "una misura che non riesce, e un riquadro vuoto" "" 'm=$(take_measure luci scatti/non-c-e.png); echo "$m"
+    val "$m" luci; verdict a 0 "$m" attesa; BL=9 BA=9 BX=9 BY=9; box "$m"; echo "$BL $BA $BX $BY"
+    for r in 9x9+1+1 9x9+0+1 9x9+1+0 9x9+2+1 9x9+1+2 0x0+3+3; do
+        box "riquadro=$r"; if inside 9x9+1+1; then echo "$r"; fi
+    done' 0 misura-non-riuscita -1 "KO a: misura-non-riuscita (atteso attesa)" "0 0 0 0" 9x9+1+1
+try "criteria_bc e not_base_arm" "" 'COVER_MIN=300 COVER_MAX=1400 SAME_FACTOR=4
+    for m in "0 0 0 3.00" "0 0 0 14.00" "1 0 0 5.00" "0 1 0 5.00" "0 0 1 5.00" "0 0 0 2.99" "0 0 0 14.01"; do
+        read -r a b c d <<<"$m"; if criteria_bc "mirino=$a barra=$b hud=$c copertura=$d"; then echo "$m"; fi
+    done
+    for m in "100 25" "100 26" "0 0"; do
+        read -r a b <<<"$m"; if not_base_arm "sagoma=$a uguali=$b"; then echo "$m"; fi
+    done
+    if criteria_bc misura-non-riuscita || not_base_arm misura-non-riuscita; then echo guasta; fi' 0 \
+    "0 0 0 3.00" "0 0 0 14.00" "100 25"
 
 [ "$wrong" -eq 0 ] || exit 1
 echo "OK measure_lib"

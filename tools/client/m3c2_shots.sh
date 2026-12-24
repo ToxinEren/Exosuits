@@ -28,12 +28,12 @@
 #                     di raccolta (40 tick) li prenderebbe, anche in creativa, prima dei controlli
 #   8. all'aperto     di nuovo in 0,5 -60 -5,5 per i tre scatti di client_shot.sh
 #
-# Non prova: il clic da accovacciati (la lettura dello stato a mani vuote) e il banco da lavoro, perche' lo strumento
-# non clicca con un tasto premuto e non trascina oggetti; i suoni (non c'e' un dispositivo audio); le tramogge, che
-# provano i test in mondo con tramogge vere (ChargerGameTests). Sono nella checklist per il PC,
-# docs/test-in-gioco/m3c-giocarci.md. Dura circa un minuto e mezzo a cache calde (misurati 80-100 s sulle quattro
-# varianti). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in
-# tools/client/README.md.
+# Non prova: il clic da accovacciati (la lettura dello stato a mani vuote), che lo strumento sa fare ("@click ...
+# maiuscole") ma questa sequenza non usa; il banco da lavoro, di cui nessuna sequenza riempie la griglia; i suoni (non
+# c'e' un dispositivo audio); le tramogge, che provano i test in mondo con tramogge vere (ChargerGameTests). Sono nella
+# checklist per il PC, docs/test-in-gioco/m3c-giocarci.md. Dura circa un minuto e mezzo a cache calde (misurati 80-100 s
+# sulle quattro varianti). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria).
+# Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG

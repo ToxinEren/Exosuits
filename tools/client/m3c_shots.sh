@@ -40,12 +40,13 @@
 # per i tre scatti di client_shot.sh. Gli avvisi "moved too quickly" del server dopo un tp sono un artefatto noto della
 # ricognizione. "moved wrongly" non deve comparire in server.log: se compare lo script scrive una riga ERRORE ed esce
 # con 1, anche se client_shot.sh e' uscito con 0 (la riga e' del gioco e non nomina la mod, quindi check_log.py non la
-# vede). E' una guardia su uno scarto grosso (design exoframe pesante §11): il server la scrive quando la posizione
-# mandata dal client sta, in orizzontale, a piu' di 0,25 blocchi da quella che calcola lui nello stesso tick. La sua
-# assenza non prova che i due siano d'accordo sul movimento: la tuta cammina a 0,18 blocchi per tick e corre a 0,24,
-# quindi un client che urta con un riquadro sbagliato resta sotto la soglia, e il server lo rimanda indietro senza
-# scrivere nulla. Dura circa due minuti a cache calde (misurati 107-127 s sulle quattro varianti). Le variabili
-# d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
+# vede); esce con 1 anche se server.log manca o e' vuoto, perche' allora non l'ha cercata nessuno. E' una guardia su uno
+# scarto grosso (design exoframe pesante §11): il server la scrive quando la posizione mandata dal client sta, in
+# orizzontale, a piu' di 0,25 blocchi da quella che calcola lui nello stesso tick. La sua assenza non prova che i due
+# siano d'accordo sul movimento: la tuta cammina a 0,18 blocchi per tick e corre a 0,24, quindi un client che urta con
+# un riquadro sbagliato resta sotto la soglia, e il server lo rimanda indietro senza scrivere nulla. Dura circa due
+# minuti a cache calde (misurati 107-127 s sulle quattro varianti). Le variabili d'ambiente sono quelle di
+# client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -133,6 +134,12 @@ echo "=== $variant m3c"
 rm -f "$out/server.log"
 bash "$here/client_shot.sh" "$variant" "$out" "${steps[@]}"
 code=$?
+# Senza server.log, o con uno vuoto, zero righe "moved wrongly" non vorrebbero dire nulla. Dopo un errore di
+# client_shot.sh la ragione e' quella, qui sotto.
+if [ "$code" -eq 0 ] && [ ! -s "$out/server.log" ]; then
+    echo "FAIL $variant: $out/server.log manca o e' vuoto, le righe 'moved wrongly' non si possono contare" >&2
+    exit 1
+fi
 # Una guardia su uno scarto grosso fra client e server; nessuna riga non prova che siano d'accordo (vedi il commento di
 # testa). server.log c'e' anche dopo un errore (lo copia la chiusura di client_shot.sh).
 wrong=$(grep -c 'moved wrongly' "$out/server.log" 2>/dev/null)

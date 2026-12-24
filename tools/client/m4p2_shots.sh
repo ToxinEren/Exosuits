@@ -125,12 +125,12 @@
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
 # solo se ci sono tutti e tredici gli scatti. Con M4P2_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
 # sugli scatti che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non
-# vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata al controllo dei
-# log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso
-# sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4P2_SOLO_CONTROLLI=1).
-# Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND,
-# EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script, qualunque valore abbiano
-# nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
+# vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata in fondo al controllo
+# dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2:
+# uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con
+# M4P2_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
+# EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script,
+# qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -388,5 +388,5 @@ checks() {
 }
 
 want_shots "$out" "" "${shots[@]}"
-run_checks checks
+run_checks checks 6
 finish "$out"

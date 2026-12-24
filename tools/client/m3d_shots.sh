@@ -78,9 +78,9 @@
 # parte; i controlli girano solo se ci sono tutti e sedici gli scatti. Con M3D_SOLO_CONTROLLI=1 lo script salta le
 # due esecuzioni e rifa' i controlli sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il
 # client): un log-check.txt non vuoto nella cartella o in <cartella>/mancino fa fallire anche cosi', e anche uno che
-# manca (quell'esecuzione non e' arrivata al controllo dei log); la riga finale e' "OK <variante>: scatti in <cartella>
-# (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima
-# di ogni altra cosa (e anche con M3D_SOLO_CONTROLLI=1).
+# manca (quell'esecuzione non e' arrivata in fondo al controllo dei log); la riga finale e' "OK <variante>: scatti in
+# <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle
+# quattro, prima di ogni altra cosa (e anche con M3D_SOLO_CONTROLLI=1).
 #
 # Dura circa tre minuti e mezzo a cache calde (misurati 196-225 s sulle quattro varianti: 106-119 s l'esecuzione A,
 # 71-86 s la B; 232 s una volta, la prima sequenza dopo una build). Le misure sono uguali al pixel sulle quattro
@@ -346,5 +346,5 @@ checks() {
 
 want_shots "$out" "" "${shots_a[@]}"
 want_shots "$out/mancino" mancino/ "${shots_b[@]}"
-run_checks checks
+run_checks checks 14
 finish "$out"

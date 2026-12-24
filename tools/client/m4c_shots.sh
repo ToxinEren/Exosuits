@@ -139,9 +139,9 @@
 # sono tutti gli scatti. Con M4C_SOLO_CONTROLLI=1 lo script salta le esecuzioni e rifa' i controlli su cio' che la
 # cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non vuoto nella cartella, in
 # <cartella>/mancino o in <cartella>/riavvio fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e'
-# arrivata al controllo dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i
-# controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche
-# con M4C_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
+# arrivata in fondo al controllo dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata,
+# solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e
+# anche con M4C_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
 # EXO_SHOT_MAIN_HAND ed EXO_SHOT_CLIENT_PREFS le imposta questo script per ogni esecuzione, qualunque valore abbiano
 # nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
@@ -558,5 +558,5 @@ checks() {
 want_shots "$a" "" "${shots_a[@]}"
 want_shots "$b" mancino/ "${shots_b[@]}"
 want_shots "$c" riavvio/ "${shots_c[@]}"
-run_checks checks
+run_checks checks 17
 finish "$out"
