@@ -69,9 +69,9 @@ dei cubi, delle facce e degli stati dell'usura (design exoframe pesante §4.1, p
 dal proprietario e' nato cosi', e solo con lo stesso flusso si puo' provare, texel per texel, che il generatore lo
 rifa'. Due conseguenze: un'estrazione in piu' o in meno, o un cubo aggiunto, tolto o di un'altra misura, ridipinge
 tutto cio' che viene dopo; e chi aggiorna il numpy di `requirements.txt` rigenera il pesante e, se le impronte
-cambiano, guarda com'e' venuto.
-L'ombra dipinta usa per ora il prodotto di matrici di numpy, che dipende dal processore: senza le istruzioni FMA
-quattro texel dell'atlante vengono diversi.
+cambiano, guarda com'e' venuto. L'ombra dipinta (`heavy_design/shade.py`) non usa il prodotto di matrici di numpy,
+che arrotonda l'ultima cifra in un modo che dipende dal processore e sposterebbe qualche texel: i prodotti sono
+scritti uno per uno, e i pixel sono gli stessi con e senza le istruzioni FMA.
 
 `check_art.sh` confronta byte per byte i due JSON; per le due PNG (atlante e maschera luminosa) confronta l'elenco
 dei blocchi (solo IHDR, IDAT, IEND), IHDR e i pixel decompressi (`tools/art/compare_png.py`), perche' i byte

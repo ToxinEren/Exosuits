@@ -1,11 +1,13 @@
 """L'ombra dipinta nelle facce, piu' scura dove un texel e' chiuso dai cubi vicini, e il tono delle zone tinte."""
+import math
+
 import numpy as np
 
 from heavy_design.materials import gray_rgb
 from heavy_design.shapes import FACE_AXES, rotation_matrix
-from heavy_design.surfaces import side
+from heavy_design.surfaces import EPS, side
 
-REACH = 1.0             # fin dove un cubo fa ombra, in pixel di modello
+REACH = 1.0             # la lunghezza dei raggi, cioe' fin dove un cubo fa ombra, in pixel di modello
 MARGIN = 0.02           # un raggio parte da poco sopra la faccia, e finisce comunque a REACH dal texel
 # Quanto scurisce una faccia tutta chiusa, nelle zone tinte e in quelle a colori veri.
 STRENGTH_GRAY, STRENGTH_COLORED = 0.45, 0.38
@@ -42,16 +44,36 @@ def texel_points(cube, face, h, w):
     return points.reshape(-1, 3)
 
 
+def turn(vectors, matrix):
+    """Un vettore, o uno per riga, girato da una matrice. I prodotti sono scritti uno per uno: quello di matrici di
+    numpy arrotonda l'ultima cifra in un modo che dipende dal processore, e un raggio che sfiora uno spigolo
+    prenderebbe il cubo su una macchina e lo mancherebbe su un'altra."""
+    x, y, z = vectors[..., 0], vectors[..., 1], vectors[..., 2]
+    return np.stack([row[0] * x + row[1] * y + row[2] * z for row in matrix], axis=-1)
+
+
 def rays(face):
-    """Nove direzioni: la normale della faccia e otto inclinate attorno."""
+    """Nove direzioni lunghe 1: la normale della faccia e otto inclinate attorno."""
     axis, sign = FACE_AXES[face]
     normal, u, v = np.zeros(3), np.zeros(3), np.zeros(3)
     normal[axis], u[TEXEL_AXES[face][0][0]], v[TEXEL_AXES[face][1][0]] = sign, 1, 1
     out = [normal]
     for s, t in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (0.7, -0.7), (-0.7, 0.7), (-0.7, -0.7)):
-        ray = normal + s * u + t * v
-        out.append(ray / np.linalg.norm(ray))
+        out.append((normal + s * u + t * v) / math.sqrt(1 + s * s + t * t))
     return out
+
+
+def boxes(cubes):
+    """I vertici minimi e quelli massimi, uno per riga, dei cubi prima della loro rotazione."""
+    return np.array([c.lo for c in cubes]).reshape(-1, 3), np.array([c.hi for c in cubes]).reshape(-1, 3)
+
+
+def within_reach(points, lo, hi):
+    """Delle scatole dritte lo..hi, quelle che un raggio partito dai punti puo' incontrare: lungo nessun asse distano
+    dai punti piu' di REACH."""
+    gap = np.maximum(lo - points.max(axis=0), points.min(axis=0) - hi)
+    close = (gap <= REACH + EPS).all(axis=1)
+    return lo[close], hi[close]
 
 
 def blocked(points, ray, lo, hi):
@@ -72,25 +94,27 @@ def blocked(points, ray, lo, hi):
 
 def occlusion(model, cube, face, h, w):
     """Per ogni texel di una faccia la parte dei raggi fermati dai cubi vicini, da 0 a 1."""
-    others = neighbors(model, cube)
-    if not others:
-        return np.zeros((h, w))
     points, directions = texel_points(cube, face, h, w), rays(face)
     if cube.rotation:
         matrix, pivot = rotation_matrix(cube.rotation), np.array(cube.pivot)
-        points = (points - pivot) @ matrix.T + pivot
-        directions = [matrix @ ray for ray in directions]
-    straight = [c for c in others if not c.rotation]
-    lo, hi = np.array([c.lo for c in straight]), np.array([c.hi for c in straight])
-    turned = [(rotation_matrix(c.rotation), np.array(c.pivot), np.array([c.lo]), np.array([c.hi]))
-              for c in others if c.rotation]
+        points = turn(points - pivot, matrix) + pivot
+        directions = [turn(ray, matrix) for ray in directions]
+    others = neighbors(model, cube)
+    lo, hi = within_reach(points, *boxes([c for c in others if not c.rotation]))
+    turned = []
+    for c in others:
+        if c.rotation:
+            # nello spazio di un cubo ruotato prima della sua rotazione, dove e' una scatola dritta
+            back, pivot = rotation_matrix(c.rotation).T, np.array(c.pivot)
+            box = within_reach(turn(points - pivot, back) + pivot, *boxes([c]))
+            if len(box[0]):
+                turned.append((back, pivot, box))
     count = np.zeros(h * w)
     for ray in directions:
         start = points + ray * MARGIN
-        hit = blocked(start, ray, lo, hi) if straight else np.zeros(h * w, bool)
-        for matrix, pivot, lo2, hi2 in turned:
-            # nello spazio di un cubo ruotato prima della sua rotazione, dove e' una scatola dritta
-            hit |= blocked((start - pivot) @ matrix + pivot, matrix.T @ ray, lo2, hi2)
+        hit = blocked(start, ray, lo, hi)
+        for back, pivot, box in turned:
+            hit |= blocked(turn(start - pivot, back) + pivot, turn(ray, back), *box)
         count += hit
     return (count / len(directions)).reshape(h, w)
 
