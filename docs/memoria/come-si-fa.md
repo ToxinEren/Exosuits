@@ -138,7 +138,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
   - il conto dei JUnit, uguale sulle quattro varianti: `cat versions/<v>/build/test-results/test/TEST-*.xml | grep -o '<testsuite [^>]*' | sed -E 's/.* tests="([0-9]+)".*/\1/' | paste -sd+ | bc`. Il piano lo scrive come N₀+k, con N₀ misurato alla BASE del Task 1;
   - `tools/check_sources.sh`, `check_jars.sh`, `check_data.sh`, `check_art.sh`;
   - i selftest di `tools/client/arm_measure.sh`, `client_shot.sh` e `measure_lib.sh` (la CI non li esegue);
-  - `tools/run_gametests.sh` (il conto lo dice il piano: 312 per variante dopo il Task 6b della 4p-2).
+  - `tools/run_gametests.sh` (il conto lo dice il piano: 312 per variante dalla 4p-2, con 501 JUnit).
   - Un'esecuzione dei test è fresca se l'ora degli XML JUnit cade poco prima del commit.
 - **Le quattro varianti**: 1.20.1-forge, 1.20.1-fabric, 1.21.1-fabric, 1.21.1-neoforge.
   - GeckoLib 4.8.4 su 1.20.1, 4.9.3 su 1.21.1.
