@@ -42,8 +42,7 @@ def paint_face(model, cube, face, h, w, rng):
     elif cube.material == 'cell' and face == 'south':
         paint_cell(a, rng)
         glow[:] = True
-    for word, *args in cube.details.get(face, ()):
-        draw(a, glow, gray, word, *args)
+    draw(a, glow, cube, face, gray)
     if cube.material not in ('eye', 'cell'):
         shade(a, model, cube, face, gray)
     a = np.clip(a, 0, 255)

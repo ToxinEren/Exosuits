@@ -1,11 +1,10 @@
 """Le ossa del pesante e la sua geometria, nella forma del file .geo.json (design exoframe pesante §14.5)."""
 from exo import FACES, TOP_BONES
-from heavy_design.atlas import ATLAS_SIZE, STATE_STEP, face_uv
+from heavy_design.atlas import ATLAS_SIZE, STATES, STATE_STEP, face_uv
 
 # Le ossa della mod, come nella geometria del telaio di oggi: per ogni osso di primo livello (exo.TOP_BONES, senza
 # cubi) l'osso del telaio, poi i pezzi stato per stato e zona per zona, poi la decalcomania della parte se c'e'; ogni
 # figlio ha il perno del padre e nessuna rotazione.
-STATES = 4
 ZONES = ('p1', 'p2', 'n')
 # il pezzo di ogni parte (il nome dopo "armor"), se non ha lo stesso nome della parte
 PIECES = {'Head': 'Helmet', 'Body': 'Torso'}

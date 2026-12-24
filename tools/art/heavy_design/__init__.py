@@ -12,16 +12,15 @@
     paint       l'atlante intero e la maschera
     wear        gli stati consumati dei pezzi
 
-build() e paint() bastano a chi genera. `heavy_design.paint` e' la funzione: le costanti del modulo con lo stesso nome
-si prendono con `from heavy_design.paint import EYE_RGB`.
+Qui c'e' solo build(). Il resto si prende dal suo modulo, anche la funzione paint(): riportata qui, il suo nome
+coprirebbe quello del modulo, e `import heavy_design.paint` darebbe la funzione.
 """
 from heavy_design import limbs, upper
 from heavy_design.atlas import pack
-from heavy_design.paint import paint
 from heavy_design.shapes import Model
 from heavy_design.surfaces import cull
 
-__all__ = ['build', 'paint']
+__all__ = ['build']
 
 
 def build():

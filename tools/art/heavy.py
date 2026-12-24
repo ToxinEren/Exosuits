@@ -26,8 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from exo import dumps_json, write_png, write_text  # noqa: E402
-from heavy_design import build, paint  # noqa: E402
+from heavy_design import build  # noqa: E402
 from heavy_design.export import geometry  # noqa: E402
+from heavy_design.paint import paint  # noqa: E402
 from heavy_design.surfaces import overlaps  # noqa: E402
 
 GEO = os.path.join('geo', 'exoframe_heavy.geo.json')

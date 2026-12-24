@@ -1,4 +1,4 @@
-"""L'usura dei pezzi: gli stati 1-3 si ricavano dallo stato 0, piu' scuri e con graffi, ammaccature, crepe e
+"""L'usura dei pezzi: gli stati dopo lo 0 si ricavano da quello, piu' scuri e con graffi, ammaccature, crepe e
 bruciature.
 
 Un segno parte da un texel spento, a caso, e non esce mai dalla sua faccia.
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from heavy_design.atlas import HALF, PIECE_BAND, STATE_STEP
+from heavy_design.atlas import HALF, PIECE_BAND, STATES, STATE_STEP
 from heavy_design.materials import gray_rgb
 
 
@@ -21,13 +21,14 @@ class Level:
     burns: float = 0
 
 
-# Gli stati di un pezzo dopo quello integro: danneggiato, critico, rotto (design exoframe pesante §14.4).
-LEVELS = {
-    1: Level(dim=0.80, scratches=0.010, dents=0.010),
-    2: Level(dim=0.60, scratches=0.016, dents=0.020, cracks=0.006, burns=0.012),
-    3: Level(dim=0.46, scratches=0.010, dents=0.030, cracks=0.014, burns=0.030),
-}
-# Gli occhi spenti dello stato 3: il colore di una luce morta, lo stesso delle spie rotte del telaio di oggi
+# stato -> quanto e' consumato: dopo quello integro, danneggiato, critico e rotto (design exoframe pesante §14.4). Con
+# un livello in piu' o in meno degli stati dell'atlante il modulo non si carica.
+LEVELS = dict(zip(range(1, STATES), (
+    Level(dim=0.80, scratches=0.010, dents=0.010),
+    Level(dim=0.60, scratches=0.016, dents=0.020, cracks=0.006, burns=0.012),
+    Level(dim=0.46, scratches=0.010, dents=0.030, cracks=0.014, burns=0.030),
+), strict=True))
+# Gli occhi spenti dello stato rotto: il colore di una luce morta, lo stesso delle spie rotte del telaio di oggi
 # (tools/art/paint.py; design exoframe pesante §14.4).
 BROKEN_EYE_RGB = (48, 18, 14)
 
@@ -49,8 +50,8 @@ def walk(rng, owner, r, c, steps):
 
 
 def wear(tex, glow, zone, owner, rng):
-    """Riempie le fasce degli stati 1-3 di `tex` e di `glow` con lo stato 0 consumato. `zone` e `owner` dicono di chi
-    e' ogni texel."""
+    """Riempie le fasce degli stati dopo lo 0 di `tex` e di `glow` con lo stato 0 consumato. `zone` e `owner` dicono di
+    chi e' ogni texel."""
     whole = slice(*PIECE_BAND)
     zone, owner = zone[whole], owner[whole]
     tinted = np.isin(zone, ('p1', 'p2'))
@@ -60,8 +61,8 @@ def wear(tex, glow, zone, owner, rng):
         a[..., :3] *= np.where(tinted, level.dim, 0.55 + 0.45 * level.dim)[..., None]
         marks(a, owner, starts, level, rng)
         a[..., :3] = np.where(tinted[..., None], gray_rgb(a[..., :3].mean(axis=2)), a[..., :3])
-        if state == 3:
-            # meta' dei texel degli occhi si spegne
+        if state == STATES - 1:
+            # nel rotto meta' dei texel degli occhi si spegne
             rows, cols = np.nonzero(lit & (zone == 'n'))
             half = slice(len(rows) // 2)
             a[rows[half], cols[half], :3] = BROKEN_EYE_RGB

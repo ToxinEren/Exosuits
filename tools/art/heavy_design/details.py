@@ -23,11 +23,18 @@ def detail(word):
     return register
 
 
-def draw(a, glow, gray, word, *args):
-    """Dipinge un dettaglio sui colori `a` di una faccia e segna in `glow` i texel che accende."""
-    if word not in DETAILS:
-        raise ValueError(f'dettaglio sconosciuto: "{word}"')
-    DETAILS[word](Canvas(a, glow, gray), *args)
+def draw(a, glow, cube, face, gray):
+    """Dipinge i dettagli di una faccia sui suoi colori `a` e segna in `glow` i texel che accendono."""
+    canvas = Canvas(a, glow, gray)
+    where = f'sulla faccia {face} di {cube.group} "{cube.name}"'
+    for word, *args in cube.details.get(face, ()):
+        if word not in DETAILS:
+            raise ValueError(f'dettaglio sconosciuto "{word}" {where}')
+        try:
+            DETAILS[word](canvas, *args)
+        except IndexError as e:
+            # alcuni dettagli dipingono righe e colonne precise, che una faccia di un texel non ha
+            raise ValueError(f'dettaglio "{word}" {where}: in {canvas.w}x{canvas.h} texel non ci sta') from e
 
 
 class Canvas:

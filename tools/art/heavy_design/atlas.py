@@ -1,8 +1,8 @@
 """L'atlante del pesante: quanti texel prende ogni faccia, dove sta il suo rettangolo e con quali UV lo cita il file.
 
-Dall'alto: le righe del telaio, le due decalcomanie, poi quattro fasce uguali, una per stato dei pezzi (0 integro, 3
-rotto). I cubi di un pezzo sono gli stessi in tutti gli stati, quindi si impacchetta il solo stato 0: i rettangoli
-degli altri sono i suoi, piu' in basso di STATE_STEP righe per stato.
+Dall'alto: le righe del telaio, le due decalcomanie, poi STATES fasce uguali, una per stato dei pezzi. I cubi di un
+pezzo sono gli stessi in tutti gli stati, quindi si impacchetta il solo stato 0: i rettangoli degli altri sono i suoi,
+piu' in basso di STATE_STEP righe per stato.
 """
 from exo import FACES
 from heavy_design.shapes import MIRROR_FACES
@@ -11,6 +11,7 @@ ATLAS_SIZE = 1024
 DENSITY = 4                 # texel per pixel di modello
 HALF = DENSITY // 2         # mezzo pixel di modello, in texel
 FRAME_BAND = (0, 224)       # le righe del telaio, la seconda esclusa
+STATES = 4                  # gli stati di un pezzo: 0 integro, l'ultimo rotto
 STATE_STEP = 192            # le righe di uno stato
 PIECE_BAND = (256, 256 + STATE_STEP)    # le righe dello stato 0
 DECAL_SIZE = 14
