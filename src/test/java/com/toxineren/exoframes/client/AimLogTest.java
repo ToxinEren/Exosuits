@@ -6,9 +6,10 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
- * La riga {@code Aim} del log del client, che il controllo della mira di {@code m4p1_shots.sh} legge (design exoframe
- * pesante §10.2): la posa, la rotazione con quattro decimali e il colpo, con il punto decimale qualunque sia la lingua
- * della macchina, perche' il controllo confronta il testo con la rotazione del suo {@code tp}.
+ * Le due righe del log del client che i controlli di {@code m4p1_shots.sh} leggono: {@code Aim}, la posa, la rotazione
+ * con quattro decimali e il colpo, per la mira (design exoframe pesante §10.2), e {@code Move}, la posa e la posizione
+ * con quattro decimali, per il riquadro in movimento (§6.2). Con il punto decimale qualunque sia la lingua della
+ * macchina, perche' i controlli confrontano il testo con la rotazione o con la posizione del loro {@code tp}.
  */
 class AimLogTest {
     @Test
@@ -23,11 +24,31 @@ class AimLogTest {
         }
     }
 
+    @Test
+    void moveCarriesPoseAndPosition() {
+        Locale before = Locale.getDefault();
+        try {
+            assertMoves();
+            Locale.setDefault(Locale.ITALY); // una lingua con la virgola decimale
+            assertMoves();
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
     /** Le due righe del percorso: il bersaglio vicino in piedi e il caso a carponi. */
     private static void assertLines() {
         assertEquals("Aim pose=STANDING rot=-180.0000,63.4092 hit=BLOCK 0,-61,-3",
                 AimLog.line("STANDING", -180f, 63.4092f, "BLOCK 0,-61,-3"), "locale " + Locale.getDefault());
         assertEquals("Aim pose=SWIMMING rot=-66.5668,-45.3897 hit=MISS",
                 AimLog.line("SWIMMING", -66.5668f, -45.3897f, "MISS"), "locale " + Locale.getDefault());
+    }
+
+    /** Il bordo dei tappeti: il pesante in piedi, fermo contro, e accovacciato, salito sul tappeto. */
+    private static void assertMoves() {
+        assertEquals("Move pose=STANDING pos=23.6000,-60.0000,10.5000", AimLog.move("STANDING", 23.6, -60.0, 10.5),
+                "locale " + Locale.getDefault());
+        assertEquals("Move pose=CROUCHING pos=23.7080,-59.9375,10.5000",
+                AimLog.move("CROUCHING", 23.708, -59.9375, 10.5), "locale " + Locale.getDefault());
     }
 }

@@ -12,27 +12,36 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * La mira del giocatore locale nel log del client: una riga INFO {@code Aim pose=<posa> rot=<yaw>,<pitch> hit=<colpo>}
- * a ogni tick del client in cui cambia. La legge il controllo della mira di {@code tools/client/m4p1_shots.sh}, perche'
- * l'esito letto sul server da solo non distingue un blocco non mirato da uno mirato e rifiutato (design exoframe
- * pesante §10.2). Solo con la proprieta' di sviluppo {@code -Dredstone_exoframes.aim_log=true}, che
- * {@code tools/client/client_shot.sh} da' al client con {@code EXO_SHOT_AIM_LOG=true}: senza, nessun ascoltatore e
- * nessuna riga.
+ * La mira e la posizione del giocatore locale nel log del client: due righe INFO, ciascuna a ogni tick del client in
+ * cui cambia. Le leggono i controlli di {@code tools/client/m4p1_shots.sh}:
+ * <ul>
+ * <li>{@code Aim pose=<posa> rot=<yaw>,<pitch> hit=<colpo>}, perche' l'esito letto sul server da solo non distingue un
+ * blocco non mirato da uno mirato e rifiutato (design exoframe pesante §10.2);</li>
+ * <li>{@code Move pose=<posa> pos=<x>,<y>,<z>}, perche' un client che in movimento urta con un riquadro diverso da
+ * quello del server torna indietro in silenzio, senza una riga nel log del server (design exoframe pesante §6.2,
+ * §11).</li>
+ * </ul>
+ * Solo con la proprieta' di sviluppo {@code -Dredstone_exoframes.aim_log=true}, che {@code tools/client/client_shot.sh}
+ * da' al client con {@code EXO_SHOT_AIM_LOG=true}: senza, nessun ascoltatore e nessuna riga.
  * <p>
  * Il colpo e' quello della mira del gioco ({@code Minecraft.hitResult}), letto dal suo tipo: {@code BLOCK x,y,z},
  * {@code ENTITY <id del tipo>}, {@code MISS} per ogni altro tipo e senza colpo. Il tipo, non la classe: gli scarti della
  * mira del pesante su Fabric 1.20.1 e il filtro della portata di 1.21.1 danno un {@code BlockHitResult} di tipo
- * {@code MISS}. La posa e' {@code Pose.name()}, la rotazione quella del giocatore, in gradi, con quattro decimali.
+ * {@code MISS}. La posa e' {@code Pose.name()}, la rotazione quella del giocatore, in gradi, con quattro decimali; la
+ * posizione e' quella dei piedi a fine tick, con quattro decimali anche lei.
  * <p>
- * Chiamata a ogni tick, non lancia, perche' un errore di questa riga non deve fermare il client: una
+ * Chiamata a ogni tick, non lancia, perche' un errore di queste righe non deve fermare il client: una
  * {@code RuntimeException} va nel log una volta per avvio del client, e il tick dopo riprova.
  */
 public final class AimLog {
-    /** La proprieta' di sistema che accende la riga. */
+    /** La proprieta' di sistema che accende le due righe. */
     static final String PROPERTY = "redstone_exoframes.aim_log";
 
-    /** L'ultima riga scritta: la riga si scrive solo quando cambia. Solo sul thread del client. */
-    private static String last;
+    /** L'ultima riga {@code Aim} scritta: la riga si scrive solo quando cambia. Solo sul thread del client. */
+    private static String lastAim;
+
+    /** L'ultima riga {@code Move} scritta, con la stessa regola. */
+    private static String lastMove;
 
     /** Vero dopo la prima eccezione: le altre non vanno nel log. */
     private static boolean failureLogged;
@@ -41,7 +50,7 @@ public final class AimLog {
     }
 
     /**
-     * Aggancia la riga al tick del client, solo con la proprieta' {@link #PROPERTY}. Una volta, da
+     * Aggancia le due righe al tick del client, solo con la proprieta' {@link #PROPERTY}. Una volta, da
      * {@link RedstoneExoframesClient#init()}.
      */
     static void register() {
@@ -51,7 +60,7 @@ public final class AimLog {
     }
 
     /**
-     * La riga del log, con il punto decimale qualunque sia la lingua della macchina.
+     * La riga {@code Aim}, con il punto decimale qualunque sia la lingua della macchina.
      *
      * @param pose la posa, {@code Pose.name()}
      * @param yaw l'imbardata, in gradi
@@ -62,25 +71,44 @@ public final class AimLog {
         return String.format(Locale.ROOT, "Aim pose=%s rot=%.4f,%.4f hit=%s", pose, yaw, pitch, hit);
     }
 
-    /** A ogni tick del client: la riga di adesso, se e' diversa dall'ultima scritta. */
+    /**
+     * La riga {@code Move}, con il punto decimale qualunque sia la lingua della macchina.
+     *
+     * @param pose la posa, {@code Pose.name()}
+     * @param x la x dei piedi
+     * @param y la y dei piedi
+     * @param z la z dei piedi
+     */
+    static String move(String pose, double x, double y, double z) {
+        return String.format(Locale.ROOT, "Move pose=%s pos=%.4f,%.4f,%.4f", pose, x, y, z);
+    }
+
+    /** A ogni tick del client: le due righe di adesso, ciascuna se e' diversa dall'ultima scritta. */
     private static void tick(Minecraft minecraft) {
         try {
             LocalPlayer player = minecraft.player;
             if (player == null) {
-                last = null; // rientrati nel mondo, la prima riga si scrive comunque
+                lastAim = null; // rientrati nel mondo, la prima riga di ciascuna si scrive comunque
+                lastMove = null;
                 return;
             }
-            String line = line(player.getPose().name(), player.getYRot(), player.getXRot(), hit(minecraft.hitResult));
-            if (!line.equals(last)) {
-                last = line;
-                RedstoneExoframes.LOGGER.info("{}", line);
-            }
+            String pose = player.getPose().name();
+            lastAim = write(line(pose, player.getYRot(), player.getXRot(), hit(minecraft.hitResult)), lastAim);
+            lastMove = write(move(pose, player.getX(), player.getY(), player.getZ()), lastMove);
         } catch (RuntimeException e) {
             if (!failureLogged) {
                 failureLogged = true;
                 RedstoneExoframes.LOGGER.error("Aim log failed: {}", e.toString(), e);
             }
         }
+    }
+
+    /** Scrive la riga nel log se e' diversa dall'ultima; restituisce la riga, che da ora e' l'ultima. */
+    private static String write(String line, String last) {
+        if (!line.equals(last)) {
+            RedstoneExoframes.LOGGER.info("{}", line);
+        }
+        return line;
     }
 
     /** Il colpo della mira, dal suo tipo. */

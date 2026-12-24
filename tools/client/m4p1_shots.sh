@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # La sequenza della parte 4p-1 ("dentro e fuori dal pesante") nel client vero: le esecuzioni A, B e C di client_shot.sh
-# con i passi qui sotto, la B con il giocatore mancino, la C il percorso della portata, e poi i controlli che lo script
-# fa da se' sugli scatti con arm_measure.sh e sui log della C. E' il cancello del pesante (design exoframe pesante
-# §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui due lati; il secondo renderer
-# GeckoLib, con il suo modello (il segnaposto di design exoframe pesante §4.5) e il suo strato delle luci; il secondo
-# tipo di entita', heavy_exoframe, creato dal record del pesante all'uscita con V; il pilota nell'abitacolo; il braccio
-# del pesante in prima persona, a K 1,3 senza spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5,
-# §10.4); la portata del pesante, 5,75 sui blocchi e 4,5 sulle entita', con gli scarti della mira su 1.20.1-fabric
-# (design exoframe pesante §3.4, §10.2); su 1.20.1-fabric la configurazione dei mixin solo di Fabric, caricata dal
-# client (un errore di mixin finirebbe in log-check.txt e fermerebbe l'esecuzione).
+# con i passi qui sotto, la B con il giocatore mancino, la C con le gallerie e il percorso della portata, e poi i
+# controlli che lo script fa da se' sugli scatti con arm_measure.sh e sui log della C. E' il cancello del pesante
+# (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui due lati, da
+# fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello (il segnaposto
+# di design exoframe pesante §4.5) e il suo strato delle luci; il secondo tipo di entita', heavy_exoframe, creato dal
+# record del pesante all'uscita con V; il pilota nell'abitacolo; il braccio del pesante in prima persona, a K 1,3 senza
+# spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5, §10.4); la portata del pesante, 5,75 sui blocchi
+# e 4,5 sulle entita', con gli scarti della mira su 1.20.1-fabric (design exoframe pesante §3.4, §10.2); su
+# 1.20.1-fabric la configurazione dei mixin solo di Fabric, caricata dal client (un errore di mixin finirebbe in
+# log-check.txt e fermerebbe l'esecuzione).
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4p1_shots.sh <variante> <cartella>
 #
@@ -22,9 +23,6 @@
 # prima persona. I posti:
 #   F             0,5 -60 0,5, dove si indossa e si piazza;
 #   S             0,5 -60 -8,5, l'osservatore dei telai piazzati in F, rivolto a sud;
-#   gallerie      soffitti di vetro a y -55 sopra x 24..28, la prima per z -3..3 sull'erba, la seconda per z 7..13
-#                 sopra un pavimento di tappeti bianchi (luce 4,9375), con le partenze 22,5 -60 0,5 e 22,5 -60 10,5,
-#                 rivolte a est;
 #   F2            0,5 -60 30,5, dove il pesante si lascia per la cella, con l'osservatore in 0,5 -60 35,5, rivolto a
 #                 nord e con l'inclinazione -15 (il centro della cella sta a circa 22 gradi sopra l'orizzonte: cosi'
 #                 sta sopra il mirino, che a -20 ne coprirebbe 56 pixel), e la scatola buia attorno ai due;
@@ -49,78 +47,82 @@
 #                 e il telaio di oggi dipinto, da dietro: indossato-oggi; "debug wear off". Con la telecamera a 4
 #                 blocchi dagli occhi (4,455) 34 e' la prima delle inclinazioni provate (30, 32, 34) con i piedi del
 #                 pesante nello scatto: a 30 e a 32 escono dal bordo in basso (misurato su 1.21.1-neoforge)
-#   6. soffitti   (design exoframe pesante §10.2) i due soffitti e i tappeti; il pesante dalla prima partenza, W tenuto
-#                 5 s: in piedi passa sotto il soffitto a 5 (oltre x 29,5); dalla seconda, W tenuto 3 s: sopra i
-#                 tappeti, in piedi, si ferma al bordo (mai oltre x 24,05); Maiusc e W tenuti 12 s: accovacciato passa
-#                 (oltre x 29,5); "debug wear off". I tempi sono per la velocita' del pesante, 2,37 metri al secondo e
-#                 0,71 accovacciato (design exoframe pesante §12.5): con 3 s e con 8 passerebbe per pochi decimi di
-#                 blocco [calcolo]
-#   7. cella      in F2, rivolto a nord, "debug wear heavy scrap" e V tenuto 2 s: il pesante piazzato in F2, con la
+#   6. cella      in F2, rivolto a nord, "debug wear heavy scrap" e V tenuto 2 s: il pesante piazzato in F2, con la
 #                 cella verso sud; F1 rimostra l'interfaccia (sotto, le regole); dall'osservatore, di giorno, 8 s
 #                 dopo, quando la riga in chat di "debug wear" e il messaggio dell'uscita sono spariti, cella-giorno;
 #                 nella scatola di pietra chiusa ("fill -6 -61 24 6 -54 37 minecraft:stone hollow", luce 0 dentro),
 #                 dopo 8 s, cella-buio; poi pareti e tetto via (il pavimento resta): l'esecuzione esce dalla scatola
 #                 prima dei tre scatti finali
-#   8. pilota     (design exoframe pesante §3.2, §10.3) in P, rivolto a nord con l'inclinazione 15; un passo avanti e
+#   7. pilota     (design exoframe pesante §3.2, §10.3) in P, rivolto a nord con l'inclinazione 15; un passo avanti e
 #                 lo stesso tp allineano il corpo alla testa. "debug wear heavy bare", F1 nasconde l'interfaccia e
 #                 F5 due volte porta la telecamera di fronte: finestra, il pilota dalla finestra del telaio nudo; lo
 #                 stesso con il pilota invisibile ("effect give ... invisibility 30 0 true", particelle nascoste,
 #                 come in m3d_shots.sh), finestra-invisibile; tolto l'effetto, "debug wear heavy scrap": torso, e lo
 #                 stesso con il pilota invisibile, torso-invisibile; F5 e F1 riportano la prima persona e
 #                 l'interfaccia; "debug wear off"
-#   9. braccio    (design exoframe pesante §6.1, §10.4) in F, rivolto a sud con l'inclinazione 15, in prima persona con
+#   8. braccio    (design exoframe pesante §6.1, §10.4) in F, rivolto a sud con l'inclinazione 15, in prima persona con
 #                 l'interfaccia visibile, come in m3d_shots.sh: senza tuta il braccio del gioco, base-prima, e lo
 #                 stesso da invisibile, base-senza (da invisibile il gioco non disegna nessun braccio); il pesante
 #                 dipinto di magenta ("debug wear heavy scrap 0 FF00FF FF00FF"), braccio-pesante, e da invisibile
 #                 tuta-senza; il pesante nudo ("debug wear heavy bare"), braccio-nudo, e da invisibile nudo-senza
-#  10. mappa      il pesante dipinto con una mappa in mano ("item replace ... filled_map", che non sblocca ricette),
+#   9. mappa      il pesante dipinto con una mappa in mano ("item replace ... filled_map", che non sblocca ricette),
 #                 guardando in basso (l'inclinazione 50: con 15 mappa e mani stanno sotto lo schermo, anche nel gioco
 #                 base): mappa, le due braccia del pesante ai lati; poi la mano vuota
-#  11. pugno      (design exoframe pesante §10.4) in P, una spada in mano e un piccone nella seconda mano, rivolto a
+#  10. pugno      (design exoframe pesante §10.4) in P, una spada in mano e un piccone nella seconda mano, rivolto a
 #                 nord con l'inclinazione 35 (con 15 i pugni del pesante starebbero sul bordo in basso dello scatto); un
 #                 passo avanti e lo stesso tp allineano il corpo alla testa; F1 nasconde l'interfaccia e F5 porta la
 #                 telecamera da dietro: pugno-retro; F5 di fronte, con l'inclinazione -35: pugno-fronte; F5 due volte
 #                 la riporta da dietro, un passo avanti e lo stesso tp riallineano il corpo, e un tp con l'imbardata 270
 #                 gira la testa di 90 gradi, con il corpo indietro di 50: pugno-tre-quarti; F5 due volte e F1 riportano
 #                 la prima persona e l'interfaccia; le mani vuote, "debug wear off"
-#  12. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
+#  11. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
 #                 l'interfaccia visibile, all'aperto, di giorno
 # L'esecuzione B, mancina, in <cartella>/mancino: "@attendi 12"; in F, rivolto a sud con l'inclinazione 15, come nel
-# passo 9 della A, base-mancino senza tuta e base-senza da invisibile, braccio-mancino con il pesante dipinto e
+# passo 8 della A, base-mancino senza tuta e base-senza da invisibile, braccio-mancino con il pesante dipinto e
 # tuta-senza da invisibile; "debug wear off".
-# L'esecuzione C, in <cartella>/percorso, e' il percorso della portata (design exoframe pesante §3.4, §10.2): in
-# sopravvivenza, con la mano destra e le opzioni di sempre, EXO_SHOT_SPAWN_ANIMALS=true (con false il server toglie il
-# coniglio al suo primo tick) ed EXO_SHOT_AIM_LOG=true (la riga "Aim" della mira in client.log, che legge il controllo
-# mira). Mondo piatto con la cima dell'erba a y -60; i piedi in 0,5 -60 0,2, e si mira con "tp Exo 0.5 -60.0 0.2 <yaw>
-# <pitch>" su un punto della faccia vista 0,03 dentro dai bordi vicini (il raggio e' la sua distanza dagli occhi, a
-# 4,455 dai piedi in piedi e a 3,4925 accovacciati). I bersagli: il pavimento di slime nelle celle 0 -61 -3 (vicino),
-# 1 -61 -4 (mezzo) e 4 -61 -3 (lontano), mirati sopra; il bersaglio alto, slime in 2 -52 0, contro la cui faccia di
-# sotto si posa un blocco in 2 -53 0; un pulsante di legno in 0 -52 -1, sulla pietra in 0 -52 -2, rivolto a sud; un
-# coniglio senza IA in -1,2 -60 0,2 (salute 3: un pugno la porta a 2); un supporto per armature in 3,5 -60 0,2, che si
-# rompe con due colpi entro 5 tick (in sopravvivenza un colpo solo non lascia nulla che il server sappia leggere); un
-# secondo supporto in 0,5 -60 4,5, fuori portata (oltre): il suo punto piu' vicino sta a 4,749 dagli occhi in piedi,
-# fra i 4,5 delle entita' e i 5,75 dei blocchi, e dietro di lui il raggio non incontra nulla entro 5,75 (tocca terra a
-# 8,457). In mano 64 blocchi di slime: il clic sinistro rompe e colpisce, il destro posa e preme. Dopo ogni clic
-# "@attendi 1" (salvo fra i due clic su un supporto, di seguito, e dopo il pulsante, che ha le sue attese), poi l'esito
-# letto sul server con "execute if|unless" e il ripristino di cio' che l'esito ha cambiato (mai un comando che non
-# cambia nulla):
+# L'esecuzione C, in <cartella>/percorso, e' quella in sopravvivenza: le due gallerie, dove il pesante cammina sotto un
+# soffitto (design exoframe pesante §6.2, §10.2), e il percorso della portata (design exoframe pesante §3.4, §10.2). Ha
+# la mano destra e le opzioni di sempre, EXO_SHOT_SPAWN_ANIMALS=true (con false il server toglie il coniglio al suo
+# primo tick) ed EXO_SHOT_AIM_LOG=true (le righe "Aim" e "Move" di client.log, la mira e la posizione del client, che
+# leggono i controlli mira e bordo). Mondo piatto con la cima dell'erba a y -60. Le gallerie sono due soffitti di vetro
+# a y -55 sopra x 24..28, il primo per z -3..3 sull'erba, il secondo per z 7..13 sopra un pavimento di tappeti bianchi
+# (luce 4,9375), con le partenze 22,5 -60 0,5 e 22,5 -60 10,5, rivolte a est. Nel percorso i piedi stanno in 0,5 -60
+# 0,2, e si mira con "tp Exo 0.5 -60.0 0.2 <yaw> <pitch>" su un punto della faccia vista 0,03 dentro dai bordi vicini
+# (il raggio e' la sua distanza dagli occhi, a 4,455 dai piedi in piedi e a 3,4925 accovacciati). I bersagli: il
+# pavimento di slime nelle celle 0 -61 -3 (vicino), 1 -61 -4 (mezzo) e 4 -61 -3 (lontano), mirati sopra; il bersaglio
+# alto, slime in 2 -52 0, contro la cui faccia di sotto si posa un blocco in 2 -53 0; un pulsante di legno in 0 -52 -1,
+# sulla pietra in 0 -52 -2, rivolto a sud; un coniglio senza IA in -1,2 -60 0,2 (salute 3: un pugno la porta a 2); un
+# supporto per armature in 3,5 -60 0,2, che si rompe con due colpi entro 5 tick (in sopravvivenza un colpo solo non
+# lascia nulla che il server sappia leggere); un secondo supporto in 0,5 -60 4,5, fuori portata (oltre): il suo punto
+# piu' vicino sta a 4,749 dagli occhi in piedi, fra i 4,5 delle entita' e i 5,75 dei blocchi, e dietro di lui il raggio
+# non incontra nulla entro 5,75 (tocca terra a 8,457). In mano 64 blocchi di slime: il clic sinistro rompe e colpisce,
+# il destro posa e preme. Dopo ogni clic "@attendi 1" (salvo fra i due clic su un supporto, di seguito, e dopo il
+# pulsante, che ha le sue attese), poi l'esito letto sul server con "execute if|unless" e il ripristino di cio' che
+# l'esito ha cambiato (mai un comando che non cambia nulla):
 #   1. preparazione  "@attendi 12"; "gamerule doMobSpawning false", un marcatore e "kill" di ogni entita' che non e' un
 #                    giocatore (gli animali nati prima della regola, e il marcatore, che non lascia "kill" senza
 #                    bersagli); sopravvivenza; i blocchi, il coniglio, i due supporti; lo slime in mano; "debug wear
 #                    heavy scrap"
-#   2. in piedi      vicino, mezzo, lontano (solo il clic sinistro), alto, pulsante, coniglio, supporto, oltre
-#   3. accovacciato  due lastre in alto in 0 -56 0 e 0 -56 -1 lasciano 4,5 sopra i piedi, e il gioco accovaccia il
+#   2. gallerie      i due soffitti e i tappeti; dalla prima partenza, W tenuto 5 s: in piedi il pesante passa sotto il
+#                    soffitto a 5 (oltre x 29,5); dalla seconda, W tenuto 3 s: sopra i tappeti, in piedi, si ferma al
+#                    bordo (mai oltre x 24,05 sul server; sul client lo legge bordo); Maiusc e W tenuti 12 s:
+#                    accovacciato passa (oltre x 29,5). I tempi sono per la velocita' del pesante, 2,37 metri al secondo
+#                    e 0,71 accovacciato (design exoframe pesante §12.5): con 3 s e con 8 passerebbe per pochi decimi di
+#                    blocco [calcolo]. Vengono prima dei bersagli, cosi' un client con un riquadro sbagliato, che poi
+#                    puo' fermare il percorso, ha gia' scritto le righe di bordo
+#   3. in piedi      vicino, mezzo, lontano (solo il clic sinistro), alto, pulsante, coniglio, supporto, oltre
+#   4. accovacciato  due lastre in alto in 0 -56 0 e 0 -56 -1 lasciano 4,5 sopra i piedi, e il gioco accovaccia il
 #                    pesante da solo: sul server e' alto piu' di 4,05 e meno di 4,2 (4,125). Vicino, mezzo, lontano,
 #                    coniglio, supporto (il bersaglio alto e il pulsante no: le lastre stanno sulla loro linea); poi le
 #                    lastre via
-#   4. a carponi     la pietra in 60 -58 0, 2 sopra i piedi in 60,5 -60 0,5, e il bersaglio, slime in 64 -55 2; un tp
+#   5. a carponi     la pietra in 60 -58 0, 2 sopra i piedi in 60,5 -60 0,5, e il bersaglio, slime in 64 -55 2; un tp
 #                    li', guardando in basso: dopo 3 s il pesante e' a carponi sul server, alto piu' di 1,6 e meno di
 #                    1,7 (1,65, con gli occhi a 1,10); poi il tp che mira il punto 64,03 -55 2,03 della faccia di sotto
 #                    (raggio 5,478) e il clic sinistro. Il tp che mira viene dopo quello che porta li': il gioco mira
 #                    all'inizio del tick e cambia la posa dopo, nel tick del giocatore, quindi la riga "Aim" del tick in
 #                    cui la posa cambia ha gia' la posa nuova e il colpo mirato con gli occhi di prima, e la prima riga
 #                    con la posa a carponi e la rotazione del bersaglio deve venire da un tick gia' a carponi
-#   5. fine          "debug wear off", creativa, tp in 0,5 -60 -5,5 rivolto a sud
+#   6. fine          "debug wear off", creativa, tp in 0,5 -60 -5,5 rivolto a sud
 # Gli esiti attesi (design exoframe pesante §10.2, con la portata sulle entita' a 4,5, §3.4; il secondo supporto, §11):
 #   bersaglio  in piedi: tp, raggio      accovacciato: tp, raggio  su 1.20.1-fabric            sulle altre tre
 #   vicino     -180.0 63.4092, 4,982     -180.0 57.4413, 4,144     rotto e posato              rotto e posato
@@ -181,7 +183,7 @@
 #                 (che da sola, con il pilota nascosto, la prova HeavyPlaceholderGeometryTest). La riga dice anche la
 #                 differenza nello scatto intero, che con le braccia fa migliaia di pixel: il riquadro le esclude
 # I controlli del braccio in prima persona, con i nomi di m3d_shots.sh e gli aiuti di measure_lib.sh che le due sequenze
-# condividono (design M3 §13 e design exoframe pesante §10.4), sugli scatti dei passi 9 e 10 e dell'esecuzione B; il
+# condividono (design M3 §13 e design exoframe pesante §10.4), sugli scatti dei passi 8 e 9 e dell'esecuzione B; il
 # braccio in prima persona non oscilla da fermo, quindi due scatti si confrontano anche dove c'e' il braccio:
 #   controllo     sagoma base-prima base-senza: il braccio del gioco, almeno CONTROL_MIN pixel, nulla in mirino,
 #                 barra e HUD, il riquadro nel quarto in basso a destra. Rifiuta uno strumento rotto (uno scatto senza
@@ -228,12 +230,22 @@
 #   mosso         nessuna riga "moved wrongly" in percorso/server.log: una guardia su uno scarto grosso, che in
 #                 sopravvivenza il server scrive quando la posizione mandata dal client sta, in orizzontale, a piu' di
 #                 0,25 blocchi da quella che calcola lui nello stesso tick. Non prova la grandezza del client, che da
-#                 fermo prova mira: il pesante cammina a 0,12 blocchi per tick e corre a 0,15, quindi un client con un
-#                 riquadro sbagliato che urta resta sotto la soglia, e il server lo rimanda indietro senza scrivere
-#                 nulla. Rifiuta una riga "moved wrongly"
-# Il riquadro del client in movimento non ha un controllo che possa fallire, in nessuna delle tre esecuzioni: il server
-# rimanda indietro in silenzio un client che urta, in creativa sempre e in sopravvivenza sotto i 0,25 blocchi per tick
-# (design exoframe pesante §11).
+#                 fermo prova mira e in movimento bordo: il pesante cammina a 0,12 blocchi per tick e corre a 0,15,
+#                 quindi un client con un riquadro sbagliato che urta resta sotto la soglia, e il server lo rimanda
+#                 indietro senza scrivere nulla. Rifiuta una riga "moved wrongly"
+#   bordo         (design exoframe pesante §6.2, §11) il pesante in piedi contro i tappeti della seconda galleria, nel
+#                 client: le righe "Move pose=<posa> pos=<x>,<y>,<z>" di percorso/client.log, la posizione del client a
+#                 ogni tick in cui cambia, dalla prima con la posizione del tp che comincia la galleria (EDGE_START)
+#                 alla prima con la posa CROUCHING dopo di lei, estremi compresi. Almeno una riga STANDING ha x di
+#                 almeno EDGE_MIN (W ha portato il client contro i tappeti, dove si ferma a 23,6: il pesante e' largo
+#                 0,8), e nessuna ha x oltre EDGE_MAX o y diversa da EDGE_Y. Senza la prima riga o senza l'ultima e' KO.
+#                 Rifiuta un client piu' basso del server, che sta in piedi sotto quel soffitto: sale sul tappeto, e il
+#                 server lo rimanda indietro in silenzio, di continuo, finche' W e' tenuto. Provato nel client di
+#                 1.20.1-fabric con l'altezza del telaio di oggi al posto di quella del pesante: x fra 23,6000 e 23,6634
+#                 e y fra -60 e -59,9375, con il controllo del passo 2 sul server che vale lo stesso (oltre 23,6 il
+#                 client ci arriva solo salendo sul tappeto: la y lo vede sempre, la x solo oltre EDGE_MAX). Rifiuta
+#                 anche un client che non scrive la riga. Guarda il pesante in piedi: accovacciato e a carponi la
+#                 grandezza del client la prova mira, da fermo
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
@@ -269,16 +281,15 @@
 # altre grandezze dell'interfaccia; la morte, il rientro, la raccolta e un mondo riaperto con un pesante; il nuoto (la
 # posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
-# Dura circa sette minuti e mezzo a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate
-# 222, 84 e 112 s la A, la B e la C su 1.21.1-neoforge (438 s in tutto). Le misure che seguono sono di quando la A, con
-# i tempi di prima sotto i soffitti, durava 6 s di meno: 213, 80 e 105 s su 1.20.1-fabric (419 s), e la prima
-# esecuzione di una variante dopo un riavvio della macchina, che compila la variante e dura di piu', 489, 109 e
-# 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i demoni di Gradle freddi), 277, 118 e 150 s su
-# 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246, 104 e 134 s su 1.21.1-fabric (514 s); i
-# controlli circa 30 s. I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne
-# leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i conti dei pixel cambiano di qualche unita' (i
-# valori accanto alle soglie, piu' sotto), e quelli del braccio in prima persona, della mappa e del mancino sono uguali
-# al pixel.
+# Dura circa sette minuti a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate 195, 81 e 132 s la
+# A, la B e la C su 1.21.1-neoforge (426 s in tutto) e 194, 82 e 130 s su 1.20.1-fabric (430 s); i controlli una ventina
+# di secondi. La prima esecuzione di una variante dopo un riavvio della macchina, che compila la variante, dura di piu';
+# misurate quando le gallerie stavano nella A: 489, 109 e 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i
+# demoni di Gradle freddi), 277, 118 e 150 s su 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246,
+# 104 e 134 s su 1.21.1-fabric (514 s). I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che
+# i controlli ne leggono (di WORN_RECT la riga in cima e quella in fondo: vedi sotto); i conti dei pixel cambiano di
+# qualche unita' (i valori accanto alle soglie, piu' sotto), e quelli del braccio in prima persona, della mappa e del
+# mancino sono uguali al pixel.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre esecuzioni sono uscite con
@@ -368,8 +379,8 @@ WINDOW_RECT=99x129+430+310
 PILOT_MIN=4430
 # Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
 # (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
-# cioe' 99x439+430+0 (misurati 0 pixel; nello scatto intero 4540, tutti nelle braccia; nelle esecuzioni dopo 0 sulle
-# quattro varianti, con lo scatto intero da 4540 a 9376).
+# cioe' 99x439+430+0 (misurati 0 pixel sulle quattro varianti; nello scatto intero, tutti nelle braccia, che oscillano,
+# da 5263 a 8986, su 1.20.1-fabric e 1.21.1-neoforge: il conto cambia da un'esecuzione all'altra).
 TORSO_MAX=8
 # Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
 # arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
@@ -402,6 +413,13 @@ MIRROR_MAX_PCT=120
 MIRROR_TOL=12
 # Pixel di scarto ammessi per un lato o una riga di un riquadro misurato.
 ROW_TOL=2
+# Il bordo dei tappeti della seconda galleria, nelle righe "Move" del client (bordo, vedi il commento di testa): la
+# posizione del tp che la comincia, come la scrive il client; la x che almeno una riga in piedi raggiunge; la x che
+# nessuna riga passa; la y dell'erba. Il pesante, largo 0,8, si ferma 0,4 prima dei tappeti, che cominciano a x 24.
+EDGE_START=22.5000,-60.0000,10.5000
+EDGE_MIN=23.59
+EDGE_MAX=23.65
+EDGE_Y=-60.0000
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
@@ -441,16 +459,7 @@ steps_a=(
     "tp $u 0.5 -60 0.5 180 36" "@tieni w 0.8" "tp $u 0.5 -60 0.5 180 36"
     "$W heavy scrap 0 FF00FF FF00FF" "@attendi 3" "$F5" "@attendi 3" "@scatto indossato-pesante" "$F5" "$F5"
     "$W scrap 0 FF00FF FF00FF" "@attendi 3" "$F5" "@attendi 3" "@scatto indossato-oggi" "$F5" "$F5" "$W off"
-    # 6. soffitti (design exoframe pesante §10.2): in piedi sotto 5 passa; sopra i tappeti, in piedi, fermo al bordo;
-    # accovacciato passa
-    "fill 24 -55 -3 28 -55 3 minecraft:glass" "fill 24 -55 7 28 -55 13 minecraft:glass"
-    "fill 24 -60 7 28 -60 13 minecraft:white_carpet"
-    "tp $u 22.5 -60 0.5 -90 0" "$W heavy scrap" "@attendi 2" "@tieni w 5"
-    "execute if entity @a[name=$u,x=29.5,y=-61,z=-2,dx=20,dy=3,dz=4]"
-    "tp $u 22.5 -60 10.5 -90 0" "@attendi 1" "@tieni w 3"
-    "execute unless entity @a[name=$u,x=24.05,y=-61,z=6,dx=20,dy=3,dz=8]"
-    "@tieni shift+w 12" "execute if entity @a[name=$u,x=29.5,y=-61,z=8,dx=20,dy=3,dz=4]" "$W off"
-    # 7. la cella: il pesante lasciato con V in F2, guardato da dietro con l'interfaccia visibile (vedi il commento di
+    # 6. la cella: il pesante lasciato con V in F2, guardato da dietro con l'interfaccia visibile (vedi il commento di
     # testa), di giorno, quando chat e barra delle azioni sono vuote, e nella scatola buia, da cui si esce prima della
     # fine
     "tp $u 0.5 -60 30.5 180 0" "$W heavy scrap" "@attendi 2" "@tieni v 2" "@attendi 1"
@@ -458,23 +467,23 @@ steps_a=(
     "$F1" "tp $u 0.5 -60 35.5 180 -15" "@attendi 8" "@scatto cella-giorno"
     "fill -6 -61 24 6 -54 37 minecraft:stone hollow" "@attendi 8" "@scatto cella-buio"
     "fill -6 -60 24 6 -54 37 minecraft:air" "@attendi 2"
-    # 8. il pilota, di fronte, con l'interfaccia nascosta: dalla finestra del pesante nudo, poi con il torso, ogni volta
+    # 7. il pilota, di fronte, con l'interfaccia nascosta: dalla finestra del pesante nudo, poi con il torso, ogni volta
     # anche invisibile (design exoframe pesante §3.2, §10.3)
     "tp $u 0.5 -60 -20.5 180 15" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 15" "$W heavy bare" "@attendi 3"
     "$F1" "$F5" "$F5" "@attendi 3" "@scatto finestra" "$INV" "@attendi 1" "@scatto finestra-invisibile" "$VIS"
     "$W heavy scrap" "@attendi 3" "@scatto torso" "$INV" "@attendi 1" "@scatto torso-invisibile" "$VIS"
     "$F5" "$F1" "$W off"
-    # 9. il braccio in prima persona, con l'interfaccia visibile (il passo 8 l'ha rimostrata): senza tuta, poi il
+    # 8. il braccio in prima persona, con l'interfaccia visibile (il passo 7 l'ha rimostrata): senza tuta, poi il
     # pesante dipinto e il pesante nudo, ogni volta anche da invisibile (design exoframe pesante §6.1, §10.4)
     "tp $u 0.5 -60 0.5 0 15" "@attendi 3" "@scatto base-prima" "$INV" "@attendi 1" "@scatto base-senza" "$VIS"
     "@attendi 1" "$W heavy scrap 0 FF00FF FF00FF" "@attendi 3" "@scatto braccio-pesante" "$INV" "@attendi 1"
     "@scatto tuta-senza" "$VIS" "@attendi 1" "$W heavy bare" "@attendi 3" "@scatto braccio-nudo" "$INV"
     "@attendi 1" "@scatto nudo-senza" "$VIS" "@attendi 1"
-    # 10. la mappa a due mani, guardando in basso
+    # 9. la mappa a due mani, guardando in basso
     "$W heavy scrap 0 FF00FF FF00FF" "item replace entity $u weapon.mainhand with minecraft:filled_map"
     "tp $u 0.5 -60 0.5 0 50" "@attendi 3" "@scatto mappa" "item replace entity $u weapon.mainhand with minecraft:air"
     "tp $u 0.5 -60 0.5 0 15" "@attendi 1"
-    # 11. il pugno, in terza persona con l'interfaccia nascosta (design exoframe pesante §10.4): da dietro e di fronte,
+    # 10. il pugno, in terza persona con l'interfaccia nascosta (design exoframe pesante §10.4): da dietro e di fronte,
     # poi di tre quarti, con la testa girata di 90 gradi e il corpo indietro di 50
     "item replace entity $u weapon.mainhand with minecraft:iron_sword"
     "item replace entity $u weapon.offhand with minecraft:iron_pickaxe"
@@ -485,7 +494,7 @@ steps_a=(
     "tp $u 0.5 -60 -20.5 270 35" "@attendi 3" "@scatto pugno-tre-quarti" "$F5" "$F5" "$F1"
     "item replace entity $u weapon.mainhand with minecraft:air"
     "item replace entity $u weapon.offhand with minecraft:air" "$W off"
-    # 12. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
+    # 11. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15" "@attendi 4"
 )
 shots_a=(vuoto piazzato-pesante piazzato-oggi indossato-pesante indossato-oggi cella-giorno cella-buio finestra
@@ -498,7 +507,8 @@ steps_b=(
     "@scatto tuta-senza" "$VIS" "$W off" "@attendi 2"
 )
 shots_b=(base-mancino base-senza braccio-mancino tuta-senza)
-# L'esecuzione C, il percorso (vedi il commento di testa): i piedi in 0,5 -60 0,2, la mira con il tp.
+# L'esecuzione C, le gallerie e il percorso (vedi il commento di testa): nel percorso i piedi in 0,5 -60 0,2, la mira
+# con il tp.
 # Su 1.20.1-fabric gli scarti della mira tolgono il mezzo, il lontano accovacciato, l'alto, il pulsante e il caso a
 # carponi.
 fabric120=false
@@ -528,7 +538,16 @@ steps_c+=("@attendi $FIRST_WAIT" "gamerule doMobSpawning false" "summon minecraf
     "setblock 0 -52 -2 minecraft:stone" "setblock 0 -52 -1 minecraft:oak_button[face=wall,facing=south]"
     'summon minecraft:rabbit -1.2 -60 0.2 {NoAI:1b,Tags:["exo"]}' "$STAND" "$FAR_STAND"
     "item replace entity $u weapon.mainhand with minecraft:slime_block 64" "$W heavy scrap" "@attendi 2")
-# 2. in piedi
+# 2. gallerie (design exoframe pesante §6.2, §10.2): in piedi sotto 5 passa; sopra i tappeti, in piedi, fermo al bordo,
+# dove bordo legge le righe "Move" del client; accovacciato passa
+steps_c+=("fill 24 -55 -3 28 -55 3 minecraft:glass" "fill 24 -55 7 28 -55 13 minecraft:glass"
+    "fill 24 -60 7 28 -60 13 minecraft:white_carpet"
+    "tp $u 22.5 -60 0.5 -90 0" "@attendi 1" "@tieni w 5"
+    "execute if entity @a[name=$u,x=29.5,y=-61,z=-2,dx=20,dy=3,dz=4]"
+    "tp $u 22.5 -60 10.5 -90 0" "@attendi 1" "@tieni w 3"
+    "execute unless entity @a[name=$u,x=24.05,y=-61,z=6,dx=20,dy=3,dz=8]"
+    "@tieni shift+w 12" "execute if entity @a[name=$u,x=29.5,y=-61,z=8,dx=20,dy=3,dz=4]")
+# 3. in piedi
 steps_c+=("$T -180.0 63.4092")
 hit_floor 0 -61 -3
 steps_c+=("$T -170.6816 53.6944")
@@ -557,7 +576,7 @@ steps_c+=("$T -90.0 42.3876" "@click sinistro" "@click sinistro" "@attendi 1"
 # il secondo supporto, che comincia a 4,749 dagli occhi, oltre la portata sulle entita': due colpi e resta intero
 steps_c+=("$T 0.0 31.7887" "@click sinistro" "@click sinistro" "@attendi 1"
     "execute if entity @e[type=minecraft:armor_stand,tag=far]")
-# 3. accovacciato: le due lastre sopra la testa, e il pesante alto 4,125 (piu' di 4,05, meno di 4,2)
+# 4. accovacciato: le due lastre sopra la testa, e il pesante alto 4,125 (piu' di 4,05, meno di 4,2)
 steps_c+=("setblock 0 -56 0 minecraft:stone_slab[type=top]" "setblock 0 -56 -1 minecraft:stone_slab[type=top]"
     "@attendi 1" "execute unless entity @a[name=$u,x=0,y=-55.8,z=-1,dx=1,dy=0,dz=1]"
     "execute if entity @a[name=$u,x=0,y=-55.95,z=-1,dx=1,dy=0,dz=1]")
@@ -572,7 +591,7 @@ steps_c+=("$T 90.0 62.9203" "@click sinistro" "@attendi 1"
 steps_c+=("$T -90.0 29.3676" "@click sinistro" "@click sinistro" "@attendi 1"
     "execute unless entity @e[type=minecraft:armor_stand,tag=exo]" "$STAND"
     "setblock 0 -56 0 minecraft:air" "setblock 0 -56 -1 minecraft:air")
-# 4. a carponi: prima il tp che porta sotto la pietra, guardando in basso, e il pesante alto 1,65 (piu' di 1,6, meno di
+# 5. a carponi: prima il tp che porta sotto la pietra, guardando in basso, e il pesante alto 1,65 (piu' di 1,6, meno di
 # 1,7); poi, gia' a carponi, il tp che mira (vedi il commento di testa)
 steps_c+=("setblock 60 -58 0 minecraft:stone" "setblock 64 -55 2 minecraft:slime_block"
     "tp $u 60.5 -60.0 0.5 -66.5668 60" "@attendi 3"
@@ -584,7 +603,7 @@ if [ "$fabric120" = true ]; then
 else
     steps_c+=("execute if block 64 -55 2 minecraft:air")
 fi
-# 5. fine: in prima persona, con l'interfaccia visibile, all'aperto, in creativa, per i tre scatti di client_shot.sh
+# 6. fine: in prima persona, con l'interfaccia visibile, all'aperto, in creativa, per i tre scatti di client_shot.sh
 steps_c+=("$W off" "gamemode creative $u" "tp $u 0.5 -60 -5.5 0 15" "@attendi 4")
 # Le righe "Aim" attese dal controllo mira: nome|posa|imbardata|inclinazione|colpo su 1.20.1-fabric|colpo altrove.
 AIM_TARGETS=(
@@ -867,9 +886,10 @@ checks() {
 
 # I log dell'esecuzione C.
 percorso="$out/percorso"
-# I controlli dell'esecuzione C (vedi il commento di testa): mira sulle righe "Aim" di client.log, mosso su server.log.
+# I controlli dell'esecuzione C (vedi il commento di testa): mira sulle righe "Aim" di client.log, mosso su server.log,
+# bordo sulle righe "Move" di client.log.
 course_checks() {
-    local entry name pose yaw pitch want_f want_o want rot line hit good got=() wrong=() moved
+    local entry name pose yaw pitch want_f want_o want rot line hit good got=() wrong=() moved edge
     # mira: per ogni bersaglio la prima riga con la sua posa e la rotazione del suo tp, scritta a quattro decimali con
     # il punto, come la scrive il client
     for entry in "${AIM_TARGETS[@]}"; do
@@ -891,6 +911,29 @@ course_checks() {
     good=1
     [ "$moved" -eq 0 ] && good=0
     verdict mosso "$good" "righe \"moved wrongly\" in percorso/server.log $moved" "0"
+    # bordo: le righe "Move" dal tp che comincia la seconda galleria alla prima accovacciata, estremi compresi; awk
+    # scrive le misure ed esce con 0 se il controllo vale
+    edge=$(LC_ALL=C awk -v start="$EDGE_START" -v min="$EDGE_MIN" -v max="$EDGE_MAX" -v flat="$EDGE_Y" '
+        !match($0, /Move pose=[A-Z_]+ pos=[-0-9.]+,[-0-9.]+,[-0-9.]+/) { next }
+        {
+            split(substr($0, RSTART, RLENGTH), f, /[ =,]/) # Move, pose, <posa>, pos, <x>, <y>, <z>
+            pose = f[3]; x = f[5]; y = f[6]
+            if (!lines && x "," y "," f[7] != start) next
+            if (!lines++ || x + 0 > top + 0) top = x
+            if (!(y in seen)) { seen[y] = 1; ys = ys (ys == "" ? "" : " e ") y }
+            if (pose == "STANDING" && x + 0 >= min + 0) pushed = 1
+            if (x + 0 > max + 0 || y != flat "") bad = 1
+            if (pose == "CROUCHING") { ended = 1; exit }
+        }
+        END {
+            if (!lines) print "nessuna riga Move con pos=" start
+            else print lines " righe Move da pos=" start " a " (ended ? "CROUCHING" : "fine log, nessuna CROUCHING") \
+                ", x al massimo " top ", y " ys
+            exit !(ended && pushed && !bad)
+        }' "$percorso/client.log")
+    good=$?
+    want="righe Move da pos=$EDGE_START a CROUCHING; una STANDING con x >= $EDGE_MIN, nessuna con x oltre $EDGE_MAX o y"
+    verdict bordo "$good" "$edge" "$want diversa da $EDGE_Y"
 }
 
 if [ "${#missing[@]}" -eq 0 ]; then
