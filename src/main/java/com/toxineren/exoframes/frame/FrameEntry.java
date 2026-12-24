@@ -203,8 +203,7 @@ public final class FrameEntry {
         }
         FrameBuild build = worn.get().build(); // letta ora: dopo exit il record non e' piu' indossato
         RestingSpot spot = restingSpot(player);
-        if (!spot.level().getEntitiesOfClass(ExoframeEntity.class, SuitSize.standingBox(build, spot.position()))
-                .isEmpty()) {
+        if (!FramePlacement.framesTouching(spot.level(), SuitSize.standingBox(build, spot.position())).isEmpty()) {
             FrameInteractions.tell(player, FRAME_TAKEN);
             return false;
         }
@@ -444,7 +443,7 @@ public final class FrameEntry {
         if (!level.noCollision(player, standing) || !FramePlacement.insideBorder(level, feet)
                 || BlockPos.betweenClosedStream(standing.expandTowards(0.0, -0.5, 0.0))
                         .anyMatch(pos -> hazard(level.getBlockState(pos)))
-                || !level.getEntitiesOfClass(ExoframeEntity.class, standing).isEmpty()
+                || !FramePlacement.framesTouching(level, standing).isEmpty()
                 || !level.getEntitiesOfClass(AbstractMinecart.class, standing.expandTowards(0.0, -1.0, 0.0))
                         .isEmpty()) {
             return Optional.empty();

@@ -35,7 +35,6 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -305,13 +304,6 @@ public final class FrameItemGameTests {
         player.setGameMode(GameType.SURVIVAL);
         standFacingNorth(helper, player, feet);
         return player;
-    }
-
-    /** Raccogliere il telaio: accovacciati, a mano vuota, il clic sul telaio ({@code click}, a un metro dai piedi). */
-    private static InteractionResult pickUp(ExoframeEntity frame, ServerPlayer player) {
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.setShiftKeyDown(true);
-        return click(frame, player, 0.0, 1.0, 0.0);
     }
 
     /**

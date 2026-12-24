@@ -9,6 +9,8 @@ import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.NbtKeys;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.StowedStack;
+import com.toxineren.exoframes.compat.SuitSummary;
+import com.toxineren.exoframes.compat.SuitSummary.PieceLook;
 import com.toxineren.exoframes.content.CellItem;
 import com.toxineren.exoframes.content.ModBlocks;
 import com.toxineren.exoframes.content.ModEntities;
@@ -18,6 +20,7 @@ import com.toxineren.exoframes.content.StationBlock;
 import com.toxineren.exoframes.content.StationPart;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.Piece;
+import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
@@ -40,6 +43,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -65,6 +69,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -490,6 +495,25 @@ final class GameTestKit {
     }
 
     /**
+     * Toglie i telai piazzati nella struttura del test, record ed entita' (anche un record rimasto senza entita'), e
+     * gli oggetti a terra nella struttura.
+     */
+    static void removeFramesAndDrops(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FrameStateAccess frames = Compat.frameState();
+        AABB box = structureBox(helper);
+        for (PlacedFrame placed : frames.placedIn(level)) {
+            if (box.contains(placed.position())) {
+                frames.removePlaced(level.getServer(), placed.frameId());
+            }
+        }
+        for (ExoframeEntity frame : level.getEntitiesOfClass(ExoframeEntity.class, box)) {
+            frame.discard();
+        }
+        itemsIn(helper).forEach(Entity::discard);
+    }
+
+    /**
      * L'unico oggetto del tipo dato a terra vicino al giocatore: uno stack da uno, ai suoi piedi e fermo (non
      * lanciato). Chi chiama lo toglie dal mondo.
      */
@@ -547,6 +571,15 @@ final class GameTestKit {
         return Piece.fresh(slot, Tier.SCRAP, RedstoneExoframes.config().tiers);
     }
 
+    /** Sei pezzi Rottame intatti, con l'aspetto predefinito: il riassunto da dare a {@link DebugWear#wear}. */
+    static SuitSummary sixScrapPieces() {
+        Map<PieceSlot, PieceLook> pieces = new EnumMap<>(PieceSlot.class);
+        for (PieceSlot slot : PieceSlot.values()) {
+            pieces.put(slot, new PieceLook(Tier.SCRAP, PieceCondition.INTACT, Appearance.DEFAULT));
+        }
+        return new SuitSummary(pieces);
+    }
+
     /**
      * L'oggetto di un pezzo Rottame dello slot con la durata data su 180 (il massimo predefinito del Rottame), senza
      * moduli e con l'aspetto dato: come lo da' lo smontaggio.
@@ -558,6 +591,13 @@ final class GameTestKit {
     /** Un clic destro con la mano principale sul telaio, nel punto dato relativo ai suoi piedi. */
     static InteractionResult click(ExoframeEntity frame, ServerPlayer player, double x, double y, double z) {
         return frame.interactAt(player, new Vec3(x, y, z), InteractionHand.MAIN_HAND);
+    }
+
+    /** Raccogliere il telaio: accovacciati, a mano vuota, il clic sul telaio ({@link #click}, a un metro dai piedi). */
+    static InteractionResult pickUp(ExoframeEntity frame, ServerPlayer player) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        return click(frame, player, 0.0, 1.0, 0.0);
     }
 
     /** L'unico stack del tipo dato nell'inventario principale; vuoto se non c'e'. */

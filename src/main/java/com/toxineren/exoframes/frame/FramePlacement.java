@@ -4,8 +4,11 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ModEntities;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +27,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * il comando di debug) passa prima il punto da {@link #groundBelow}: un telaio nasce appoggiato al suolo.
  */
 public final class FramePlacement {
+    /**
+     * Da quanti blocchi sotto un riquadro il gioco comincia a cercare le entita' che lo toccano
+     * ({@code EntitySectionStorage.forEachAccessibleNonEmptySection}, su 1.20.1 e 1.21.1).
+     */
+    private static final double GAME_SEARCH_DEPTH = 4.0;
+
+    /**
+     * Di quanto {@link #framesTouching} allarga in basso il riquadro cercato: l'altezza in piedi del telaio piu' alto,
+     * 4,95 con il pesante, meno {@link #GAME_SEARCH_DEPTH}, cioe' 0,95; mai meno di zero.
+     */
+    private static final double EXTRA_SEARCH_DEPTH = Math.max(0.0, Arrays.stream(FrameBuild.values())
+            .mapToDouble(FrameBuild::standingHeight).max().orElseThrow() - GAME_SEARCH_DEPTH);
+
     private FramePlacement() {
     }
 
@@ -45,8 +61,7 @@ public final class FramePlacement {
         Objects.requireNonNull(state, "state must not be null");
         Objects.requireNonNull(feet, "feet must not be null");
         AABB box = SuitSize.standingBox(state.build(), feet);
-        if (!insideBorder(level, feet) || !level.noCollision(box)
-                || !level.getEntitiesOfClass(ExoframeEntity.class, box).isEmpty()) {
+        if (!insideBorder(level, feet) || !level.noCollision(box) || !framesTouching(level, box).isEmpty()) {
             return Optional.empty();
         }
         UUID frameId = Compat.frameState().place(level, state, feet, yaw);
@@ -58,6 +73,20 @@ public final class FramePlacement {
         ExoframeEntity entity = spawnView(level, frame);
         FrameSounds.play(level, feet, FrameSounds.Sound.PLACE);
         return Optional.of(entity);
+    }
+
+    /**
+     * I telai con un'entita' il cui riquadro interseca {@code box} (toccarsi su una faccia non conta), anche quelli che
+     * la ricerca del gioco non vede (design exoframe pesante §12.12). Il gioco tiene ogni entita' nella sezione, alta
+     * 16 blocchi, dei suoi piedi, e per un riquadro guarda solo dalla sezione che sta quattro blocchi sotto di lui in
+     * su: un pesante, alto 4,95, puo' toccare il riquadro con i piedi ancora piu' in basso, in una sezione che il gioco
+     * non guarda, e un telaio, o il passo fuori di un giocatore, finirebbe dentro la sua testa. Percio' il riquadro
+     * cercato si allarga in basso di {@link #EXTRA_SEARCH_DEPTH}, e dei telai trovati restano solo quelli che
+     * intersecano il riquadro di partenza. La usano {@link #place}, {@link FrameEntry#exit} e il suo passo fuori.
+     */
+    static List<ExoframeEntity> framesTouching(ServerLevel level, AABB box) {
+        return level.getEntitiesOfClass(ExoframeEntity.class, box.expandTowards(0.0, -EXTRA_SEARCH_DEPTH, 0.0),
+                frame -> frame.getBoundingBox().intersects(box));
     }
 
     /**
