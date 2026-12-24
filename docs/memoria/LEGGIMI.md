@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (24/12, 20:40 UTC)
+## Dove siamo (24/12, 20:53 UTC)
 
 **La 4p-3 "L'arte del pesante" è in corso**, sul ramo `m4p3-arte`: la memoria sta su questo ramo. L'ultima richiesta del proprietario è del 24/12, 16:17 UTC: "Procedi e lavora fino al 70% di uso". Si va avanti, senza aspettare, fino a circa 0,70 del contatore dei sette giorni.
 
@@ -18,11 +18,11 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Il registro**: `.superpowers/sdd/2026-12-24-m4p3-l-arte-del-pesante/progress.md` (fuori da git), i ruling in `final-review-rulings.md`, gli script di lavoro in `modelli/`; i ruling della preparazione (M4p3-…) in `.superpowers/sdd/m4p3-preparazione/registro.md`.
 - **La grafica del pesante è approvata in tutti e quattro gli stati** ("Rotto A", 24/12, 20:11 UTC: `regole.md`): la sua unione a `main` aspetta solo le prove. Domande aperte al proprietario: protezione per 3 o per 2, i secchi su Fabric 1.20.1.
 - **Il ramo**: `m4p3-arte`, nato da `main` il 24/12 alle 20:40 UTC, con dentro ciò che stava su `m4p3-generatore` (`f84af80`) e i due commit del Task 6. Chi implementa lavora in un clone suo del blocco appunti (`<scratchpad>/m4p3/`), chi coordina porta qui i commit con un cherry-pick firmato: `esecuzione` (task 1-4, il generatore; ramo `m4p3-generatore`, che si spinge per la CI), `riferimento` (task 6), `arte` (task 5, poi 10 e 11), `telecamera` (task 9).
-- **Stato dei task** (20:41 UTC): chiuso l'1 (`6bfd999`, il controllo dei nomi). Il 6 (`suit_reference.py`, il controllo `oggi`) ha due commit sul ramo (`9c353ec`, `6f0afc7`), manca la revisione. In corso il 2 (il generatore ripulito, dalle 19:45), il 5 (le correzioni rimandate agli script, dalle 20:31) e il 9 (la telecamera a 6 blocchi, dalle 20:32).
+- **Stato dei task** (20:53 UTC): chiusi l'1 (`6bfd999`, il controllo dei nomi) e il 6 (`9c353ec`, `6f0afc7`: `suit_reference.py` e il controllo `oggi`; revisione pulita, quattro minori rimandati). In corso il 2 (il generatore ripulito: il suo commit `abaf2f1` c'è già nel clone, manca il rapporto), il 5 (le correzioni rimandate agli script) e il 9 (la telecamera a 6 blocchi), tutti e due alle corse nel client.
 - **L'ordine** (ruling M4p3-30): un filo per la grafica, task 1-4; uno per strumenti e gioco, task 6, 5, 9, 10 passi 1 e 2, 11 passo 1. Si incontrano al 7 (la grafica nel gioco); poi 8, il resto del 10 e dell'11, la rilettura a fondo, 12, 13. Un solo lavoro pesante alla volta (Gradle, client, server), chiunque lo faccia.
-- **Le riletture**: il design §14 l'hanno riletto in sei (`wf_dfbca1e5-ee2`, finito alle 20:41), il piano lo rileggono ancora i secondi lettori (`wf_1a80d8cf-69d`). Le correzioni già viste sono nel commit `45e796d`; il resto entra con un altro commit di documenti fra un task e l'altro.
+- **Le riletture** del design §14 (`wf_dfbca1e5-ee2`) e del piano (`wf_1a80d8cf-69d`): le correzioni sono nei commit `45e796d` e `42885fa`. Mancano quelle dei Task 3 e 4, pronte in uno script del blocco appunti (`m4p3/ordine/applica3.py`): entrano quando finisce il loro secondo lettore, con i nomi veri del codice del Task 2, e comunque prima del Task 3.
 
-**La 4p-2 "Fabbricarlo, e la stazione" è finita e sta su `main`** (`465d185`, 24/12, 20:39 UTC).
+**La 4p-2 "Fabbricarlo, e la stazione" è finita e sta su `main`** (`465d185`, 24/12, 20:39 UTC; CI verde alle 20:45, corsa 51663288651, con i jar).
 
 - **Che cosa dà**: il pesante si fabbrica, si piazza anche sulla stazione, che lo mostra intero e ci lavora; protegge, consuma e rallenta per tre, con tre numeri nella config; dentro il pesante niente zoom della velocità; luci spente senza cella o a zero, per i due telai; si rientra a cella vuota e chi arriva da un'altra dimensione non resta nel pavimento. 502 JUnit e 316 test in mondo per variante, 48 sequenze nel client vero, 17 avvii di server dedicato.
 - **Le carte**: `docs/archivio/m4p2-esecuzione/` sul ramo `archivio/m3c-fascicoli` (`bc13234`). La cartella del registro è cancellata; una copia sta nel blocco appunti (`registro-4p2-copia`). La checklist per il PC è `docs/test-in-gioco/m4p2-pesante-banco-e-stazione.md`.
