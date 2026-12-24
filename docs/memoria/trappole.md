@@ -17,7 +17,8 @@ Ogni voce dice cosa succede e come si evita.
   - I risultati già arrivati di un workflow si recuperano dal suo `journal.jsonl` (righe `type: result`, con `agentId` e `result`), nella cartella `subagents/workflows/<run>/` della sessione.
   - Il resto si rilancia con lo stesso prompt e lo stesso pacchetto, chiedendo all'agente di scrivere presto il suo file. I riavvii sono già capitati più volte (riassunti del 15/11; 4/12 alle 00:12).
   - Non sempre si fermano: il 10/12 alle 23:49 la macchina è ripartita (uptime nuovo, kernel nuovo) con due agenti al lavoro, e tutti e due hanno finito da soli. Prima di rilanciarne uno si guarda se il suo file di uscita cresce ancora (`ls -laL` sul file `tasks/<id>.output` della sessione).
-- **Workflow lenti su questa macchina**: con 4 CPU il tetto è 2 agenti alla volta (min(16, CPU-2)), quindi un workflow di 9 agenti dura ore. Conviene tenerli corti, o usare agenti singoli in parallelo.
+- **Workflow lenti su questa macchina** (13/11): con 4 CPU il tetto era 2 agenti alla volta, quindi un workflow di 9 agenti durava ore. Dal 24/12 la guida dello strumento dice 8 alla volta.
+  - Mentre girano le sequenze nel client vero, negli incarichi: solo letture, niente Gradle, comandi pesanti con `nice -n 19`.
   - Il proprietario va avvisato prima: il 13/11 ha chiesto due volte perché fosse tutto fermo.
   - Un workflow può restare più di dieci minuti senza scrivere nel diario: un'attesa che scade non vuol dire che è fermo.
 - **Ultracode spento** (lo dice un messaggio di sistema): niente strumento Workflow senza una richiesta del proprietario. Si lavora con agenti singoli (Agent), con i prompt lunghi scritti in un file che l'agente legge.
