@@ -36,13 +36,14 @@ public final class DebugWear {
 
     /**
      * Crea il record indossato del giocatore se non ne ha uno, con la corporatura data e lui come proprietario, oppure
-     * ne sostituisce pezzi e cella, cosi' che il riassunto dello stato sia esattamente {@code summary}: per ogni slot
-     * del riassunto un pezzo nuovo del suo livello, con la durabilita' piu' alta che da' la sua condizione e con il suo
-     * aspetto; gli altri slot vuoti (i pezzi che c'erano si eliminano); una cella carica. L'armatura stivata nel record
-     * non si tocca. Poi lo veste con i segnaposto della corporatura del record ({@link FrameEntry#dress}): cio' che
-     * occupava gli slot armatura va nell'inventario, o a terra ai piedi del giocatore se non entra
-     * ({@link Handouts#give}). Infine {@link WornState#changed} (evento "worn by debug command", nel punto del
-     * giocatore).
+     * ne sostituisce pezzi e cella, cosi' che il riassunto dello stato abbia esattamente i pezzi di {@code summary}:
+     * per ogni slot del riassunto un pezzo nuovo del suo livello, con la durabilita' piu' alta che da' la sua
+     * condizione e con il suo aspetto; gli altri slot vuoti (i pezzi che c'erano si eliminano); una cella carica,
+     * quindi le luci sono accese anche se {@code summary} le ha spente (design exoframe pesante §12.8). L'armatura
+     * stivata nel record non si tocca. Poi lo veste con i segnaposto della corporatura del record
+     * ({@link FrameEntry#dress}): cio' che occupava gli slot armatura va nell'inventario, o a terra ai piedi del
+     * giocatore se non entra ({@link Handouts#give}). Infine {@link WornState#changed} (evento "worn by debug
+     * command", nel punto del giocatore).
      * <p>
      * Il cambio di corporatura (design exoframe pesante §6.1): la corporatura di un record non cambia mai, quindi se il
      * giocatore indossa un telaio dell'altra corporatura prima fa cio' che fa {@link #remove} (segnaposto tolti,

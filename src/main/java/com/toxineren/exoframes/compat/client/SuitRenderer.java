@@ -20,16 +20,17 @@ import net.minecraft.world.entity.Entity;
  */
 public interface SuitRenderer {
     /**
-     * Disegna la tuta nella posa data, con cella, spie e vetro della visiera accesi anche al buio (design M4 §16): le
-     * ossa di primo livello seguono le parti di {@code base} (rotazioni e posizioni, accovacciamento, cavalcatura), ma
-     * la visibilita' delle ossa dipende solo da {@code view}, non dai flag {@code visible} delle parti di {@code base},
-     * e vale anche per le luci: un osso nascosto non si accende. Eventuali scale o spostamenti della tuta rispetto al
-     * giocatore li applica il chiamante su {@code pose}.
+     * Disegna la tuta nella posa data. Se le luci di {@code view} sono accese, cella, spie e vetro della visiera lo
+     * restano anche al buio (design M4 §16); se sono spente sono scuri, di giorno e al buio (design exoframe pesante
+     * §12.8). Le ossa di primo livello seguono le parti di {@code base} (rotazioni e posizioni, accovacciamento,
+     * cavalcatura), ma la visibilita' delle ossa dipende solo da {@code view}, non dai flag {@code visible} delle parti
+     * di {@code base}, e vale anche per le luci: un osso nascosto non si accende. Eventuali scale o spostamenti della
+     * tuta rispetto al giocatore li applica il chiamante su {@code pose}.
      *
      * @param entity l'entita' che porta la tuta (il giocatore o il telaio piazzato), non un animabile di GeckoLib;
      *     GeckoLib la usa solo come {@code Entity} (identita', bagliore), senza conversioni
      * @param base il modello umanoide gia' in posa per questo fotogramma; non si disegna
-     * @param view pezzi, stati e colori da disegnare; vuota per il telaio nudo
+     * @param view pezzi, stati, colori e luci da disegnare; senza pezzi per il telaio nudo
      */
     void render(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers, int packedLight,
             float partialTick, SuitView view);

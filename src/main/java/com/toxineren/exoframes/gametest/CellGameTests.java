@@ -5,6 +5,7 @@ import static com.toxineren.exoframes.gametest.GameTestKit.*;
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.FrameStateAccess;
+import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.CellItem;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.content.PieceItem;
@@ -14,6 +15,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.CellBar;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.CellSwap;
@@ -23,12 +25,14 @@ import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.FrameSounds;
 import com.toxineren.exoframes.frame.FrameSounds.Sound;
+import com.toxineren.exoframes.frame.SlotGuard;
 import com.toxineren.exoframes.frame.SuitTick;
 import dev.architectury.event.events.common.PlayerEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -40,10 +44,12 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
@@ -54,8 +60,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Test in gioco della cella e degli oggetti (design §12.10, §12.13): barre e suggerimenti, il cambio cella dall'interno
- * ({@link CellSwap#handle}, chiamato a mano con tempi {@code now(helper) + k}), lo scambio su un telaio piazzato e la
- * riga dei tasti all'ingresso. Tutti nello stesso tick. Barre e suggerimenti senza giocatori: gli stack si
+ * ({@link CellSwap#handle}, chiamato a mano con tempi {@code now(helper) + k}), lo scambio su un telaio piazzato, la
+ * riga dei tasti all'ingresso e le luci, che seguono la cella sul telaio piazzato e sul torso indossato (design
+ * exoframe pesante §12.8). Tutti nello stesso tick. Barre e suggerimenti senza giocatori: gli stack si
  * costruiscono con {@code CellItem.fromCell} e {@code PieceItem.fromPiece} e si interrogano con i metodi di
  * {@link ItemStack}, che delegano all'oggetto. Sul server di test {@link ClientRules} non ha ricevuto
  * nulla, quindi la capacita' della cella e' quella della config locale: ogni test lo controlla per primo.
@@ -89,6 +96,8 @@ public final class CellGameTests {
         add(tests, "keysHintOncePerSession", CellGameTests::keysHintOncePerSession);
         add(tests, "cellSwapTakesTheOffhandCellAndRefusesASpectator",
                 CellGameTests::cellSwapTakesTheOffhandCellAndRefusesASpectator);
+        add(tests, "placedFrameLightsFollowTheCell", CellGameTests::placedFrameLightsFollowTheCell);
+        add(tests, "wornTorsoLightsFollowTheCell", CellGameTests::wornTorsoLightsFollowTheCell);
         return tests;
     }
 
@@ -496,6 +505,113 @@ public final class CellGameTests {
                 + Arrays.toString(after));
         leaveTestFrame(player);
         helper.succeed();
+    }
+
+    /**
+     * Le luci di un telaio piazzato (design exoframe pesante §12.8), nelle due corporature e senza pezzi: accese con
+     * una cella da 3 000 RE, spente quando la cella si toglie a mano, accese quando torna, spente quando si scambia con
+     * una vuota. Un'entita' nasce con il riassunto acceso: il primo tick, che prende quello del record, si fa a mano.
+     */
+    private static void placedFrameLightsFollowTheCell(GameTestHelper helper) {
+        ServerPlayer player = Compat.gameTests().survivalPlayer(helper);
+        try {
+            for (FrameBuild build : FrameBuild.values()) {
+                FrameState state = ownedBy(player, build);
+                state.insertCell(new EnergyCell(RedstoneExoframes.config().energy.cellCapacity, 3_000));
+                ExoframeEntity frame = placeFrame(helper, state, FEET, 0f);
+                frame.tick();
+                helper.assertTrue(frame.summary().lit(), build + ": lights off with a 3 000 RE cell");
+
+                player.setShiftKeyDown(true);
+                click(frame, player, 0.0, 1.6, 0.0);
+                helper.assertTrue(recordState(helper, frame).cell() == null,
+                        build + ": premise: the crouched click did not take the cell");
+                helper.assertTrue(!frame.summary().lit(), build + ": lights on without a cell");
+
+                ItemStack taken = findInMainInventory(player, cellItem());
+                player.getInventory().clearContent();
+                insertByHand(helper, frame, player, taken, 3_000);
+                helper.assertTrue(frame.summary().lit(), build + ": lights off with the cell back in");
+
+                insertByHand(helper, frame, player, cell(0), 0);
+                helper.assertTrue(!frame.summary().lit(), build + ": lights on with an empty cell");
+                player.getInventory().clearContent();
+                removeFramesAndDrops(helper);
+            }
+        } finally {
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Le luci della tuta indossata (design exoframe pesante §12.8), lette sul segnaposto del torso: accese con 1 RE;
+     * spente al tick in cui un salto svuota la cella; accese al tick dopo il cambio con una cella da 9 000 RE, quando
+     * tornano piene anche protezione e velocita'. Infine, a 0 RE, un torso come lo lascia un salvataggio di prima,
+     * senza la chiave {@code unlit}: si legge acceso, e il primo tick lo corregge.
+     */
+    private static void wornTorsoLightsFollowTheCell(GameTestHelper helper) {
+        ServerPlayer player = Compat.gameTests().survivalPlayer(helper);
+        long t0 = now(helper);
+        wearScrap(helper, player, FEET, 1);
+        try {
+            tickSuit(player, t0);
+            helper.assertTrue(torsoLit(player), "lights off with 1 RE");
+
+            player.awardStat(Stats.JUMP);
+            tickSuit(player, t0 + 1);
+            helper.assertTrue(stored(player) == 0, "premise: " + stored(player) + " RE after the jump, expected 0");
+            OptionalDouble armor = Compat.gameTests().frameModifier(player, "frame_armor");
+            helper.assertTrue(armor.equals(OptionalDouble.of(8.0)),
+                    "premise: frame_armor " + armor + " at 0 RE, expected 8.0");
+            helper.assertTrue(!torsoLit(player), "lights on at 0 RE");
+
+            player.getInventory().items.set(0, cell(9_000));
+            CellSwap.handle(player, t0 + 1);
+            tickSuit(player, t0 + 2);
+            helper.assertTrue(stored(player) == 9_000, "premise: " + stored(player) + " RE after the swap");
+            helper.assertTrue(torsoLit(player), "lights off after the swap with a 9 000 RE cell");
+            armor = Compat.gameTests().frameModifier(player, "frame_armor");
+            OptionalDouble speed = Compat.gameTests().frameModifier(player, "frame_speed");
+            helper.assertTrue(armor.equals(OptionalDouble.of(15.0)) && speed.isPresent()
+                    && Math.abs(speed.getAsDouble() + 0.15) < 1e-9, "frame_armor " + armor + " and frame_speed "
+                            + speed + " after the swap, expected 15.0 and -0.15");
+
+            setStored(player, 0);
+            tickSuit(player, t0 + 3);
+            helper.assertTrue(!torsoLit(player), "lights on at 0 RE again");
+            ItemStack older = placeholderFor(EquipmentSlot.CHEST);
+            Compat.itemData().setSuitSummary(older, new SuitSummary(
+                    SuitSummary.of(Compat.frameState().get(player).orElseThrow()).pieces()));
+            player.getInventory().armor.set(EquipmentSlot.CHEST.getIndex(), older);
+            helper.assertTrue(torsoLit(player), "premise: a torso without the unlit key does not read as lit");
+            tickSuit(player, t0 + 4);
+            helper.assertTrue(!torsoLit(player), "the first tick left an older torso lit at 0 RE");
+        } finally {
+            leaveTestFrame(player);
+        }
+        helper.succeed();
+    }
+
+    /** Un clic sul telaio piazzato con la cella in mano: entra nel telaio, che ha poi {@code stored} RE. */
+    private static void insertByHand(GameTestHelper helper, ExoframeEntity frame, ServerPlayer player, ItemStack cell,
+            int stored) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, cell);
+        click(frame, player, 0.0, 1.6, 0.0);
+        int mounted = placedCharge(helper.getLevel().getServer(), frame.frameId());
+        helper.assertTrue(mounted == stored,
+                "premise: " + mounted + " RE in the frame after the click, expected " + stored);
+    }
+
+    /** Un tick della mod per chi indossa la tuta, nell'ordine del gioco: l'energia, poi gli slot dell'armatura. */
+    private static void tickSuit(ServerPlayer player, long now) {
+        SuitTick.tick(player, now);
+        SlotGuard.tick(player);
+    }
+
+    /** Se il riassunto sul segnaposto del torso ha le luci accese. */
+    private static boolean torsoLit(ServerPlayer player) {
+        return Compat.itemData().suitSummary(player.getItemBySlot(EquipmentSlot.CHEST)).orElseThrow().lit();
     }
 
     /** Il nome del tasto di un argomento {@code Component.keybind}; "?" per altro. */

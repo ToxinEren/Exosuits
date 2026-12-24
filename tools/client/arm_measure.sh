@@ -281,7 +281,10 @@ selftest() {
         && convert "$d/con.png" -fill 'rgb(60,60,70)' -draw 'rectangle 700,400 799,539' "$d/altro.png" \
         && convert -size "${W}x${H}" 'xc:rgb(10,10,12)' -fill 'rgb(220,40,30)' -draw 'rectangle 100,100 139,119' \
             -fill 'rgb(90,10,10)' -draw 'rectangle 200,100 229,109' \
-            -fill 'rgb(120,220,230)' -draw 'rectangle 300,100 319,109' "$d/buio.png" \
+            -fill 'rgb(120,220,230)' -draw 'rectangle 300,100 319,109' \
+            -fill 'rgb(200,120,30)' -draw 'rectangle 100,200 119,209' \
+            -fill 'rgb(45,5,5)' -draw 'rectangle 200,200 229,209' \
+            -fill 'rgb(30,50,60)' -draw 'rectangle 300,200 319,209' "$d/buio.png" \
         || fail "selftest: immagini di prova non costruite"
     expect() { # atteso argomenti...
         local want=$1 got
@@ -308,13 +311,14 @@ selftest() {
     expect "magenta=28000 riquadro=200x140+700+400" magenta "$d/con.png"
     expect "magenta=0 riquadro=0x0+0+0" magenta "$d/con.png" 480x540+0+0
     expect "magenta=5000 riquadro=100x50+750+420" magenta "$d/con.png" 100x50+750+420
-    # rosso lampada anche il rosso scuro (luminosita' 33,9 su 255), non l'azzurro chiaro; in con il magenta e il grigio
-    # non lo sono
+    # rosso lampada anche il rosso scuro (luminosita' 33,9 su 255), non l'azzurro chiaro, non l'arancio (il verde passa
+    # 0,45 r) e non il rosso quasi nero (r sotto 0,2); in con il magenta (il blu passa 0,45 r) e il grigio non lo sono
     expect "luci=1100 riquadro=130x20+100+100" luci "$d/buio.png"
     expect "luci=300 riquadro=30x10+200+100" luci "$d/buio.png" 100x30+150+95
     expect "luci=0 riquadro=0x0+0+0" luci "$d/con.png"
-    # chiari il rosso lampada chiaro e l'azzurro, non il rosso scuro ne' il fondo
-    expect "chiari=1000 riquadro=220x20+100+100" chiari "$d/buio.png"
+    # chiari il rosso lampada chiaro, l'azzurro, l'arancio e il blu scuro appena sopra la soglia (luminosita' 45,2), non
+    # i due rossi scuri ne' il fondo
+    expect "chiari=1400 riquadro=220x110+100+100" chiari "$d/buio.png"
     expect "chiari=200 riquadro=20x10+300+100" chiari "$d/buio.png" 100x100+250+50
     expect "sagoma=29500 uguali=15500" uguali "$d/con.png" "$d/altro.png" "$d/senza.png"
     expect "pixel=29500 riquadro=210x170+690+370" differenza "$d/con.png" "$d/senza.png"

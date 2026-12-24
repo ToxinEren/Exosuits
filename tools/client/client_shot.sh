@@ -417,7 +417,7 @@ rcon.password=$rpass
 broadcast-rcon-to-ops=false
 motd=exo-shot
 EOF
-# options.txt: niente schermate di benvenuto, narratore o tutorial, nessuna pausa senza fuoco, grafica "Dettagliata"
+# options.txt: niente schermate di benvenuto, narratore o tutorial, nessuna pausa senza fuoco, grafica "Sofisticata"
 # (graphicsMode:1; 0 sarebbe "Rapida"), distanza di rendering 4 e 30 fps per il rendering software, mouse non grezzo
 # (xdotool muove il puntatore per lo scatto a tre quarti), salto automatico spento (un gradino non diventa un salto),
 # la mano principale di EXO_SHOT_MAIN_HAND (il valore fra virgolette, come lo scrive il gioco), il tasto della
