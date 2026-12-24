@@ -135,7 +135,7 @@ Da stabilire con l'audit del repo (task 2). Candidati: struttura degli item arma
 ## 7. Decisioni prese il 12 novembre (correggibili da Luigi)
 
 1. **Nome provvisorio confermato per iniziare:** "Redstone Exoframes", mod id `redstone_exoframes`. Repo di destinazione creato da Luigi: `ToxinEren/Exosuits` (pubblico, §10; branch `main`); il nome del repo non vincola il nome del mod. La ricerca web non trova mod con questo nome (i più vicini: EXO-Craft, Exotronics); l'API di Modrinth non era raggiungibile dalla sessione cloud: Luigi verifica dal browser prima della pubblicazione. Rinominare dopo è possibile ma tocca tutto il progetto.
-2. **Licenza:** tutti i diritti riservati, per il codice e per gli asset (deciso da Luigi il 13 novembre: MIT gli sembrava troppo aperta). Resta consentito giocare con il mod, mostrarlo in video e includerlo nei modpack distribuiti tramite CurseForge e Modrinth; il testo è in `LICENSE`. Il repo resta **privato**.
+2. **Licenza:** tutti i diritti riservati, per il codice e per gli asset (deciso da Luigi il 13 novembre: MIT gli sembrava troppo aperta). Resta consentito giocare con il mod, mostrarlo in video e includerlo nei modpack distribuiti tramite CurseForge e Modrinth; il testo è in `LICENSE`. Il repo è **pubblico** (§10; il 13 novembre qui c'era scritto privato).
 3. **Base di codice:** nuovo repo con storia pulita; i sistemi riusabili di Mjolnir Armor vengono copiati con attribuzione nel README, non "forkati" (la storia di Mjolnir contiene asset Halo che non devono finire in un repo pubblico monetizzato).
 4. **Compatibilità FE/Energy:** dopo la 1.0, dietro interfaccia già prevista nel caricatore.
 5. **Telaio sui server:** default solo il proprietario; opzione di config per sbloccare.
