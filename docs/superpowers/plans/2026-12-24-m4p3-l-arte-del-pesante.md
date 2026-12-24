@@ -18,7 +18,8 @@
 |---|---|---|
 | gli occhi rossi vanno bene così? | **sì**, il 24/12: "Mi piacciono le immagini del pesante con gli occhi rossi"; (255, 40, 32), come nelle immagini (`docs/superpowers/specs/anteprime/2026-12-24-m4p3/`) | `EYE_RGB` in `tools/art/heavy_design/paint.py`; un altro rosso chiede due impronte e un'altra anteprima |
 | quanto sta lontana la telecamera | 6 blocchi, cioè la distanza chiesta dal gioco per 1,5 (gli è stato detto con le immagini) | `cameraFactor` di `BuildLook.HEAVY`, e gli scatti da dietro |
-| gli occhi rotti dello stato 3, che nel pacchetto erano più chiari | (48, 18, 14), la spia morta del telaio di oggi; non si vede in nessuna immagine mandata: glielo dice il messaggio di fine parte | `BROKEN_EYE_RGB` in `tools/art/heavy_design/wear.py`: un'impronta |
+| gli occhi rotti dello stato 3, che nel pacchetto erano più chiari | (48, 18, 14), la spia morta del telaio di oggi; si vedono in `usura-davanti.png` | `BROKEN_EYE_RGB` in `tools/art/heavy_design/wear.py`: un'impronta |
+| l'usura dei pezzi (stati 1-3), che nelle immagini approvate non c'era | quella del pacchetto; gliela mostrano `usura-davanti.png` e `usura-dietro.png`. I lavori non aspettano la risposta, l'unione della grafica a `main` sì (§14.1) | `tools/art/heavy_design/wear.py`: le due impronte del passo 5 |
 
 ## Global Constraints
 
@@ -64,10 +65,10 @@ I percorsi Java sono relativi alla radice dei package della mod (la cartella di 
 **Tre fatti da tenere a mente:**
 
 - **La rotazione di un cubo non cambia il suo ingombro**: tutti i 116 cubi ruotati girano attorno al proprio centro. Un segno sbagliato lo vedono solo il telaio "tutto collegato" (18 cubi staccati), i due vertici scritti a mano del JUnit e il confronto con lo schermo.
-- **Il disegno di una faccia si sceglie dal nome del cubo**, e il caso è un flusso solo: misura, numero, ordine e materiale dei cubi spostano il rumore di tutte le facce dopo. Un nome o un commento non spostano nulla.
+- **Il disegno di una faccia lo sceglie la parola del dettaglio** (48 parole, 40 usate), non il nome del cubo, e il caso è un flusso solo: misura, numero, ordine e materiale dei cubi spostano il rumore di tutte le facce dopo. Il nome di un cubo o un commento non spostano nulla.
 - **Nello spazio del modello del giocatore la y cresce verso il basso e la z verso la schiena**; nei file della geometria la y cresce verso l'alto, e un cubo gira di (−rx, +ry, −rz) attorno al suo perno.
 
-**Il cancello** (§14.3). L'impronta è lo SHA-256 dei byte RGBA 1024x1024 (`atlas.tobytes()`), qui le prime sedici cifre; per le ossa, dei byte di `json.dumps(bones, sort_keys=True, separators=(',', ':'))`, che danno `bbc83fe5f6c50ea1` in tutti i passi.
+**Il cancello** (§14.3). L'impronta è lo SHA-256 dei byte RGBA 1024x1024 (`atlas.tobytes()`), qui le prime sedici cifre; per le ossa, dei byte di `json.dumps(bones, sort_keys=True, separators=(',', ':'))` sulle ossa rilette dal file: `084f9a230016c2fd` in tutti i passi. Nel file del pacchetto sono `bbc83fe5f6c50ea1`: lì le otto ossa `piece*Leg_s*_n`, che non hanno cubi, non hanno nemmeno l'elenco vuoto.
 
 | Passo | Atlante | Maschera | Texel cambiati | Task |
 |---|---|---|---|---|
@@ -95,7 +96,7 @@ I percorsi Java sono relativi alla radice dei package della mod (la cartella di 
 | Tipo o file | Che cosa | Task |
 |---|---|---|
 | `tools/art/names.py` | `python3 -I tools/art/names.py [--selftest] <cartella o file>…`; uscite 0 pulito, 1 trovato, 2 nulla da controllare | 1 |
-| `tools/art/heavy.py` | `python3 -I tools/art/heavy.py --out <dir>`: scrive i tre file, stampa tre righe `atlante <sha>`, `maschera <sha>`, `ossa <sha>`; uscite 0, 1 (un controllo è fallito, nessun file), 2 (argomenti) | 2 |
+| `tools/art/heavy.py` | `python3 -I tools/art/heavy.py --out <dir>`: scrive i tre file, stampa tre righe, `atlante`, `maschera` e `ossa`, ognuna con le prime sedici cifre della sua impronta; uscite 0, 1 (un controllo è fallito, nessun file), 2 (argomenti) | 2 |
 | `tools/art/heavy_design/` | `build() -> Model`, nuovo a ogni chiamata, con `Model.cubes`; `paint(model) -> (atlas, mask)`, due matrici `uint8` (1024, 1024, 4); `export.geometry(model) -> dict` | 2 |
 | `tools/art/heavy_design/checks.py` | `check(model) -> list[str]`, `check_paint(model, atlas, mask) -> list[str]`; `SUIT_SCALE = 3.0`, `PILOT_LIFT_PX = 36.0`, una costante per riga | 4 |
 | `tools/client/suit_reference.py` | comandi `compare` e `lights`, `--selftest` (Task 6) | 6 |
@@ -125,7 +126,7 @@ I percorsi Java sono relativi alla radice dei package della mod (la cartella di 
 |---|---|---|---|
 | `oggi` | `m4p1_shots.sh`, esecuzione A (17 controlli; Task 6) | `piazzato-oggi` contro il riferimento, su tutto lo scatto: al più `REF_MAX` pixel sbagliati, su almeno 10 000 della tuta | un cambio nel disegno comune, nei file o nei colori del telaio di oggi |
 | `telecamera` | `m4p1_shots.sh`, esecuzione C (18; Task 9) | tutte le righe `Camera dist=` del log sono, in ordine, `6.0000 4.0000 6.0000 4.0000` | il moltiplicatore che manca, che vale anche per il telaio di oggi, o che guarda il giocatore invece dell'entità seguita |
-| `accovacciato` | `m4p1_shots.sh`, esecuzione A (19; Task 10) | fra `accovacciato` e `accovacciato-invisibile`, in `TORSO_RECT`, al più `TORSO_MAX` pixel diversi | la testa del pilota che esce dal collo |
+| `accovacciato` | `m4p1_shots.sh`, esecuzione A (19; Task 10) | da dietro, fra `china-retro` e `china-retro-invisibile`, in `TORSO_RECT`, al più `TORSO_MAX` pixel diversi; di fronte, fra `china-fronte` e `china-fronte-invisibile`, il riquadro del pilota entro `ROW_TOL` da `CROUCH_RECT` | la testa del pilota che esce dal collo; un pilota che scende senza arretrare, che arretra dalla parte sbagliata o che non si disegna |
 | `fronte`, `retro` | `m4p3_shots.sh` (Task 11) | la fila contro il riferimento, su tutto lo scatto: al più `REF_MAX` | forme, rotazioni, UV, colori, stati, luci spente (RP§2.4) |
 | `luci-fronte`, `luci-retro` | `m4p3_shots.sh` | al buio la misura `luci` cade dove il riferimento ha texel accesi, e li copre tutti; C e D a zero | una luce che manca, una di troppo, una tuta spenta che brilla |
 | `occhi` | `m4p3_shots.sh` | lo stesso, da vicino, al buio e di giorno nel riquadro 72x30+444+267; almeno un pixel atteso | gli occhi del colore sbagliato, una maschera vuota |
@@ -142,6 +143,7 @@ I percorsi Java sono relativi alla radice dei package della mod (la cartella di 
 | `WORN_RECT` (contano la prima e l'ultima riga) | 288x308+336+215 | 194x226+383+234 | 9 |
 | `WORN_RATIO_MIN`, `WORN_RATIO_MAX` | 126, 145 | 93, 107 | 9 |
 | `WINDOW_RECT`, `PILOT_MIN` | 99x129+430+310, 4430 | 66x73+447+304, 1220 (circa 2450 pixel) | 9 |
+| `CROUCH_RECT` | non c'è | 50x47+455+306 | 10 |
 
 ---
 
@@ -192,8 +194,8 @@ Il compito che decide se il resto sta in piedi: il generatore del pacchetto, div
 - [ ] **Step 1: La misura di partenza.** Su una copia del pacchetto, letta prima di eseguirla, `python3 -I` del suo generatore: l'impronta dei pixel del suo atlante e della sua maschera, decodificati, è `5caac925c04597d7` e `a180d51b711839c5`. Se non lo è, la macchina non ha un processore con FMA (RG§5): il task si ferma e lo dice, perché i primi due passi vogliono una CPU così.
 - [ ] **Step 2: Il confronto, prima dei moduli.** Uno script usa e getta nella cartella del task: prende la cartella scritta da `heavy.py`, confronta i pixel decodificati con quelli del pacchetto (0 texel diversi) e le ossa cubo per cubo con `exoframe-pesante-completo.geo.json` (0 differenze, salvo identificatore, limiti visibili ed elenco vuoto delle ossa senza cubi), e stampa le tre impronte. Senza `heavy.py` esce con un errore.
 - [ ] **Step 3: I moduli**, con le responsabilità e le righe di RG§10.2; muore ciò che elenca RG§10.1 (171 righe: opzioni, rami spenti, geometrie che la mod non usa, anteprime tinte, Pillow). `CUBES` globale diventa `Model.cubes`; gli `assert` diventano `ValueError` con un messaggio; `heavy.py` esce con 1, senza file, se `surfaces.overlaps` trova qualcosa. I rami che segnalano gli errori (G:890-911, 938, 965, 1010-1012, 1042) restano: li prova il Task 4. I nomi dei cubi, per ora, restano quelli del pacchetto.
-- [ ] **Step 4: L'esportazione** (§14.5): identificatore `geometry.exoframe_heavy`; limiti visibili 4, 6, [0; 3; 0]; `cubes: []` nelle otto ossa `piece*Leg_s*_n`; JSON da `exo.dumps_json`, PNG da `exo.write_png`.
-  Run: il confronto dello Step 2 — Expected: 0 texel, 0 differenze, le tre impronte del passo 1.
+- [ ] **Step 4: L'esportazione** (§14.5): identificatore `geometry.exoframe_heavy`; limiti visibili 4, 6, [0; 3; 0]; `cubes: []` nelle otto ossa `piece*Leg_s*_n`, e nessuna chiave `cubes` nelle sei `armor*`, che non ne hanno; JSON da `exo.dumps_json`, PNG da `exo.write_png`.
+  Run: il confronto dello Step 2 — Expected: 0 texel, 0 differenze, le due impronte del passo 1 e quella delle ossa.
 - [ ] **Step 5: I commenti.** Si riscrivono in italiano ASCII, uno per blocco, su che cosa fa il codice. Nessuno dice a che cosa somiglia una parte né rimanda a una tavola: si rileggono a occhio le righe di RS§3.1 e RG§8, blocco per blocco, e il rapporto dice quale commento le sostituisce. Le tre funzioni degli smussi restano, con commenti nuovi (RG§9).
   Run: `python3 -I tools/art/names.py tools` — Expected: nessuna riga, uscita 0.
 - [ ] **Step 6: Ripetibile.** Due esecuzioni, una dalla radice e una da un'altra cartella: file uguali byte per byte. `--out` che manca → uscita 2. Tempo e memoria nel rapporto.
@@ -221,10 +223,10 @@ Cinque commit, uno per cambio, ognuno con la sua impronta (design §14.2-14.4). 
 - [ ] **Step 3: Altre macchine.** `OPENBLAS_CORETYPE=Haswell`, `Nehalem` e `Sandybridge` davanti allo stesso comando, e `NPY_DISABLE_CPU_FEATURES` con le istruzioni di RG§5: ogni volta le stesse impronte. Il rosso: con il codice dello Step 1, `Nehalem` ne dà un'altra. Commit: `git commit -m "tools: l'ombra della grafica del pesante non dipende dal processore"`.
 - [ ] **Step 4: Gli occhi.** Cambia il colore, non il segno che li dice accesi né le estrazioni della loro base (RG§6). Expected: le impronte del passo 4; 20 texel nell'atlante, 18 nella maschera, tutti sulle facce degli occhi (RS§3.3). Commit: `git commit -m "tools: gli occhi del pesante sono rossi, come nelle immagini approvate"`.
 - [ ] **Step 5: Gli occhi rotti.** Nello stato 3 i due texel spenti per usura diventano `BROKEN_EYE_RGB`: stessi texel, nessuna estrazione in più. Expected: le impronte del passo 5; 2 texel, la maschera uguale. Commit: `git commit -m "tools: gli occhi rotti del pesante non brillano"`.
-- [ ] **Step 6: I nomi.** I 151 nomi dei cubi in inglese, con la tabella della sezione comune, insieme a tutto ciò che sceglie dal nome (`details.py`, le eccezioni di `surfaces.py`). Uno script usa e getta dice che i nomi distinti sono tanti quanti prima e che nessuno è rimasto uguale per errore.
+- [ ] **Step 6: I nomi.** I 151 nomi dei cubi in inglese, con la tabella della sezione comune, e le 48 parole dei dettagli dipinti, dove si dichiarano e in `details.py`; `pieceTorso_decal` e `pieceLeftArm_decal` sono nomi di ossa e restano. Le impronte provano le parole dei dettagli (una dimenticata ferma il generatore), non i nomi dei cubi: per quelli uno script usa e getta confronta i cubi di prima e di dopo, uno per uno e nello stesso ordine, e dice che a nome uguale corrisponde nome uguale, che i nomi distinti sono tanti quanti prima e che nessuno è rimasto in italiano.
   Run: come sopra — Expected: le impronte del passo 5, senza un texel diverso.
-- [ ] **Step 7: Il passo di `check_art.sh`**: `heavy.py` in `$tmp/heavy-art`, che vuole uscita 0 e ne stampa le tre righe; i tre file del gioco si confrontano ancora con il segnaposto. Il rosso: un `raise` messo in `heavy.py` → `FAIL`, uscita 1.
-  Run: `bash tools/check_art.sh` — Expected: le tre righe con le impronte del passo 5 e `OK art`. Commit: `git commit -m "tools: i nomi dei cubi del pesante in inglese, e check_art.sh lo rigenera"`. Chi coordina guarda nella prima corsa in CI che le tre righe siano le stesse.
+- [ ] **Step 7: Il passo di `check_art.sh`**: `heavy.py` in `$tmp/heavy-art`, che vuole uscita 0 e le tre righe del passo 5, scritte accanto al comando; le mostra sempre, e se non sono quelle dice quali aspettava. Fino al Task 7 è la sola guardia dell'atlante. I tre file del gioco si confrontano ancora con il segnaposto. I due rossi: un `raise` messo in `heavy.py`, e `EYE_RGB` cambiato di uno → `FAIL`, uscita 1.
+  Run: `bash tools/check_art.sh` — Expected: le tre righe con le impronte del passo 5 e `OK art`. Commit: `git commit -m "tools: i nomi dei cubi del pesante in inglese, e check_art.sh lo rigenera"`. Chi coordina guarda la prima corsa in CI: se lì cade per le impronte, la causa si cerca (§14.3).
 
 ### Task 4: I controlli della forma e della pittura, con le prove negative
 
@@ -267,12 +269,12 @@ Ciò che il pacchetto controllava per il suo progetto, riscritto per ciò che se
 
 ### Task 5: Le correzioni rimandate agli script di prova
 
-Tre difetti piccoli che la 4p-2 ha lasciato al primo compito che apre gli script (design §13, §14.9; RP§7): un salvataggio del mondo che fallisce, un server morto e un registro vecchio non li vedeva nessuno, e una variabile rimasta nell'ambiente faceva dire `OK` a cinque sequenze senza avviare nulla.
+Tre difetti piccoli che la 4p-2 ha lasciato al primo compito che apre gli script (design §13, §14.9; RP§7): un salvataggio del mondo che fallisce, un server morto e un registro vecchio non li vedeva nessuno, e una variabile rimasta nell'ambiente faceva dire `OK` a quattro sequenze senza avviare nulla.
 
 **Files:**
 - Modify: `tools/client/client_shot.sh` (:389, :648-653, :782), `m3a_shots.sh` (:33), `m3b_shots.sh` (:50), `m3c_shots.sh` (:59), `m3c_rules_shots.sh` (:80), `m3c2_shots.sh` (:46); `tools/client/README.md` (:60, :328, :344, :360 di oggi); design del pesante §13, la voce sugli script
 
-- [ ] **Step 1: Il rosso, con programmi finti** (`gradlew`, `rcon.py`, `import`, `xdotool` davanti nel `PATH`, su una copia usa e getta che non entra nel repository). Oggi: (a) una riga ERROR della mod scritta quando arriva `save-all flush` → uscita 0; (b) un server che muore prima dei tre scatti finali → uscita 0 e tre scatti salvati; (c) una build che fallisce → nella cartella c'è il `server.log` di prima; (d) le cinque sequenze con `EXO_SHOT_STEPS_ONLY=true` e senza EULA → `OK` e uscita 0.
+- [ ] **Step 1: Il rosso, con programmi finti** (`gradlew`, `rcon.py`, `import`, `xdotool` davanti nel `PATH`, su una copia usa e getta che non entra nel repository). Oggi: (a) una riga ERROR della mod scritta quando arriva `save-all flush` → uscita 0; (b) un server che muore prima dei tre scatti finali → uscita 0 e tre scatti salvati; (c) una build che fallisce → nella cartella c'è il `server.log` di prima; (d) con `EXO_SHOT_STEPS_ONLY=true` e senza EULA, `m3a`, `m3b`, `m3c_rules` e `m3c2` → `OK` e uscita 0, `m3c` → uscita 1 perché manca un log.
 - [ ] **Step 2: I tre punti di `client_shot.sh`**: prima di `check_log.py`, `checked "save-all flush" || fail "dopo gli scatti il server non risponde o non riesce a salvare il mondo"` e poi `sleep 1`, con la ragione (la riga dell'errore arriva nel log 60-110 ms dopo la risposta); in `alive`, `kill -0 "$spid" 2>/dev/null || fail "il server si e' fermato prima di $1 (vedi $out/gradle-server.log)"`; accanto alla pulizia iniziale, `rm -f "$sdir/logs/latest.log" "$cdir/logs/latest.log"`.
 - [ ] **Step 3: La variabile** nell'`unset` che le cinque sequenze hanno già, con mezza riga nel commento.
   Run: di nuovo i quattro casi — Expected: (a) uscita 1 e la riga in `log-check.txt`; (b) uscita 1 al primo scatto, nessuno salvato; (c) nessun `server.log`; (d) uscita 2 in tutte e cinque.
@@ -321,7 +323,7 @@ I tre file del generatore al posto del segnaposto, che sparisce con il suo scrip
 - Create: `test/art/HeavyGeometryTest`
 - Delete: `tools/art/heavy_placeholder.py`, `test/art/HeavyPlaceholderGeometryTest`
 - Modify: `geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png`, `textures/entity/exoframe_heavy_glowmask.png`; `tools/check_art.sh` (:7-8, :61-84, il passo del Task 3); `test/art/GlowMaskTest`, `test/client/PilotPoseTest`, `test/client/SuitScaleTest`
-- Modify, solo testi che dicono "segnaposto": `compat/impl/client/SuitRendererImpl` (:231-234), `test/client/FirstPersonArmTest` (:49, :66), `test/client/HudLayoutTest` (:71, :125, :486), `tools/README.md` (:3-4, :16, :67-69), `tools/art/README.md` (RS§3.7), `docs/compat.md` (:209-210, :217)
+- Modify, solo testi che dicono "segnaposto" (§14.14): `README.md` della radice (:11, :31), `compat/impl/client/SuitRendererImpl` (:231-234), `test/client/FirstPersonArmTest` (:49, :66), `test/client/HudLayoutTest` (:71, :125, :486), `tools/README.md` (:3-4, :16, :67-69), `tools/art/README.md` (RS§3.7), `docs/compat.md` (:209-210, :217)
 
 **Interfaces:**
 - Consumes: `heavy.py --out`, `checks.SUIT_SCALE`, `checks.PILOT_LIFT_PX`.
@@ -355,7 +357,7 @@ I tre file del generatore al posto del segnaposto, che sparisce con il suo scrip
 - [ ] **Step 6: I testi e il commit.** Dopo, `grep -rn 'heavy_placeholder\|HeavyPlaceholder' src tools docs/compat.md README.md` non trova nulla, salvo le due sequenze e il loro README, che sono del Task 8.
 
   ```bash
-  git add -A src tools/art tools/check_art.sh tools/README.md docs/compat.md
+  git add -A src tools/art tools/check_art.sh tools/README.md docs/compat.md README.md
   git commit -m "la grafica vera del pesante nel gioco, al posto del segnaposto"
   ```
 
@@ -414,9 +416,9 @@ Risposta 9 del proprietario (design §14.8). Un moltiplicatore sulla distanza ch
   ```
 
   Il controllo, nella forma di `visuale`, vuole l'intero elenco delle righe `Camera dist=`. `VIEWS` diventa `1.0000 1.1000 1.0000 0.9250 1.0000`: in spettatore si vola, e il gioco allarga di un decimo. I controlli sono 18.
-- [ ] **Step 5: Le costanti da dietro**: `WORN_RECT`, `WORN_RATIO_*`, `WINDOW_RECT`, `PILOT_MIN` della tabella comune, con i testi (:47-50 e attorno alle costanti).
+- [ ] **Step 5: Le costanti della tuta addosso in terza persona**: `WORN_RECT`, `WORN_RATIO_*`, `WINDOW_RECT`, `PILOT_MIN` della tabella comune, con i testi (:47-50 e attorno alle costanti).
   Run: `m4p1_shots.sh 1.21.1-neoforge`, poi `1.20.1-forge` — Expected: `OK`, 18 controlli; `Camera dist=` `6.0000 4.0000 6.0000 4.0000`; nessuna riga nuova nei log. Le due classi sono diverse: servono tutte e due le corse.
-- [ ] **Step 6: Il rosso nel client**: `cameraFactor` del pesante a 1, non committato, su `1.21.1-neoforge` → `telecamera` `KO` con `4.0000`, `indossato` `KO` (righe 217 e 522 contro 234 e 459), `finestra` `KO`. Rimesso.
+- [ ] **Step 6: Il rosso nel client**: `cameraFactor` del pesante a 1, non committato, su `1.21.1-neoforge` → `telecamera` `KO` con `4.0000`, `indossato` `KO` (righe 217 e 522 contro 234 e 459). `finestra` resta `OK`: anche da 4 blocchi nel suo riquadro nuovo ci sono circa 2600 pixel del pilota. Rimesso.
 - [ ] **Step 7: I documenti e il commit.** `docs/compat.md`, "Limiti noti": un'altra mod che riscrive `Camera.setup` ferma il client all'avvio con un errore che nomina il mixin; una che moltiplica anche lei si somma.
 
   ```bash
@@ -436,23 +438,27 @@ Accovacciandosi la tuta, disegnata tre volte più grande, scende tre volte tanto
 - Chi li chiama: `PilotPose.onScale`, dopo `raise`, con `player.isCrouching()`; `SuitLayer.render`, un `pushPose`, `undoCrouch`, `SuitDraw.draw` com'è, `popPose`; `onBeforeHand`. `SuitDraw` non si tocca.
 
 - [ ] **Step 1: I JUnit** in `PilotPoseTest`:
-  - `crouchedPilotKeepsItsPlaceInTheSuit`: con i numeri del gioco (busto girato di 0,5 radianti e giù di 3,2; testa giù di 4,2; braccia di 3,2), nel sistema del busto della tuta, che scende di 3 volte tanto, gli otto vertici del busto del pilota stanno dov'erano in piedi entro 0,001 pixel, i perni di testa e braccia entro 1,01, perché il gioco non li gira con il busto. Senza lo spostamento il busto è a 7,577;
+  - `crouchedPilotKeepsItsPlaceInTheSuit`: con i numeri del gioco (busto girato di 0,5 radianti e giù di 3,2; testa giù di 4,2; braccia di 3,2), nel sistema del busto della tuta, che scende di 3 volte tanto, gli otto vertici del busto del pilota stanno dov'erano in piedi entro 0,02 pixel (0,015 vengono da `SuitDraw.FEET_Y`, che è 1,501), i perni di testa e braccia entro 1,01, perché il gioco non li gira con il busto. Senza lo spostamento un vertice è a 7,58;
   - `crouchedHandShiftKeepsTheGrip`: per le due mani, spostamento del pilota più quello dell'oggetto è uguale a quello dell'oggetto senza lo spostamento, entro 1e-4;
   - `crouchShiftIsUndoneForTheSuit`: dopo `applyCrouch` e `undoCrouch` la matrice è quella di prima entro 1e-6; con `STANDARD`, accovacciato o no, e con `HEAVY` in piedi, il `PoseStack` resta uguale al bit.
 
-  Rosso: non compila, poi `7.577` con i due numeri a zero.
+  Rosso: non compila, poi circa 7,58 pixel con i due numeri a zero.
 - [ ] **Step 2: Il codice.** Aprendo `PilotPose`, via i metodi senza chiamanti: `raise(PoseStack)`, `beforeHandTransform` e `afterHandTransform` senza `BuildLook` (riporto della 4p-1).
   Run: build — Expected: 514 JUnit.
-- [ ] **Step 3: `accovacciato` in `m4p1_shots.sh`.** In coda al passo 7 della A, al posto di `"$F5" "$F1" "$W off"`, da dietro e guardando 30 gradi in giù: fino a 15 non si vedrebbe nulla nemmeno con il difetto (RP§5). I controlli sono 19:
+- [ ] **Step 3: `accovacciato` in `m4p1_shots.sh`**, in due viste del telaio nudo, nel passo 7 della A. Di fronte, subito dopo `finestra-invisibile`, con la telecamera di `finestra`; da dietro e guardando 30 gradi in giù in coda al passo, al posto di `"$F5" "$F1" "$W off"`: fino a 15 gradi da dietro non si vedrebbe nulla nemmeno con il difetto (RP§5). I controlli sono 19:
+
+  ```bash
+  "@tieni shift 4 china-fronte 3" "$INV" "@attendi 1" "@tieni shift 4 china-fronte-invisibile 3" "$VIS"
+  ```
 
   ```bash
   "$W heavy bare" "tp $u 0.5 -60 -20.5 180 30" "@attendi 3" "$F5" "$F5" "@attendi 3"
-  "@tieni shift 4 accovacciato 3" "$INV" "@attendi 1" "@tieni shift 4 accovacciato-invisibile 3" "$VIS"
+  "@tieni shift 4 china-retro 3" "$INV" "@attendi 1" "@tieni shift 4 china-retro-invisibile 3" "$VIS"
   "$F5" "$F5" "$F1" "$W off"
   ```
 
-  Nella stessa esecuzione, in fondo al passo 10, `pugno-spada` e `pugno-piccone`: di fronte, il corpo allineato a `180 0` e poi la testa a `90 -20` e `270 -20`, perché gli oggetti si vedano interi. Si guardano, non si misurano. I quattro nomi entrano in `shots_a`; gli scatti di `m4p1` passano da 25 a 29, e lo dicono la testata e il README.
-- [ ] **Step 4: Il rosso nel client**, prima: `crouchDownPx` e `crouchBackPx` a zero, su `1.21.1-neoforge` → `accovacciato` `KO` con circa 290 pixel, o 390 se conta il secondo strato della skin (RP§5). Poi con i numeri giusti → `OK`, 19 controlli, `torso` e `finestra` com'erano. Si guarda `accovacciato`: la tuta china, niente testa sopra il collo.
+  Nella stessa esecuzione, in fondo al passo 10 e prima di svuotare le mani, altri tre scatti che si guardano e non si misurano: `pugno-spada` e `pugno-piccone`, di fronte, il corpo allineato a `180 0` e poi la testa a `90 -20` e `270 -20`, perché gli oggetti si vedano interi; `china-oggi`, la tuta di oggi (`$W scrap`) accovacciata con la spada in mano, da dietro, che nessuna sequenza mostrava (design §14.10). I sette nomi entrano in `shots_a`; gli scatti di `m4p1` passano da 25 a 32, e lo dicono la testata e il README.
+- [ ] **Step 4: Il rosso nel client**, prima, su `1.21.1-neoforge`: con `crouchDownPx` e `crouchBackPx` a zero `accovacciato` è `KO` per tutte e due le viste, circa 290 pixel da dietro, o 390 se conta il secondo strato della skin, e un riquadro di circa 42x70+459+261 di fronte; con il segno di `crouchBackPx` cambiato, `KO` per la sola vista di fronte (circa 70x79+445+274). Poi con i numeri giusti → `OK`, 19 controlli, `torso` e `finestra` com'erano. Si guardano i cinque scatti accovacciati: la tuta china, niente testa sopra il collo, e in `china-oggi` la spada nel pugno come in piedi.
 - [ ] **Step 5: README e commit.**
 
   ```bash
@@ -474,7 +480,7 @@ Quattro pesanti in fila contro il riferimento, davanti e dietro, di giorno e al 
 
 - [ ] **Step 1: La sequenza**, con i passi di RP§2.3. `fill … outline` e non `hollow`, che toglierebbe i pilastri; al buio l'interfaccia resta visibile; nessuno scatto misurato di giorno dopo la scatola.
   Run: `bash tools/client/client_shot.sh` con `EXO_SHOT_STEPS_ONLY=true` sui passi, poi `m4p3_shots.sh 1.21.1-neoforge` — Expected: `OK`, 5 controlli, 180-200 secondi. Attesi al buio: davanti A 51 e B 31, dietro A 89 e B 141, C e D 0; `occhi` 184 pixel in 56x14+452+275.
-- [ ] **Step 2: `REF_MAX`.** Se una vista dà fra 1 e 20 pixel si guardano dove cadono (`riquadro`, `--out`): bordi inclinati, non una parte. Più di 20: si cerca la causa, la soglia non si alza.
+- [ ] **Step 2: `REF_MAX`.** Se una vista dà fra 1 e 20 pixel si guardano dove cadono (`riquadro`, `--out`): bordi inclinati, non una parte. Più di 20: si cerca la causa. Solo se sono sparsi sui bordi inclinati, senza un gruppo, è arrotondamento, e `REF_MAX` può salire fino a 35 in tutte e due le sequenze (RP§9), con il perché nel commento; altrimenti la soglia non si alza.
 - [ ] **Step 3: Il rosso senza client**, con `M4P3_SOLO_CONTROLLI=1`: gli scatti contro un riferimento guasto per ognuna delle dieci righe di RP§2.4; ognuna fa cadere i controlli che la tabella dice.
 - [ ] **Step 4: Il rosso nel client**, una volta, su `1.21.1-neoforge`: si costruisce con gli angoli dei cubi di segno opposto e gli occhi di un altro colore, si scatta, **si rimettono i file giusti** e si rifanno i soli controlli → cadono `fronte`, `retro`, `luci-fronte` e `occhi`. Con i file guasti al loro posto il riferimento li leggerebbe e direbbe `OK`.
 - [ ] **Step 5:** `m4p3_shots.sh 1.20.1-forge` → `OK`. README (tabella dei controlli, tempi, "Cosa non copre": un errore nei file stessi non lo vede, è del generatore e dei JUnit). Commit:
@@ -498,11 +504,11 @@ Quattro pesanti in fila contro il riferimento, davanti e dietro, di giorno e al 
 ### Task 13: Checklist, documenti, design
 
 **Files:**
-- Create: `docs/test-in-gioco/m4p3-grafica-pesante.md`
+- Create: `docs/test-in-gioco/m4p3-grafica-pesante.md`; `docs/test-in-gioco/m4p3-venti-telai/` (il pacchetto di dati dei venti telai)
 - Modify: le note in testa a `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`, `m4d-grafica.md` (RP§4.3); `README.md` (:11, :31, :41); `docs/arte/README.md` (una sezione "Telaio pesante"); `docs/compat.md` se manca qualcosa; i design del pesante, della M4 e, se serve, della M3
 
-- [ ] **Step 1: La checklist**, i ventuno passi di RP§4.1 nella forma di quelle di prima: jar della CI di `main`, che cosa fare, che cosa si deve vedere, dove guardare se non torna. Con queste differenze: accovacciati e senza torso, da dietro e di lato, nessuna testa sopra il collo (§14.13), guardando dritto e in giù; guardando quasi dritto in su la testa esce dalla schiena, in piedi e di più accovacciati, ed è accettato; uno spettatore che guarda un compagno nel pesante sta a 6 blocchi; gli occhi si vedono da un punto alto 4,5 blocchi, non da terra.
-- [ ] **Step 2: I venti pesanti** (RP§4.2; M4 §16, decisione 6): il pacchetto di dati pronto da copiare, per le due versioni; il posto vuoto, venti telai di oggi, venti pesanti; che numeri scrivere; un quinto in meno è la soglia che riporta in evidenza il salto dei cubi spenti. I comandi si provano in un server vero prima di scriverli.
+- [ ] **Step 1: La checklist**, i ventuno passi di RP§4.1 nella forma di quelle di prima: jar della CI di `main`, che cosa fare, che cosa si deve vedere, dove guardare se non torna. Con queste differenze: accovacciati e senza torso, da dietro e di lato, nessuna testa sopra il collo (§14.13), guardando dritto e in giù; senza torso, guardando in su, la testa esce dalla schiena (accovacciati già da 35 gradi, in piedi solo quasi dritto): non la vede chi porta la tuta ma un secondo giocatore alle sue spalle, quindi è una riga del suo passo, ed è accettato; uno spettatore che guarda un compagno nel pesante sta a 6 blocchi; gli occhi si vedono da un punto alto 4,5 blocchi, non da terra.
+- [ ] **Step 2: I venti pesanti** (RP§4.2; M4 §16, decisione 6): il pacchetto di dati `docs/test-in-gioco/m4p3-venti-telai/` (`pack.mcmeta` e le due funzioni `venti:oggi` e `venti:pesanti`, in `functions/` per 1.20.1 e in `function/` per 1.21.1), da copiare in `<mondo>/datapacks/`; il posto vuoto, venti telai di oggi, venti pesanti; che numeri scrivere; un quinto in meno è la soglia che riporta in evidenza il salto dei cubi spenti. Il pacchetto si prova in un server vero, su una variante per versione del gioco, prima di scriverlo nella checklist: `/reload`, le due funzioni, venti telai contati per ognuna.
 - [ ] **Step 3: `docs/arte/README.md`**: la sezione con i numeri di RS§6; la riga :103, che `TierPaletteTest` legge, non si riscrive.
 - [ ] **Step 4: Il design.** Le frasi sbagliate o vecchie di RG§12, RV§8, RS§9, RJ§7, RP§10, RC§7, ognuna ancora da correggere; §13: le voci chiuse da questa parte, quelle nuove. In §14 ciò che l'esecuzione ha cambiato.
 - [ ] **Step 5: Un controllo dei testi.** `grep -rn -i 'segnaposto' README.md docs/compat.md docs/arte tools/README.md tools/art/README.md tools/client/README.md`: restano l'icona dell'oggetto, il segnaposto del torso e la storia. Le checklist vecchie nominano ancora il segnaposto solo sotto una nota che dice che è di prima della 4p-3.
@@ -512,7 +518,7 @@ Quattro pesanti in fila contro il riferimento, davanti e dietro, di giorno e al 
 
 ## Se si divide in due unioni
 
-Il taglio è dopo il Task 6. I Task 1-6 toccano solo gli strumenti: `main` non cambia per chi gioca, i jar sono uguali, e il generatore con i suoi controlli è al sicuro sul ramo principale. Servono la revisione dei sei task, la verifica finale senza client, la CI verde. Dal 7 in poi si unisce tutto insieme: la grafica senza le sue soglie, la telecamera e il pilota accovacciato lascerebbe `main` con sequenze che cadono e un difetto che si vede.
+Il taglio è dopo il Task 6. I Task 1-6 toccano solo gli strumenti: `main` non cambia per chi gioca, i jar sono uguali, e il generatore con i suoi controlli è al sicuro sul ramo principale. Servono la revisione dei sei task, la verifica finale senza client, la CI verde. Dal 7 in poi si unisce tutto insieme: la grafica senza le sue soglie, la telecamera e il pilota accovacciato lascerebbe `main` con sequenze che cadono e un difetto che si vede. Quella seconda unione vuole anche la risposta del proprietario sull'usura (§14.1).
 
 ## Decisioni del piano (dove il design tace o va precisato)
 
@@ -525,7 +531,9 @@ Il taglio è dopo il Task 6. I Task 1-6 toccano solo gli strumenti: `main` non c
 7. **Le costanti divise fra il Task 8 e il 9**: quelle che sposta la grafica e quelle che sposta la telecamera. Fra il 7 e l'8 quattro controlli di `m4p1` cadono, ed è scritto quali. Costo: un task con quattro `KO` attesi.
 8. **Le correzioni agli script prima delle corse** (Task 5): così le corse della parte girano già con i controlli nuovi. Costo: se una corsa cade per il controllo nuovo sul salvataggio, va capita subito.
 9. **`oggi` prima di toccare il disegno** (Task 6): è la guardia del telaio di oggi per tutta la parte. Costo: nessuno.
-10. **Gli occhi rotti** (48, 18, 14) sono l'unica differenza dalla grafica che il proprietario ha visto o che stava nel pacchetto: glielo dice il messaggio di fine parte. Costo: un'impronta.
+10. **Gli occhi rotti** (48, 18, 14) sono l'unica differenza dal pacchetto oltre agli occhi rossi e alla cella: il proprietario li vede in `usura-davanti.png`. Costo: un'impronta.
 11. **Il rosso dei controlli del client** si fa su una variante sola, `1.21.1-neoforge`; il verde su due (una per versione del gioco) nei Task 9 e 11, su quattro nel 12. Costo: un difetto del solo loader Fabric si vede al Task 12.
 12. **I metodi senza chiamanti di `PilotPose`** spariscono nel Task 10, che apre il file. Costo: nessuno.
 13. **Le corse finali sono sedici**, non cinquantadue (design §14.10). Costo: se un altro disegno comune cambiasse senza che nessuno lo dica, lo vedrebbe solo `oggi`.
+14. **L'usura si mostra al proprietario prima dell'unione** (design §14.1): il suo sì del 24/12 era su pezzi integri. Costo: due immagini, un messaggio e, se tarda, `main` che aspetta; la grafica resta sul ramo.
+15. **`check_art.sh` vuole le impronte del passo 5** dal Task 3 al Task 7, non le stampa soltanto. Costo: se la macchina della CI desse altri pixel, la CI sarebbe rossa finché non si capisce perché; è ciò che si vuole sapere prima che la grafica entri.
