@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.core.energy;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,5 +75,27 @@ class EnergyMeterTest {
         EnergyMeter meter = new EnergyMeter(EnergyRates.spec());
         assertEquals(0, run(meter, cell, Activity.SPRINT, 0, 1.0, 20));
         assertEquals(0, cell.stored());
+    }
+
+    /**
+     * Con la config al massimo un tick vale piu' millesimi di quanti ne tiene un {@code int} (design exoframe pesante
+     * §12.4): contati in {@code int} il primo tick sarebbe negativo, cioe' gratis, e il secondo costerebbe 205 032 RE.
+     * Il terzo, oltre ogni config valida, vale piu' RE di quanti ne tiene un {@code int}: svuota la cella.
+     */
+    @Test
+    void hugeTicksAreCountedInLong() {
+        assertAll(
+                () -> assertHugeTick(60, 2_700_000),
+                () -> assertHugeTick(100, 4_500_000),
+                () -> assertHugeTick(60_000, 10_000_000));
+    }
+
+    /** Un tick di corsa a 100 000 RE al secondo e 40 000 000 millesimi di moduli, su un contatore e una cella nuovi. */
+    private static void assertHugeTick(double multiplier, int expectedRe) {
+        EnergyCell cell = EnergyCell.full(10_000_000);
+        EnergyMeter meter = new EnergyMeter(new EnergyRates(2, 8, 100_000, 15));
+        assertEquals(expectedRe, meter.tick(cell, Activity.SPRINT, 40_000_000, multiplier));
+        assertEquals(10_000_000 - expectedRe, cell.stored());
+        assertEquals(0, meter.carryMilliRe());
     }
 }

@@ -27,11 +27,30 @@ import java.util.Set;
  * <p>
  * Il moltiplicatore del torso rotto ({@code damage.brokenTorsoConsumptionMultiplier}) vale per ogni consumo:
  * attivita', moduli per tick, salto e costi a uso.
+ * <p>
+ * Il pesante ({@link FrameBuild#HEAVY}) segue le stesse regole con i tre moltiplicatori della sezione {@code heavy}
+ * della config, che il telaio di oggi non legge (design exoframe pesante §12.4): {@code protectionMultiplier} sui punti
+ * di armatura dei pezzi integri, fino a {@link #HEAVY_MAX_ARMOR_POINTS} e prima della riduzione a cella vuota (§12.1);
+ * {@code consumptionMultiplier} su ogni consumo, insieme a quello del torso rotto (§12.2);
+ * {@code speedPenaltyMultiplier} sulla sola penalita' di base, {@code frame.baseSpeedPenalty}, e non sulle gambe rotte
+ * ne' sulla cella vuota (§12.3).
  */
 public final class FrameRules {
 
     /** Punti armatura di un set completo di ferro vanilla: la protezione di riferimento del livello SCRAP. */
     public static final int IRON_ARMOR_POINTS = 15;
+
+    /**
+     * I punti di armatura che il pesante ha al massimo, prima della riduzione a cella vuota: 30, il massimo
+     * dell'attributo del gioco (design exoframe pesante §12.1). Il telaio di oggi non ha un tetto.
+     */
+    public static final int HEAVY_MAX_ARMOR_POINTS = 30;
+
+    /**
+     * La penalita' di base a cui il pesante si ferma, se quella del telaio di oggi non e' gia' piu' alta (design
+     * exoframe pesante §12.3).
+     */
+    static final double HEAVY_MAX_SPEED_PENALTY = 0.75;
 
     /** La spec non assegna robustezza (toughness) al telaio, come il ferro vanilla. */
     private static final double TOUGHNESS = 0.0;
@@ -76,7 +95,7 @@ public final class FrameRules {
             moduleMilli += milliRePerTick(m);
         }
 
-        double speed = 1.0 - cfg.frame.baseSpeedPenalty;
+        double speed = 1.0 - baseSpeedPenalty(s.build());
         if (enabled.contains(ModuleType.SERVOS)) {
             speed *= 1.0 + cfg.modules.servosSpeedBonus;
         }
@@ -93,7 +112,7 @@ public final class FrameRules {
                 protection += cfg.pieces.shares.getOrDefault(p.slot(), 0.0) * IRON_ARMOR_POINTS * multiplier(p.tier());
             }
         }
-        protection *= penalties.protectionMultiplier();
+        protection = chargedProtection(s.build(), protection) * penalties.protectionMultiplier();
 
         double consumption = consumptionMultiplier(s);
 
@@ -131,8 +150,8 @@ public final class FrameRules {
 
     /**
      * True se il modulo puo' essere attivato ora: e' operativo, lo stato energetico e' NORMAL e, per i moduli a
-     * singolo uso, la cella contiene almeno il costo a uso ({@code modules.costPerUse} per il moltiplicatore del
-     * torso rotto).
+     * singolo uso, la cella contiene almeno il costo a uso ({@code modules.costPerUse} per il moltiplicatore dei
+     * consumi).
      */
     public boolean canActivate(FrameState s, ModuleType m) {
         Objects.requireNonNull(m, "module");
@@ -150,7 +169,7 @@ public final class FrameRules {
 
     /**
      * Consuma un tick: attivita' piu' moduli abilitati nel contesto, piu' i moduli {@code HOLD} tenuti premuti
-     * ({@code held}) che {@link #canActivate} consente, il tutto per il moltiplicatore del torso rotto. I moduli di
+     * ({@code held}) che {@link #canActivate} consente, il tutto per il moltiplicatore dei consumi. I moduli di
      * {@code held} che non sono {@code HOLD} vengono ignorati. Restituisce gli RE tolti dalla cella (0 senza cella).
      */
     public int tick(FrameState s, Activity a, EnergyMeter meter, FrameContext ctx, Set<ModuleType> held) {
@@ -200,12 +219,15 @@ public final class FrameRules {
         return cell.drain((int) Math.round(meter.rates().jumpCost() * consumptionMultiplier(s)));
     }
 
-    /** Punti armatura di un set completo del livello: round(IRON_ARMOR_POINTS x moltiplicatore del livello). */
+    /**
+     * Punti armatura di un set completo del livello nel telaio di oggi: round(IRON_ARMOR_POINTS x moltiplicatore del
+     * livello).
+     */
     public int protectionPointsFor(Tier t) {
         return (int) Math.round(IRON_ARMOR_POINTS * multiplier(t));
     }
 
-    /** Costo a uso del modulo con il moltiplicatore del torso rotto: round(costPerUse x moltiplicatore). */
+    /** Costo a uso del modulo con il moltiplicatore dei consumi: round(costPerUse x moltiplicatore). */
     private int perUseCost(FrameState s, ModuleType m) {
         return (int) Math.round(cfg.modules.costPerUse.getOrDefault(m, 0) * consumptionMultiplier(s));
     }
@@ -214,9 +236,42 @@ public final class FrameRules {
         return cfg.modules.costPerSecond.getOrDefault(m, 0) * MILLI_PER_RE / EnergyRates.TICKS_PER_SECOND;
     }
 
-    /** Moltiplicatore dei consumi: quello del torso rotto se il torso e' montato e rotto, altrimenti 1. */
+    /**
+     * La penalita' di base della velocita': nel telaio di oggi {@code frame.baseSpeedPenalty}; nel pesante quella per
+     * {@code heavy.speedPenaltyMultiplier}, al piu' {@link #HEAVY_MAX_SPEED_PENALTY} o quella di oggi se e' piu' alta.
+     * Cosi' il pesante cammina dove cammina il telaio di oggi, e non e' piu' svelto di lui se il moltiplicatore non e'
+     * sotto 1 (design exoframe pesante §12.3).
+     */
+    private double baseSpeedPenalty(FrameBuild build) {
+        double base = cfg.frame.baseSpeedPenalty;
+        return switch (build) {
+            case STANDARD -> base;
+            case HEAVY -> Math.min(base * cfg.heavy.speedPenaltyMultiplier, Math.max(base, HEAVY_MAX_SPEED_PENALTY));
+        };
+    }
+
+    /**
+     * I punti di armatura a cella carica, cioe' prima della riduzione a cella vuota, dalla somma dei pezzi integri: nel
+     * telaio di oggi la somma, nel pesante la somma per {@code heavy.protectionMultiplier}, al piu'
+     * {@link #HEAVY_MAX_ARMOR_POINTS} (design exoframe pesante §12.1).
+     */
+    private double chargedProtection(FrameBuild build, double intactSum) {
+        return switch (build) {
+            case STANDARD -> intactSum;
+            case HEAVY -> Math.min(HEAVY_MAX_ARMOR_POINTS, intactSum * cfg.heavy.protectionMultiplier);
+        };
+    }
+
+    /**
+     * Moltiplicatore dei consumi: quello del torso rotto se il torso e' montato e rotto, altrimenti 1; nel pesante, per
+     * {@code heavy.consumptionMultiplier} (design exoframe pesante §12.2).
+     */
     private double consumptionMultiplier(FrameState s) {
-        return mountedAndBroken(s, PieceSlot.TORSO) ? cfg.damage.brokenTorsoConsumptionMultiplier : 1.0;
+        double torso = mountedAndBroken(s, PieceSlot.TORSO) ? cfg.damage.brokenTorsoConsumptionMultiplier : 1.0;
+        return switch (s.build()) {
+            case STANDARD -> torso;
+            case HEAVY -> torso * cfg.heavy.consumptionMultiplier;
+        };
     }
 
     private static boolean conditionMet(ModuleType m, FrameContext ctx) {

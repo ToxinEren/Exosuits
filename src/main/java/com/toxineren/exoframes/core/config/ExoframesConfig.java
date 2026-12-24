@@ -22,6 +22,7 @@ public final class ExoframesConfig {
     public World world = new World();
     public Server server = new Server();
     public Station station = new Station();
+    public Heavy heavy = new Heavy();
 
     /** Configurazione con tutti i valori di specifica. */
     public static ExoframesConfig defaults() {
@@ -141,5 +142,25 @@ public final class ExoframesConfig {
         public double reachBlocks = 2.0;
         public String repairMaterialScrap = "minecraft:iron_ingot";
         public double repairUnitFraction = 0.25;
+    }
+
+    /**
+     * Telaio pesante: quante volte il telaio di oggi protegge, consuma e rallenta (design exoframe pesante §12.4). A
+     * 1,0 il pesante vale come il telaio di oggi, salvo il tetto della protezione. Li legge solo {@code FrameRules},
+     * sul server:
+     * <ul>
+     *   <li>{@code protectionMultiplier}: i punti di armatura dei pezzi integri, fino al tetto delle regole
+     *       ({@code FrameRules.HEAVY_MAX_ARMOR_POINTS}) e prima della riduzione a cella vuota (§12.1);</li>
+     *   <li>{@code consumptionMultiplier}: ogni consumo, cioe' attivita', moduli, salto e usi; con il torso rotto si
+     *       moltiplica ancora per {@code damage.brokenTorsoConsumptionMultiplier} (§12.2);</li>
+     *   <li>{@code speedPenaltyMultiplier}: la sola penalita' di base, {@code frame.baseSpeedPenalty}, fino al massimo
+     *       delle regole ({@code FrameRules.HEAVY_MAX_SPEED_PENALTY}); le gambe rotte e la cella vuota rallentano
+     *       quanto il telaio di oggi (§12.3).</li>
+     * </ul>
+     */
+    public static final class Heavy {
+        public double protectionMultiplier = 3.0;
+        public double consumptionMultiplier = 3.0;
+        public double speedPenaltyMultiplier = 3.0;
     }
 }

@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
  *       ammesso (un modpack puo' azzerare un consumo, es. quello da fermo);</li>
  *   <li>capacita' della cella, durabilita' massima dei livelli, RE per redstone del caricatore: devono essere
  *       &gt; 0 (con 0 la cella, il pezzo o il caricatore non avrebbero senso), altrimenti tornano al default;
- *       lo stesso vale per i moltiplicatori di protezione e la durata massima del jetpack;</li>
+ *       lo stesso vale per i moltiplicatori di protezione dei livelli, i tre moltiplicatori del telaio pesante
+ *       (heavy.*) e la durata massima del jetpack;</li>
  *   <li>tempi, slot e conteggi: se negativi tornano al default (0 e' ammesso dove ha senso);</li>
  *   <li>quote dei pezzi: ogni quota non finita o negativa torna al default; se la somma e' finita e &gt; 0 ma
  *       diversa da 1 vengono normalizzate a somma 1; se la somma e' 0 o non finita (overflow a +inf con quote
@@ -31,7 +32,8 @@ import java.util.regex.Pattern;
  *       &gt; 0: con 0 il caricatore non caricherebbe) e costi dei moduli &lt;= {@link #MAX_RATE}; RE per redstone
  *       del caricatore &lt;= {@link #MAX_RE_PER_REDSTONE}; secondi di attesa del cambio cella e dell'uscita
  *       (energy.cellSwapSeconds, frame.exitHoldSeconds) &lt;= {@link #MAX_HOLD_SECONDS}; moltiplicatore di consumo
- *       con il torso rotto e moltiplicatori di protezione dei livelli &lt;= {@link #MAX_MULTIPLIER}.</li>
+ *       con il torso rotto, moltiplicatori di protezione dei livelli e i tre moltiplicatori del telaio pesante
+ *       (design exoframe pesante §12.4) &lt;= {@link #MAX_MULTIPLIER}.</li>
  *   <li>distanza a cui la stazione trova un telaio (station.reachBlocks): fra {@link #MIN_REACH_BLOCKS} e
  *       {@link #MAX_REACH_BLOCKS}, estremi compresi; fuori, NaN o infinito torna al default.</li>
  *   <li>materiale che ripara i pezzi Rottame alla stazione (station.repairMaterialScrap): l'id di un oggetto nella
@@ -44,9 +46,9 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * <p>I limiti superiori tengono i conti della parte 3c lontani dal trabocco: con questi tetti i prodotti che il
- * codice calcola (ritmi in millesimi per tick moltiplicati per i moltiplicatori, secondi di attesa in tick, capacita'
- * e cariche sommate) restano sotto {@code Integer.MAX_VALUE}, e quelli che potrebbero superarlo si calcolano
- * comunque in {@code long}. Un file scritto a mano con un numero enorme non arriva mai a quei conti.
+ * codice calcola (secondi di attesa in tick, capacita' e cariche sommate) restano sotto {@code Integer.MAX_VALUE}, e
+ * quelli che possono superarlo (i millesimi di RE di un tick, con i moltiplicatori al massimo) si calcolano in
+ * {@code long}. Un file scritto a mano con un numero enorme non arriva mai a quei conti.
  *
  * <p>I messaggi sono in inglese (finiscono nei log dei server) e iniziano con il percorso del campo.
  */
@@ -68,7 +70,7 @@ public final class ConfigValidation {
     public static final int MAX_RE_PER_REDSTONE = 1_000_000;
     /** Secondi massimi di attesa per il cambio cella e per l'uscita dal telaio. */
     public static final int MAX_HOLD_SECONDS = 30;
-    /** Moltiplicatore massimo (consumo con il torso rotto, protezione dei livelli). */
+    /** Moltiplicatore massimo (consumo con il torso rotto, protezione dei livelli, i tre del telaio pesante). */
     public static final double MAX_MULTIPLIER = 10.0;
     /** Distanza minima, in blocchi, a cui la stazione trova un telaio. */
     public static final double MIN_REACH_BLOCKS = 0.5;
@@ -209,6 +211,18 @@ public final class ConfigValidation {
                     d.repairMaterialScrap);
             o.repairUnitFraction =
                     c.positive("station.repairUnitFraction", in.repairUnitFraction, d.repairUnitFraction, 1.0);
+        }
+
+        if (present(input.heavy, "heavy", c)) {
+            ExoframesConfig.Heavy in = input.heavy;
+            ExoframesConfig.Heavy d = defaults.heavy;
+            ExoframesConfig.Heavy o = out.heavy;
+            o.protectionMultiplier = c.positive("heavy.protectionMultiplier", in.protectionMultiplier,
+                    d.protectionMultiplier, MAX_MULTIPLIER);
+            o.consumptionMultiplier = c.positive("heavy.consumptionMultiplier", in.consumptionMultiplier,
+                    d.consumptionMultiplier, MAX_MULTIPLIER);
+            o.speedPenaltyMultiplier = c.positive("heavy.speedPenaltyMultiplier", in.speedPenaltyMultiplier,
+                    d.speedPenaltyMultiplier, MAX_MULTIPLIER);
         }
 
         return new ValidationResult(problems, out);

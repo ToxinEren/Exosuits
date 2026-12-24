@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.core.frame;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,6 +21,7 @@ import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.DoubleStream;
 import org.junit.jupiter.api.Test;
 
 class FrameRulesTest {
@@ -526,50 +528,177 @@ class FrameRulesTest {
         assertEquals(0, run(rules, s, Activity.WALK, meter, 20));
     }
 
-    /**
-     * Il bonus della portata e' della corporatura, qualunque siano energia e pezzi (design exoframe pesante §3.4):
-     * senza pezzi ne' cella, con sei pezzi e la cella vuota e con sei pezzi e la cella carica il pesante ha 1,25 sui
-     * blocchi e 1,5 sulle entita', il telaio di oggi 0 e 0, e gli altri undici componenti sono gli stessi.
-     */
-    @Test
-    void heavyAddsTheReachBonusWhateverTheEnergyAndPieces() {
-        assertOnlyTheReachBonusDiffers("no pieces nor cell", s -> {
-        });
-        assertOnlyTheReachBonusDiffers("six pieces and an empty cell", s -> {
-            for (PieceSlot slot : PieceSlot.values()) {
-                s.mount(scrap(slot));
-            }
-            s.insertCell(EnergyCell.empty(cfg.energy.cellCapacity));
-        });
-        assertOnlyTheReachBonusDiffers("six pieces and a charged cell", s -> {
-            for (PieceSlot slot : PieceSlot.values()) {
-                s.mount(scrap(slot));
-            }
-            s.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
-        });
+    /** I numeri che i tre moltiplicatori del pesante cambiano. */
+    private record Tripled(double protection, double speed, double consumption) {
+    }
+
+    /** Sei pezzi Rottame integri e la cella data, su un telaio senza pezzi. */
+    private void fit(FrameState s, EnergyCell cell) {
+        for (PieceSlot slot : PieceSlot.values()) {
+            s.mount(scrap(slot));
+        }
+        s.insertCell(cell);
+    }
+
+    /** Un telaio della corporatura data con sei pezzi Rottame e la cella piena. */
+    private FrameState fullScrapSet(FrameBuild build) {
+        FrameState s = new FrameState(cfg, build);
+        fit(s, EnergyCell.full(cfg.energy.cellCapacity));
+        return s;
     }
 
     /**
-     * Un pesante e un telaio di oggi preparati allo stesso modo: il pesante ha il bonus della portata, il telaio di
-     * oggi 0 esatto (con un bonus diverso da 0 i suoi attributi non sarebbero piu' quelli di oggi), e per il resto gli
-     * effetti sono uguali.
+     * Il pesante accanto al telaio di oggi (design exoframe pesante §12.5): cambiano la protezione, la velocita', i
+     * consumi e il bonus della portata, che e' della corporatura qualunque siano energia e pezzi (§3.4), e nient'altro.
      */
-    private void assertOnlyTheReachBonusDiffers(String what, Consumer<FrameState> prepare) {
+    @Test
+    void heavyDiffersFromTodayOnlyInItsOwnNumbers() {
+        assertHeavyAndToday("no pieces nor cell", s -> {
+        }, new Tripled(0, 0.165, 3), new Tripled(0, 0.255, 1));
+        assertHeavyAndToday("six pieces and an empty cell", s -> fit(s, EnergyCell.empty(cfg.energy.cellCapacity)),
+                new Tripled(15, 0.165, 3), new Tripled(7.5, 0.255, 1));
+        assertHeavyAndToday("six pieces and a full cell", s -> fit(s, EnergyCell.full(cfg.energy.cellCapacity)),
+                new Tripled(30, 0.55, 3), new Tripled(15, 0.85, 1));
+        assertHeavyAndToday("both legs broken and a full cell", s -> {
+            fit(s, EnergyCell.full(cfg.energy.cellCapacity));
+            breakPiece(s, PieceSlot.LEFT_LEG);
+            breakPiece(s, PieceSlot.RIGHT_LEG);
+        }, new Tripled(30, 0.397375, 3), new Tripled(10.5, 0.614125, 1));
+        assertHeavyAndToday("torso broken and a full cell", s -> {
+            fit(s, EnergyCell.full(cfg.energy.cellCapacity));
+            breakPiece(s, PieceSlot.TORSO);
+        }, new Tripled(30, 0.55, 3.75), new Tripled(10.5, 0.85, 1.25));
+    }
+
+    /**
+     * Un pesante e un telaio di oggi preparati allo stesso modo: ciascuno ha i numeri dati; il pesante ha il bonus
+     * della portata, il telaio di oggi 0 esatto (con un bonus diverso da 0 i suoi attributi non sarebbero piu' quelli
+     * di oggi); tutti gli altri effetti sono uguali.
+     */
+    private void assertHeavyAndToday(String what, Consumer<FrameState> prepare, Tripled heavyNumbers,
+            Tripled todayNumbers) {
         FrameState heavy = new FrameState(cfg, FrameBuild.HEAVY);
         FrameState today = new FrameState(cfg, FrameBuild.STANDARD);
         prepare.accept(heavy);
         prepare.accept(today);
         FrameEffects heavyFx = rules.evaluate(heavy);
         FrameEffects todayFx = rules.evaluate(today);
+        assertNumbers(what + ", today's frame", todayNumbers, todayFx);
+        assertNumbers(what + ", the heavy", heavyNumbers, heavyFx);
         assertEquals(1.25, heavyFx.blockReachBonus(), EPS, what + ": heavy block reach bonus");
         assertEquals(1.5, heavyFx.entityReachBonus(), EPS, what + ": heavy entity reach bonus");
         assertEquals(0.0, todayFx.blockReachBonus(), what + ": block reach bonus of today's frame");
         assertEquals(0.0, todayFx.entityReachBonus(), what + ": entity reach bonus of today's frame");
-        FrameEffects todayWithTheHeavyBonus = new FrameEffects(todayFx.speedMultiplier(), todayFx.canSprint(),
+        FrameEffects todayWithTheHeavysNumbers = new FrameEffects(heavyFx.speedMultiplier(), todayFx.canSprint(),
                 todayFx.fallDamageImmune(), todayFx.knockbackResistance(), todayFx.canSwim(),
-                todayFx.protectionPoints(), todayFx.toughness(), todayFx.enabledModules(),
-                todayFx.moduleMilliRePerTick(), todayFx.consumptionMultiplier(), todayFx.energyState(),
+                heavyFx.protectionPoints(), todayFx.toughness(), todayFx.enabledModules(),
+                todayFx.moduleMilliRePerTick(), heavyFx.consumptionMultiplier(), todayFx.energyState(),
                 heavyFx.blockReachBonus(), heavyFx.entityReachBonus());
-        assertEquals(todayWithTheHeavyBonus, heavyFx, what + ": the heavy's effects differ beyond the reach bonus");
+        assertEquals(todayWithTheHeavysNumbers, heavyFx, what + ": the heavy differs beyond its own numbers");
+    }
+
+    /** Protezione, velocita' e consumi degli effetti, tutti e tre nel messaggio se piu' d'uno e' sbagliato. */
+    private static void assertNumbers(String what, Tripled expected, FrameEffects fx) {
+        assertAll(what,
+                () -> assertEquals(expected.protection(), fx.protectionPoints(), EPS, "protection points"),
+                () -> assertEquals(expected.speed(), fx.speedMultiplier(), EPS, "speed multiplier"),
+                () -> assertEquals(expected.consumption(), fx.consumptionMultiplier(), EPS, "consumption multiplier"));
+    }
+
+    /**
+     * Il tetto di 30 punti del pesante viene prima della riduzione a cella vuota (design exoframe pesante §12.1): 30 e
+     * non 45 con sei pezzi, 15 e non 22,5 a cella vuota, ancora 30 senza il torso; sotto il tetto vale il per 3. Il
+     * telaio di oggi non ha un tetto.
+     */
+    @Test
+    void heavyProtectionStopsAtThirtyBeforeTheEmptyCell() {
+        FrameState s = fullScrapSet(FrameBuild.HEAVY);
+        assertEquals(30.0, rules.evaluate(s).protectionPoints(), EPS, "six pieces");
+        s.insertCell(EnergyCell.empty(cfg.energy.cellCapacity));
+        assertEquals(15.0, rules.evaluate(s).protectionPoints(), EPS, "six pieces and an empty cell");
+        s.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
+        s.unmount(PieceSlot.TORSO);
+        assertEquals(30.0, rules.evaluate(s).protectionPoints(), EPS, "no torso");
+        s.unmount(PieceSlot.HELMET);
+        assertEquals(24.75, rules.evaluate(s).protectionPoints(), EPS, "no torso nor helmet");
+        assertEquals(25, rules.evaluate(s).armorPoints(), "no torso nor helmet");
+
+        FrameState torsoOnly = new FrameState(cfg, FrameBuild.HEAVY);
+        torsoOnly.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
+        torsoOnly.mount(scrap(PieceSlot.TORSO));
+        assertEquals(13.5, rules.evaluate(torsoOnly).protectionPoints(), EPS, "torso only");
+        assertEquals(14, rules.evaluate(torsoOnly).armorPoints(), "torso only");
+
+        ExoframesConfig strongScrap = ExoframesConfig.defaults();
+        strongScrap.tiers.protectionMultiplier.put(Tier.SCRAP, 3.0);
+        FrameRules strongRules = new FrameRules(strongScrap);
+        assertEquals(45.0, strongRules.evaluate(fullScrapSet(FrameBuild.STANDARD)).protectionPoints(), EPS,
+                "today's frame with SCRAP at 3.0");
+        assertEquals(30.0, strongRules.evaluate(fullScrapSet(FrameBuild.HEAVY)).protectionPoints(), EPS,
+                "the heavy with SCRAP at 3.0");
+    }
+
+    /**
+     * La penalita' di base del pesante (design exoframe pesante §12.3): prima le quattro righe della tabella del
+     * design, base, moltiplicatore e velocita' con sei pezzi e la cella piena; poi, con ogni base e con un
+     * moltiplicatore da 1 in su, il pesante non e' mai piu' svelto del telaio di oggi e non va mai sotto zero.
+     */
+    @Test
+    void heavyBasePenaltyNeverMakesItFasterThanToday() {
+        double[][] rows = {{0.15, 3, 0.55}, {0.50, 3, 0.25}, {0.90, 3, 0.10}, {0.15, 0.5, 0.925}};
+        for (double[] row : rows) {
+            assertEquals(row[2], speed(FrameBuild.HEAVY, row[0], row[1]), EPS,
+                    "base penalty " + row[0] + ", multiplier " + row[1]);
+        }
+
+        for (double base : new double[] {0, 0.15, 0.5, 0.75, 0.9, 1}) {
+            for (double multiplier : new double[] {1, 3, 10}) {
+                String what = "base penalty " + base + ", multiplier " + multiplier;
+                double today = speed(FrameBuild.STANDARD, base, multiplier);
+                assertEquals(1.0 - base, today, EPS, what + ": today's frame");
+                double heavy = speed(FrameBuild.HEAVY, base, multiplier);
+                assertTrue(heavy >= 0.0 && heavy <= today, what + ": heavy " + heavy + ", today " + today);
+            }
+        }
+    }
+
+    /**
+     * La velocita' di un telaio con sei pezzi e la cella piena, con {@code frame.baseSpeedPenalty} e
+     * {@code heavy.speedPenaltyMultiplier} dati.
+     */
+    private double speed(FrameBuild build, double basePenalty, double multiplier) {
+        ExoframesConfig custom = ExoframesConfig.defaults();
+        custom.frame.baseSpeedPenalty = basePenalty;
+        custom.heavy.speedPenaltyMultiplier = multiplier;
+        return new FrameRules(custom).evaluate(fullScrapSet(build)).speedMultiplier();
+    }
+
+    /**
+     * I tre moltiplicatori del pesante vengono dalla config, ciascuno al suo posto, e il telaio di oggi non li legge
+     * (design exoframe pesante §12.4). Premessa: sono diversi fra loro e da 3, cosi' uno scambio o un numero fisso si
+     * vedono; con la protezione per 1,5 il tetto di 30 non si tocca.
+     */
+    @Test
+    void heavyReadsItsMultipliersFromTheConfig() {
+        ExoframesConfig custom = ExoframesConfig.defaults();
+        custom.heavy.protectionMultiplier = 1.5;
+        custom.heavy.consumptionMultiplier = 5.0;
+        custom.heavy.speedPenaltyMultiplier = 2.0;
+        assertEquals(4, DoubleStream.of(custom.heavy.protectionMultiplier, custom.heavy.consumptionMultiplier,
+                custom.heavy.speedPenaltyMultiplier, 3.0).distinct().count(), "the multipliers are not all different");
+        FrameRules customRules = new FrameRules(custom);
+
+        FrameState heavy = fullScrapSet(FrameBuild.HEAVY);
+        assertNumbers("the heavy", new Tripled(22.5, 0.70, 5), customRules.evaluate(heavy));
+        assertEquals(75, customRules.jump(heavy, meter()), "RE of a jump of the heavy");
+        heavy.installModule(PieceSlot.LEFT_LEG, ModuleType.SHOCKWAVE);
+        heavy.installModule(PieceSlot.RIGHT_LEG, ModuleType.SHOCKWAVE);
+        int before = heavy.cell().stored();
+        assertTrue(customRules.use(heavy, ModuleType.SHOCKWAVE), "shockwave refused");
+        assertEquals(1_000, before - heavy.cell().stored(), "RE of a shockwave of the heavy");
+
+        FrameState today = fullScrapSet(FrameBuild.STANDARD);
+        assertNumbers("today's frame", new Tripled(15, 0.85, 1), customRules.evaluate(today));
+        assertEquals(15, customRules.jump(today, meter()), "RE of a jump of today's frame");
     }
 }

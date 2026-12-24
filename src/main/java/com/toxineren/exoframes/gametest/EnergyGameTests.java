@@ -9,7 +9,9 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.FrameStateAccess;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.SuitSummary;
+import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.energy.EnergyCell;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameEffects;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
@@ -53,8 +55,8 @@ import net.minecraft.world.phys.Vec3;
  * Test in gioco del tick dell'energia (design §12.3): consumo da fermi, camminando e correndo, salti, teletrasporti,
  * cambio di dimensione, cavalcature, letti, creativa e spettatore. Tutto nello stesso tick del server: i tempi dati a
  * {@link SuitTick#tick} sono {@code now(helper)} piu' k, sempre in avanti; i numeri vengono dai valori predefiniti
- * della config (fermo 100, cammino 400, corsa 1000 millesimi di RE per tick, salto 15 RE). Le regole comuni e gli
- * aiuti stanno in {@link GameTestKit}.
+ * della config (fermo 100, cammino 400, corsa 1000 millesimi di RE per tick, salto 15 RE; il pesante tre volte tanto,
+ * design exoframe pesante §12.2). Le regole comuni e gli aiuti stanno in {@link GameTestKit}.
  */
 public final class EnergyGameTests {
     private static final Vec3 FEET = new Vec3(2.5, 1.0, 2.5);
@@ -106,6 +108,8 @@ public final class EnergyGameTests {
         add(tests, "firstEvaluationOfAnEmptyCellTellsWithoutSound",
                 EnergyGameTests::firstEvaluationOfAnEmptyCellTellsWithoutSound);
         add(tests, "improvementFromEmptyToLowIsSilent", EnergyGameTests::improvementFromEmptyToLowIsSilent);
+        add(tests, "heavyModifiersAreThreeTimesTodays", EnergyGameTests::heavyModifiersAreThreeTimesTodays);
+        add(tests, "heavyDrainsThreeTimesTodays", EnergyGameTests::heavyDrainsThreeTimesTodays);
         return tests;
     }
 
@@ -823,12 +827,73 @@ public final class EnergyGameTests {
     }
 
     /**
+     * I modificatori del pesante (design exoframe pesante §12.1, §12.3): con sei pezzi Rottame e la cella carica 30
+     * punti di armatura e velocita' -0,45 (15 e -0,15 nel telaio di oggi); a cella vuota 15 e -0,835 (8 e -0,745); di
+     * nuovo carico e senza il torso ancora 30, per il tetto (11).
+     */
+    private static void heavyModifiersAreThreeTimesTodays(GameTestHelper helper) {
+        long t0 = now(helper);
+        ServerPlayer p = prepared(helper, FEET, 5_000, t0, FrameBuild.HEAVY);
+        try {
+            assertModifiers(helper, p, "with six pieces and 5 000 RE", 30.0, -0.45);
+            setStored(p, 0);
+            SuitTick.tick(p, t0 + 1);
+            assertModifiers(helper, p, "at 0 RE", 15.0, -0.835);
+            setStored(p, 5_000);
+            helper.assertTrue(Compat.frameState().changeWorn(p, s -> s.unmount(PieceSlot.TORSO)),
+                    "taking the torso off was refused");
+            SuitTick.tick(p, t0 + 2);
+            assertModifiers(helper, p, "charged again and without the torso", 30.0, -0.45);
+        } finally {
+            leaveTestFrame(p);
+        }
+        helper.succeed();
+    }
+
+    /** I modificatori {@code frame_armor} e {@code frame_speed} del giocatore sono quelli dati. */
+    private static void assertModifiers(GameTestHelper helper, ServerPlayer player, String when, double armor,
+            double speed) {
+        OptionalDouble frameArmor = Compat.gameTests().frameModifier(player, "frame_armor");
+        OptionalDouble frameSpeed = Compat.gameTests().frameModifier(player, "frame_speed");
+        helper.assertTrue(frameArmor.equals(OptionalDouble.of(armor)) && frameSpeed.isPresent()
+                && Math.abs(frameSpeed.getAsDouble() - speed) < 1e-9, "frame_armor " + frameArmor + " and frame_speed "
+                        + frameSpeed + " " + when + ", expected " + armor + " and " + speed);
+    }
+
+    /**
+     * I consumi del pesante (design exoframe pesante §12.2): un secondo di cammino toglie 24 RE (300 millesimi della
+     * preparazione piu' 20 x 1200), e un salto da solo, nel suo tick, su un altro giocatore, 45; nel telaio di oggi 8 e
+     * 15.
+     */
+    private static void heavyDrainsThreeTimesTodays(GameTestHelper helper) {
+        long t0 = now(helper);
+        ServerPlayer walker = prepared(helper, new Vec3(1.5, 1.0, 1.5), 5_000, t0, FrameBuild.HEAVY);
+        ServerPlayer jumper = prepared(helper, new Vec3(1.5, 1.0, 5.5), 5_000, t0, FrameBuild.HEAVY);
+        try {
+            walk(walker, walker.position(), 0.2, t0, 1, 20);
+            jumper.awardStat(Stats.JUMP);
+            SuitTick.tick(jumper, t0 + 1);
+            helper.assertTrue(stored(walker) == 4_976 && stored(jumper) == 4_955, stored(walker)
+                    + " RE after walking and " + stored(jumper) + " RE after a jump, expected 4 976 and 4 955");
+        } finally {
+            leaveTestFrame(walker);
+            leaveTestFrame(jumper);
+        }
+        helper.succeed();
+    }
+
+    /**
      * Giocatore in sopravvivenza dentro un telaio Rottame con stored RE, e il tick di preparazione a t0: record creato,
      * 100 millesimi di riporto.
      */
     private static ServerPlayer prepared(GameTestHelper helper, Vec3 feet, int stored, long t0) {
+        return prepared(helper, feet, stored, t0, FrameBuild.STANDARD);
+    }
+
+    /** Come {@link #prepared(GameTestHelper, Vec3, int, long)}, con la corporatura data; nel pesante 300 di riporto. */
+    private static ServerPlayer prepared(GameTestHelper helper, Vec3 feet, int stored, long t0, FrameBuild build) {
         ServerPlayer player = Compat.gameTests().survivalPlayer(helper);
-        wearScrap(helper, player, feet, stored);
+        wearFrameAt(helper, player, scrapState(player, stored, build), feet);
         SuitTick.tick(player, t0);
         helper.assertTrue(SuitTick.hasRecord(player) && stored(player) == stored, "preparation tick failed");
         return player;

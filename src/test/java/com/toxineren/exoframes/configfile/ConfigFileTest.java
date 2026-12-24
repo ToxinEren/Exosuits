@@ -207,6 +207,33 @@ class ConfigFileTest {
     }
 
     @Test
+    void fileWithoutTheHeavySectionTakesItsDefaultsSilently() throws IOException {
+        // Il file scritto prima dei moltiplicatori del pesante (design exoframe pesante §12.4): i predefiniti di oggi
+        // senza la sezione heavy, indentati come li scrive ConfigFile.
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        JsonObject tree = gson.toJsonTree(ExoframesConfig.defaults()).getAsJsonObject();
+        assertNotNull(tree.remove("heavy"), "the defaults have no heavy section");
+        Files.writeString(file(), gson.toJson(tree), UTF_8);
+        byte[] before = Files.readAllBytes(file());
+
+        ConfigFile.Result r = ConfigFile.load(file());
+        assertTrue(r.problems().isEmpty(), r.problems().toString());
+        assertEquals(3.0, r.config().heavy.protectionMultiplier, 1e-12);
+        assertEquals(3.0, r.config().heavy.consumptionMultiplier, 1e-12);
+        assertEquals(3.0, r.config().heavy.speedPenaltyMultiplier, 1e-12);
+        assertDefaults(r.config());
+        assertFalse(r.wroteDefaults());
+        assertArrayEquals(before, Files.readAllBytes(file()));
+    }
+
+    @Test
+    void nullHeavySectionIsOneProblem() throws IOException {
+        ConfigFile.Result r = loadText("{\"heavy\": null}");
+        assertEquals(List.of("heavy: section missing, using defaults"), r.problems());
+        assertDefaults(r.config());
+    }
+
+    @Test
     void missingFieldTakesItsDefault() throws IOException {
         ConfigFile.Result r = loadText("{\"energy\": {\"walkPerSecond\": 5}}");
         assertTrue(r.problems().isEmpty(), r.problems().toString());

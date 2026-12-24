@@ -50,9 +50,11 @@
 #                 blocchi dagli occhi (4,455) 34 e' la prima delle inclinazioni provate (30, 32, 34) con i piedi del
 #                 pesante nello scatto: a 30 e a 32 escono dal bordo in basso (misurato su 1.21.1-neoforge)
 #   6. soffitti   (design exoframe pesante §10.2) i due soffitti e i tappeti; il pesante dalla prima partenza, W tenuto
-#                 3 s: in piedi passa sotto il soffitto a 5 (oltre x 29,5); dalla seconda, W tenuto 3 s: sopra i
-#                 tappeti, in piedi, si ferma al bordo (mai oltre x 24,05); Maiusc e W tenuti 8 s: accovacciato passa
-#                 (oltre x 29,5); "debug wear off"
+#                 5 s: in piedi passa sotto il soffitto a 5 (oltre x 29,5); dalla seconda, W tenuto 3 s: sopra i
+#                 tappeti, in piedi, si ferma al bordo (mai oltre x 24,05); Maiusc e W tenuti 12 s: accovacciato passa
+#                 (oltre x 29,5); "debug wear off". I tempi sono per la velocita' del pesante, 2,37 metri al secondo e
+#                 0,71 accovacciato (design exoframe pesante §12.5): con 3 s e con 8 passerebbe per pochi decimi di
+#                 blocco [calcolo]
 #   7. cella      in F2, rivolto a nord, "debug wear heavy scrap" e V tenuto 2 s: il pesante piazzato in F2, con la
 #                 cella verso sud; F1 rimostra l'interfaccia (sotto, le regole); dall'osservatore, di giorno, 8 s
 #                 dopo, quando la riga in chat di "debug wear" e il messaggio dell'uscita sono spariti, cella-giorno;
@@ -226,7 +228,7 @@
 #   mosso         nessuna riga "moved wrongly" in percorso/server.log: una guardia su uno scarto grosso, che in
 #                 sopravvivenza il server scrive quando la posizione mandata dal client sta, in orizzontale, a piu' di
 #                 0,25 blocchi da quella che calcola lui nello stesso tick. Non prova la grandezza del client, che da
-#                 fermo prova mira: il pesante cammina a 0,18 blocchi per tick e corre a 0,24, quindi un client con un
+#                 fermo prova mira: il pesante cammina a 0,12 blocchi per tick e corre a 0,15, quindi un client con un
 #                 riquadro sbagliato che urta resta sotto la soglia, e il server lo rimanda indietro senza scrivere
 #                 nulla. Rifiuta una riga "moved wrongly"
 # Il riquadro del client in movimento non ha un controllo che possa fallire, in nessuna delle tre esecuzioni: il server
@@ -268,8 +270,9 @@
 # posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
 # Dura circa sette minuti e mezzo a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate
-# 212, 86 e 110 s la A, la B e la C su 1.21.1-neoforge (426 s in tutto) e 213, 80 e 105 s su 1.20.1-fabric (419 s).
-# La prima esecuzione di una variante dopo un riavvio della macchina compila la variante e dura di piu': 489, 109 e
+# 222, 84 e 112 s la A, la B e la C su 1.21.1-neoforge (438 s in tutto). Le misure che seguono sono di quando la A, con
+# i tempi di prima sotto i soffitti, durava 6 s di meno: 213, 80 e 105 s su 1.20.1-fabric (419 s), e la prima
+# esecuzione di una variante dopo un riavvio della macchina, che compila la variante e dura di piu', 489, 109 e
 # 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i demoni di Gradle freddi), 277, 118 e 150 s su
 # 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246, 104 e 134 s su 1.21.1-fabric (514 s); i
 # controlli circa 30 s. I riquadri e i rapporti misurati sono uguali sulle quattro varianti in cio' che i controlli ne
@@ -442,11 +445,11 @@ steps_a=(
     # accovacciato passa
     "fill 24 -55 -3 28 -55 3 minecraft:glass" "fill 24 -55 7 28 -55 13 minecraft:glass"
     "fill 24 -60 7 28 -60 13 minecraft:white_carpet"
-    "tp $u 22.5 -60 0.5 -90 0" "$W heavy scrap" "@attendi 2" "@tieni w 3"
+    "tp $u 22.5 -60 0.5 -90 0" "$W heavy scrap" "@attendi 2" "@tieni w 5"
     "execute if entity @a[name=$u,x=29.5,y=-61,z=-2,dx=20,dy=3,dz=4]"
     "tp $u 22.5 -60 10.5 -90 0" "@attendi 1" "@tieni w 3"
     "execute unless entity @a[name=$u,x=24.05,y=-61,z=6,dx=20,dy=3,dz=8]"
-    "@tieni shift+w 8" "execute if entity @a[name=$u,x=29.5,y=-61,z=8,dx=20,dy=3,dz=4]" "$W off"
+    "@tieni shift+w 12" "execute if entity @a[name=$u,x=29.5,y=-61,z=8,dx=20,dy=3,dz=4]" "$W off"
     # 7. la cella: il pesante lasciato con V in F2, guardato da dietro con l'interfaccia visibile (vedi il commento di
     # testa), di giorno, quando chat e barra delle azioni sono vuote, e nella scatola buia, da cui si esce prima della
     # fine

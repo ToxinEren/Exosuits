@@ -65,6 +65,9 @@ class ExoframesConfigTest {
         assertEquals(2.0, cfg.station.reachBlocks, 1e-9);
         assertEquals("minecraft:iron_ingot", cfg.station.repairMaterialScrap);
         assertEquals(0.25, cfg.station.repairUnitFraction, 1e-9);
+        assertEquals(3.0, cfg.heavy.protectionMultiplier, 1e-9);
+        assertEquals(3.0, cfg.heavy.consumptionMultiplier, 1e-9);
+        assertEquals(3.0, cfg.heavy.speedPenaltyMultiplier, 1e-9);
     }
 
     @Test
@@ -373,6 +376,36 @@ class ExoframesConfigTest {
             ConfigValidation.ValidationResult kept = ConfigValidation.validate(atLimit);
             assertTrue(kept.problems().isEmpty(), f.field() + " " + kept.problems());
             assertEquals(f.max(), f.get().apply(kept.normalized()), 1e-12, f.field());
+        }
+    }
+
+    /** I tre moltiplicatori del pesante, ciascuno per conto suo (design exoframe pesante §12.4). */
+    @Test
+    void heavyMultipliersStayAboveZeroAndAtMostTen() {
+        List<Bounded> fields = List.of(
+                new Bounded("heavy.protectionMultiplier", (c, v) -> c.heavy.protectionMultiplier = v,
+                        c -> c.heavy.protectionMultiplier, 10.0, 10.5),
+                new Bounded("heavy.consumptionMultiplier", (c, v) -> c.heavy.consumptionMultiplier = v,
+                        c -> c.heavy.consumptionMultiplier, 10.0, 10.5),
+                new Bounded("heavy.speedPenaltyMultiplier", (c, v) -> c.heavy.speedPenaltyMultiplier = v,
+                        c -> c.heavy.speedPenaltyMultiplier, 10.0, 10.5));
+        for (Bounded f : fields) {
+            for (double kept : new double[] {0.001, 1.0, f.max()}) {
+                ExoframesConfig cfg = ExoframesConfig.defaults();
+                f.set().accept(cfg, kept);
+                ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+                assertTrue(result.problems().isEmpty(), f.field() + " " + kept + " " + result.problems());
+                assertEquals(kept, f.get().apply(result.normalized()), 1e-12, f.field());
+            }
+
+            for (double invalid : new double[] {0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY, f.over()}) {
+                ExoframesConfig cfg = ExoframesConfig.defaults();
+                f.set().accept(cfg, invalid);
+                ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+                assertEquals(3.0, f.get().apply(result.normalized()), 1e-12, f.field() + " " + invalid);
+                assertEquals(List.of(f.field() + ": " + invalid + " is invalid (must be "
+                        + (invalid == f.over() ? "<= 10.0" : "> 0") + "), using default 3.0"), result.problems());
+            }
         }
     }
 

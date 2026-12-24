@@ -9,8 +9,10 @@ import java.util.Optional;
  * ({@link #HEAVY}). Nasce con lo stato del telaio e non cambia mai ({@link FrameState#build()}). Qui stanno i numeri
  * che servono al server o ai due lati (§2.5): ingombro e occhi di chi lo indossa, culling, portata, telaio piazzato e i
  * confini del clic che lo smonta a mano (§12.6); quelli del solo disegno stanno in una tabella del client.
- * {@link #STANDARD} ha le costanti di oggi, calcolate con la stessa espressione (§2.6). Nessun numero viene dalla
- * config: server e client devono avere per forza gli stessi (§2.4).
+ * {@link #STANDARD} ha le costanti di oggi, calcolate con la stessa espressione (§2.6). I numeri di questa tabella non
+ * vengono dalla config: server e client devono avere per forza gli stessi (§2.4). I tre moltiplicatori del pesante
+ * (protezione, consumi e rallentamento), che servono al solo server, stanno nella sezione {@code heavy} della config
+ * (§12.4).
  * <p>
  * Le altezze sono {@code float}, calcolate come il gioco: l'altezza o gli occhi del giocatore vanilla nella posa, per
  * il fattore verticale {@link #heightScale()}. A carponi e a nuoto il gioco fa lo stesso con 0,6 e 0,4.
