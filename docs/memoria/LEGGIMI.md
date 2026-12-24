@@ -10,15 +10,16 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (24/12, 03:46 UTC)
+## Dove siamo (24/12, 06:55 UTC)
 
 **La 4p-2 "Fabbricarlo, e la stazione" è in esecuzione** sul ramo `m4p2-banco` (nato il 23/12 da `43b0e26`): da qui la memoria sta su questo ramo. Il proprietario, il 23/12 alle 22:44 UTC: "limite resettato riparti lavora tutta la notte e domani mattina alle 9 fammi un resoconto", cioè il resoconto il 24/12 alle 08:00 UTC.
 
 - **Il piano**: `docs/superpowers/plans/2026-12-24-m4p2-fabbricarlo-e-la-stazione.md` (tredici task: 1, 2, 3, 4, 5a, 5b, 6a, 6b, 7, 8, 9, 10a, 10b; rivisto: 0 Critical, 3 Important, 5 Minor, tutti applicati). Si può dividere in due unioni dopo il 5b. Il design: pesante §12 e §6.2 (`25a64bc`). La ricognizione: `docs/superpowers/specs/ricognizioni/2026-12-24-m4p2.md`.
 - **Il registro**: `.superpowers/sdd/2026-12-24-m4p2-fabbricarlo-e-la-stazione/progress.md` (fuori da git), con la tabella dei conflitti; i modelli degli incarichi in `modelli/`. Le dieci decisioni di chi coordina ("Ruling 4p2-1" a "4p2-10") in `.superpowers/sdd/m4p2-preparazione/registro.md` e nel design §12.
 - **Da dire al proprietario nel resoconto**: la protezione per 3 con il massimo del gioco (30 punti), con il rovescio (il torso rotto non si vede) e l'alternativa per 2; i tre moltiplicatori nella config (sezione `heavy`); l'elmo in coda alla fascia di mezzo; le luci spente nella 4p-2, di giorno e di notte; il campo visivo a 54 gradi (domanda 12, aperta, con la proposta di toglierlo).
-- **Task chiusi**: 1 (anteprima a 22 px, il cancello passa sulle quattro varianti), 2 (ricette, scheda, icona), 3 (piazzarlo dall'oggetto, ricerca dall'alto), 4 (stazione con un pesante, fasce del clic), 5a (il per 3), 5b (riquadro del client in movimento), 6a (luci spente: dati e disegno), tutti con la revisione pulita. Conti: 497 JUnit e 310 test in mondo. Poi 6b, 7, 8, 9, 10a, 10b.
-- **Dopo il 6a chi coordina guarda gli scatti delle luci spente** e decide: si tiene il ridisegno scuro (0x383838) o si salta la passata.
+- **Task chiusi**: 1 (anteprima a 22 px, il cancello passa sulle quattro varianti), 2 (ricette, scheda, icona), 3 (piazzarlo dall'oggetto, ricerca dall'alto), 4 (stazione con un pesante, fasce del clic), 5a (il per 3), 5b (riquadro del client in movimento), 6a (luci spente: dati e disegno), 6b (le luci spente provate in mondo e nel client vero), tutti con la revisione pulita. Conti: 497 JUnit e 312 test in mondo. Poi 7, 8, 9, 10a, 10b.
+- **Il ridisegno scuro delle luci spente si tiene** (0x383838, deciso dopo il 6a): di giorno sembra vetro scuro, al buio sparisce.
+- **Il mondo dei test di Forge 1.20.1 non e' piu' casuale** (6b): prima prendeva il mondo da `server.properties` senza sovrascriverlo, e una miniera abbandonata vicino allo spawn faceva fallire a volte tre test della tramoggia; ora piatto, seme 0, niente strutture, come le altre tre varianti (`build.gradle.kts`, task `cleanGameTestWorld`).
 
 **La 4p-1 "Dentro e fuori dal pesante" è finita e sta su `main`** (`383a0e4`, 22/12 alle 20:05 UTC, con il permesso del 17/12; la prima metà era arrivata a `8594e14` il 18/12).
 
