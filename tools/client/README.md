@@ -364,7 +364,8 @@ Misurato nella sessione cloud (4 processori, 15 GB), a cache calde: circa un min
 ## Messaggi innocui nei log
 
 - `UnknownHostException` o errori di connessione verso `sessionserver.mojang.com` e `api.minecraftservices.com`, `Failed to request yggdrasil public key`, `Couldn't look up profile properties`, `Ignoring chat session ... missing Services public key`: account offline di sviluppo.
-- `Error starting SoundSystem. Turning off sounds & music`, `Failed to open OpenAL device`, `Missing sound for event`: niente audio.
+- `Error starting SoundSystem. Turning off sounds & music`, `Failed to open OpenAL device`: niente audio.
+- `Missing sound for event: minecraft:item.goat_horn.play` e `Missing sound for event: minecraft:entity.goat.screaming.horn_break`: due suoni che il gioco base nomina e non ha nel suo `sounds.json`, su 1.20.1 e su 1.21.1. Le due righe non dipendono dall'audio che manca: il gioco le scrive prima di aprirlo, a ogni caricamento delle risorse (all'avvio e dopo F3+T), quindi ci sono anche su un PC.
 - `Reference map 'geckolib.refmap.json' for geckolib.mixins.json could not be read. If this is a development environment you can ignore this message`: GeckoLib in sviluppo; non nomina il mod, quindi `log-check.txt` non la prende.
 - Su NeoForge: `Attempted to select a dependency jar for JarJar which was passed in as source: library:mixinextras.neoforge`: ambiente di sviluppo; non nomina il mod.
 - `Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2`: avviso del gioco base su 1.20.1 e su 1.21.1, a ogni caricamento delle risorse: all'avvio e dopo una ricarica (F3+T), quindi due volte nell'esecuzione A di `m4d_shots.sh`.
