@@ -319,15 +319,7 @@ if [ "$#" -ne 2 ]; then
 fi
 variant=$1
 out=$2
-# Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche senza l'esecuzione.
-case "$variant" in
-    1.20.1-forge | 1.20.1-fabric | 1.21.1-fabric | 1.21.1-neoforge) ;;
-    *)
-        echo "ERRORE: variante sconosciuta '$variant' (varianti: 1.20.1-forge 1.20.1-fabric 1.21.1-fabric" \
-            "1.21.1-neoforge)" >&2
-        exit 2
-        ;;
-esac
+SOLO=${M4P1_SOLO_CONTROLLI:-}
 u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
@@ -424,6 +416,12 @@ EDGE_MAX=23.61
 EDGE_Y=-60.0000
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
+
+# Lo scheletro comune delle sequenze, gli aiuti delle misure e quelli del braccio, che vogliono COVER_MIN, COVER_MAX e
+# SAME_FACTOR gia' impostate. Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche in "solo
+# controlli".
+source "$here/measure_lib.sh" || exit 2
+known_variant "$variant" || exit 2
 
 # --- passi ----------------------------------------------------------------------------------------------------------
 W="execute as $u run exoframe debug wear" # seguito da "heavy scrap", "heavy bare", "scrap" o "off"
@@ -626,89 +624,30 @@ AIM_TARGETS=(
 )
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
-problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
-if [ "${M4P1_SOLO_CONTROLLI:-}" != 1 ]; then
+if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4p1"
-    # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi o gli scatti di
-    # un'altra esecuzione, e se la B o la C non partono i controlli non girano sugli scatti del mancino o sui log del
-    # percorso di una volta prima
-    rm -f "$out/log-check.txt" "$out/mancino/log-check.txt" "$out/percorso/log-check.txt" "$out/percorso/client.log" \
-        "$out/percorso/server.log"
-    for s in "${shots_a[@]}"; do rm -f "$out/$s.png"; done
-    for s in "${shots_b[@]}"; do rm -f "$out/mancino/$s.png"; done
-    # run <nome> <mano> <vista piatta> <animali> <riga della mira> <cartella> <passi...>: un'esecuzione di
-    # client_shot.sh con i valori di EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG
-    # dati qui, qualunque valore abbiano nell'ambiente
-    run() {
-        local name=$1 hand=$2 plain=$3 animals=$4 aim=$5 dir=$6 code
-        shift 6
-        EXO_SHOT_MAIN_HAND=$hand EXO_SHOT_PLAIN_VIEW=$plain EXO_SHOT_SPAWN_ANIMALS=$animals EXO_SHOT_AIM_LOG=$aim \
-            bash "$here/client_shot.sh" "$variant" "$dir" "$@"
-        code=$?
-        [ "$code" -eq 0 ] && return 0
-        if [ -s "$dir/log-check.txt" ]; then
-            problems+=("esecuzione $name: avvisi del mod fuori elenco in $dir/log-check.txt")
-        else
-            problems+=("esecuzione $name: client_shot.sh e' uscito con $code")
-        fi
-        return 1
-    }
-    run A right true false false "$out" "${steps_a[@]}" && run B left true false false "$out/mancino" "${steps_b[@]}" \
-        && run C right false true true "$out/percorso" "${steps_c[@]}"
+    fresh "$out" "${shots_a[@]}"
+    fresh "$out/mancino" "${shots_b[@]}"
+    fresh "$out/percorso"
+    # via anche i log del percorso di un'altra volta: li leggono i controlli della C
+    rm -f "$out/percorso/client.log" "$out/percorso/server.log"
+    EXO_SHOT_MAIN_HAND=right EXO_SHOT_PLAIN_VIEW=true EXO_SHOT_SPAWN_ANIMALS=false EXO_SHOT_AIM_LOG=false \
+        run_shots A "$out" "${steps_a[@]}" \
+        && EXO_SHOT_MAIN_HAND=left EXO_SHOT_PLAIN_VIEW=true EXO_SHOT_SPAWN_ANIMALS=false EXO_SHOT_AIM_LOG=false \
+            run_shots B "$out/mancino" "${steps_b[@]}" \
+        && EXO_SHOT_MAIN_HAND=right EXO_SHOT_PLAIN_VIEW=false EXO_SHOT_SPAWN_ANIMALS=true EXO_SHOT_AIM_LOG=true \
+            run_shots C "$out/percorso" "${steps_c[@]}"
 else
-    # solo i controlli, per ciascuna esecuzione: client_shot.sh toglie log-check.txt all'inizio e lo scrive in fondo,
-    # quindi senza il file l'esecuzione si e' fermata prima e i suoi log non li ha letti nessuno; gli avvisi del mod
-    # dell'esecuzione che ha fatto gli scatti fanno fallire lo stesso
-    logs_read() { # logs_read <nome> <cartella>
-        if [ ! -f "$2/log-check.txt" ]; then
-            problems+=("esecuzione $1: manca $2/log-check.txt, l'esecuzione non e' arrivata al controllo dei log")
-        elif [ -s "$2/log-check.txt" ]; then
-            problems+=("esecuzione $1: avvisi del mod fuori elenco in $2/log-check.txt")
-        fi
-    }
     logs_read A "$out"
     logs_read B "$out/mancino"
     logs_read C "$out/percorso"
 fi
 
 # --- controlli sugli scatti -----------------------------------------------------------------------------------------
-missing=()
-for s in "${shots_a[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
-for s in "${shots_b[@]}"; do [ -f "$out/mancino/$s.png" ] || missing+=("mancino/$s"); done
-
-# Gli aiuti delle misure (take_measure, val, box, inside, verdict), l'elenco failed e gli aiuti del braccio, gli stessi
-# di m3d_shots.sh (criteria_bc, lower_right, lower_left, not_base_arm, con le attese CRITERIA, RIGHT, LEFT e SAME, che
-# leggono COVER_MIN, COVER_MAX e SAME_FACTOR qui sopra): tools/client/measure_lib.sh.
-source "$here/measure_lib.sh" || exit 2
 # ratio <a> <b>: a / b con due decimali, "-" se b non e' positivo.
 ratio() { awk -v a="$1" -v b="$2" 'BEGIN { if (b > 0) printf "%.2f", a / b; else printf "-" }'; }
 # between <a> <b> <min> <max>: a / b fra min e max centesimi, estremi compresi (b positivo).
 between() { [ "$2" -gt 0 ] && [ $(($1 * 100)) -ge $(($3 * $2)) ] && [ $(($1 * 100)) -le $(($4 * $2)) ]; }
-# near <tolleranza> <d>...: ogni scarto dato e' al piu' la tolleranza, in pixel, in un verso o nell'altro.
-near() {
-    local tol=$1 d
-    shift
-    for d in "$@"; do [ "${d#-}" -le "$tol" ] || return 1; done
-}
-# rect_of <LxA+X+Y>: larghezza, altezza, X e Y del rettangolo in RL, RA, RX e RY.
-rect_of() { IFS='x+' read -r RL RA RX RY <<<"$1"; }
-# close <a> <b>: a dista da b al piu' un ventesimo di b.
-close() {
-    local d=$(($1 - $2))
-    [ "${d#-}" -le $(($2 / 20)) ]
-}
-# judge <nome> <0 se il resto vale> <0 se il riquadro vale> <riquadro> <misure> <atteso> <misurato>: la riga del
-# controllo; con il riquadro ancora vuoto (da misurare) il controllo e' KO e la riga dice il riquadro misurato e se il
-# resto del controllo vale.
-judge() {
-    local name=$1 rest=$2 rect=$3 value=$4 got=$5 want=$6 measured=$7 state=KO
-    if [ -z "$value" ]; then
-        [ "$rest" -eq 0 ] && state=ok
-        verdict "$name" 1 "$got" "$want; il riquadro e' da misurare: misurato $measured, il resto del controllo $state"
-    else
-        verdict "$name" $((rest || rect)) "$got" "$want"
-    fi
-}
 # Gli scatti dell'esecuzione B.
 mancino="$out/mancino"
 
@@ -938,26 +877,12 @@ course_checks() {
     verdict bordo "$good" "$edge" "$want diversa da $EDGE_Y"
 }
 
-if [ "${#missing[@]}" -eq 0 ]; then
-    checks
-elif [ "${#problems[@]}" -eq 0 ]; then
-    problems+=("mancano gli scatti: ${missing[*]}")
-fi
+want_shots "$out" "" "${shots_a[@]}"
+want_shots "$out/mancino" mancino/ "${shots_b[@]}"
+run_checks checks
 if [ -f "$percorso/client.log" ] && [ -f "$percorso/server.log" ]; then
     course_checks
 elif [ "${#problems[@]}" -eq 0 ]; then
     problems+=("mancano i log dell'esecuzione C: $percorso/client.log e server.log")
 fi
-[ "${#failed[@]}" -eq 0 ] || problems+=("controlli falliti: ${failed[*]}")
-
-if [ "${#problems[@]}" -eq 0 ]; then
-    if [ "${M4P1_SOLO_CONTROLLI:-}" = 1 ]; then
-        echo "OK $variant: scatti in $out (esecuzione saltata, solo i controlli)"
-    else
-        echo "OK $variant: scatti in $out"
-    fi
-    exit 0
-fi
-reason=$(printf '%s; ' "${problems[@]}")
-echo "FAIL $variant: ${reason%; }" >&2
-exit 1
+finish "$out"

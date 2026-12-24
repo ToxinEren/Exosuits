@@ -77,7 +77,10 @@
 # 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se l'esecuzione A fallisce la B non
 # parte; i controlli girano solo se ci sono tutti e sedici gli scatti. Con M3D_SOLO_CONTROLLI=1 lo script salta le
 # due esecuzioni e rifa' i controlli sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il
-# client). Uscita 2: uso sbagliato.
+# client): un log-check.txt non vuoto nella cartella o in <cartella>/mancino fa fallire anche cosi', e anche uno che
+# manca (quell'esecuzione non e' arrivata al controllo dei log); la riga finale e' "OK <variante>: scatti in <cartella>
+# (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima
+# di ogni altra cosa (e anche con M3D_SOLO_CONTROLLI=1).
 #
 # Dura circa tre minuti e mezzo a cache calde (misurati 196-225 s sulle quattro varianti: 106-119 s l'esecuzione A,
 # 71-86 s la B; 232 s una volta, la prima sequenza dopo una build). Le misure sono uguali al pixel sulle quattro
@@ -110,6 +113,7 @@ if [ "$#" -ne 2 ]; then
 fi
 variant=$1
 out=$2
+SOLO=${M3D_SOLO_CONTROLLI:-}
 u=${EXO_SHOT_USER:-Exo}
 
 # --- soglie ---------------------------------------------------------------------------------------------------------
@@ -163,6 +167,12 @@ MIRROR_TOL=12
 # Il primo passo di ogni esecuzione: vedi il commento di testa.
 FIRST_WAIT=12
 
+# Lo scheletro comune delle sequenze, gli aiuti delle misure e quelli del braccio, che vogliono COVER_MIN, COVER_MAX e
+# SAME_FACTOR gia' impostate. Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche in "solo
+# controlli".
+source "$here/measure_lib.sh" || exit 2
+known_variant "$variant" || exit 2
+
 # --- passi ----------------------------------------------------------------------------------------------------------
 INV="effect give $u minecraft:invisibility 30 0 true"
 VIS="effect clear $u minecraft:invisibility"
@@ -205,40 +215,20 @@ shots_a=(base-prima base-senza braccio-rottame tuta-senza braccio-nudo nudo-senz
 shots_b=(base-mancino base-senza braccio-mancino tuta-senza)
 
 # --- le due esecuzioni ----------------------------------------------------------------------------------------------
-problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
-if [ "${M3D_SOLO_CONTROLLI:-}" != 1 ]; then
+if [ "$SOLO" != 1 ]; then
     echo "=== $variant m3d"
-    # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi di un'altra
-    # esecuzione, e se la B non parte i controlli non girano sugli scatti del mancino di una volta prima
-    rm -f "$out/log-check.txt" "$out/mancino/log-check.txt"
-    for s in "${shots_b[@]}"; do rm -f "$out/mancino/$s.png"; done
-    run() { # run <nome> <mano> <cartella> <passi...>
-        local name=$1 hand=$2 dir=$3 code
-        shift 3
-        EXO_SHOT_MAIN_HAND=$hand bash "$here/client_shot.sh" "$variant" "$dir" "$@"
-        code=$?
-        [ "$code" -eq 0 ] && return 0
-        if [ -s "$dir/log-check.txt" ]; then
-            problems+=("esecuzione $name: avvisi del mod fuori elenco in $dir/log-check.txt")
-        else
-            problems+=("esecuzione $name: client_shot.sh e' uscito con $code")
-        fi
-        return 1
-    }
-    run A right "$out" "${steps_a[@]}" && run B left "$out/mancino" "${steps_b[@]}"
+    fresh "$out" "${shots_a[@]}"
+    fresh "$out/mancino" "${shots_b[@]}"
+    EXO_SHOT_MAIN_HAND=right run_shots A "$out" "${steps_a[@]}" \
+        && EXO_SHOT_MAIN_HAND=left run_shots B "$out/mancino" "${steps_b[@]}"
+else
+    logs_read A "$out"
+    logs_read B "$out/mancino"
 fi
 
 # --- controlli sugli scatti -----------------------------------------------------------------------------------------
-missing=()
-for s in "${shots_a[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
-for s in "${shots_b[@]}"; do [ -f "$out/mancino/$s.png" ] || missing+=("mancino/$s"); done
-
 a="$out"
 b="$out/mancino"
-# Gli aiuti delle misure (take_measure, val, box, inside, verdict), l'elenco failed e gli aiuti del braccio
-# (criteria_bc, lower_right, lower_left, not_base_arm, con le attese CRITERIA, RIGHT, LEFT e SAME, che leggono
-# COVER_MIN, COVER_MAX e SAME_FACTOR qui sopra): tools/client/measure_lib.sh.
-source "$here/measure_lib.sh" || exit 2
 
 checks() {
     local m1 m2 m3 good pct w ref want
@@ -354,17 +344,7 @@ checks() {
         "$want; ogni lato del riquadro specchiato entro $MIRROR_TOL pixel"
 }
 
-if [ "${#missing[@]}" -eq 0 ]; then
-    checks
-    [ "${#failed[@]}" -eq 0 ] || problems+=("controlli falliti: ${failed[*]}")
-elif [ "${#problems[@]}" -eq 0 ]; then
-    problems+=("mancano gli scatti: ${missing[*]}")
-fi
-
-if [ "${#problems[@]}" -eq 0 ]; then
-    echo "OK $variant: scatti in $out"
-    exit 0
-fi
-reason=$(printf '%s; ' "${problems[@]}")
-echo "FAIL $variant: ${reason%; }" >&2
-exit 1
+want_shots "$out" "" "${shots_a[@]}"
+want_shots "$out/mancino" mancino/ "${shots_b[@]}"
+run_checks checks
+finish "$out"

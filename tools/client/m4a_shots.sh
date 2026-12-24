@@ -194,10 +194,10 @@
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
 # solo se ci sono tutti e sedici gli scatti. Con M4A_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
 # sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non vuoto
-# nella cartella fa fallire anche cosi', e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata,
-# solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e
-# anche con M4A_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria).
-# Istruzioni in tools/client/README.md.
+# nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata al controllo dei log); la
+# riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato,
+# anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con M4A_SOLO_CONTROLLI=1). Le variabili
+# d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -220,15 +220,11 @@ if [ "$#" -ne 2 ]; then
 fi
 variant=$1
 out=$2
-# Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche senza l'esecuzione.
-case "$variant" in
-    1.20.1-forge | 1.20.1-fabric | 1.21.1-fabric | 1.21.1-neoforge) ;;
-    *)
-        echo "ERRORE: variante sconosciuta '$variant' (varianti: 1.20.1-forge 1.20.1-fabric 1.21.1-fabric" \
-            "1.21.1-neoforge)" >&2
-        exit 2
-        ;;
-esac
+SOLO=${M4A_SOLO_CONTROLLI:-}
+# Lo scheletro comune delle sequenze e gli aiuti delle misure. Una variante che non e' delle quattro esce con 2 prima di
+# ogni altra cosa, anche in "solo controlli".
+source "$here/measure_lib.sh" || exit 2
+known_variant "$variant" || exit 2
 u=${EXO_SHOT_USER:-Exo}
 
 # --- soglie ---------------------------------------------------------------------------------------------------------
@@ -356,34 +352,15 @@ shots=(stazione-posata nessun-telaio stazione-aperta girata suggerimento-torso s
     prima-della-risposta risposta risposta-finita montato risposta-lucchetto sbloccato bloccato rinforzato telaio-tolto)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
-problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
-if [ "${M4A_SOLO_CONTROLLI:-}" != 1 ]; then
+if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4a"
-    # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi o gli scatti di
-    # un'altra esecuzione
-    rm -f "$out/log-check.txt"
-    for s in "${shots[@]}"; do rm -f "$out/$s.png"; done
-    bash "$here/client_shot.sh" "$variant" "$out" "${steps[@]}"
-    code=$?
-    if [ "$code" -ne 0 ]; then
-        if [ -s "$out/log-check.txt" ]; then
-            problems+=("avvisi del mod fuori elenco in $out/log-check.txt")
-        else
-            problems+=("client_shot.sh e' uscito con $code")
-        fi
-    fi
-elif [ -s "$out/log-check.txt" ]; then
-    # solo i controlli: gli avvisi del mod dell'esecuzione che ha fatto gli scatti fanno fallire lo stesso
-    problems+=("avvisi del mod fuori elenco in $out/log-check.txt")
+    fresh "$out" "${shots[@]}"
+    run_shots "" "$out" "${steps[@]}"
+else
+    logs_read "" "$out"
 fi
 
 # --- controlli sugli scatti -----------------------------------------------------------------------------------------
-missing=()
-for s in "${shots[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
-
-# Gli aiuti delle misure (take_measure, val, box, inside, verdict) e l'elenco failed: tools/client/measure_lib.sh.
-source "$here/measure_lib.sh" || exit 2
-
 checks() {
     local m1 m2 m3 m4 good want front_width side_width drop
     local open="$out/stazione-aperta.png" turned="$out/girata.png" chosen="$out/scelta-torso.png"
@@ -479,21 +456,6 @@ checks() {
     verdict risposta "$good" "slot occupato $m1; lucchetto $m2; finita $m3" "$want"
 }
 
-if [ "${#missing[@]}" -eq 0 ]; then
-    checks
-    [ "${#failed[@]}" -eq 0 ] || problems+=("controlli falliti: ${failed[*]}")
-elif [ "${#problems[@]}" -eq 0 ]; then
-    problems+=("mancano gli scatti: ${missing[*]}")
-fi
-
-if [ "${#problems[@]}" -eq 0 ]; then
-    if [ "${M4A_SOLO_CONTROLLI:-}" = 1 ]; then
-        echo "OK $variant: scatti in $out (esecuzione saltata, solo i controlli)"
-    else
-        echo "OK $variant: scatti in $out"
-    fi
-    exit 0
-fi
-reason=$(printf '%s; ' "${problems[@]}")
-echo "FAIL $variant: ${reason%; }" >&2
-exit 1
+want_shots "$out" "" "${shots[@]}"
+run_checks checks
+finish "$out"

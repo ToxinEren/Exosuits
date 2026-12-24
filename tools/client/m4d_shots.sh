@@ -121,11 +121,11 @@
 # <variante>: ..." su stderr (uscita 1). I controlli girano solo se ci sono tutti gli scatti. Con M4D_SOLO_CONTROLLI=1
 # lo script salta le esecuzioni e rifa' i controlli sugli scatti e sul client.log che la cartella ha gia' (per fissare
 # le soglie senza riavviare il client): un log-check.txt non vuoto nella cartella o in <cartella>/spenta fa fallire
-# anche cosi', e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita
-# 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con
-# M4D_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
-# EXO_SHOT_PLAIN_VIEW la imposta questo script per ogni esecuzione, qualunque valore abbia nell'ambiente. Istruzioni in
-# tools/client/README.md.
+# anche cosi', e anche uno che manca (quell'esecuzione non e' arrivata al controllo dei log); la riga finale e' "OK
+# <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante
+# che non e' delle quattro, prima di ogni altra cosa (e anche con M4D_SOLO_CONTROLLI=1). Le variabili d'ambiente sono
+# quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_PLAIN_VIEW la imposta questo script per ogni
+# esecuzione, qualunque valore abbia nell'ambiente. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -148,15 +148,11 @@ if [ "$#" -ne 2 ]; then
 fi
 variant=$1
 out=$2
-# Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche senza l'esecuzione.
-case "$variant" in
-    1.20.1-forge | 1.20.1-fabric | 1.21.1-fabric | 1.21.1-neoforge) ;;
-    *)
-        echo "ERRORE: variante sconosciuta '$variant' (varianti: 1.20.1-forge 1.20.1-fabric 1.21.1-fabric" \
-            "1.21.1-neoforge)" >&2
-        exit 2
-        ;;
-esac
+SOLO=${M4D_SOLO_CONTROLLI:-}
+# Lo scheletro comune delle sequenze e gli aiuti delle misure. Una variante che non e' delle quattro esce con 2 prima di
+# ogni altra cosa, anche in "solo controlli".
+source "$here/measure_lib.sh" || exit 2
+known_variant "$variant" || exit 2
 off="$out/spenta" # la cartella dell'esecuzione B
 u=${EXO_SHOT_USER:-Exo}
 
@@ -257,54 +253,23 @@ steps_b=(
 shots_b=(spenta-giorno accesa-giorno accesa-buio spenta-buio)
 
 # --- le esecuzioni --------------------------------------------------------------------------------------------------
-problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
-if [ "${M4D_SOLO_CONTROLLI:-}" != 1 ]; then
+if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4d"
-    # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi o gli scatti di
-    # un'altra esecuzione, e se la B non parte i controlli non girano sui suoi scatti di una volta prima
-    rm -f "$out/log-check.txt" "$off/log-check.txt"
-    for s in "${shots_a[@]}"; do rm -f "$out/$s.png"; done
-    for s in "${shots_b[@]}"; do rm -f "$off/$s.png"; done
-    # run <nome> <vista piatta> <cartella> <passi...>: un'esecuzione di client_shot.sh con il valore di
-    # EXO_SHOT_PLAIN_VIEW dato qui, qualunque valore abbia nell'ambiente
-    run() {
-        local name=$1 plain=$2 dir=$3 code
-        shift 3
-        EXO_SHOT_PLAIN_VIEW=$plain bash "$here/client_shot.sh" "$variant" "$dir" "$@"
-        code=$?
-        [ "$code" -eq 0 ] && return 0
-        if [ -s "$dir/log-check.txt" ]; then
-            problems+=("esecuzione $name: avvisi del mod fuori elenco in $dir/log-check.txt")
-        else
-            problems+=("esecuzione $name: client_shot.sh e' uscito con $code")
-        fi
-        return 1
-    }
-    run A false "$out" "${steps_a[@]}" && run B true "$off" "${steps_b[@]}"
+    fresh "$out" "${shots_a[@]}"
+    fresh "$off" "${shots_b[@]}"
+    EXO_SHOT_PLAIN_VIEW=false run_shots A "$out" "${steps_a[@]}" \
+        && EXO_SHOT_PLAIN_VIEW=true run_shots B "$off" "${steps_b[@]}"
 else
-    # solo i controlli: gli avvisi del mod delle esecuzioni che hanno fatto gli scatti fanno fallire lo stesso
-    for dir in "$out" "$off"; do
-        [ -s "$dir/log-check.txt" ] && problems+=("avvisi del mod fuori elenco in $dir/log-check.txt")
-    done
+    logs_read "" "$out"
+    logs_read "" "$off"
 fi
 
 # --- controlli sugli scatti e sul log -------------------------------------------------------------------------------
-missing=()
-for s in "${shots_a[@]}"; do [ -f "$out/$s.png" ] || missing+=("$s"); done
-for s in "${shots_b[@]}"; do [ -f "$off/$s.png" ] || missing+=("spenta/$s"); done
-
-# Gli aiuti delle misure (take_measure, val, verdict) e l'elenco failed: tools/client/measure_lib.sh.
-source "$here/measure_lib.sh" || exit 2
 # Le luci di uno scatto nella scena e i chiari nella visiera: la riga della misura, con il riquadro.
 lamps() { take_measure luci "$out/$1.png" "$SCENE_RECT"; }
 bright() { take_measure chiari "$out/$1.png" "$VISOR_RECT"; }
 # flat <misura> <scatto>: una misura di uno scatto della B, nella scena sotto l'orizzonte.
 flat() { take_measure "$1" "$off/$2.png" "$SPENTA_RECT"; }
-# close <a> <b>: a dista da b al piu' un ventesimo di b.
-close() {
-    local d=$(($1 - $2))
-    [ "${d#-}" -le $(($2 / 20)) ]
-}
 
 checks() {
     local day day_visor day_glass dark front broken visor bare_visor bare first first_hud reloads reload reload_visor
@@ -406,21 +371,7 @@ checks() {
     verdict spenta-buio "$good" "spenta-buio $unlit; accesa-buio $relit" "$want"
 }
 
-if [ "${#missing[@]}" -eq 0 ]; then
-    checks
-    [ "${#failed[@]}" -eq 0 ] || problems+=("controlli falliti: ${failed[*]}")
-elif [ "${#problems[@]}" -eq 0 ]; then
-    problems+=("mancano gli scatti: ${missing[*]}")
-fi
-
-if [ "${#problems[@]}" -eq 0 ]; then
-    if [ "${M4D_SOLO_CONTROLLI:-}" = 1 ]; then
-        echo "OK $variant: scatti in $out (esecuzione saltata, solo i controlli)"
-    else
-        echo "OK $variant: scatti in $out"
-    fi
-    exit 0
-fi
-reason=$(printf '%s; ' "${problems[@]}")
-echo "FAIL $variant: ${reason%; }" >&2
-exit 1
+want_shots "$out" "" "${shots_a[@]}"
+want_shots "$off" spenta/ "${shots_b[@]}"
+run_checks checks
+finish "$out"

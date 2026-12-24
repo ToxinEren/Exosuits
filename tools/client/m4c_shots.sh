@@ -137,10 +137,13 @@
 # 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se l'esecuzione A fallisce la B e
 # la C non partono, e la C non parte nemmeno se la A non lascia il file delle preferenze; i controlli girano solo se ci
 # sono tutti gli scatti. Con M4C_SOLO_CONTROLLI=1 lo script salta le esecuzioni e rifa' i controlli su cio' che la
-# cartella ha gia' (per fissare le soglie senza riavviare il client). Uscita 2: uso sbagliato. Le variabili d'ambiente
-# sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND ed EXO_SHOT_CLIENT_PREFS le imposta
-# questo script per ogni esecuzione, qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in
-# tools/client/README.md.
+# cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non vuoto nella cartella, in
+# <cartella>/mancino o in <cartella>/riavvio fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e'
+# arrivata al controllo dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i
+# controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche
+# con M4C_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
+# EXO_SHOT_MAIN_HAND ed EXO_SHOT_CLIENT_PREFS le imposta questo script per ogni esecuzione, qualunque valore abbiano
+# nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
 # La config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente cambierebbe le regole del server.
 unset EXO_SHOT_SERVER_CONFIG
@@ -159,6 +162,11 @@ if [ "$#" -ne 2 ]; then
 fi
 variant=$1
 out=$2
+SOLO=${M4C_SOLO_CONTROLLI:-}
+# Lo scheletro comune delle sequenze e gli aiuti delle misure. Una variante che non e' delle quattro esce con 2 prima di
+# ogni altra cosa, anche in "solo controlli".
+source "$here/measure_lib.sh" || exit 2
+known_variant "$variant" || exit 2
 u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e colori ----------------------------------------------------------------------------------------------
@@ -256,8 +264,7 @@ FIRST_WAIT=12
 PREFS=redstone_exoframes-client.json
 # All'aperto, per i tre scatti finali di client_shot.sh.
 AWAY="tp $u 0.5 -60 -5.5 0 15"
-# Una cella con 5 000 RE: dati dello stack come NBT su 1.20.1, nel componente custom_data su 1.21.1. Una variante
-# sconosciuta la rifiuta client_shot.sh.
+# Una cella con 5 000 RE: dati dello stack come NBT su 1.20.1, nel componente custom_data su 1.21.1.
 case "$variant" in
     1.20.1-*) CELL='redstone_exoframes:redstone_cell{exoframes:{energy:5000}}' ;;
     *) CELL='redstone_exoframes:redstone_cell[minecraft:custom_data={exoframes:{energy:5000}}]' ;;
@@ -325,47 +332,29 @@ b="$out/mancino"
 c="$out/riavvio"
 
 # --- le esecuzioni --------------------------------------------------------------------------------------------------
-problems=() # le ragioni di un FAIL, nell'ordine in cui si incontrano
-if [ "${M4C_SOLO_CONTROLLI:-}" != 1 ]; then
+if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4c"
-    # un'uscita anticipata di client_shot.sh (uso o ambiente sbagliati) non lascia leggere gli avvisi, gli scatti o il
-    # file delle preferenze di un'altra esecuzione, e se la B o la C non partono i controlli non girano su quelli di
-    # prima
-    rm -f "$a/log-check.txt" "$b/log-check.txt" "$c/log-check.txt" "$a/$PREFS" "$b/$PREFS" "$c/$PREFS"
-    for s in "${shots_a[@]}"; do rm -f "$a/$s.png"; done
-    for s in "${shots_b[@]}"; do rm -f "$b/$s.png"; done
-    for s in "${shots_c[@]}"; do rm -f "$c/$s.png"; done
-    run() { # run <nome> <mano> <file delle preferenze, o vuoto per i predefiniti> <cartella> <passi...>
-        local name=$1 hand=$2 prefs=$3 dir=$4 code
-        shift 4
-        EXO_SHOT_MAIN_HAND=$hand EXO_SHOT_CLIENT_PREFS=$prefs bash "$here/client_shot.sh" "$variant" "$dir" "$@"
-        code=$?
-        [ "$code" -eq 0 ] && return 0
-        if [ -s "$dir/log-check.txt" ]; then
-            problems+=("esecuzione $name: avvisi del mod fuori elenco in $dir/log-check.txt")
-        else
-            problems+=("esecuzione $name: client_shot.sh e' uscito con $code")
-        fi
-        return 1
-    }
-    if run A right "" "$a" "${steps_a[@]}"; then
-        run B left "" "$b" "${steps_b[@]}"
+    fresh "$a" "${shots_a[@]}"
+    fresh "$b" "${shots_b[@]}"
+    fresh "$c" "${shots_c[@]}"
+    # via anche il file delle preferenze di un'altra volta: lo leggono la C e i controlli
+    rm -f "$a/$PREFS" "$b/$PREFS" "$c/$PREFS"
+    # la A e la B dalle preferenze predefinite (EXO_SHOT_CLIENT_PREFS vuota), la C da quelle che la A ha lasciato
+    if EXO_SHOT_MAIN_HAND=right EXO_SHOT_CLIENT_PREFS="" run_shots A "$a" "${steps_a[@]}"; then
+        EXO_SHOT_MAIN_HAND=left EXO_SHOT_CLIENT_PREFS="" run_shots B "$b" "${steps_b[@]}"
         if [ -f "$a/$PREFS" ]; then
-            run C right "$a/$PREFS" "$c" "${steps_c[@]}"
+            EXO_SHOT_MAIN_HAND=right EXO_SHOT_CLIENT_PREFS=$a/$PREFS run_shots C "$c" "${steps_c[@]}"
         else
             problems+=("manca il file delle preferenze dell'esecuzione A")
         fi
     fi
+else
+    logs_read A "$a"
+    logs_read B "$b"
+    logs_read C "$c"
 fi
 
 # --- controlli ------------------------------------------------------------------------------------------------------
-missing=()
-for s in "${shots_a[@]}"; do [ -f "$a/$s.png" ] || missing+=("$s"); done
-for s in "${shots_b[@]}"; do [ -f "$b/$s.png" ] || missing+=("mancino/$s"); done
-for s in "${shots_c[@]}"; do [ -f "$c/$s.png" ] || missing+=("riavvio/$s"); done
-
-# Gli aiuti delle misure (take_measure, val, box, inside, verdict) e l'elenco failed: tools/client/measure_lib.sh.
-source "$here/measure_lib.sh" || exit 2
 # Le due preferenze di un file come le stampa Python ("True False"; None per una chiave che manca), oppure
 # "misura-non-riuscita" se il file manca o non e' un oggetto JSON: verdict fa fallire il controllo.
 prefs() {
@@ -566,17 +555,8 @@ checks() {
     verdict riavvio "$good" "$m1; $m2" "$want"
 }
 
-if [ "${#missing[@]}" -eq 0 ]; then
-    checks
-    [ "${#failed[@]}" -eq 0 ] || problems+=("controlli falliti: ${failed[*]}")
-elif [ "${#problems[@]}" -eq 0 ]; then
-    problems+=("mancano gli scatti: ${missing[*]}")
-fi
-
-if [ "${#problems[@]}" -eq 0 ]; then
-    echo "OK $variant: scatti in $out"
-    exit 0
-fi
-reason=$(printf '%s; ' "${problems[@]}")
-echo "FAIL $variant: ${reason%; }" >&2
-exit 1
+want_shots "$a" "" "${shots_a[@]}"
+want_shots "$b" mancino/ "${shots_b[@]}"
+want_shots "$c" riavvio/ "${shots_c[@]}"
+run_checks checks
+finish "$out"
