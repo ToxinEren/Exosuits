@@ -13,8 +13,9 @@ Forma, atlante e pittura stanno nel pacchetto heavy_design. Il programma stampa 
 PNG) e delle ossa della geometria (JSON con le chiavi in ordine e senza spazi). Dicono se un cambio del generatore ha
 cambiato il disegno.
 
-Esce con 1, senza scrivere nulla, se due facce che si vedono si sovrappongono (heavy_design/surfaces.py) o se la forma,
-un dettaglio o l'atlante non sono validi; con 2 se gli argomenti non vanno.
+Costruisce la forma, la controlla, la dipinge, controlla la pittura (heavy_design/checks.py) e solo allora scrive. Se
+qualcosa non va esce con 1 senza scrivere nulla, con un messaggio per problema; una forma sbagliata non si dipinge. Esce
+con 2 se gli argomenti non vanno.
 """
 import argparse
 import hashlib
@@ -27,9 +28,9 @@ sys.path.insert(0, HERE)
 
 from exo import dumps_json, write_png, write_text  # noqa: E402
 from heavy_design import build  # noqa: E402
+from heavy_design.checks import check, check_paint  # noqa: E402
 from heavy_design.export import geometry  # noqa: E402
 from heavy_design.paint import paint  # noqa: E402
-from heavy_design.surfaces import overlaps  # noqa: E402
 
 GEO = os.path.join('geo', 'exoframe_heavy.geo.json')
 TEXTURE = os.path.join('textures', 'entity', 'exoframe_heavy.png')
@@ -37,12 +38,15 @@ GLOWMASK = os.path.join('textures', 'entity', 'exoframe_heavy_glowmask.png')
 
 
 def generate():
-    """La geometria, l'atlante e la maschera; lancia ValueError se qualcosa non va, prima di dipingere se puo'."""
+    """La geometria, l'atlante e la maschera. Se qualcosa non va lancia ValueError, con un argomento per problema."""
     model = build()
-    problems = overlaps(model)
+    problems = check(model)
     if problems:
-        raise ValueError('\n'.join(problems))
+        raise ValueError(*problems)
     atlas, mask = paint(model)
+    problems = check_paint(model, atlas)
+    if problems:
+        raise ValueError(*problems)
     return geometry(model), atlas, mask
 
 
@@ -57,7 +61,8 @@ def main():
     try:
         geo, atlas, mask = generate()
     except ValueError as e:
-        print('FAIL:', e, file=sys.stderr)
+        for problem in e.args:
+            print('FAIL:', problem, file=sys.stderr)
         sys.exit(1)
     # tutto calcolato prima di scrivere: un errore non lascia file a meta'
     out, text = os.path.normpath(args.out), dumps_json(geo)

@@ -11,6 +11,7 @@
     shade       l'ombra e il tono
     paint       l'atlante intero e la maschera
     wear        gli stati consumati dei pezzi
+    checks      i controlli della forma e della pittura
 
 Qui c'e' solo build(). Il resto si prende dal suo modulo, anche la funzione paint(): riportata qui, il suo nome
 coprirebbe quello del modulo, e `import heavy_design.paint` darebbe la funzione.

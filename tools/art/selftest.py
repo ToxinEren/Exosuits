@@ -49,12 +49,34 @@ memoria:
  29. un disegno della grandezza sbagliata (un posto 19x20, l'icona spenta della cella 5x7): screen_sheet e hud_sheet
      si fermano con ValueError, che gui.py trasforma in un'uscita 1.
 
+Prove del telaio pesante (tools/art/heavy.py, heavy_design/checks.py): una regola per prova e solo sui cubi che le
+servono, senza dipingere, che costa secondi:
+ 30. le ossa: una con un altro nome, di un altro genitore, con il perno spostato, due scambiate, l'ultima in meno;
+ 31. i cubi ruotati: un secondo angolo, il perno fuori dal centro; e i rifiuti di chi costruisce e di chi dipinge: un
+     cubo senza volume, con due angoli, ruotato senza perno, con sym a x negativa, un dettaglio che non esiste o che
+     non sta sulla sua faccia;
+ 32. un cubo dritto fuori dai quarti di pixel;
+ 33. il pilota sollevato di meno e di piu', e un cubo ruotato che gli entra nel braccio solo con uno spigolo;
+ 34. la testa della tuta che si china di 25 e di 32 gradi: a 20, il massimo nel gioco, il pilota e' ancora libero;
+ 35. le facce sovrapposte che si vedono (heavy_design/surfaces.py): lastre a filo con altre, anche larghe 0,01, cubi
+     ruotati uno nell'altro, un cubo dritto contro uno ruotato, una piastra in meno che ne scopre due;
+ 36. la tuta aperta: senza il pavimento dell'abitacolo, la cintura o una fetta della corazza, e senza tappare le due
+     aperture che hanno un nome;
+ 37. il telaio staccato: un cubo, una catena di quattro, un braccio, tutte le rotazioni con il segno opposto, due cubi
+     ruotati che non si toccano;
+ 38. l'atlante: un cubo troppo largo o troppo alto per la fascia del telaio, un rettangolo sopra un altro o fuori dalla
+     sua fascia, uno stato dei pezzi in piu';
+ 39. l'usura: una zona sola che nello stato 2 torna chiara come nello stato 0, su un atlante finto;
+ 40. heavy.py si ferma su una forma o su una pittura che non passa i controlli: esce con 1, non scrive nessun file, dice
+     ogni problema e non dipinge una forma sbagliata; e nessuna regola resta senza chi la chiama.
+
 Le prove che dipendono dal disegno del mod (1a, 1b, 1c, 11, 12, 14, 15-29) verificano prima la loro premessa (che
 cosa copre la parte iniettata; per la stazione e per le texture dell'interfaccia, che senza il difetto passino il
 controllo): se il disegno cambia e la premessa non vale piu', la prova fallisce dicendolo, invece di passare senza
 provare nulla. 1a e 1b verificano la premessa sulla faccia nord e contano solo una segnalazione su quella faccia: la
 coppia iniettata e' complanare anche su altre facce, e una segnalazione su un'altra faccia non proverebbe la regola.
-Senza nessuna prova registrata l'esecuzione fallisce.
+Le 30-40 vogliono per ogni difetto il numero esatto di problemi, e zero senza difetto; se nel modello non c'e' piu' il
+cubo che cercano per nome, falliscono dicendolo. Senza nessuna prova registrata l'esecuzione fallisce.
 """
 import os
 import sys
@@ -756,6 +778,408 @@ def gui_wrong_size():
             return False, f'{sheet} si e\' fermato per un altro motivo: {message}'
         found.append(f'{sheet}: {message}')
     return True, '; '.join(found)
+
+
+# --- telaio pesante (tools/art/heavy.py, heavy_design/checks.py) ------------------------------------------------------
+def heavy_model():
+    """Il modello del telaio pesante, impacchettato (una copia nuova a ogni prova)."""
+    from heavy_design import build
+    return build()
+
+
+def named(name):
+    """Sceglie i cubi con quel nome. Le copie specchiate ne hanno un altro, con un asterisco in fondo."""
+    return lambda cube: cube.name == name
+
+
+def changed(cubes, which, change):
+    """L'elenco dei cubi, con quelli scelti da `which` cambiati da `change` in una copia: gli altri casi della prova
+    li trovano com'erano."""
+    import copy
+    out = [copy.copy(c) if which(c) else c for c in cubes]
+    copies = [new for new, old in zip(out, cubes) if new is not old]
+    if not copies:
+        raise Premise('nel pesante non c\'e\' piu\' il cubo da cambiare')
+    for cube in copies:
+        change(cube)
+    return out
+
+
+def without(cubes, name):
+    """L'elenco dei cubi senza quelli con quel nome."""
+    rest = [c for c in cubes if c.name != name]
+    if len(rest) == len(cubes):
+        raise Premise(f'nel pesante non c\'e\' piu\' nessun cubo "{name}"')
+    return rest
+
+
+def slide(*by):
+    """Sposta un cubo, e il suo perno se ruota."""
+    def change(cube):
+        cube.lo, cube.hi, cube.pivot = (spot and tuple(v + d for v, d in zip(spot, by))
+                                        for spot in (cube.lo, cube.hi, cube.pivot))
+    return change
+
+
+def refusal(fn, *args, **kwargs):
+    """Il messaggio del ValueError con cui si ferma una chiamata, in un elenco; vuoto se non si ferma."""
+    try:
+        fn(*args, **kwargs)
+    except ValueError as e:
+        return [str(e)]
+    return []
+
+
+def verdict(*cases):
+    """L'esito di una prova di piu' casi: che cosa si e' fatto, i problemi segnalati, quanti devono essere e le parole
+    che ogni messaggio deve avere. Fallisce al primo caso che non torna."""
+    for what, problems, count, *words in cases:
+        if len(problems) != count:
+            return False, f'{what}: {len(problems)} problemi invece di {count}: {"; ".join(problems[:3])}'
+        for p in problems:
+            if not all(w in p for w in words):
+                return False, f'{what}: nel messaggio manca una di {words}: {p}'
+    return True, '; '.join(f'{what}: {count}' + (f' ({problems[0]})' if problems else '')
+                           for what, problems, count, *_ in cases)
+
+
+@case('30. le ossa del pesante diverse da quelle del telaio di oggi')
+def heavy_bones():
+    from heavy_design import checks
+    from heavy_design.export import bones
+    real = bones(heavy_model())
+    k = next(i for i, b in enumerate(real) if b['name'] == 'pieceTorso_s2_p1')
+    x, y, z = real[k]['pivot']
+
+    def broken(defect):
+        copies = [dict(b) for b in real]
+        defect(copies)
+        return checks.bone_layout(copies)
+
+    return verdict(
+        ('senza difetto', checks.bone_layout(real), 0),
+        ('un altro nome', broken(lambda b: b[k].update(name='pieceTorso_s4_p1')), 1, 'pieceTorso_s4_p1'),
+        ('un altro genitore', broken(lambda b: b[k].update(parent='armorHead')), 1, 'pieceTorso_s2_p1', 'armorHead'),
+        ('il perno spostato di 0,1', broken(lambda b: b[k].update(pivot=[x, y + 0.1, z])), 1, 'pieceTorso_s2_p1',
+         f'{y + 0.1}'),
+        ('due ossa scambiate', broken(lambda b: b.insert(k, b.pop(k + 1))), 2, 'pieceTorso_s2_p1', 'pieceTorso_s2_p2'),
+        ('l\'ultimo in meno', broken(lambda b: b.pop()), 1, '85', '86'))
+
+
+@case('31. un cubo ruotato su due assi o non attorno al suo centro, e cio\' che costruire e dipingere rifiutano')
+def heavy_turned():
+    import numpy as np
+    from heavy_design import checks
+    from heavy_design.atlas import face_size
+    from heavy_design.paint import paint_face
+    from heavy_design.shapes import Cube, Model as Heavy
+    cubes, cylinder = heavy_model().cubes, named('back cylinder')
+
+    def second_angle(cube):
+        cube.rotation = (5.0, *cube.rotation[1:])
+
+    def off_center(cube):
+        cube.pivot = (cube.pivot[0] + 0.5, *cube.pivot[1:])
+
+    def refused_cube(hi, **turn):
+        return refusal(Cube, 'body', 'frame', (0, 0, 0), hi, 'f_dark', name='selftest', **turn)
+
+    def refused_detail(size, *mark):
+        m = Heavy()
+        cube = m.box('body', 'frame', (0, 0, 0), size, 'f_dark', details={'north': [mark]}, name='selftest')
+        w, h = face_size(cube, 'north')
+        return refusal(paint_face, m, cube, 'north', h, w, np.random.default_rng(0))
+
+    return verdict(
+        ('senza difetto', checks.turned_cubes(cubes), 0),
+        ('un secondo angolo', checks.turned_cubes(changed(cubes, cylinder, second_angle)), 1, '"back cylinder"',
+         'un asse solo'),
+        ('il perno fuori dal centro di 0,5', checks.turned_cubes(changed(cubes, cylinder, off_center)), 1,
+         '"back cylinder"', 'centro'),
+        ('senza volume', refused_cube((1, 0, 1)), 1, 'selftest', 'senza volume'),
+        ('costruito con due angoli', refused_cube((1, 1, 1), rotation=(5, 0, 5), pivot=(0, 0, 0)), 1, 'selftest',
+         'un asse solo'),
+        ('ruotato senza perno', refused_cube((1, 1, 1), rotation=(5, 0, 0)), 1, 'selftest', 'senza perno'),
+        ('sym a x negativa', refusal(Heavy().box, 'body', 'frame', (-1, 0, 0), (1, 1, 1), 'f_dark', sym=True,
+                                     name='selftest'), 1, 'selftest', 'x positiva'),
+        ('un dettaglio che non esiste', refused_detail((1, 1, 1), 'selftest_word'), 1, '"selftest_word"', '"selftest"'),
+        # le tre parole che vogliono almeno due righe o due colonne
+        ('knee alto un texel', refused_detail((1, 0.25, 1), 'knee'), 1, '"knee"', '"selftest"', '4x1 texel'),
+        ('louver alto un texel', refused_detail((1, 0.25, 1), 'louver', 5), 1, '"louver"', '"selftest"', '4x1 texel'),
+        ('sensor largo un texel', refused_detail((0.25, 1, 1), 'sensor'), 1, '"sensor"', '"selftest"', '1x4 texel'))
+
+
+@case('32. un cubo dritto del pesante fuori dai quarti di pixel')
+def heavy_grid():
+    from heavy_design import checks
+    cubes = heavy_model().cubes
+    return verdict(
+        ('senza difetto', checks.quarter_grid(cubes), 0),
+        ('spostato di 0,1', checks.quarter_grid(changed(cubes, named('cockpit floor'), slide(0.1, 0, 0))), 1,
+         '"cockpit floor"'))
+
+
+@case('33. il pilota del pesante a un altro sollevamento, e un cubo che gli entra nel braccio solo con uno spigolo')
+def heavy_pilot():
+    from heavy_design import checks
+    from heavy_design.shapes import Cube
+    cubes = [c for c in heavy_model().cubes if c.zone != 'decal']
+
+    def planted(zone, lo, hi, angle=0):
+        turn = {'rotation': (0, 0, angle), 'pivot': tuple((a + b) / 2 for a, b in zip(lo, hi))} if angle else {}
+        return checks.pilot_clear([Cube('body', zone, lo, hi, 'f_dark', name='selftest', **turn)])
+
+    # tocca proprio il margine del braccio
+    beside_arm = (2.75, 17, -0.5), (3.75, 18, 0.5)
+    return verdict(
+        ('sollevato di 36', checks.pilot_clear(cubes), 0),
+        ('di 35', checks.pilot_clear(cubes, 35), 3, 'pilota (', '"cockpit floor"', '0.25 px'),
+        ('di 37', checks.pilot_clear(cubes, 37), 1, 'pilota (head)', '0.5 px'),
+        ('di 48', checks.pilot_clear(cubes, 48), 38, 'pilota ('),
+        ('accanto al braccio, girato di 45 gradi', planted('p1', *beside_arm, 45), 1, '"selftest"', 'rightArm'),
+        ('lo stesso cubo dritto', planted('p1', *beside_arm), 0),
+        ('dentro il margine di un arrotondamento', planted('p1', (2.75 - 1e-7, 17, -0.5), (3.75, 18, 0.5)), 0),
+        ('dentro di un centomillesimo', planted('p1', (2.75 - 1e-5, 17, -0.5), (3.75, 18, 0.5)), 1, '"selftest"'),
+        # qui dentro la testa ci entra solo la scatola dritta che contiene la lastra
+        ('una lastra sullo spigolo della testa', planted('frame', (0.5, 22.95, -1), (2.5, 23.2, 1), -45), 0))
+
+
+@case('34. la testa del pesante che si china troppo sul pilota')
+def heavy_head_tilt():
+    from heavy_design import checks
+    head = [c for c in heavy_model().cubes if c.group == 'head']
+    return verdict(
+        ('in giu\' di 20 gradi', checks.tilted_head(head), 0),
+        ('di 25', checks.tilted_head(head, 25), 1, '"neck"', '25', 'pilota (head)'),
+        ('di 32', checks.tilted_head(head, 32), 1, '"neck"', '32', 'pilota (head)'))
+
+
+@case('35. facce sovrapposte del pesante che si vedono, anche di cubi ruotati')
+def heavy_overlaps():
+    from heavy_design.shapes import Cube, Model as Heavy
+    from heavy_design.surfaces import cull, overlaps
+    cubes = [c for c in heavy_model().cubes if c.group in ('head', 'body')]
+    body = [c for c in cubes if c.group == 'body']
+    frame = [c for c in body if c.zone == 'frame']
+    cylinder = next(filter(named('back cylinder'), frame), None)
+    if not cylinder:
+        raise Premise('nel pesante non c\'e\' piu\' il cubo "back cylinder"')
+    center, angle = cylinder.pivot, cylinder.rotation[2]
+
+    def found(cubes, *box, **turn):
+        m = Heavy()
+        m.cubes = cubes + ([Cube('body', *box, 'f_dark', name='selftest', **turn)] if box else [])
+        cull(m)
+        return overlaps(m)
+
+    def slab(x):
+        return found(body, 'p2', (x, 19.5, -5), (1, 20.5, -4))
+
+    def twin(side, more):
+        lo, hi = (tuple(v + d * side / 2 for v in center) for d in (-1, 1))
+        return found(frame, 'frame', lo, hi, rotation=(0, 0, angle + more), pivot=center)
+
+    both = '"selftest"', '"back cylinder"'
+    return verdict(
+        ('senza difetto', found(cubes), 0),
+        ('una lastra a filo con il petto', slab(-1), 2, '"selftest"', '"pectoral bulge'),
+        ('larga 0,05', slab(0.95), 1, '"selftest"', '"pectoral bulge"'),
+        ('larga 0,01', slab(0.99), 1, '"selftest"', '"pectoral bulge"'),
+        ('un cubo nel cilindro, girato come lui', twin(0.75, 0), 4, *both),
+        ('di 90 gradi in piu\'', twin(0.75, 90), 4, *both),
+        ('di 180', twin(0.75, 180), 4, *both),
+        ('piu\' piccolo del cilindro', twin(0.625, 0), 0),
+        ('un cubo dritto a filo con il capo del cilindro', found(frame, 'frame', (3.5, 21.5, 4), (4.5, 22.5, 4.5)), 1,
+         *both),
+        ('senza "barrel 23.5 M"', found(without(cubes, 'barrel 23.5 M')), 1, 'si vedono'))
+
+
+@case('36. il pesante aperto: una piastra in meno, o le aperture con un nome non tappate')
+def heavy_open():
+    from heavy_design import checks
+    armed = [c for c in heavy_model().cubes if c.group == 'body' and c.zone != 'decal']
+    naked = [c for c in armed if c.zone == 'frame']
+    gap, both = (checks.FLOOR_GAP,), (checks.FLOOR_GAP, checks.WINDOW)
+    cells = checks.closed(armed, gap)[1], checks.closed(naked, both)[1]
+    if cells != (8088, 7656):
+        return False, f'armato e nudo riempiono {cells} celle invece di (8088, 7656)'
+    return verdict(
+        ('armato', checks.closed(armed, gap)[0], 0),
+        ('nudo', checks.closed(naked, both)[0], 0),
+        ('nudo senza "cockpit floor"', checks.closed(without(naked, 'cockpit floor'), both)[0], 1, 'nudo'),
+        ('armato senza "belt"', checks.closed(without(armed, 'belt'), gap)[0], 1, 'torso montato'),
+        ('armato senza "barrel 17.0 M"', checks.closed(without(armed, 'barrel 17.0 M'), gap)[0], 1, 'torso montato'),
+        # il giorno che da una delle due non si esce piu', dal controllo se ne va anche il suo nome
+        ('nudo con la finestra aperta', checks.closed(naked, gap)[0], 1, 'nudo'),
+        ('armato con la fessura aperta', checks.closed(armed, ())[0], 1, 'torso montato'))
+
+
+@case('37. un cubo staccato dal telaio pesante, e le rotazioni con il segno opposto')
+def heavy_detached():
+    from heavy_design import checks
+    from heavy_design.shapes import Cube
+    frame = [c for c in heavy_model().cubes if c.zone == 'frame']
+    problems, together = checks.connected(frame)
+    if together != 257:
+        return False, f'{together} cubi in un gruppo solo invece di 257'
+
+    def broken(which, change):
+        return checks.connected(changed(frame, which, change))[0]
+
+    def opposite(cube):
+        cube.rotation = tuple(-v for v in cube.rotation)
+
+    # due cubi girati di 45 gradi attorno a due assi, a 0,096 uno dall'altro con uno spigolo ciascuno: li separa solo un
+    # piano lungo i due spigoli, nessuna delle loro facce e neanche le scatole dritte che li contengono
+    crossed = [Cube('body', 'frame', [v - 0.5 for v in center], [v + 0.5 for v in center], 'f_dark', name='selftest',
+                    rotation=turn, pivot=center)
+               for center, turn in (((0, 0, 0), (45, 0, 0)), ((-0.86, 0.86, -0.86), (0, 0, 45)))]
+    return verdict(
+        ('senza difetto', problems, 0),
+        ('"antenna knob" alzato di 1', broken(named('antenna knob'), slide(0, 1, 0)), 1, '"antenna knob"'),
+        ('"back disc" arretrato di 1', broken(named('back disc'), slide(0, 0, 1)), 4, 'body'),
+        ('il braccio destro in fuori di 1', broken(lambda c: c.group == 'rarm', slide(1, 0, 0)), 34, 'rarm'),
+        ('le rotazioni con il segno opposto', broken(lambda c: c.rotation, opposite), 18, 'non tocca'),
+        ('due cubi vicini, spigolo contro spigolo', checks.connected(crossed)[0], 1, '"selftest"'))
+
+
+@case('38. l\'atlante del pesante pieno, o con due facce nello stesso posto')
+def heavy_atlas():
+    from heavy_design import checks
+    from heavy_design.atlas import pack
+
+    def crowded(*size):
+        m = heavy_model()
+        m.box('body', 'frame', (0, 0, 0), size, 'f_dark', name='selftest')
+        return refusal(pack, m)
+
+    cubes = heavy_model().cubes
+    knob = next(filter(named('antenna knob'), cubes))
+
+    def rects(place):
+        def change(cube):
+            cube.uv = {**cube.uv, 'north': place}
+        return checks.atlas_rects(changed(cubes, named('cockpit floor'), change))
+
+    saved, checks.STATES = checks.STATES, 5
+    try:
+        five_states = checks.atlas_rects(cubes)
+    finally:
+        checks.STATES = saved
+    return verdict(
+        ('un cubo largo 260 pixel', crowded(260, 1, 1), 1, '1040x4 texel', 'righe 0-223'),
+        ('un cubo alto 56, quanto la fascia', crowded(1, 56, 1), 1, 'texel', 'righe 0-223'),
+        ('senza difetto', checks.atlas_rects(cubes), 0),
+        ('una faccia nel posto di un\'altra', rects(knob.uv['north']), 1, 'north', '"cockpit floor"', 'ne copre'),
+        ('una faccia del telaio sotto le decalcomanie', rects((0, 240, 8, 8)), 1, 'north', '"cockpit floor"',
+         'fuori dalle sue righe, 0-223'),
+        ('cinque stati dei pezzi', five_states, 1, '5 stati', '1216 righe'))
+
+
+@case('39. uno stato dei pezzi del pesante non piu\' scuro di quello prima, in una zona sola')
+def heavy_wear():
+    import numpy as np
+    from heavy_design import checks
+    from heavy_design.atlas import ATLAS_SIZE, PIECE_BAND, STATE_STEP
+    cubes = heavy_model().cubes
+    atlas = np.zeros((ATLAS_SIZE, ATLAS_SIZE, 4), np.uint8)
+    grays = 200, 160, 120, 68
+    for state, gray in enumerate(grays):
+        first = PIECE_BAND[0] + state * STATE_STEP
+        atlas[first:first + STATE_STEP] = gray
+    lighter = atlas.copy()
+    for cube in cubes:
+        if (cube.group, cube.zone) == ('rarm', 'n'):
+            for u, v, w, h in cube.uv.values():
+                lighter[v + 2 * STATE_STEP:v + 2 * STATE_STEP + h, u:u + w] = grays[0]
+    return verdict(
+        ('senza difetto', checks.worn_states(cubes, atlas), 0),
+        ('la zona n del braccio, da critica chiara come da integra', checks.worn_states(cubes, lighter), 1, 'rarm n'))
+
+
+def run_heavy(**broken):
+    """Esegue heavy.py in una cartella vuota, con alcune delle sue funzioni sostituite: il codice di uscita, le righe su
+    stderr e i file scritti."""
+    import contextlib
+    import io
+    import tempfile
+    import heavy
+    saved, saved_argv, err = {name: getattr(heavy, name) for name in broken}, sys.argv, io.StringIO()
+    with tempfile.TemporaryDirectory() as out:
+        sys.argv = ['heavy.py', '--out', out]
+        try:
+            for name, fn in broken.items():
+                setattr(heavy, name, fn)
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                heavy.main()
+        except SystemExit as e:
+            code = e.code
+        else:
+            code = 0
+        finally:
+            sys.argv = saved_argv
+            for name, fn in saved.items():
+                setattr(heavy, name, fn)
+        written = [os.path.join(d, f) for d, _, fs in os.walk(out) for f in fs]
+    return code, err.getvalue().splitlines(), written
+
+
+@case('40. heavy.py si ferma su una forma o su una pittura che non passa i controlli')
+def heavy_stops():
+    import inspect
+    import numpy as np
+    from heavy_design.atlas import ATLAS_SIZE, pack
+    from heavy_design.surfaces import cull
+    painted = []
+
+    def intruder():
+        # nella testa del pilota, senza facce sovrapposte: se ne accorge solo la regola del pilota
+        m = heavy_model()
+        m.box('body', 'p1', (-0.5, 21, -0.5), (0.5, 22, 0.5), 'plate', name='selftest')
+        cull(m)
+        pack(m)
+        return m
+
+    def black(model):
+        painted.append(model)
+        blank = np.zeros((ATLAS_SIZE, ATLAS_SIZE, 4), np.uint8)
+        return blank, blank
+
+    found = []
+    for what, broken, count, times, *words in (
+            ('un cubo nella testa del pilota', {'build': intruder, 'paint': black}, 1, 0, '"selftest"',
+             'pilota (head)'),
+            ('una pittura tutta nera', {'paint': black}, 11, 1, 'usura')):
+        painted.clear()
+        code, lines, written = run_heavy(**broken)
+        if code != 1:
+            return False, f'{what}: heavy.py e\' uscito con {code} invece di 1 e ha scritto {len(written)} file'
+        if written:
+            return False, f'{what}: heavy.py ha scritto {written} nonostante il difetto'
+        if len(painted) != times:
+            return False, f'{what}: la pittura e\' stata chiamata {len(painted)} volte invece di {times}'
+        found.append((what, lines, count, 'FAIL: ', *words))
+    ok, detail = verdict(*found)
+    if not ok:
+        return False, detail
+
+    # le prove 30-39 chiamano le regole da sole: di una che check() o check_paint() dimentica non si accorgerebbero
+    from heavy_design import checks
+    rules = {name for name, fn in inspect.getmembers(checks, inspect.isfunction)
+             if fn.__module__ == checks.__name__ and not name.startswith('_')} - {'check', 'check_paint'} | {'overlaps'}
+    saved = {name: getattr(checks, name) for name in rules}
+    try:
+        for name in rules:
+            # closed() e connected() rendono anche un numero
+            answer = ([name], 0) if name in ('closed', 'connected') else [name]
+            setattr(checks, name, lambda *args, answer=answer: answer)
+        called = set(checks.check(heavy_model()) + checks.check_paint(heavy_model(), None))
+    finally:
+        for name, fn in saved.items():
+            setattr(checks, name, fn)
+    if called != rules:
+        return False, f'regole che nessuno chiama: {", ".join(sorted(rules - called))}'
+    return True, f'uscita 1, nessun file scritto; {detail}; chiamate tutte e {len(rules)} le regole'
 
 
 def main():

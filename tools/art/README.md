@@ -22,7 +22,7 @@ Dalla radice del repository (serve Python 3 con numpy, versione in `tools/art/re
                                                <dir>/textures/entity e ne stampa le impronte; nel gioco c'e' ancora
                                                il segnaposto (vedi sotto)
     bash tools/check_art.sh                    prove negative e controllo dei nomi, poi rigenera in una cartella
-                                               temporanea e confronta: le tre impronte di heavy.py e "OK art"
+                                               temporanea e confronta; stampa le tre impronte di heavy.py e "OK art"
     python3 tools/art/selftest.py              solo le prove negative dei controlli (vedi sotto)
     python3 -I tools/art/names.py <cartella o file>...
                                                solo il controllo dei nomi (vedi sotto): stampa file e riga di ognuno
@@ -104,6 +104,26 @@ Le facce interamente sepolte in altre scatole dello stesso osso non vengono espo
 nell'atlante); anche questo si decide cella per cella sulla griglia dei quarti di pixel, quindi una faccia con una
 striscia scoperta di 0.25 px non sparisce.
 
+`heavy.py` ha i controlli suoi, una funzione per regola in `heavy_design/checks.py` (design exoframe pesante §14.6).
+Costruisce, controlla la forma, dipinge, controlla la pittura e solo allora scrive: se qualcosa non va esce con 1 senza
+scrivere nulla, con una riga `FAIL:` per problema, e una forma sbagliata non la dipinge (un secondo di CPU invece di
+sei). Pretende:
+
+- le ossa del telaio di oggi, lette da `geo/exoframe.geo.json`: nomi, genitori, perni e ordine;
+- i cubi dritti sui quarti di pixel, quelli ruotati su un asse solo e attorno al proprio centro;
+- il pilota libero, con la tuta scalata di 3 e lui sollevato di 36 px: 0.5 px dalla testa e 0.25 da busto e braccia, i
+  margini di sopra, misurati dai cubi ruotati e non dalle scatole che li contengono. Lo stesso con la testa della tuta
+  china di 20 gradi, il massimo nel gioco;
+- nessuna faccia sovrapposta che si veda, neanche fra cubi ruotati (`surfaces.overlaps`): non contano quelle coperte da
+  cubi che ci sono sempre insieme a loro;
+- la tuta chiusa: si riempie il vuoto attorno al pilota, a celle di un quarto di pixel, e non si deve arrivare fuori,
+  ne' con il torso montato ne' con il telaio nudo. Restano due aperture, che nel controllo hanno un nome: la finestra
+  del telaio nudo (`WINDOW`) e la fessura davanti al pavimento dell'abitacolo (`FLOOR_GAP`);
+- il telaio tutto collegato, un gruppo solo di cubi che si toccano: e' la sola regola che si accorge delle rotazioni con
+  il segno sbagliato;
+- il rettangolo di ogni faccia nella fascia dell'atlante della sua zona, senza coprirne un altro;
+- ogni zona di colore di ogni pezzo in media piu' scura a ogni stato, da integro a rotto.
+
 `tools/art/selftest.py` (eseguito da `check_art.sh`, quindi anche dalla CI) prova che i controlli funzionano:
 inietta un difetto alla volta in una copia del modello costruita in memoria e pretende la segnalazione. Le prove:
 
@@ -138,12 +158,26 @@ inietta un difetto alla volta in una copia del modello costruita in memoria e pr
     figura dei pezzi non montati ritoccata (il fondo al centro di un pezzo, il contorno), la vignetta senza i due
     riflessi in alto, l'icona del kit di 16x17, e un disegno della grandezza sbagliata (un posto 19x20, l'icona spenta
     della cella 5x7), che ferma `screen_sheet` e `hud_sheet` con un `ValueError`.
+30-39. il telaio pesante, una regola per prova (`heavy_design/checks.py`, sopra), sulla sola geometria perche' dipingere
+    costa secondi: un osso rinominato, di un altro genitore, con il perno spostato, scambiato con quello dopo, in meno
+    (30); un cubo con un secondo angolo o con il perno fuori dal centro, e cio' che `shapes.py` e `details.py` rifiutano
+    da soli (31); un cubo dritto fuori dai quarti (32); il pilota sollevato di 35, 37 e 48 px, e un cubo ruotato che gli
+    entra nel braccio solo con uno spigolo (33); la testa della tuta china di 25 e di 32 gradi (34); lastre e cubi,
+    anche ruotati, a filo con altri, e una piastra in meno che ne scopre due sovrapposti (35); il pavimento
+    dell'abitacolo, la cintura o una fetta della corazza in meno, e ciascuna delle due aperture non tappata (36); un
+    cubo, una catena di quattro e un braccio staccati, tutte le rotazioni con il segno opposto, due cubi ruotati vicini
+    che non si toccano (37); una fascia dell'atlante piena, un rettangolo sopra un altro o fuori dalla sua fascia, uno
+    stato in piu' (38); una zona sola che a uno stato torna chiara, su un atlante finto (39);
+40. `heavy.py` si ferma su una forma sbagliata, senza dipingerla, e su una pittura sbagliata: esce con 1 senza scrivere
+    nessun file, con un messaggio per problema. E tutte le regole le chiama `check()` o `check_paint()`: le prove prima
+    le chiamano da sole, e di una dimenticata non si accorgerebbero.
 
 Le prove 1a, 1b, 1c, 11, 12, 14 e 15-29 verificano prima la loro premessa sul disegno del mod (che cosa copre la parte
 iniettata; per la stazione e per le texture dell'interfaccia, che senza il difetto passino il controllo) e falliscono
 dicendolo se il disegno cambia; 1a e 1b contano solo la segnalazione sulla faccia di cui hanno verificato la premessa
-(nord). Esce con 1 se un difetto passa, se una premessa non vale piu' o se non c'e' nessuna prova registrata. Un
-controllo nuovo va aggiunto anche li'.
+(nord). Le 30-40 vogliono per ogni difetto il numero esatto di problemi, e zero senza; se il cubo che cercano per nome
+non c'e' piu', falliscono dicendolo. Esce con 1 se un difetto passa, se una premessa non vale piu' o se non c'e' nessuna
+prova registrata. Un controllo nuovo va aggiunto anche li'.
 
 `tools/art/names.py` e' il controllo dei nomi (design exoframe pesante §14.6), che `check_art.sh` esegue subito dopo:
 nei file di `tools/` e delle tre cartelle delle risorse (`src/main/resources`, `-mc1.20.1`, `-mc1.21.1`) non deve
@@ -186,16 +220,16 @@ tuta con i pezzi Rottame 3.09 (misure complete in `docs/arte/README.md`).
   `build(model)`. `frame.py` e' il telaio nudo (lo scheletro), `scrap.py` i sei pezzi del livello Rottame con le
   decalcomanie; tutti e due vengono dalla quarta passata della prova d'arte (vedi `docs/arte/README.md`).
 - `build.py`: il punto d'ingresso.
-- `heavy.py`: il punto d'ingresso del telaio pesante. Costruisce il modello, lo dipinge e scrive geometria, atlante e
-  maschera, con i nomi e i formati di quelli del gioco; si ferma (uscita 1, senza scrivere nulla) se due facce che si
-  vedono si sovrappongono. Stampa tre impronte, `atlante`, `maschera` e `ossa`: le prime 16 cifre dello SHA-256 dei
-  pixel delle due texture e delle ossa della geometria. Se non cambiano, il disegno e' lo stesso.
-- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le facce, le ossa e la scrittura dei file. La forma e' in
-  `shapes.py` (il cubo, anche ruotato, e le forme composte), `upper.py` (testa e busto) e `limbs.py` (braccia e gambe);
-  `surfaces.py` toglie le facce nascoste e cerca quelle sovrapposte, `atlas.py` da' a ogni faccia il suo rettangolo,
-  `export.py` scrive le ossa, le stesse del segnaposto, e la geometria. La pittura e' in `materials.py` (la base di
-  ogni faccia), `details.py` (giunzioni, fori, bulloni), `shade.py` (l'ombra e il tono) e `wear.py` (gli stati
-  consumati), che `paint.py` mette insieme.
+- `heavy.py`: il punto d'ingresso del telaio pesante. Costruisce il modello, lo controlla (sopra), lo dipinge e scrive
+  geometria, atlante e maschera, con i nomi e i formati di quelli del gioco. Stampa tre impronte, `atlante`, `maschera`
+  e `ossa`: le prime 16 cifre dello SHA-256 dei pixel delle due texture e delle ossa della geometria. Se non cambiano,
+  il disegno e' lo stesso.
+- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le facce, le ossa, il pilota e la scrittura dei file. La
+  forma e' in `shapes.py` (il cubo, anche ruotato, e le forme composte), `upper.py` (testa e busto) e `limbs.py`
+  (braccia e gambe); `surfaces.py` toglie le facce nascoste e cerca quelle sovrapposte, `atlas.py` da' a ogni faccia il
+  suo rettangolo, `export.py` scrive le ossa, le stesse del segnaposto, e la geometria. La pittura e' in `materials.py`
+  (la base di ogni faccia), `details.py` (giunzioni, fori, bulloni), `shade.py` (l'ombra e il tono) e `wear.py` (gli
+  stati consumati), che `paint.py` mette insieme. `checks.py` controlla l'una e l'altra.
 - `preview/`: il visore (vedi sotto).
 
 ## Come un design dichiara ossa, scatole, materiali e regioni di colore
