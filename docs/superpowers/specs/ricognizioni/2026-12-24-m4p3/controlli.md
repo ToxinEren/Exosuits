@@ -26,7 +26,7 @@
 
 ### 1.1 `controlla_giunzioni.py` (689 righe)
 
-Usa solo `genera.py`: chiama `G.build()` e lavora sui cubi in memoria. Non scrive nulla, esce con 1 al primo gruppo di errori (C:686-688). **Nessuna verifica vuole la cartella esclusa** [letto]. Esito sulla copia: 98 ok, 0 errori, uscita 0, 22 s di CPU [misurato].
+Usa solo `genera.py`: chiama `G.build()` e lavora sui cubi in memoria. Non scrive nulla; raccoglie tutti gli errori, li stampa insieme ed esce con 1 alla fine (C:686-688). **Nessuna verifica vuole la cartella esclusa** [letto]. Esito sulla copia: 98 ok, 0 errori, uscita 0, 22 s di CPU [misurato].
 
 | Gruppo (righe) | Che cosa verifica, con la soglia | Serve alla mod? |
 |---|---|---|
@@ -79,7 +79,7 @@ Nomi di terzi alle righe C:260, 290, 311, 384 (anche in alcune etichette stampat
 | facce sovrapposte | `check()` | no | tenere `occultanti`, `esposta` e i tre rilevatori (G:868-1013), uscita 1 | 0 visibili |
 | telaio collegato | no | — | scrivere: contatto sui cubi ruotati (§2.4) | un gruppo solo, 257 cubi |
 
-`selftest.py` (29 prove, `@case(nome)`, uscita 1) è lo schema giusto e si riusa com'è.
+`selftest.py` (31 prove: 1a, 1b, 1c e 2-29; `@case(nome)`, uscita 1) è lo schema giusto e si riusa com'è.
 
 ### 2.2 Prove negative che funzionano davvero
 
@@ -91,8 +91,8 @@ Provate tutte [misurato: `prototipo.py`, `proto2.py`, `neg_pacchetto.py`]. Il nu
 | pilota | sollevamento 35 → 3; 37 → 1; 48 → 38; un cubo girato di 45 gradi che entra **solo con uno spigolo** 1 | lo stesso cubo dritto 0; una lastra a 45 gradi sullo spigolo della testa, dove entra solo la scatola allineata 0 |
 | testa della tuta | a 25 gradi 1; a 32 gradi 1 | a 20 gradi 0 |
 | griglia | un cubo spostato di 0,1 → 1 | vera 0 |
-| facce sovrapposte | lastra sul piano della botte 2; striscia larga 0,05 → 1 e 0,01 → 1; gemello corto di un pistone con la stessa rotazione, a +180 e a +90 gradi: 4 ogni volta; scatola dritta sul piano della testa di un cilindro ruotato 1; **tolta "botte 23.5 M"**, che copre una coppia sepolta, 1 | vera 0; gemello più sottile di 0,125 → 0 |
-| collegamento | "pomello antenna" alzato di 1 → 1; "disco schiena" arretrato di 1 → 4; un braccio in fuori di 1 px → 34; **rotazioni con il segno sbagliato → 18** | vera 0 |
+| facce sovrapposte | lastra sul piano della botte 2; striscia larga 0,05 → 1 e 0,01 → 1; gemello corto di un pistone con la stessa rotazione, a +180 e a +90 gradi: 4 ogni volta; scatola dritta sul piano della testa di un cilindro ruotato 1; **tolta "botte 23.5 M"**, che copre una coppia sepolta, 1. **I numeri sono coppie di facce diverse, non righe stampate**: per il gemello i tre rilevatori del pacchetto, sommati, stampano **8 righe** a ogni angolo, 4 di `zfight_stessa_rotazione` (y−, y+, z−, z+) e 4 di `zfight_ruotati` (le due z, una volta per verso) [rimisurato]. O si toglie il doppione, o la prova vuole 8. A +90 il lato corto del gemello deve essere quello del pistone entro 1e-6 (mezza misura 0,375 esatta, non un rapporto arrotondato), se no le due coppie y non sono sullo stesso piano e le righe sono 6 | vera 0; gemello più sottile di 0,125 → 0 |
+| collegamento | "pomello antenna" alzato di 1 → 1; "disco schiena" arretrato di 1 → 4 (tutti e due di un lato solo: con il gemello specchiato 2 e 8); un braccio in fuori di 1 px → 34; **rotazioni con il segno sbagliato → 18**, sul solo telaio nudo (sull'armato 8, perché i pezzi tengono insieme il resto) [rimisurato] | vera 0 |
 
 **Prove che sembrano negative e non lo sono** [misurato]: togliere "botte 19.0 F1", "botte 23.5 M" o "clavicola" non apre l'abitacolo; alzare l'antenna di 0,5 non la stacca.
 
@@ -200,9 +200,9 @@ Le 63 per tipo: 40 fra pezzo e telaio dello stesso osso (72,4 px²), 12 fra pezz
 
 L'elenco intero, con piani e riquadri, è in `<cartella>/out/coppie_0.txt`.
 
-- **Perché non si vedono mai**: la parte comune sta dentro altri cubi delle stesse ossa rigide, quindi vale in ogni posa e con qualunque pezzo montato. Riprovato con la testa girata di ±75, gli arti di ±60, accovacciati, e con le gambe spostate di 0,1 px come fa GeckoLib.
-- **D§11 regge**: le strisce in quattro posti erano del segnaposto (sullo stesso conto 20-24 coppie visibili, fra cui quelle che D§4.5 elenca), la grafica le toglie e non ne porta di sue.
-- **Le più vicine senza toccarsi**, visibili: 0,05 px (0,0088 blocchi), le pieghe della cresta dell'elmo, 8 coppie; 0,0625 px, i tappi dell'elmo, 4; poi 0,125 px, steli e cilindri dei pistoni. RP§5 dà 0,0625 come minimo: è 0,05.
+- **Perché non si vedono mai**: la parte comune sta dentro altri cubi delle stesse ossa rigide, quindi vale in ogni posa e con qualunque pezzo montato. Riprovato con la testa girata di ±75, gli arti di ±60, accovacciati, e con le gambe spostate di 0,1 px come fa GeckoLib. Fra ossa diverse lo spostamento **serve**: senza, girando gli arti di 40-60 gradi 2 coppie si vedrebbero (0,12-0,14 px²) e accovacciati 22 (3,3 px²); con lo spostamento 0 [rimisurato]. Una prova in posa deve quindi applicarlo.
+- **D§11 regge**: le strisce in quattro posti erano del segnaposto (20-24 coppie che un raggio da fuori raggiunge, fra cui quelle che D§4.5 elenca; con la regola di §2.2, un punto non coperto, 4 nel nudo e 61 nell'armato [rimisurato]), la grafica le toglie e non ne porta di sue.
+- **Le più vicine senza toccarsi**, visibili: 0,05 px (0,0088 blocchi), le pieghe della cresta dell'elmo, 12 coppie (8 fra loro, 4 contro "elmo sopra") [rimisurato]; 0,0625 px, i tappi dell'elmo, 4; poi 0,125 px, steli e cilindri dei pistoni. RP§5 dà 0,0625 come minimo: è 0,05.
 - **Fra pilota e tuta** ce n'è una che si vede, solo accovacciati: §5.2.
 
 ### 3.4 Griglia, specchio, stati
@@ -219,17 +219,17 @@ L'elenco intero, con piani e riquadri, è in `<cartella>/out/coppie_0.txt`.
 
 I pezzi non sono mai i più vicini. Cubi dentro i margini, nudo / armato: sollevamento 34 → 2 / 2, 35 → 1 / 1, **36 → 0 / 0**, 37 → 1 / 1, 38 → 2 / 3, 40 → 4 / 7, 48 → 4 / 24. (Le prove di §2.2 contano invece i contatti, cubo per parte del pilota: a 35 il pavimento tocca busto e braccia, 3.)
 
-**La testa della tuta che si china sulla testa ferma del pilota:**
+**La testa della tuta che si china sulla testa ferma del pilota** (in giù, con il muso che scende: è "collo", `frameHead` 0, che le va addosso):
 
 | Gradi | 0 | 10 | 18 | **20** | 25 | 30 | 31,2 | 60 |
 |---|---|---|---|---|---|---|---|---|
 | distanza, px gioc. | 2,50 | 1,75 | 1,07 | **0,89** | 0,44 | 0,08 | 0 | −1,30 |
 
-Il margine di 0,5 px gioc. si perde a 24,3 gradi (23,9 con il metodo di `exo.py`, che allarga la scatola). **A 20 gradi vale quindi lo stesso margine del pilota da fermo**, senza bisogno di un numero a parte: lo 0,34 di D:659 è in px del modello e in verticale, cioè 1,0 px gioc.
+Il margine di 0,5 px gioc. si perde a 24,3 gradi (23,9 con il metodo di `exo.py`, che allarga la scatola). **A 20 gradi vale quindi lo stesso margine del pilota da fermo**, senza bisogno di un numero a parte: lo 0,34 di D:659 è in px del modello e in verticale; rimisurato, a 20 gradi il più vicino sta a 0,316 px del modello in verticale (0,95 px gioc.) e a 0,297 di distanza (0,89). **Il verso conta**: girata in su o di lato, da 0 a 90 gradi, con o senza elmo, la distanza non scende mai sotto 2,2. Un controllo o una prova negativa con il segno sbagliato passa sempre; in giù a 25 e a 32 gradi il cubo nel margine è uno, "collo" [rimisurato].
 
-**Il pilota che si muove** nel telaio nudo, senza margini: la testa tocca girando da 8 gradi di lato, da 4 in su; le braccia da 15 gradi avanti e indietro, da 1,5 in fuori. Sono compenetrazioni già accettate (D:157, domanda 6).
+**Il pilota che si muove** nel telaio nudo, senza margini: la testa tocca girando da 8 gradi di lato, da 4 in su o in giù; le braccia da 15 gradi avanti e indietro, da 1,5 in fuori. Sono compenetrazioni già accettate (D:157, domanda 6).
 
-**Guardando quasi dritto in su**, in piedi e senza torso, la testa del pilota **esce dalla schiena**: 0 pixel fino a 65 gradi, 9 a 70, 100 a 75, 217 a 85 (a 4 blocchi, 960x540) [misurato: `insu.py`]. Con la testa coricata arriva a z 2,67 e lì la schiena del nucleo è a z 1,75.
+**Guardando quasi dritto in su**, in piedi e senza torso, la testa del pilota **esce dalla schiena**: 0 pixel fino a 65 gradi, 9 a 70, 100 a 75, 217 a 85 (a 4 blocchi, 960x540) [misurato: `insu.py`]; con il secondo strato della skin 56 già a 65 e 168 a 70 [rimisurato]. Lo vede chi sta dietro. La propria telecamera in terza persona, con il corpo dritto, no: 0 a ogni angolo, 30 a 75-80 gradi con il secondo strato (86 al più accovacciati). Sì se da fermi si gira lo sguardo di 10-20 gradi, perché il corpo resta indietro (fino a 50 gradi) [bytecode: `LivingEntity.tickHeadTurn`]: in piedi fino a 170 pixel fra 76 e 88 gradi, accovacciati fino a 110 fra 44 e 60 [rimisurato, tre disegni diversi]. Con la testa coricata arriva a z 2,67 e lì la schiena del nucleo è a z 1,75.
 
 ### 3.6 La chiusura
 
@@ -248,7 +248,7 @@ Il margine di 0,5 px gioc. si perde a 24,3 gradi (23,9 con il metodo di `exo.py`
 
 | Come | Chiude | Facce sovrapposte visibili | Atlante contro il pacchetto |
 |---|---|---|---|
-| pavimento fino a z −1,5 (un numero) | sì | **2 nuove**, 0,19 px² l'una, con "meccanica inguine" | 138.773 texel su 191.141 diversi (73 %) |
+| pavimento fino a z −1,5 (un numero) | sì | **2 nuove**, 0,19 px² l'una, con "meccanica inguine" | 138.773 texel diversi su 191.141 (73 %), contando i texel usati in almeno uno dei due atlanti; il pacchetto da solo ne usa 191.091 |
 | tre cubetti fra le colonne, in coda ai cubi | sì | 0 | 3622 texel (1,9 %) |
 | nulla, eccezione con nome | — | 0 | uguale |
 
@@ -257,11 +257,11 @@ Il margine di 0,5 px gioc. si perde a 24,3 gradi (23,9 con il metodo di `exo.py`
 
 ### 3.7 Il collegamento
 
-Telaio intero: un gruppo di 257 cubi, 470 contatti veri. Anche con le gambe spostate di 0,1 px. Per osso, tutti un gruppo solo tranne `frameBody` (112 + "trave anche"). Armato: un gruppo di 574 [misurato: `connessi.py`].
+Telaio intero: un gruppo di 257 cubi, 470 contatti veri per una faccia (586 contando anche spigoli e vertici). Anche con le gambe spostate di 0,1 px. Per osso, tutti un gruppo solo tranne `frameBody` (112 + "trave anche"). Armato: un gruppo di 574 [misurato: `connessi.py`].
 
 ### 3.8 Facce che nessuno vedrà mai
 
-**293 facce su 2824** (74 del telaio, 219 per stato), 752 px² su 6474 (11,6 %), in nessuna posa e con nessun pezzo smontato: 247 dentro altri cubi, 46 in cavità chiuse. Quindici cubi non si vedono mai per intero: `pieceHelmet_p2` 5, 9, 15, 18, 19 e `pieceTorso_p1` 27, 32, 38, 43-48, 50. Da fermo e tutto montato le facce nascoste sono 788 [misurato: `mai2.py`]. Sono ciò che `cull` (G:814-829) lascia, perché toglie solo le facce coperte da un cubo solo.
+**282 facce su 2824** (73 del telaio, 209 per stato), 736,5 px² su 6474 (11,4 %), in nessuna posa e con nessun pezzo smontato: 276 dentro altri cubi, 6 in cavità chiuse [rimisurato con raggi più fitti: il primo conto, 293, comprendeva undici facce con una striscia che si vede: il sopra e il sotto delle due "cresta piega" (4-8 % dell'area), quattro "tallone … riempimento" da dietro (2 %), "botte 23.5" F1 e B1 (0,3 %), "alloggio cella" da sopra; toglierle aprirebbe buchi]. Quindici cubi non si vedono mai per intero: `pieceHelmet_p2` 5, 9, 15, 18, 19 e `pieceTorso_p1` 27, 32, 38, 43-48, 50. Da fermo e tutto montato le facce nascoste sono circa 788 [misurato: `mai2.py`, con il campionamento rado del primo conto]. Sono ciò che `cull` (G:814-829) lascia, perché toglie solo le facce coperte da un cubo solo.
 
 Toglierle farebbe un decimo di facce in meno, ma sposterebbe l'atlante e il cancello di §4.3 non varrebbe più.
 
@@ -326,20 +326,21 @@ Pixel della testa del pilota, 960x540, 4 blocchi, solo pelle. "Attorno": il mass
 | Rimedio | Attorno, 0 / 15 | Da dietro | Che cosa costa |
 |---|---|---|---|
 | nessuno | 660 (48) / 818 (51) | 612 | — |
-| "testa telaio" larga ±1,5 | 371 (29) / 333 (37) | 612 | cambia la forma e il cancello; con il secondo strato 904 / 1093: **non risolve** |
+| "testa telaio" larga ±1,5 | 371 (29) / 333 (37) | 612 | cambia la forma e il cancello; con il secondo strato da 487 a 904 e da 456 a 1093, secondo chi vince il piano in comune a x ±1,5, che sfarfallerebbe [rimisurato]: **non risolve** |
 | le ossa della tuta scendono un terzo | 941 (22) / 1080 (22) | 0 | cambia la posa accovacciata di tutta la tuta |
 | pilota giù di 8,4 | 1421 (24) / 1805 (27) | 0 | il busto e le braccia entrano nel telaio, fino a 0,83 px |
 | nascondere la testa | 0 | 0 | una condizione in `onModelPrepared`; dalla finestra mancherebbero al più 72 / 134 pixel di testa (580 guardando in giù di 60) |
-| **pilota rigido con il busto della tuta** | 771 (7) / 891 (9), **tutti dalla finestra** | **0** | tre punti del client |
+| **pilota rigido con il busto della tuta** | 771 (7) / 891 (9), **tutti dalla finestra** | **0** guardando dritto o in giù; in su da 35 gradi no (sotto) | tre punti del client |
 
 [misurato: `rimedi2.py`, `banda.py`, `dentro.py`, `nascondi.py`]
 
-**Il pilota rigido con il busto**: accovacciato, il suo disegno si sposta di (0; −4,931; +5,753) px gioc. (y in su, z verso la schiena), cioè sta rispetto al busto della tuta dov'era in piedi. Il conto: il perno del busto della tuta scende da 72 a 62,4; quello del pilota, 12 sotto, gira di 0,5 radianti attorno a lui: (62,4 − 12·cos 0,5; 12·sin 0,5) = (51,869; 5,753), contro il 56,8 di oggi.
-- La testa si vede solo dalla finestra, come in piedi: di fronte 0 / 552 / 1632 pixel guardando in giù di 0, 15 e 30 gradi. Busto e braccia non toccano il telaio (oggi le braccia entrano in 5 cubi, fino a 0,42 px). La testa, che tiene la sua direzione, entra nella parete dietro di 0,79 px guardando dritto e 0,27 a 15 gradi (oggi in 8-9 cubi, fino a 1,82). I piani contesi con l'elmo spariscono [misurato: `dentro.py`, `pilota_piani.py`].
+**Il pilota rigido con il busto**: accovacciato, il suo disegno si sposta di (0; −4,931; +5,753) px gioc. (y in su, z verso la schiena), cioè sta rispetto al busto della tuta dov'era in piedi. Vale esatto per la scatola del **busto**: il gioco non gira le braccia e la testa con il busto, quindi rispetto a dov'erano in piedi le braccia si spostano in media di (0; +0,27; −1,36) px gioc., 2,0 l'angolo peggiore, e la testa che guarda dritto di (0; −1,37; +1,44), 4,7 l'angolo peggiore; i loro perni di 1,0 [ricalcolato]. Il conto: il perno del busto della tuta scende da 72 a 62,4; quello del pilota, 12 sotto, gira di 0,5 radianti attorno a lui: (62,4 − 12·cos 0,5; 12·sin 0,5) = (51,869; 5,753), contro il 56,8 di oggi.
+- La testa, guardando dritto o in giù fino a 30 gradi, si vede solo dalla finestra, come in piedi: di fronte 0 / 552 / 1632 pixel a 0, 15 e 30 gradi (a 60 gradi, 156 pixel altrove in 4 viste su 72). Busto e braccia non toccano `frameBody` (oggi le braccia entrano in 5 cubi, fino a 0,42 px). **Toccano però le gambe della tuta**, che accovacciate salgono nell'abitacolo ("anca" di 1,0 px, "nucleo coscia" di 0,85) e che il primo conto saltava: con il pilota rigido "anca" e "nucleo coscia" entrano nelle braccia di 0,64 e 0,51 px e "anca" nel busto di 0,18; con il pezzo della gamba montato "coscia 14.5 M" entra nelle braccia di 1,03. Oggi il pilota, più in alto, non li tocca. Nella finestra, di fronte, si vedono 9-35 pixel di "anca" e 18-42 di "nucleo coscia" per lato, a 4 blocchi [rimisurato]. La testa, che tiene la sua direzione, entra nella parete dietro di 0,79 px guardando dritto e 0,27 a 15 gradi (oggi in 8-9 cubi, fino a 1,82). I piani contesi con l'elmo spariscono [misurato: `dentro.py`, `pilota_piani.py`].
+- **Guardando in su**, accovacciati e senza torso, la testa del pilota rigido entra nell'alloggio della cella e da dietro si vede una striscia di pelle alta 2-5 righe sopra la cella, fra le lamelle: 0 pixel a 30 gradi, 100 a 35, 204-260 da 40 a 65 per chi guarda da 4,5 blocchi di altezza (un altro pesante) a 4 blocchi; da terra 11-34 da 35 a 70 e 270-378 a 80-85; con il secondo strato 168 già a 30 e 260-300 da 40 a 70 [rimisurato, 36 punti di vista per angolo]. Senza il rimedio la striscia non c'è: guardando in su la testa esce di lato, dal collo, e sempre meno (azimut 255: 240 pixel a 30 gradi, 70 a 45, 0 da 60). Il busto è già chino di 28,6 gradi: per questo comincia molto prima che in piedi (§3.5).
 - **Dove si scrive**: `PilotPose.onScale` (`client/PilotPose.java:241-249`), che aggiunge lo spostamento; `SuitLayer.render` (`client/SuitLayer.java:48-55`), che lo toglie alla tuta; `PilotPose.handShiftPx` (:125-128), che lo toglie all'oggetto in mano. `SuitDraw.draw` toglie solo la y: la z si può togliere in `SuitLayer`, fra un `pushPose` e un `popPose`, senza toccare `SuitDraw`.
 - **Attenzione alle corse finali.** `PilotPose` e `SuitLayer` disegnano anche il telaio di oggi. La regola di §14.10 della bozza (se cambia codice comune del disegno, si rifanno tutte le sequenze) non li nomina, ma il motivo vale anche per loro: o un JUnit prova che per il telaio di oggi lo spostamento è lo stesso numero, uguale al bit, come `SuitCameraTest` per la telecamera, o si rifanno tutte.
 - **La condizione** è `player.isCrouching()`, la stessa con cui il gioco prepara il modello [bytecode: `PlayerRenderer.setModelProperties`], e lo spostamento è un dato di `BuildLook`, zero nel telaio di oggi. Nessun mixin nuovo.
-- **La prova**: un JUnit puro che mette le quattro scatole del pilota accovacciato nel sistema del busto della tuta e le vuole dov'erano in piedi, più uno scatto accovacciato in `m4p1`.
+- **La prova**: un JUnit puro che mette la scatola del **busto** del pilota accovacciato nel sistema del busto della tuta e la vuole dov'era in piedi (con i numeri arrotondati a 4,931 e 5,753 lo scarto è 1,1e-4 px gioc.), e i perni di testa e braccia entro 1,01: volere ferme tutte e quattro le scatole fallirebbe per tre. Più uno scatto accovacciato in `m4p1`, da dietro e guardando in giù di 30 gradi: fino a 15, da dietro, sono 0 pixel anche senza il rimedio (a 6 blocchi 72 a 20 gradi, 288 a 30, 94 a 40, 22 a 60 [rimisurato]).
 
 ## 6. Scelte per il design, con il consiglio
 
@@ -351,7 +352,7 @@ Pixel della testa del pilota, 960x540, 4 blocchi, solo pelle. "Attorno": il mass
 6. **JUnit dell'abitacolo**: le quattro scatole del pilota con i margini, non la scatola dell'abitacolo con il soffitto a 22,75.
 7. **Scala e sollevamento**: una prova che lega i numeri del generatore a `BuildLook.HEAVY`.
 8. **Facce mai viste**: tenerle, per il cancello.
-9. **La testa accovacciata**: il pilota rigido con il busto, in questo pezzo, perché è la grafica nuova a scoprirla e la risposta alla domanda 6 è che il pilota si vede. Ripiego: nascondere la testa accovacciati, una riga. Se si preferisce non toccare il Java, si accetta, ma la checklist deve dire "la testa del pilota esce dal collo", non "due strisce".
+9. **La testa accovacciata**: il pilota rigido con il busto, in questo pezzo, perché è la grafica nuova a scoprirla e la risposta alla domanda 6 è che il pilota si vede. Il suo prezzo: guardando in su da 35 gradi, da dietro si vede una striscia della testa sopra la cella (§5.3). Ripiego: nascondere la testa accovacciati, una riga. Se si preferisce non toccare il Java, si accetta, ma la checklist deve dire "la testa del pilota esce dal collo", non "due strisce".
 10. **Il cancello della geometria**: le eccezioni sono tre, identificatore, `visible_bounds*` (pacchetto 3, 3, [0; 1,25; 0]; mod 4, 6, [0; 3; 0]) e gli elenchi `cubes` vuoti, come dice già la bozza §14.3.
 
 ## 7. Rischi
@@ -360,7 +361,7 @@ Pixel della testa del pilota, 960x540, 4 blocchi, solo pelle. "Attorno": il mass
 - **Prove negative che non sono negative**: 89 piastre del torso su 98, tolte, non fanno fallire i raggi del pacchetto. Ogni prova deve nominare il suo cubo.
 - **Le scatole allineate mentono sui cubi ruotati** nei due sensi: falsi allarmi (gli spallacci nell'abitacolo) e difetti non visti (il segno delle rotazioni).
 - **I margini del pilota si toccano con l'uguaglianza**: senza la tolleranza di 1e-6 un arrotondamento fa fallire il controllo. Sul `.geo.json`, a quattro decimali, ne serve una da 1e-4.
-- **I controlli riconoscono i cubi dal nome**, le prove negative anche: se il generatore ripulito li traduce, si traducono insieme (RG§10.3).
+- **I controlli riconoscono i cubi dal nome**, le prove negative anche: se il generatore ripulito li traduce, si traducono insieme (RG§10.2).
 - **Il conto dei pixel** non ha la luce, le ombre né i colori del gioco: vale per dove si vede la testa, non per quanto si nota.
 
 ## 8. Frasi sbagliate o superate
@@ -371,13 +372,13 @@ Pixel della testa del pilota, 960x540, 4 blocchi, solo pelle. "Attorno": il mass
 | D:267 | "chiuso da ogni lato con il torso montato" | salvo la fessura davanti al pavimento |
 | D:267 | "Del controllo delle giunzioni del pacchetto si riscrive ciò che serve: … nessuna faccia sovrapposta" | sul modello vero le guarda solo `genera.py`, e stampa soltanto |
 | D:659-660 (§10.3) | "A 20 gradi resta 0,34 pixel … il margine di 0,5; con la testa a 20 gradi il margine è 0,34" | unità diverse: 0,34 è in px del modello, 0,5 in px del giocatore. A 20 gradi la distanza vera è 0,89 px gioc., e il margine di 0,5 regge fino a 24 |
-| D:157 (§3.2) | "la sua testa lo tocca girandosi, già da 20 gradi" | da 8 gradi di lato, da 4 in su |
+| D:157 (§3.2) | "la sua testa lo tocca girandosi, già da 20 gradi" | da 8 gradi di lato, da 4 in su o in giù |
 | D:160 (§3.2), D:655 (§10.3) | "due strisce sottili ai lati della testa del telaio"; "Con l'elmo non si vede nulla" | vero solo di fronte e guardando in giù di 15 gradi; di lato fino a 818 pixel, 274 con l'elmo |
 | D:654 (§10.3) | tre volte tanto nel mondo [dedotto] | [bytecode], le due versioni |
-| D:644 (§10.3) | "Da dietro non si vede mai (0)" | vero fino a circa 65 gradi verso l'alto; poi fino a 217 pixel |
+| D:644 (§10.3) | "Da dietro non si vede mai (0)" | vero per la propria telecamera (0 a ogni angolo); per chi sta dietro, vero fino a circa 65 gradi verso l'alto, poi fino a 217 pixel |
 | D:727 (§11) | il busto del segnaposto copre le strisce [dedotto] | [misurato]: 0 pixel di fronte |
 | D:498 (§6.3) | uguale "salvo l'identificatore" | anche `visible_bounds*` e gli elenchi `cubes` vuoti |
-| Ric:209-210 | `genera.py`, `verifica.py`, `controlla_giunzioni.py` non eseguiti | eseguiti e passano: il generatore predefinito rifà i file byte per byte, facce sovrapposte 0. Restano non provate le varianti `SCALA = 1`, `ROTAZIONI = False`, `CELLA_ROSSA = True` |
+| Ric:209-210 | `genera.py`, `verifica.py`, `controlla_giunzioni.py` non eseguiti | eseguiti e passano: il generatore predefinito rifà i file byte per byte, facce sovrapposte 0. Con `CELLA_ROSSA = True` provato anche quello (RG§6). Restano non provate `SCALA = 1` e `ROTAZIONI = False`, che non servono |
 | Ric:214 | la testa del pilota che gira tocca "da 30 gradi" | da 8 di lato |
 | bozza §14.7, RJ§8 punto 8 | abitacolo con il "soffitto a 22,75" | con gli ingombri segnala ancora 4 cubi per stato (§2.6) |
 | bozza §14.11, RP§4.1, §4.3 e §5 | restano a occhio "le due strisce" | §5.2 |
@@ -388,6 +389,7 @@ Pixel della testa del pilota, 960x540, 4 blocchi, solo pelle. "Attorno": il mass
 | Domanda | L'osservazione che la chiude |
 |---|---|
 | quanto si nota nel client la testa che esce dal collo, e se il cappello sfarfalla contro l'elmo | due scatti con la grafica vera, accovacciati senza torso: di lato (90 gradi) nudo, e con l'elmo e una skin con il cappello |
+| se si nota che le anche della tuta entrano nelle braccia del pilota rigido (§5.3) | uno scatto accovacciato di fronte, dalla finestra, con e senza i pezzi delle gambe |
 | se il pilota rigido con il busto sta bene con l'oggetto in mano | uno scatto accovacciato con il piccone, prima e dopo: il manico deve restare nello stesso pugno |
 | se al proprietario dà fastidio la testa che esce dalla schiena guardando dritto in su | un passo della checklist, F5, telaio nudo, sguardo a −85 |
 | se i tre cubetti della fessura, con un generatore di numeri a parte, lasciano uguale il resto dell'atlante | il generatore eseguito così, confronto texel per texel: atteso, solo la fascia del telaio [dedotto] |

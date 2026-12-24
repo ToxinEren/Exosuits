@@ -17,7 +17,7 @@ comando in fondo (§14), [calcolato], [dedotto]. Il pacchetto e il repository no
    BLAS) senza FMA un raggio radente cambia esito e **4 texel** dell'atlante (lo stesso nei 4 stati) cambiano, fino a 12 livelli
    [misurato M7, M8]. Si toglie scrivendo il prodotto per componenti: stesso file su tre CPU simulate [misurato M10].
 5. Il 90 % del tempo è quell'ombra: 21,6 s di CPU su 24,1. Scartando i cubi lontani scende a 3,9 s con gli stessi conteggi, e
-   l'intera corsa da 22-26 s a 6,6 s [misurato M6, M8, M10].
+   l'intera corsa da 22-26 s a 6,6 s [misurato M6, M8, M10]; a macchina meno carica, da 15-18 a 5,6 [rimisurato].
 6. Le parti morte sono poche: 171 righe. Una copia ridotta a 1772 righe rifà i tre file che servono byte per byte [misurato M9].
 7. Le 86 ossa (nomi, genitori, perni, ordine) sono già quelle della mod; all'esportazione cambiano solo identificatore,
    `visible_bounds`, l'elenco vuoto delle ossa senza cubi, la scrittura del JSON e i nomi dei file [misurato M11].
@@ -91,7 +91,8 @@ bit del flusso. Pittura: uscite 0-142 075; usura: 142 076-145 441.
 - **Per parte**: testa 0-8 378 (182 facce), busto 8 379-84 554 (811), braccio 84 555-106 172 (343), gamba 106 173-142 075 (476).
 - **Per materiale**: `plate`, `trim`, `trim_liscio` le quattro estrazioni; `f_arancio` 1210, 1185, 1239; `f_dark`, `f_steel`, `f_joint`,
   `f_ottone` 1210 e 1185; `trim_angolo`, `chrome`, `cell`, `n_dark`, `eye` solo 1210.
-- L'ombra, i dettagli, il tono e la maschera non estraggono nulla. I nomi dei cubi non entrano nel flusso: rinominarli non cambia nulla.
+- L'ombra, i dettagli, il tono e la maschera non estraggono nulla. I nomi dei cubi non entrano nel flusso: rinominarli non
+  cambia nulla [provato, §10.6].
 - L'uscita 11 019 del design §10.1 è confermata.
 
 ## 5. Ripetibilità
@@ -104,11 +105,12 @@ bit del flusso. Pittura: uscite 0-142 075; usura: 142 076-145 441.
 | Python | 3.13.18 | 3.12 (`.github/workflows/build.yml:32`), non provato |
 | Pillow | 13.0.0 | assente nella CI: si usa `exo.write_png` |
 
-**Tempo e memoria** [misurato M2, M3, M6]: 22-26 s di CPU, 242 MiB di picco (27-32 s di orologio nei casi migliori, 206 s nel peggiore,
+**Tempo e memoria** [misurato M2, M3, M6]: 22-26 s di CPU (15-18 a macchina meno carica, rimisurato), 242 MiB di picco (27-32 s di orologio nei casi migliori, 206 s nel peggiore,
 con la macchina occupata). Fasi, in secondi di CPU: ombra 21,6; resto della pittura 0,9; facce sovrapposte 1,3; usura 0,1; tutto il
 resto sotto 0,3. `check_art.sh` di oggi ne usa circa 72 su questa macchina [misurato M12].
 
-**Su altre CPU** [misurato M7], simulate con `OPENBLAS_CORETYPE` e `NPY_DISABLE_CPU_FEATURES`:
+**Su altre CPU** [misurato M7], simulate con `OPENBLAS_CORETYPE` e `NPY_DISABLE_CPU_FEATURES` (con numpy 2.5.3 i nomi delle istruzioni sono a gruppi,
+`X86_V3 X86_V4 AVX512_ICL AVX512_SPR`, separati da spazi; le impronte non cambiano né senza AVX-512 né senza il gruppo `X86_V3` [rimisurato]):
 
 | Nucleo BLAS | FMA | numpy | Atlante |
 |---|---|---|---|
@@ -190,7 +192,12 @@ la cella accesa, contro la sola cella accesa, ancora 20 e 18. Tutti gli altri te
 texel usurabili (`:1843-1844`) e sposta le scelte dell'usura: 825 texel in s1, 2016 in s2, 3595 in s3, compresi i 5 degli occhi
 [misurato M3]. Per rifare gli occhi si cambia il colore, mai `glow`.
 
-Tutti questi rossi, anche i due spenti di s3, sono "rosso lampada" per `tools/client/arm_measure.sh:51` (r > 0,2, g e b < 0,45 r) [calcolato].
+Tutti questi rossi, anche i due spenti di s3, sono "rosso lampada" per `lamp_mask` (`tools/client/arm_measure.sh:134`, la regola in parole a :51:
+r > 0,2, g e b < 0,45 r) [calcolato].
+
+**Scelti dopo questo studio** (design §14.4): occhi (255, 40, 32) e, in s3, i due spenti a (48, 18, 14), che per quella regola non è rosso.
+Nell'atlante: (255, 40, 32), (232, 36, 29), (209, 33, 26), e in s3 tre accesi (179, 28, 22) e due spenti (48, 18, 14) [ricalcolato]. Le tabelle qui
+sopra, con (230, 50, 30), restano la prova del metodo: texel e conteggi sono gli stessi. Impronte al §10.5.
 
 ### Luminosità delle zone nell'atlante
 
@@ -200,7 +207,7 @@ Media di R, G, B sui texel opachi, con le opzioni di fabbrica [misurato M13]; gl
 |---|---|---|---|---|---|
 | `p1` | 27 659 | 168, 168, 166 | 134, 134, 132 | 100, 100, 98 | 56, 56, 54 |
 | `p2` | 12 531 | 178, 178, 176 | 142, 142, 140 | 106, 106, 104 | 59, 59, 57 |
-| `n` | 684 | 46, 48, 51 | 42, 44, 47 | 37, 39, 41 | 32, 33, 35 |
+| `n` | 684 | 46, 48, 51 | 42, 43, 47 | 37, 39, 41 | 32, 33, 35 |
 | telaio | 27 595 | 83, 80, 78 | come s0 | come s0 | come s0 |
 
 ## 8. Nomi di terzi e somiglianze [misurato M5]
@@ -208,7 +215,7 @@ Media di R, G, B sui texel opachi, con le opzioni di fabbrica [misurato M13]; gl
 - **Nomi di terzi**, 11 righe: 3, 308, 314 (due nomi), 321, 335, 369, 504, 732, 1234, 1528, 1755.
 - **Blocchi di commento da riscrivere interi**, perché il nome sta dentro una frase di più righe: 308-321, 335-338, 369-373, 503-505, 732,
   1234-1235, 1752-1755; più la docstring (3) e il commento a fine riga 1528.
-- **Commenti che dicono a che cosa somiglia o da dove viene una parte, senza nomi**, fuori da quei blocchi: 41, 292, 460, 558, 582, 585, 598,
+- **Commenti che dicono a che cosa somiglia o da dove viene una parte, senza nomi**, fuori da quei blocchi: 41, 292, 460, 478, 558, 582, 585, 598,
   613, 639, 663, 682, 698, 717, 742, 750, 1243, 1481, 1725, 1736. Nessun controllo di parole li trova: si rileggono a mano.
 - **Rimandi al modello di oggi della mod** (innocui, da riscrivere come fatti): 14-19, 37, 40, 313, 427, 769, 771, 1569, 1753, 1801.
 - **Costante della cartella esclusa**: riga 35, mai letta.
@@ -261,7 +268,10 @@ In più muoiono, senza contarli nelle 171 righe: i parametri mai passati (`RB` `
 `notch`, `sym`; `feat` `f`, `rng`) e Pillow (31, 1903-1906). `SCALA_TUTA` e `PILOTA_PIEDI` (294-295, tolte dalla copia)
 vanno nei controlli. Il generatore non contiene codice di confronto con materiale di terzi [letto; misurato M6].
 
-Mai eseguiti ma **vivi**, perché sono i rami che trovano gli errori: 890-911, 938, 965, 1010-1012, 1042. Vanno coperti con prove negative.
+Mai eseguiti ma **vivi**, perché sono i rami che trovano gli errori: 890, 900-903, 911, 938, 965, 1010, 1012, 1042; il resto di 881-911 e di
+1010-1012 gira già con il modello buono [rimisurato con `sys.monitoring`: 88 righe eseguibili su 1502 non girano mai]. Vanno coperti con prove
+negative. Così anche le difese: 179, 266, 1685, 1765, l'avviso 1935-1937 e il `raise KeyError` a 1614, che ferma il generatore se una parola di
+`det` non è fra quelle di `feat`.
 
 ### 10.2 Moduli proposti
 
@@ -283,8 +293,9 @@ Come la stazione: un punto d'ingresso e un pacchetto accanto (`station.py` + `st
 | `…/paint.py` | una faccia, tutto l'atlante, maschera | 1713-1749, 1778-1804 | ~65 |
 | `…/wear.py` | stati 1-3 | 1810-1893 | ~90 |
 
-- Il controllo delle giunzioni del pacchetto usa 16 nomi: `CUBES`, `Cube`, `build`, `rot_matrix`, `ingombro`, `dentro_cubo`, `face_dims`, `feat`, `RGBM`, `TPX`,
-  `ABITACOLO`, `FINESTRA`, `ROTAZIONI` e le tre funzioni `zfight_*` [misurato, `grep -o 'G\.…'`]. Riconosce i cubi **dal nome**: chi li traduce traduce anche i controlli.
+- Il controllo delle giunzioni del pacchetto usa 18 nomi: `CUBES`, `Cube`, `build`, `rot_matrix`, `ingombro`, `dentro_cubo`, `face_dims`, `feat`, `RGBM`, `TPX`,
+  `ABITACOLO`, `FINESTRA`, `ROTAZIONI` e le tre funzioni `zfight_*` [misurato, `grep -o 'G\.…'`], più `SCALA_TUTA` e
+  `PILOTA_PIEDI` letti con `getattr` (C:392), che quel `grep` non vede. Riconosce i cubi **dal nome**: chi li traduce traduce anche i controlli.
 - `pacchetto:strumenti/verifica.py` non usa il generatore e legge la cartella esclusa (riga 13): non si porta.
 - `CUBES` globale diventa un oggetto passato fra le fasi, così le prove negative costruiscono modelli piccoli.
 - Lingua, come `tools/art`: identificatori in inglese, commenti e messaggi in italiano (`tools/art/exo.py:99`, `:154`, `:212`).
@@ -294,7 +305,7 @@ Come la stazione: un punto d'ingresso e un pacchetto accanto (`station.py` + `st
 | Da `tools/art` | Prova |
 |---|---|
 | `exo.write_png` | pixel uguali, blocchi IHDR, IDAT, IEND; atlante 264 KB [misurato M11] |
-| `exo.dumps_json`, `exo.write_text` | valori uguali; il JSON passa da 1 367 062 a 711 806 byte (48 KB compressi) [misurato M11] |
+| `exo.dumps_json`, `exo.write_text` | valori uguali; il JSON passa da 1 367 062 a 711 806 byte (48 KB compressi) con identificatore, limiti e gli 8 `cubes: []` della mod; 711 705 se cambia il solo identificatore [misurato M11, rifatto] |
 | `exo.TOP_BONES` + `heavy_placeholder.child_bones` | le stesse 86 ossa, stesso ordine, stessi perni [misurato M4] |
 | `exo.FACES`, `exo.mirror_name` | stesso ordine; nomi dei lati |
 | percorsi e nomi dei file di `heavy_placeholder.py` | gli stessi tre file |
@@ -337,7 +348,12 @@ Impronta = SHA-256 dei byte RGBA grezzi 1024x1024 (`np.asarray(immagine).tobytes
 | 4. Ombra senza BLAS, cubi lontani scartati | `4ce55b72a1a26058` | `6a62dabe9d9c6651` | 4 e 0 |
 
 Alla fine, contro il pacchetto: 108 texel dell'atlante e 102 della maschera. I primi tre passi vogliono una CPU con FMA. Le ossa
-(`json.dumps` con chiavi in ordine, senza spazi) danno `bbc83fe5f6c50ea1` in tutti e quattro.
+(`json.dumps` con chiavi in ordine, senza spazi) danno `bbc83fe5f6c50ea1` in tutti e quattro **se le ossa vuote non hanno la chiave `cubes`**, come nel
+pacchetto; lette dal file che la mod scrive, con gli 8 elenchi vuoti di §10.4, danno `084f9a230016c2fd` [ricalcolato].
+
+**Ordine e colori decisi dopo** (design §14.3): ombra prima degli occhi, occhi (255, 40, 32), poi occhi rotti (48, 18, 14). Ricalcolati qui da capo, i passi
+3-5 danno `ca9360f48acdb0c0` / `db28a252c3489267`, `5740dc08cda5e78f` / `016865452245d9c5`, `91c13e01dd6a9ac4` / `016865452245d9c5`: gli stessi del design.
+
 Ogni correzione della forma (per esempio una faccia sovrapposta) viene **dopo**, perché da lì il confronto con il pacchetto non vale più.
 
 ### 10.6 Che cosa sposta che cosa
@@ -348,16 +364,17 @@ Ogni correzione della forma (per esempio una faccia sovrapposta) viene **dopo**,
 | Il colore di un texel `p1` o `p2` | può spostare i percentili di `tono`, quindi tutti i texel di quella zona |
 | Lo stato acceso di un texel dei pezzi | l'usura di s1-s3 |
 | Misura, numero, ordine o materiale di un cubo | il rumore di tutte le facce dopo, l'usura, le UV, l'ombra dei vicini, il tono |
-| Il nome di un cubo, un commento | niente |
+| Il nome di un cubo, un commento | niente [provato: 574 nomi cambiati, stesse impronte]. Fanno eccezione i due delle decalcomanie (772, 776): sono nomi di ossa (1125) e chiavi di `DECAL_UV` (49, 1067), e non si traducono |
+| La parola di un dettaglio dipinto (`det` in `build`; `feat` ne conosce 48, il modello ne usa 40) | è lei che sceglie il disegno: tradotta in un posto solo dà `KeyError` (1614) |
 
 ## 11. Decisioni per chi progetta
 
 1. **Il flusso di numpy resta**, come eccezione scritta nel README: il risultato è quello del pacchetto, byte per byte. Un numpy nuovo può
    cambiarlo: allora si rigenera e si guarda.
 2. **Ombra senza BLAS**: sì. Costa 4 texel, il più lontano da 149 a 137, e toglie l'unica dipendenza dalla CPU che si è trovata.
-3. **Scarto dei cubi lontani nell'ombra**: sì. Stesso risultato, da 22-26 s a 6,6 s.
+3. **Scarto dei cubi lontani nell'ombra**: sì. Stesso risultato, circa un terzo del tempo.
 4. **Rosso degli occhi (230, 50, 30)**: è quello di spie e sensore e non muove altro. In alternativa il rosso della mod, `PAL['red']` (214, 36, 24)
-   (`tools/art/paint.py:43`): stesso costo.
+   (`tools/art/paint.py:43`): stesso costo. Deciso poi: (255, 40, 32), quello delle immagini approvate (§7).
 5. **Gli occhi interni spenti in s3**: tenerli, è il comportamento del pacchetto; vanno mostrati nell'anteprima.
 6. **Nessuna opzione**, solo `--out`: le domande 1 e 2 hanno risposta.
 7. **Le funzioni degli smussi si tengono**; si riscrivono i loro commenti (308-321 e 335-338).

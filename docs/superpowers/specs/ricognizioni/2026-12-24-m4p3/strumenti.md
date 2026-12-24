@@ -7,7 +7,7 @@ Marche: [letto] con file:riga, [misurato] con il modo, [bytecode], [calcolato] c
 ## 0. I fatti che decidono
 
 1. Il passo del pesante in `tools/check_art.sh` è già generico (tre file, un comando, `cmp` per il JSON e `compare_png.py` per le PNG): il generatore vero ci entra cambiando il nome dello script (§3.4).
-2. Il generatore del pacchetto, eseguito con numpy 2.5.3 e la cella spenta, ridà i suoi sette file byte per byte. Dipende dalla CPU in un punto solo, il prodotto di matrici dell'ombra: senza FMA cambiano 4 texel, e si toglie. Costa 18-24 s, quasi tutti di ombra dipinta; scartando i cubi lontani ne costa 8, con gli stessi pixel (§3.1, §3.2).
+2. Il generatore del pacchetto, eseguito con numpy 2.5.3 e la cella spenta, ridà i suoi sette file byte per byte. Dipende dalla CPU in un punto solo, il prodotto di matrici dell'ombra: senza FMA cambiano 4 texel, e si toglie. Costa 18-24 s, quasi tutti di ombra dipinta; scartando i cubi lontani ne costa 8, con gli stessi pixel (§3.1, §3.2). I tempi dipendono dal carico della macchina: 22-26 e 6,6 in `generatore.md`, 15-18 e 5,6 rimisurati; il rapporto, circa un terzo, è sempre lo stesso.
 3. `check_art.sh` oggi costa 49-90 s in CI, su 272-400 s di tutto il job. Con il generatore, i suoi controlli e le prove negative: circa +11-20 s con l'ombra veloce, +17-37 con quella del pacchetto (§3.6).
 4. Si cancella lo script del segnaposto, si riscrivono il suo test e 3 uscite, si correggono righe in 17 file, più la memoria di chi coordina (§2).
 5. Con la grafica vera cadono otto delle nove prove del test del segnaposto: quasi tutte perché il disegno è un altro, una (lo specchio delle braccia) per un arrotondamento di 0,0001 (§2.4).
@@ -127,17 +127,17 @@ Storici, da non toccare: il piano `docs/superpowers/plans/2026-12-11-m4p1-pesant
 | 12 cubi della mano con y massima ≤ 14,25 (:430) | passa | tenere |
 | nessun cubo dei pezzi entra nella mano | **no**: un cubo di `pieceRightArm_s0..3_p2` (x −8,5..−5,75, y 12,75..13,75, z −1,75..−1,5) | togliere la regola, o nominare quel cubo |
 | avambraccio non più largo di quello vero (:479) | passa | la regola cade: è quello vero |
-| pezzi sotto il gomito non oltre z −2 | **no**: 8 cubi `_n` fino a z −2,75 | cade; decide `ARM_RECT` (design §10.4) |
-| abitacolo vuoto (:519) | cubi dritti: passa. **No** per i ruotati: `pieceTorso_s0..3_p2` 11 e 12 entrano di 0,147 px negli angoli in alto; il pilota resta libero (§3.5) | soffitto a 22,75 invece di 23, o il controllo del pilota libero |
+| pezzi sotto il gomito non oltre z −2 | **no**: 8 cubi `_n` per lato, 4 fino a z −2,75 e 4 fino a −2,25 | cade; decide `ARM_RECT` (design §10.4) |
+| abitacolo vuoto (:519) | cubi dritti: passa. **No** per i ruotati: `pieceTorso_s0..3_p2` 11 e 12 entrano di 0,147 px negli angoli in alto; il pilota resta libero (§3.5) | il controllo del pilota libero, con le quattro scatole e i margini: con il soffitto a 22,75 un test che confronta gli ingombri segnala gli stessi 4 cubi per stato, che a quell'altezza non entrano (controlli §2.6) |
 | finestra del telaio libera; un solo cubo `p1` la chiude | **no** tutte e due: 4 sbarre; più lastre | al loro posto i raggi del controllo delle giunzioni (§3.5) |
-| fasce dell'atlante, un rettangolo per faccia o per coppia specchiata, nessuna sovrapposizione | passa: telaio 0-223, decalcomanie 224-255, stati da 256 a passi di 192; 191.483 texel usati, 0 opachi fuori | tenere, con le fasce del telaio di oggi moltiplicate per 2 |
+| fasce dell'atlante, un rettangolo per faccia o per coppia specchiata, nessuna sovrapposizione | passa: telaio 0-223, decalcomanie 224-255, stati da 256 a passi di 192; 191.483 texel usati (191.091 opachi e i 392 trasparenti delle due decalcomanie), 0 opachi fuori | tenere, con le fasce del telaio di oggi moltiplicate per 2 |
 | decalcomanie: una scatola piatta trasparente | passa | tenere |
 | griglia dei quarti per i cubi dritti | passa; al più 4 decimali ovunque | tenere |
 | `GlowMaskTest` | passa: 44 accesi = 26 nel telaio + 5, 5, 5, 3 negli stati | tenere |
 
 Otto ossa sono vuote, le `piece{Right,Left}Leg_s0..3_n` [misurato]: un test che pretende scatole in ogni osso fallisce.
 
-La regola di `paint.check_wear` (ogni zona di ogni pezzo più scura a ogni stato) passa anche sulla grafica vera, 11 zone su 11 [misurato]: entra nei controlli del generatore senza cambiare nulla.
+La regola di `paint.check_wear` (ogni zona di ogni pezzo più scura a ogni stato) passa anche sulla grafica vera, 11 zone su 11, e schiarendo lo stato 2 di una zona dà un problema, per ognuna delle 11 [rimisurato con l'atlante del passo 5]: entra nei controlli senza cambiare la grafica. **È la regola che si riusa, non la chiamata**: la funzione legge `model.boxes`, `bone.state`, `bone.name`, `mirror_of` e `faces` come dizionario, che i cubi del pacchetto non hanno (`AttributeError: 'Cube' object has no attribute 'bone'`), e lì gli stati non sono cubi, sono le stesse facce 192 righe più giù. Serve un adattatore di una decina di righe (un sostituto per cubo e per stato), o la regola riscritta in `heavy_design`.
 
 ### 2.5 Dove vanno le regole dei test
 
@@ -154,8 +154,8 @@ Il visore con la camera e la luce del gioco (§5) dà i numeri prima del client.
 | Soglia | Oggi, sul segnaposto | Attesa sulla grafica vera |
 |---|---|---|
 | `SIL_RECT` (`m4p1_shots.sh:352`) | 154x226+403+120, 25.822 pixel | armato 152x224+404+123, 20.458; nudo 138x211+411+132, 15.384 |
-| `CELL_RECT` 66x28+447+221 e `CELL_MIN` 300 (`m4p1_shots.sh:364,368`, `m4p2_shots.sh:169-170`) | 600 pixel in 50x12+455+229 | 584 in 50x20+455+229, armato e nudo, giorno e buio; spento 0. `CELL_MIN` regge. Il riquadro tiene **senza margine** (l'ultima riga accesa, 248, è la sua ultima): con 8 pixel per lato come oggi diventa 66x36+447+221 |
-| `cella`, giorno contro buio (`m4p1_shots.sh:728-742`) | 600 e 600, scarto ammesso un ventesimo | **fallirebbe**: 648 di giorno (584 + 64 pixel di anelli arancioni) contro 584 al buio, scarto 64 contro 32 ammessi. `luci` di giorno va contata dentro `CELL_RECT` |
+| `CELL_RECT` 66x28+447+221 e `CELL_MIN` 300 (`m4p1_shots.sh:364,368`, `m4p2_shots.sh:169-170`) | 600 pixel in 50x12+455+229 | 584 (586 rifacendo il conto con un altro disegnatore) in 50x20+455+229, armato e nudo, giorno e buio; spento 0. `CELL_MIN` regge, ma con la regola della metà arrotondata per difetto alla decina diventa 290. Il riquadro tiene **senza margine** (l'ultima riga accesa, 248, è la sua ultima): con 8 pixel per lato come oggi diventa 66x36+447+221 |
+| `cella`, giorno contro buio (`m4p1_shots.sh:728-742`) | 600 e 600, scarto ammesso un ventesimo | **fallirebbe**: 648 di giorno (584 + 64 pixel di anelli arancioni; 72 con un altro disegnatore, 78 in `prove.md`: sono colori a ridosso della soglia) contro 584 al buio, scarto almeno 64 contro 32-33 ammessi. `luci` di giorno va contata dentro `CELL_RECT` |
 | `PREVIEW_RECT`, `PREVIEW_MIN` 3410, `ROT_MIN` 4970 (`m4p2_shots.sh:182-190`) | misurate nel client | da rimisurare nel client: il visore non disegna la schermata |
 | `ARM_RECT` 249x170+670+370 (`m4p1_shots.sh:420`) | segnaposto | 231x170+670+370, misura dello spike 4 sulla geometria vera (design §10.4) |
 | `WORN_RECT`, `WINDOW_RECT`, `PILOT_MIN`, `CONTROL_MIN` | misurate | da rimisurare: la tuta indossata ondeggia e il pilota ha la skin del gioco |
@@ -164,7 +164,7 @@ Il visore con la camera e la luce del gioco (§5) dà i numeri prima del client.
 
 ### 3.1 `genera.py` in numeri
 
-1943 righe (la più lunga è 122), 70 fra funzioni e classi, 231 commenti, 5 `assert`, 0 caratteri non ASCII, 151 nomi di cubi scritti a mano in italiano [misurato]. Importa `json, math, os, sys, numpy, PIL` (G:25-31). Scrive solo con `open(p, "w")` (G:1143) e `Image.save` (G:1903-1906); niente rete, processi, `eval` [letto tutto].
+1943 righe (la più lunga è 122), 70 fra funzioni e classi, 231 commenti, 5 `assert`, 0 caratteri non ASCII [misurato]. I nomi dei cubi scritti a mano in italiano: 151 testi diversi dopo `name="`, cioè 148 nomi, il prefisso `elmo ` (:342) e i **due nomi di ossa** delle decalcomanie (:772, :776), che non si traducono; più 24 formati con numeri o sigle (`botte {y0}`, `dito {i} alto`, `tallone {tag} riempimento`…) e 4 nomi passati a `disco_x` (`disco anca`, `disco gomito`, `ruota ginocchio`, `snodo caviglia`). Nel modello diventano 298 nomi diversi, senza contare l'asterisco dei gemelli [rimisurato]. Importa `json, math, os, sys, numpy, PIL` (G:25-31). Scrive solo con `open(p, "w")` (G:1143) e `Image.save` (G:1903-1906); niente rete, processi, `eval` [letto tutto].
 
 | Parte | Righe | CPU |
 |---|---|---|
@@ -202,13 +202,13 @@ Che cosa manca per la mod [letto]:
 
 ### 3.3 Occhi rossi e scrittori della mod
 
-**Occhi** [misurato, sulla copia]: tre facce di `pieceHelmet_s*_n`, a (346, 322) 2x1, (348, 322) 2x1, (409, 322) 1x1, più le specchiate: 5 texel per stato. Sono alte un texel, quindi il secondo colore di G:1719-1721 (la riga in basso) non si usa mai. Dipinti di (255, 40, 28): cambiano 20 texel in tutto, 0 fuori dagli occhi, e la maschera ha gli stessi texel accesi. La maschera porta i colori dell'atlante, quindi vi cambiano di colore i 18 texel accesi. L'usura li scurisce: (255, 40, 28), (232, 36, 25), (209, 33, 23), e nello stato 3 tre accesi a (179, 28, 20) e due spenti a (81, 13, 9). Nel gioco le facce verso nord o sud si vedono al 73% (§5.3): il rosso della prova diventa (186, 29, 20), quello delle spie (230, 50, 30) diventerebbe (168, 37, 22), quello della mod `PAL['red']` (214, 36, 24, `tools/art/paint.py:43`) (156, 26, 18) [calcolato]; la cella (200, 30, 20) diventa (146, 22, 15) [misurato]. Stanno sull'osso `_n`, che non si tinge: i colori dei pezzi non li toccano [letto, `SuitRendererImpl.java:192`].
+**Occhi** [misurato, sulla copia]: tre facce di `pieceHelmet_s*_n`, a (346, 322) 2x1, (348, 322) 2x1, (409, 322) 1x1, più le specchiate: 5 texel per stato. Sono alte un texel, quindi il secondo colore, G:1722-1723 (la riga in basso), non si usa mai. Dipinti di (255, 40, 28): cambiano 20 texel in tutto, 0 fuori dagli occhi, e la maschera ha gli stessi texel accesi. La maschera porta i colori dell'atlante, quindi vi cambiano di colore i 18 texel accesi. L'usura li scurisce: (255, 40, 28), (232, 36, 25), (209, 33, 23), e nello stato 3 tre accesi a (179, 28, 20) e due spenti a (81, 13, 9). Nel gioco le facce verso nord o sud si vedono al 73% (§5.3): il rosso della prova diventa (186, 29, 20), quello delle spie (230, 50, 30) diventerebbe (168, 37, 22), quello della mod `PAL['red']` (214, 36, 24, `tools/art/paint.py:43`) (156, 26, 18) [calcolato]; la cella (200, 30, 20) diventa (146, 22, 15) su 1.21.1 [misurato] e (145, 22, 15) su 1.20.1 [letto negli scatti]. **Scelti dopo**: (255, 40, 32) e, nello stato 3, i due spenti a (48, 18, 14) (design §14.4): nell'atlante (255, 40, 32), (232, 36, 29), (209, 33, 26), (179, 28, 22); a schermo, di fronte, (186, 29, 23) [ricalcolato]. Stanno sull'osso `_n`, che non si tinge: i colori dei pezzi non li toccano [letto, `SuitRendererImpl.java:192`].
 
 **Scrittori** [misurato]:
 
 | File | Pacchetto | Con `exo.dumps_json` e `exo.write_png` |
 |---|---|---|
-| geometria | 1.367.062 byte (`indent=1`) | 711.705 (16.923 righe, la più lunga 121; 47.972 compressi); uguale dopo la rilettura |
+| geometria | 1.367.062 byte (`indent=1`) | 711.705 (16.923 righe, la più lunga 121; 47.972 compressi) cambiando il solo identificatore; uguale dopo la rilettura. Con i limiti e gli 8 `cubes: []` della mod il file è di 711.806 byte |
 | atlante | 297.372 | 264.466, stessi pixel |
 | maschera | 4.356 | 4.283, stessi pixel |
 
@@ -230,7 +230,7 @@ tools/art/heavy_design/     package, come designs/ e station_designs/
 - Ordine di `main`: costruire, controllare la geometria, impacchettare, dipingere, controllare la pittura, scrivere. I controlli prima della pittura fanno fallire in meno di 5 s.
 - Uscite, relative a `--out` (predefinito gli asset della mod): `geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png`, `textures/entity/exoframe_heavy_glowmask.png`; identificatore `geometry.exoframe_heavy`. `visible_bounds*`: i valori del segnaposto (4, 6, [0, 3, 0]) coprono la tuta alta 4,92 blocchi, quelli del pacchetto (3, 3, [0, 1,25, 0]) arrivano a 2,75; il gioco non li legge, stanno solo nella classe grezza `ModelProperties` di GeckoLib, nelle due versioni [bytecode].
 - In `check_art.sh` cambiano otto righe: il comando :66, il testo per rigenerare :65, il messaggio :68 e i commenti :7-8, :61-63. Il resto del passo è già quello giusto: scrive in `$tmp/heavy`, poi confronta i tre file con quelli committati, `cmp` per il JSON (:80) e `compare_png.py` per le PNG (:76).
-- **Prima del sì del proprietario agli occhi rossi** i tre file del gioco non cambiano, e il generatore può entrare lo stesso: un passo in più di `check_art.sh` lo esegue in un'altra sottocartella e pretende uscita 0, mentre il segnaposto si confronta come oggi. `heavy.py` stampa l'impronta dei pixel, come `build.py:75` stampa le sue misure: la prima corsa in CI dice già se l'atlante è lo stesso con Python 3.12. Dopo il sì, un commit solo: i tre file riscritti, via lo script del segnaposto, `HeavyGeometryTest` al posto del suo test, e il passo confronta i file veri.
+- (Superato: il sì è arrivato il 24/12 alle 18:56 UTC.) **Prima del sì del proprietario agli occhi rossi** i tre file del gioco non cambiano, e il generatore può entrare lo stesso: un passo in più di `check_art.sh` lo esegue in un'altra sottocartella e pretende uscita 0, mentre il segnaposto si confronta come oggi. `heavy.py` stampa l'impronta dei pixel, come `build.py:75` stampa le sue misure: la prima corsa in CI dice già se l'atlante è lo stesso con Python 3.12. Dopo il sì, un commit solo: i tre file riscritti, via lo script del segnaposto, `HeavyGeometryTest` al posto del suo test, e il passo confronta i file veri.
 - Facoltativo: la regola "nessun file in più" per `geo/exoframe*.geo.json` e `textures/entity/exoframe*.png`, come :116-125.
 
 ### 3.5 Controlli e prove negative
@@ -241,15 +241,15 @@ Il controllo delle giunzioni del pacchetto (`controlla_giunzioni.py`, 689 righe)
 |---|---|---|
 | ossa: nomi, genitori, perni, ordine come `geo/exoframe.geo.json` | nuovo | un perno spostato di 0,25; due ossa scambiate |
 | pilota libero a S 3, piedi a y 12 del modello, margini 0,5 testa e 0,25 busto e braccia; assi separatori anche per i cubi ruotati | C:387-427 (`entra` :404) | un cubo dritto nella testa; un cubo ruotato che entra **solo** con la rotazione |
-| lo stesso con la testa girata di 20 gradi: margine 0,34 (design §10.3, :660) | nuovo | la stessa sbarra abbassata di 0,5 |
-| chiuso con il torso montato | raggi, C:431-461 | tolta una piastra del torso |
+| lo stesso con la testa girata di 20 gradi: **lo stesso margine**, 0,5 px del giocatore. Lo 0,34 del design (§10.3, :660) è in px del modello e in verticale; la distanza vera è 0,89 px del giocatore (controlli §3.5) | nuovo | la testa della tuta girata di 25 gradi (il margine si perde a 24,3) |
+| chiuso con il torso montato | raggi, C:431-461; meglio il riempimento a celle (controlli §2.3) | tolta una piastra del torso: con i raggi se ne accorgono solo 9 su 98, quindi va nominata (per esempio "cintura" o "botte 17.0 M", con le celle) |
 | telaio nudo chiuso dietro, ai lati, sopra, sotto; davanti almeno 6 raggi liberi (la finestra) | C:463-481 | tolta la lastra dietro; una lastra sulla finestra |
 | facce sullo stesso piano: cubi dritti, ruotati, con la stessa rotazione | G:915-1013, C:510-538 | le quattro del pacchetto: visibile, coperta (non deve scattare), striscia di 0,05, obliqua a 45 e −135 gradi |
 | griglia dei quarti per i cubi dritti | C:503-508 | una coordinata a 0,1 |
 | telaio tutto collegato | C:544-587 (`tocca`, `componente`) | un cubo staccato |
 | cubi ruotati su un asse solo, con il perno | V (campi dei cubi) | due angoli diversi da zero |
 | fasce dell'atlante piene, UV sovrapposti | G:1049-1070, `assert` in `paint` | un cubo troppo largo; due rettangoli uguali |
-| ogni zona più scura a ogni stato | `paint.check_wear` | schiarito lo stato 2 |
+| ogni zona più scura a ogni stato | la regola di `paint.check_wear`, con un adattatore (§2.4) | schiarito lo stato 2 |
 | `heavy.py` si ferma | come le prove 10, 13, 23 | controllo che fallisce: uscita 1 e cartella vuota |
 
 Le prove entrano in `tools/art/selftest.py` dalla 30 in poi, con gli `import` dentro la prova come fa l'interfaccia: `check_art.sh` le esegue già, e il README di oggi lo pretende (:124). Devono lavorare **sulla geometria**: dipingere costa 6-20 s a volta. I rami del pacchetto che segnalano un errore con il modello buono non si eseguono mai (`generatore.md` §10.1): le prove negative sono la sola cosa che li esercita. Quella della pittura (stato più chiaro) si fa ritoccando un atlante già scritto, letto da `geo/` e `textures/`.
@@ -258,11 +258,11 @@ Le prove entrano in `tools/art/selftest.py` dalla 30 in poi, con gli `import` de
 
 | Voce | Secondi locali |
 |---|---|
-| generatore con gli scrittori della mod | 8,0 con l'ombra veloce; 18-24 con quella del pacchetto [misurato] |
+| generatore con gli scrittori della mod | 8,0 con l'ombra veloce; 18-24 con quella del pacchetto [misurato]; a macchina meno carica 5,6 e 15-18 [rimisurato] |
 | controlli della geometria | al più 3,4 [calcolato] |
 | una dozzina di prove negative sulla geometria | circa 8 [stima] |
 
-In CI, con il rapporto di §1.3: +11-20 s con l'ombra veloce, +17-37 con quella del pacchetto [calcolato]. `check_art.sh` passerebbe da 49-90 s a circa 60-110 nel primo caso, su un job di 272-400. Se pesasse ancora: `check_art.sh` non usa nulla dei passi prima di lui, tranne `pip`, e può stare in un job a parte, in parallelo [dedotto].
+In CI, con il rapporto di §1.3 (i tempi della CI non sono stati riletti da chi ha riverificato: le corse non erano raggiungibili): +11-20 s con l'ombra veloce, +17-37 con quella del pacchetto [calcolato]. `check_art.sh` passerebbe da 49-90 s a circa 60-110 nel primo caso, su un job di 272-400. Se pesasse ancora: `check_art.sh` non usa nulla dei passi prima di lui, tranne `pip`, e può stare in un job a parte, in parallelo [dedotto].
 
 ### 3.7 Che cosa scrivere in `tools/art/README.md`
 
@@ -271,7 +271,7 @@ In CI, con il rapporto di §1.3: +11-20 s con l'ombra veloce, +17-37 con quella 
 | :11-29 Comandi | due righe per `python3 -I tools/art/heavy.py [--out <dir>]` e una per il controllo dei nomi |
 | :31-43 File generati | i tre file del pesante: 86 ossa, 1527 cubi di cui 116 ruotati, atlante 1024, 128 texel accesi |
 | :51-61 "Stesso input, stessi byte" | l'eccezione: il pesante usa il generatore di numpy, con la ragione (l'aspetto resta quello approvato, provato texel per texel); a ogni cambio di numpy si riconfronta l'atlante. "I byte sono gli stessi su x86-64" (:55-56) resta vero solo con l'ombra per componenti (§3.2) |
-| :63-83 Controlli | quelli del pesante. **:78 è sbagliata già oggi**: dice che la luminosità media "non cala da uno stato visivo al successivo", mentre `paint.check_wear` vuole che cali (`tools/art/paint.py:648-664`) |
+| :63-83 Controlli | quelli del pesante. **La :78 è giusta e non si tocca**: l'elenco :66-79 è quello dei **difetti** che fermano `build.py` ("si ferma se il modello non passa i controlli", :63-64), quindi "la luminosità media … non cala" è il difetto, ed è quello che `paint.check_wear` segnala (`tools/art/paint.py:648-664`) [riletto: la prima stesura la dava per sbagliata] |
 | :85-124 Prove negative | le prove 30 e seguenti; :120-124 dice quali verificano prima la loro premessa |
 | :126-130 i JUnit della geometria | `HeavyGeometryTest` al posto di `HeavyPlaceholderGeometryTest` |
 | :136-149 Struttura | `heavy.py` e `heavy_design/` |
@@ -294,10 +294,12 @@ Sta in `docs/memoria/regole.md:143-149`, in ROT13, dentro un comando `grep -rniE
 | `src/main/java/com/toxineren/exoframes/gametest/ExoframeGameTests.java` | 166, 1677: falso positivo dell'alternativa 15 dentro un identificatore |
 | `docs/arte/README.md` | 7 (alternative 13 e 14): nomi di terzi veri |
 | `docs/compat.md` | 321 (alternativa 16) |
-| `README.md` | 13, 67, 77 |
+| `README.md` | 13, 67, 77 (a `0007205`: 13, 69, 79) |
 | `docs/test-in-gioco/`: `m1-setup.md`, `m2b-compat.md`, `m3a-vedere-il-telaio.md`, `m3b-entrare-e-uscire.md`, `m3c-giocarci.md` | 3 in ognuno (alternativa 17) |
 | `docs/test-in-gioco/m3a-screenshot/1.21.1-neoforge-armata-fronte.png` | un file binario, per caso |
 | `docs/superpowers/` | 122 righe in 19 file e il nome di un file: storia |
+| `docs/audit/` | 162 righe in un file, e il suo nome: storia |
+| `.gitignore` | 33, 42 |
 | istruzioni dell'assistente (cartella nascosta e un file alla radice) | 16 righe in 6 file e il nome del file |
 | pacchetto, per confronto | `genera.py` 11 righe, `controlla_giunzioni.py` 4, `verifica.py` e le tre geometrie 0 |
 
@@ -412,8 +414,8 @@ Su 1.20.1-forge la sagoma e la cella coincidono allo stesso modo; di giorno la s
 
 **Che cosa predice per la grafica vera**, con gli occhi (255, 40, 28) e la cella accesa [misurato nel visore]:
 - la cella: 584 pixel in 50x20+455+229, uguale armato e nudo, giorno e buio (lo spike ne contava 588 da un altro punto). Senza lo scarto delle suole di §5.3 sarebbero 616 in 50x21, il numero di `codice.md` §3.5: nel gioco lo scarto c'è, lo prova la controprova `dy` 0;
-- gli occhi da `pos [0, 4.5, -5]`: 122 pixel cambiano fra acceso e spento, in 44x11+458+264, tutti (186, 29, 20). Senza lo scarto delle suole, 108. Dal nudo, dalla stessa posizione, le spie: 129 pixel;
-- **la misura `luci`** (`arm_measure.sh:134`: r > 0,2, g e b < 0,45 r) vede gli occhi rossi, che da bianco-azzurri non avrebbe visto. Ma di giorno conta anche gli **anelli arancioni** delle braccia: 38 texel di `frameRightArm` e `frameLeftArm`, a schermo colori come (150, 67, 0), e 4 texel morti dell'elmo nello stato 3. Sono 58 pixel di fronte e 64 da dietro **anche a luci spente**; nella scatola buia 0. Sul telaio di oggi e sul segnaposto non ce n'è nessuno. Le luci della tuta intera, di giorno, si contano quindi per differenza fra acceso e spento, o in un rettangolo;
+- gli occhi da `pos [0, 4.5, -5]`: 122 pixel cambiano fra acceso e spento (116 con un altro disegnatore), in 44x11+458+264, tutti (186, 29, 20), cioè (186, 29, 23) con il rosso scelto. Senza lo scarto delle suole, 108. Dal nudo, dalla stessa posizione, le spie: 129 pixel;
+- **la misura `luci`** (`arm_measure.sh:134`: r > 0,2, g e b < 0,45 r) vede gli occhi rossi, che da bianco-azzurri non avrebbe visto. Ma di giorno conta anche gli **anelli arancioni** delle braccia: 38 texel di `frameRightArm` e `frameLeftArm`, a schermo colori come (150, 67, 0), e 4 texel morti dell'elmo nello stato 3. Sono 58 pixel da `pos [0, 4.5, -5]` (0 dal punto di `piazzato-*`, a 9 blocchi) e 64 da dietro **anche a luci spente** (72 con un altro disegnatore: colori a ridosso della soglia); nella scatola buia 0. I 38 texel sono 19 dell'atlante, gli stessi per le due braccia; i 4 dell'elmo, con gli occhi rotti a (48, 18, 14), non contano più [rimisurato]. Sul telaio di oggi e sul segnaposto non ce n'è nessuno. Le luci della tuta intera, di giorno, si contano quindi per differenza fra acceso e spento, o in un rettangolo;
 - a luci spente nessun texel della maschera vera passa la soglia di `luci`: 0 su 154 texel di facce, rosso più alto 42 contro 51, per ogni verso della tuta. Nessuna faccia accesa guarda in alto, dove un rosso sopra 235 tornerebbe a contare [calcolato: 51 / (0,2196 x 252/255)]. È il conto che il design §13 lascia alla 4p-3.
 
 ### 5.6 Le viste dell'11/12
@@ -479,9 +481,9 @@ Nella tuta armata allo stato 0 ce ne sono 44: 20 nel telaio, 6 nel torso, 8 nell
 5. **L'ombra**: per componenti, senza BLAS, e scartando i cubi lontani, in un passo a parte dopo il primo confronto riuscito. Costa 4 texel di differenza dal pacchetto, al più 12 livelli su 255; toglie la sola dipendenza dalla CPU e porta il generatore da 18-24 s a 8.
 6. **Controlli e prove negative**: controlli della geometria prima della pittura, uscita 1 senza file; prove in `tools/art/selftest.py`, dalla 30, che è già il primo passo di `check_art.sh`.
 7. **Il controllo dei nomi**: script Python con l'unica lista, chiamato anche da `docs/memoria/regole.md`; cartelle `tools` e `src/main/resources*`; solo file e riga in uscita. Come primo commit della 4p-3, prima che il generatore entri: così prova anche la pulizia.
-8. **Lingua**: identificatori in inglese; messaggi e commenti in italiano ASCII, correggendo la frase del design §4.1, punto 2. La sua ragione è "come il resto del codice", e in `tools/art` messaggi e commenti sono tutti in italiano; `check_art.sh` li stampa insieme. I 151 nomi dei cubi sono identificatori: `feat` sceglie il disegno dal nome (47 confronti, 48 parole [misurato]), quindi si traducono in un commit a parte, dopo il primo confronto riuscito, e il confronto si rifà: un nome dimenticato cambia i texel.
+8. **Lingua**: identificatori in inglese; messaggi e commenti in italiano ASCII, correggendo la frase del design §4.1, punto 2. La sua ragione è "come il resto del codice", e in `tools/art` messaggi e commenti sono tutti in italiano; `check_art.sh` li stampa insieme. I nomi dei cubi (§3.1) sono identificatori, ma **il disegno non dipende da loro**: cambiandoli tutti, salvo i due delle decalcomanie, atlante e maschera restano uguali [provato]; `.name` si legge solo nei messaggi (:938, :965, :1012, :1793), in `pack` (:1067) e in `bones` (:1125) per le due decalcomanie, che portano il nome del loro osso. A scegliere il disegno sono le **parole dei dettagli** passate in `det` (`rivetti`, `pannello`, `sensore`…): `feat` ne confronta 48 in 47 confronti e il modello ne usa 40; una tradotta in un posto solo ferma il generatore (`raise KeyError`, :1614), non cambia i texel in silenzio. Nomi e parole si traducono in un commit a parte, dopo il primo confronto riuscito, e il confronto si rifà; i controlli e le prove che nominano un cubo si traducono insieme.
 9. **`visible_bounds`**: quelli del segnaposto, che coprono l'altezza vera. Il gioco non li legge.
-10. **La camera e la luce del gioco nel visore**: sì, e prima dell'anteprima con gli occhi rossi. Con il visore di oggi il rosso si vedrebbe 1,4-1,6 volte più chiaro che nel gioco, e il sì del proprietario riguarderebbe un colore che nel gioco non c'è. Costa 39 righe già provate, e serve comunque a `m4p3_shots.sh`.
+10. **La camera e la luce del gioco nel visore**: sì, e prima dell'anteprima con gli occhi rossi. (Deciso poi: non in questo pezzo; il sì è arrivato, e luce e camera del gioco le ha il riferimento calcolato, design §14.6 e §14.9.) Con il visore di oggi il rosso si vedrebbe 1,4-1,6 volte più chiaro che nel gioco, e il sì del proprietario riguarderebbe un colore che nel gioco non c'è. Costa 39 righe già provate, e serve comunque a `m4p3_shots.sh`.
 11. **Le anteprime nuove**: con i job dell'appendice B per il confronto con l'11/12, più le stesse tute con `cfg.game` per il colore vero, di giorno, al buio, spente, con gli occhi presi di fronte da 4,5 blocchi di altezza. La grafica entra nel gioco solo dopo un sì esplicito a quell'anteprima; fino ad allora il generatore gira in CI senza toccare i tre file (§3.4).
 12. **I test**: `HeavyGeometryTest` al posto di quello del segnaposto, `ExoframeGeometryTest` com'è (§2.5); tolleranza 0,001 nello specchio. Non correggere lo 0,0001 nel generatore: il cancello vuole la geometria uguale a quella del pacchetto.
 13. **I cubi ruotati nel client**: un verdetto per cubo contro il visore (§5.7), non una soglia di pixel diversi.
@@ -498,7 +500,7 @@ Nella tuta armata allo stato 0 ce ne sono 44: 20 nel telaio, 6 nel torso, 8 nell
 - **Il visore fuori dalla CI**: invecchia se nessuno lo confronta con gli scatti.
 - **Soglie della 4p-1 e della 4p-2**: `CELL_RECT` resta senza margine; `SIL_RECT` cambia di 1-3 pixel per lato e di 5.400 pixel di conto; `PREVIEW_*`, `ROT_MIN`, `WORN_RECT` vanno rimisurate nel client.
 - **Il segno di quattro cubetti dell'elmo** non si può provare con gli scatti (§5.7).
-- **Stato 3**: con gli occhi rossi, due texel su cinque diventano (81, 13, 9): va guardato nell'anteprima, perché il rosso scuro si confonde con quello delle spie morte.
+- **Stato 3**: con gli occhi rossi, due texel su cinque diventerebbero (81, 13, 9), un rosso scuro che si confonde con quello delle spie morte. Deciso poi (48, 18, 14) (design §14.4); in nessuna immagine mandata al proprietario si vedono.
 - **Peso**: circa 0,3 MB in più per jar (atlante 264 KB, geometria 48 KB compressa) [calcolato].
 
 ## 9. Frasi sbagliate o non più vere
@@ -511,7 +513,7 @@ Nella tuta armata allo stato 0 ce ne sono 44: 20 nel telaio, 6 nel torso, 8 nell
 | design §10.1 | "Il riferimento prospettico … stanno nel suo clone" | sulla macchina non si trovano più; il prototipo è nell'appendice A |
 | design §4.1, punto 5 | il confronto con l'atlante del pacchetto "con la cella spenta" | dal 18/12 anche con gli **occhi del pacchetto**: con quelli rossi differiscono 20 texel (§3.3) |
 | design §12.8 (:855) | `SuitRendererImpl.java:223-254` | `GlowLayer` è a :229-272 |
-| design §13 (:956) | "la cella del pesante piazzato 600" | è il segnaposto; quella vera 584 in 50x20 (§5.5) |
+| design §13 (:956) | "la cella del pesante piazzato 600" | è il segnaposto; quella vera 584-586 in 50x20 (§5.5) |
 | ricognizione 10/12, :279, :295 | `check_art.sh:22-24, :36, :147-163` | oggi :24-26, :31-36, :38-59, :61-84, :86-125, :127-170, :172-194 |
 | ricognizione 10/12, :580 | "`genera.py` così com'è non è ripetibile byte per byte" | con numpy 2.5.3 lo è: sette file su sette; senza FMA cambiano 4 texel, e fra versioni numpy non garantisce il flusso |
 | ricognizione 10/12, :421 | "il retro al buio, o con la sola maschera, perché si veda quanto è accesa la cella" | il visore di oggi la mostra 1,4-1,6 volte più chiara del gioco: serve la luce di §5.4 |
@@ -519,7 +521,7 @@ Nella tuta armata allo stato 0 ce ne sono 44: 20 nel telaio, 6 nel torso, 8 nell
 | ricognizione 10/12, :537 | "Le luci sono sempre accese" | dal 24/12 si spengono senza una cella carica (design §12.8) |
 | ricognizione 10/12, :292 | l'elenco dei test che leggono la geometria o il braccio | oggi anche `HudLayoutTest.java:71,125,486` e `HeavyPlaceholderGeometryTest` |
 | `tools/art/README.md:55-56` | "i byte sono gli stessi su x86-64 con il numpy fissato" | per il pesante solo con l'ombra per componenti (§3.2) |
-| `tools/art/README.md:78` | la luminosità media "non cala" | deve calare (`paint.py:648-664`) |
+| ~~`tools/art/README.md:78`~~ | la luminosità media "non cala" | **la frase è giusta**: sta nell'elenco dei difetti che fermano `build.py` (§3.7). Da non correggere |
 | `tools/art/README.md:280` | "Le rotazioni (non usate dal telaio)" | falso appena entra il pesante |
 
 ## 10. Aperto
