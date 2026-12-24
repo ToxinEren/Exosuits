@@ -10,6 +10,9 @@ Ogni voce dice cosa succede e come si evita.
   - Il blocco `meta` dev'essere un letterale puro.
   - Niente `Date.now()`, `Math.random()` o `new Date()` senza argomenti.
   - Conviene una costante (`WARN`) con l'escape, interpolata nel testo.
+- **Un file caricato nella chat, e una copia di prova fuori da git, vivono solo sulla macchina della sessione**: quando la macchina viene sostituita spariscono, senza avviso. È successo allo zip dell'exoframe pesante e alle copie della mod in cui era stato provato (macchina nuova il 16/12, notato il 22/12): il proprietario aveva visto il modello nel gioco e lo credeva nella mod.
+  - Rimedio: ciò che il proprietario passa si salva lo stesso giorno in un posto che resta. Nel repo se ci può stare; se no (pezzi di terzi, dati suoi) in un posto suo, con il suo sì.
+  - Quando gli si mandano scatti di una copia di prova, si dice che quella copia non è la mod, e che cosa c'è davvero nei jar.
 - **Riavvio del contenitore**: i lavori in background (workflow e agenti) si fermano senza risultato e senza ripresa automatica. I file su disco restano: repo, cartella del registro, blocco appunti, il promemoria fuori dal repo in `/home/user`.
   - I risultati già arrivati di un workflow si recuperano dal suo `journal.jsonl` (righe `type: result`, con `agentId` e `result`), nella cartella `subagents/workflows/<run>/` della sessione.
   - Il resto si rilancia con lo stesso prompt e lo stesso pacchetto, chiedendo all'agente di scrivere presto il suo file. I riavvii sono già capitati più volte (riassunti del 15/11; 4/12 alle 00:12).

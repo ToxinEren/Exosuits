@@ -53,7 +53,8 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
 ## Licenza, dati, repo
 
 - **Licenza** (13/11): "si va bene 'tutti i diritti riservati', non ho scadenze".
-- **Repo privato** (12/11, dai riassunti): non si rende pubblico.
+- **Repo privato** (12/11, dai riassunti; di nuovo il 13/11, design generale §7.2): non si rende pubblico.
+  - Il 24/12 il server lo dà **pubblico** (`gh api repos/<proprietario>/<repo> --jq .visibility`). Chiesto al proprietario se renderlo privato; finché non risponde non si tocca. Da allora lo si controlla a ogni fine parte.
 - **Dati personali**: "l'importante è che non ci siano dati personali sul jar pubblicato su curseforge" (dai riassunti, data non trovata).
   - Il controllo (g) di `tools/check_jars.sh` lo verifica, con `tools/check_jar_privacy.py`.
   - Nei documenti si scrive "il proprietario" e "l'assistente sul PC", mai nomi o indirizzi.
@@ -106,6 +107,7 @@ Le voci che vengono da un messaggio del proprietario hanno la data di quel messa
   - Messaggio in italiano, con le aree davanti ("tools, client: …"). Quelli dell'archivio cominciano con "archivio:".
   - Un documento già committato (design, piano, memoria) si corregge con un commit nuovo, mai con amend.
   - Le bozze di design e di piano si committano e si pushano subito: l'hook di stop segnala i file non tracciati.
+- **Il lavoro va sul server presto** (24/12, verso le 08:50 UTC): "bro committa e pusha", dopo aver saputo che il modello del pesante era andato perso con la macchina di prima. I commit si mandano appena fatti; un implementatore con un lavoro lungo committa a tappe, dicendo nel messaggio che cosa è ancora provvisorio. Ciò che nel repo non può stare (lo zip del pesante, per i pezzi di terzi) si salva in un posto del proprietario, con il suo sì.
 - **Storia**: mai force-push, mai riscriverla. Nessuna pull request se non chiesta.
 - **Nomi vietati**: nessun nome di modelli o di fornitori di IA nei documenti e nel codice, nemmeno nei nomi dei file. Fanno eccezione le righe di attribuzione dei commit. Negli archivi i modelli diventano "modello grande" e "modello intermedio", e i percorsi del blocco appunti `<scratchpad>`.
   - I documenti storici in `docs/superpowers/` e la storia di git non si ripuliscono (ruling P24 e P27 della 4a-1, R23 della 4c): una pulizia o un cambio di nome dei file lo decide il proprietario.
