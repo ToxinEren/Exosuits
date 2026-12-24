@@ -53,9 +53,9 @@
 #   occhi         suit_reference.py lights occhi-buio e occhi-giorno, nel riquadro degli occhi di B (EYES_RECT): in
 #                 ognuno dei due tutte le luci del riferimento, nessun'altra, e almeno una. Rifiuta gli occhi che non
 #                 sono rossi o che al buio non brillano, e una maschera senza occhi, che non ha luci da aspettarsi
-# Finche' nel gioco c'e' il segnaposto (design exoframe pesante §4.5) tre controlli sono KO, e lo devono essere:
-# luci-fronte e occhi, perche' ha accesa solo la cella della schiena, e da davanti il riferimento non ha nessuna luce;
-# retro, perche' nell'incavo della cella ha facce sullo stesso piano: il gioco ne disegna una, il riferimento un'altra.
+# Da guardare, non misurati: fila-* e occhi-giorno (come si vede il pesante: i pistoni, le piastre inclinate, C rotto
+# accanto a B integro), buio-* e occhi-buio (quanto spiccano le sue luci: la cella dietro le lamelle della schiena, gli
+# occhi nella fessura dell'elmo, le spie di A).
 # Le regole degli scatti misurati (tools/client/README.md): il primo piu' di 12 s dopo il primo passo; al buio
 # l'interfaccia resta visibile, perche' client_shot.sh rifiuta uno scatto con meno di 64 colori, e non copre nessuna
 # luce; nessuno scatto misurato di giorno dopo la scatola, perche' la vignetta del buio impiega 20 s a sparire.
@@ -104,30 +104,35 @@ python3 -I -c 'import numpy' 2>/dev/null || { python3 -I "$here/suit_reference.p
 u=${EXO_SHOT_USER:-Exo}
 
 # --- la scena -------------------------------------------------------------------------------------------------------
-# Le X di A, B, C e D, e le quattro tute come le vuole suit_reference.py.
+# La fila: le X di A, B, C e D; di tutti e quattro l'altezza dei piedi, la Z e l'imbardata (nord); e le tute come le
+# vuole suit_reference.py.
 A=-5.5 B=-1.5 C=2.5 D=6.5
-ROW=("heavy:$A,-60,30.5:180:bare:0:on" "heavy:$B,-60,30.5:180:armed:0:on"
-    "heavy:$C,-60,30.5:180:armed:3:off" "heavy:$D,-60,30.5:180:bare:0:off")
+ROW_Y=-60 ROW_Z=30.5 ROW_YAW=180
+ROW=("heavy:$A,$ROW_Y,$ROW_Z:$ROW_YAW:bare:0:on" "heavy:$B,$ROW_Y,$ROW_Z:$ROW_YAW:armed:0:on"
+    "heavy:$C,$ROW_Y,$ROW_Z:$ROW_YAW:armed:3:off" "heavy:$D,$ROW_Y,$ROW_Z:$ROW_YAW:bare:0:off")
 # I tre posti di chi guarda, nella forma del tp; con le virgole al posto degli spazi sono la camera del riferimento.
 FRONT="0.5 -57 22.5 0 10"
 BACK="0.5 -57 38.5 180 10"
 EYES="-1.5 -57 26.5 0 0"
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
-# I pixel sbagliati ammessi in una vista della fila (design exoframe pesante §14.9): il gioco arrotonda i bordi a modo
-# suo, e quei pixel stanno uno per uno sul bordo di una faccia (misurati con il segnaposto, su 1.21.1-neoforge, 6
-# davanti e, senza contare le facce dell'incavo, 6 dietro). Un gruppo, o un pixel dentro una faccia, e' un difetto.
-REF_MAX=20
-# I pixel della fila nel riferimento, almeno: la meta', arrotondata per difetto alla decina, di quelli della grafica
-# approvata (design exoframe pesante §14.3), 99980 davanti e 96592 dietro, calcolati dai suoi file.
+# I pixel sbagliati ammessi in una vista della fila (design exoframe pesante §14.9). Sono arrotondamenti: la scheda
+# mette i vertici su una griglia di 1/256 di pixel e la distanza in 24 bit, e un pixel con il centro su uno spigolo puo'
+# prendere il colore della faccia accanto, del texel appena fuori dalla toppa o di cio' che sta dietro. Su
+# 1.21.1-neoforge sono 15 davanti e 23 dietro, sparsi sugli spigoli delle quattro tute e mai uno accanto all'altro; un
+# solo cubo del telaio girato dalla parte sbagliata ne da' almeno 143. Un gruppo, o un pixel dentro una faccia, e' un
+# difetto.
+REF_MAX=35
+# I pixel della fila nel riferimento, almeno: la meta', arrotondata per difetto alla decina, dei 99980 davanti e dei
+# 96592 dietro.
 REF_FRONT_MIN=49990
 REF_BACK_MIN=48290
 # La meta' dello schermo dove stanno C e D, da davanti e da dietro.
 OFF_FRONT_RECT=480x540+0+0
 OFF_BACK_RECT=480x540+480+0
-# Gli occhi di B da vicino: il riquadro delle loro luci, 56x14+452+275 (184 pixel, calcolati dai file della grafica
-# approvata), allargato di 8 pixel per lato. Fuori ci sono le spie di A e, di giorno, gli anelli color rame degli
-# avambracci, che per la misura luci sono rossi.
+# Gli occhi di B da vicino: il riquadro delle loro luci, 56x14+452+275 (184 pixel, di giorno e al buio), allargato di 8
+# pixel per lato. Fuori ci sono le spie di A e, di giorno, gli anelli color rame degli avambracci, che per la misura
+# luci sono rossi.
 EYES_RECT=72x30+444+267
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
@@ -137,9 +142,11 @@ TOGGLE_UI="@tieni F1 0.2" # F1 e' un interruttore: la prima volta toglie l'inter
 WEAR="execute as $u run exoframe debug wear heavy"
 PLACE="execute as $u run exoframe debug place heavy"
 LEAVE=("@attendi 2" "@tieni v 2" "@attendi 1") # il giocatore esce dal telaio, che resta li'
-# stand <x>: il giocatore nel posto di una tuta della fila, rivolto a nord. placed <x>: li' c'e' un pesante piazzato.
-stand() { echo "tp $u $1 -60 30.5 180 0"; }
-placed() { echo "execute if entity @e[type=redstone_exoframes:heavy_exoframe,x=$1,y=-60,z=30.5,distance=..0.2]"; }
+# stand <x>: il giocatore nel posto di una tuta della fila, rivolto come lei. placed <x>: li' c'e' un pesante piazzato.
+stand() { echo "tp $u $1 $ROW_Y $ROW_Z $ROW_YAW 0"; }
+placed() {
+    echo "execute if entity @e[type=redstone_exoframes:heavy_exoframe,x=$1,y=$ROW_Y,z=$ROW_Z,distance=..0.2]"
+}
 
 steps=(
     # 1. attesa, e via l'interfaccia
