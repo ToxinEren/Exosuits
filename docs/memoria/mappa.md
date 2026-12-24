@@ -39,7 +39,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`.
 - `docs/compat.md`: le cuciture fra versioni e loader (voci DEC-nn), i mixin, le cuciture client, i GameTest, i limiti noti e i rinvii.
 - `docs/audit/`: un solo file, l'audit della mod precedente (cosa riusare, con l'attribuzione). Anche il suo nome contiene un nome vietato.
-- `docs/memoria/`: questa cartella, solo sul ramo fino all'avanti veloce (un clone nuovo parte da `main`: `LEGGIMI.md`, "Se il contenitore è nuovo").
+- `docs/memoria/`: questa cartella, solo sul ramo fino all'avanti veloce (un clone nuovo parte da `main`: `LEGGIMI.md`, "In un contenitore nuovo").
 
 ## Strumenti
 
@@ -122,7 +122,7 @@ Il solo posto che dura è la cartella `exosuits` del Drive del proprietario, per
 - **Domande più vecchie**: design M3 §8 (punti 3-12) e in fondo alle checklist (`m3b` §7, `m3c` §22, `m3d` §5, `m4a1` §6, `m4a` §7, `m4c` §6).
   - Fra queste il clic destro tenuto sul caricatore (domanda 13 di `m3c-giocarci.md`, passo 113): nessuna correzione finché non risponde.
 - **Gli strati del gioco base sopra o sotto HUD e vignetta** (ruling R20 della 4c): su NeoForge 1.21.1 stanno sopra, su Fabric 1.21.1 e su 1.20.1 l'HUD li copre. Il design la tiene come differenza voluta (M4 §10 e §14); la guarda la prova sul PC.
-- **Esiti delle checklist PC**: da M1 in poi non ne è arrivato nessuno. Dal 18/12 c'è anche `m4p1-pesante-dentro-e-fuori.md`, dal 22/12 per tutta la 4p-1 (i jar della CI di `main` a `383a0e4`).
+- **Esiti delle checklist PC**: da M1 in poi non ne è arrivato nessuno. Dal 18/12 c'è anche `m4p1-pesante-dentro-e-fuori.md`, dal 22/12 per tutta la 4p-1 (i jar della CI di `main` a `383a0e4`); con la 4p-2 arriva `m4p2-pesante-banco-e-stazione.md`.
 - **Pulizia dei documenti storici** e nome del file del documento iniziale (ruling R23 della 4c): la domanda al proprietario forse non è mai stata fatta. Finché non decide, i nomi restano (`regole.md`).
   - Il 4/12 su `main`: il suo nome in 8 documenti storici di `docs/superpowers/`; quello dell'assistente sul PC in 2 documenti storici e in testa a cinque checklist vecchie; due nomi di file (il documento iniziale e l'audit); il suo handle è anche il nome del pacchetto Java.
 - **Domande della 3a** (13/11): se i piedi vanno bene, l'oscillazione degli arti, il colore secondario delle gambe, l'ingombro 0,8, i tubi di scarico, i vecchi commit non firmati (consigliato di lasciarli). Nelle fonti nessuna risposta.
