@@ -76,8 +76,8 @@ rm -f "$out/log-check.txt"
 # Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
 unset EXO_SHOT_PLAIN_VIEW
 # E il server e il client di prima: un EXO_SHOT_SPAWN_ANIMALS ereditato farebbe nascere animali nel mondo, e un
-# EXO_SHOT_AIM_LOG la riga della mira nel log del client.
-unset EXO_SHOT_SPAWN_ANIMALS EXO_SHOT_AIM_LOG
+# EXO_SHOT_AIM_LOG la riga della mira nel log del client; con un EXO_SHOT_STEPS_ONLY direbbe OK senza avviare nulla.
+unset EXO_SHOT_SPAWN_ANIMALS EXO_SHOT_AIM_LOG EXO_SHOT_STEPS_ONLY
 EXO_SHOT_SERVER_CONFIG="$out/server-config.json" bash "$here/client_shot.sh" "$variant" "$out" "${steps[@]}"
 code=$?
 if [ "$code" -eq 0 ]; then

@@ -13,9 +13,10 @@
 # (avvisi ed errori del mod o dei mixin nei due log fuori da tools/log_allowlist.txt, vuoto se non ce ne sono: se non
 # e' vuoto, o se tools/check_log.py non riesce e il file non c'e', l'esecuzione esce con 1) e
 # redstone_exoframes-client.json (il file delle preferenze del client com'e' dopo i tre scatti finali, se il client ne
-# ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con EXO_SHOT_CLIENT_PREFS). Prima di
-# cominciare cancella dalla cartella solo questi file, per nome (e gli scatti dei passi @scatto). Alla fine chiude
-# server, client e Xvfb, anche dopo un errore o Ctrl-C.
+# ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con EXO_SHOT_CLIENT_PREFS). I log li legge
+# dopo i tre scatti e dopo aver fatto salvare il mondo al server (save-all flush). Prima di cominciare cancella dalla
+# cartella solo questi file, per nome (e gli scatti dei passi @scatto). Alla fine chiude server, client e Xvfb, anche
+# dopo un errore o Ctrl-C.
 #
 # Fra i comandi possono stare passi del client, che cominciano con @ e si eseguono nello stesso ordine:
 #   @click destro|sinistro [maiuscole] un clic del mouse dove punta il mirino; con maiuscole il giocatore e'
@@ -113,9 +114,10 @@
 #                     stringere, nel telaio di oggi si' (design exoframe pesante §6.2, §12.7). Un altro valore ferma lo
 #                     script prima di avviare qualunque cosa
 #
-# Uscite: 0 scatti salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando rifiutato,
-# passo non riuscito, scatto, avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o
-# ambiente sbagliati (variante, passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di
+# Uscite: 0 scatti e mondo salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando
+# rifiutato, passo non riuscito, server o client fermo prima di un passo o di uno scatto, scatto, mondo che dopo gli
+# scatti non si salva, avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o ambiente
+# sbagliati (variante, passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di
 # EXO_SHOT_SERVER_CONFIG o di EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right,
 # EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non
 # parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
@@ -387,6 +389,9 @@ log() { echo "[$(($(date +%s) - t0))s] $*"; }
 
 # --- cartelle di esecuzione -----------------------------------------------------------------------------------------
 rm -rf "$sdir/world"
+# I latest.log di un'esecuzione di prima: la chiusura copia quelli che trova, e se la build non riesce il gioco non
+# parte e non li riscrive.
+rm -f "$sdir/logs/latest.log" "$cdir/logs/latest.log"
 # Config della mod ai predefiniti: le soglie degli script (999 RE sotto il 10 %, il fattore 0,85, i 2 s del cambio
 # cella) li presuppongono, e un file cambiato a mano in una di queste cartelle resterebbe da un'esecuzione all'altra.
 rm -f "$sdir/config/redstone_exoframes.json" "$cdir/config/redstone_exoframes.json"
@@ -643,9 +648,11 @@ sleep 0.8
 xdotool keyup w
 sleep 0.5
 rc "tp $user 0.5 -60 0.5 0 15" || fail "ritorno al punto di partenza: comando rifiutato (vedi $out/rcon.log)"
-# Prima di ogni scatto e di ogni passo: il client deve essere ancora vivo e nel mondo (mai uno scatto del menu
-# principale, mai un tasto mandato a nessuno).
+# Prima di ogni scatto e di ogni passo: server e client devono essere ancora vivi e il giocatore nel mondo (mai uno
+# scatto del menu principale o della schermata di disconnessione, mai un tasto mandato a nessuno). Il server per primo:
+# quando si ferma fa uscire il giocatore, e il messaggio deve dire la causa.
 alive() {
+    kill -0 "$spid" 2>/dev/null || fail "il server si e' fermato prima di $1 (vedi $out/gradle-server.log)"
     kill -0 "$cpid" 2>/dev/null || fail "il client si e' chiuso prima di $1 (vedi $out/gradle-client.log)"
     if grep -qE "$user lost connection|$user left the game" "$out/gradle-server.log"; then
         fail "il giocatore ha lasciato il server prima di $1 (vedi $out/gradle-server.log)"
@@ -771,6 +778,12 @@ if [ -f "$cdir/config/redstone_exoframes-client.json" ]; then
         || fail "non riesco a copiare il file delle preferenze del client in $out"
     log "copiato redstone_exoframes-client.json"
 fi
+
+# Il mondo si salva qui, con il giocatore ancora dentro, e non solo alla chiusura, che viene dopo il controllo dei log:
+# cosi' lo guarda qualcuno. Il gioco risponde di si' anche quando il mod non riesce a scrivere il suo registro: lo dice
+# solo una riga ERROR, che arriva nel log di Gradle 60-110 ms dopo la risposta, e il secondo d'attesa serve a lei.
+checked "save-all flush" || fail "dopo gli scatti il server non risponde o non riesce a salvare il mondo"
+sleep 1
 
 # Log del client e del server: le righe WARN/ERROR che nominano il mod o la sua entita' (anche quelle di vanilla, come
 # "UUID of added entity already exists: ExoframeEntity[...]"), gli errori di applicazione dei mixin e le tracce che
