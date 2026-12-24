@@ -17,11 +17,12 @@ EYE_RGB = (225, 240, 255)
 
 
 def paint_cell(a, rng):
-    """La faccia della cella: piu' chiara a meta' altezza, con una grana estratta colonna per colonna."""
+    """La faccia accesa della cella, rossa (design exoframe pesante §4.4): piu' chiara a meta' altezza, con una grana
+    estratta colonna per colonna."""
     h, w = a.shape[:2]
     middle = 1 - np.abs(np.arange(h) - (h - 1) / 2) / max(1, h / 2)
     t = rng.random((w, h)).T * 0.6 + 0.4 * middle[:, None]
-    a[:] = np.stack([26 + 14 * t, 26 + 14 * t, 29 + 14 * t], axis=2)
+    a[:] = np.stack([150 + 100 * t, 18 + 62 * t, 12 + 26 * t], axis=2)
 
 
 def paint_face(model, cube, face, h, w, rng):
@@ -37,6 +38,7 @@ def paint_face(model, cube, face, h, w, rng):
         glow[:] = True
     elif cube.material == 'cell' and face == 'south':
         paint_cell(a, rng)
+        glow[:] = True
     for word, *args in cube.details.get(face, ()):
         draw(a, glow, gray, word, *args)
     if cube.material not in ('eye', 'cell'):

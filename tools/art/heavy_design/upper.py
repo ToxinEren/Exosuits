@@ -117,7 +117,7 @@ def torso_frame(m):
           details={'south': [('anelli',)]})
     m.box('body', 'frame', (0.75, 19.5, 2.0), (1.75, 20.0, 4.0), 'f_joint', sym=True, name='attacco pistone schiena')
 
-    # La cella di redstone: l'alloggio, la cella, di cui conta la faccia dietro (paint.py), e le sei lamelle che la
+    # La cella di redstone: l'alloggio, la cella, accesa sulla sola faccia dietro (paint.py), e le sei lamelle che la
     # coprono in parte.
     m.box('body', 'frame', (-1.5, 17.75, 1.75), (1.5, 18.75, 2.75), 'f_dark', name='alloggio cella')
     m.box('body', 'frame', (-1.75, 17.5, 2.75), (1.75, 19.0, 3.0), 'cell', name='cella')
