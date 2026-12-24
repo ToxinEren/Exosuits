@@ -348,12 +348,13 @@ Così la 4p-1 e la 4p-2 usano già i numeri finali (scala, sollevamento, palmo, 
 
 ### 4.6 L'identità del pacchetto
 
-Il pacchetto vive solo nel contenitore della sessione: nel blocco appunti (`<scratchpad>/upload-pesante/`) e fra i caricamenti. Lo riconoscono queste impronte [misurato]:
+Il pacchetto sta fuori dal repository, che è pubblico: una parte è materiale di terzi (ricognizione del 10/12, §1.4 e §1.5). Dal 24/12 l'originale è nella cartella `exosuits` del Drive del proprietario, in tre zip da estrarre nella stessa cartella; nella sessione sta nel blocco appunti (`<scratchpad>/upload-pesante/`). Lo riconoscono queste impronte [misurato]:
 
-- lo zip: SHA-256 `c2f5bf1d8b32d56f970f4902de8511369c8cb1ea4b6f83e1822a792a862f19ef`, 10 189 529 byte;
-- l'estratto: 54 file; l'elenco ordinato delle loro SHA-256, fatto da dentro `<scratchpad>/upload-pesante/estratto/` con `find . -type f | LC_ALL=C sort | xargs sha256sum`, ha la SHA-256 `ba79dc9b39f82083068d4cc8bc98d7c4a23800c5558f5b9417aedf785f938ab2`.
+- lo zip unico, com'era la prima volta: SHA-256 `c2f5bf1d8b32d56f970f4902de8511369c8cb1ea4b6f83e1822a792a862f19ef`, 10 189 529 byte;
+- le tre parti del 24/12: `exoframe-pesante-1-modello-e-script.zip`, 1 887 678 byte, `f6dfe4baf0ab96efca872c571b290948683aa1f33809c1944dd5d9ce55a8eee1`; `exoframe-pesante-2-anteprime.zip`, 4 132 121 byte, `3bd7b12d12e582de156385fb6f36240051c210041694e0479064098018fbfcbe`; `exoframe-pesante-3-anteprime.zip`, 4 159 810 byte, `707e5547d9e2707c99607804a12bad0e39496918fd803006f882c502568f107f`;
+- l'estratto: 54 file; l'elenco ordinato delle loro SHA-256, fatto da dentro `<scratchpad>/upload-pesante/estratto/` con `find . -type f | LC_ALL=C sort | xargs sha256sum`, ha la SHA-256 `ba79dc9b39f82083068d4cc8bc98d7c4a23800c5558f5b9417aedf785f938ab2`: la danno anche le tre parti estratte insieme (24/12).
 
-Gli spike (§5) e la 4p-3 usano il pacchetto solo se le impronte coincidono. In un contenitore nuovo il proprietario lo carica di nuovo, e si rifanno le impronte prima di usarlo. La 4p-1 e la 4p-2 non ne hanno bisogno (§4.5). Scelta del coordinatore: con le impronte un nuovo caricamento si riconosce, e le misure che servono prima della 4p-3 stanno nel repository.
+Gli spike (§5) e la 4p-3 usano il pacchetto solo se le impronte coincidono. In un contenitore nuovo si riprende da quella cartella, e si rifanno le impronte prima di usarlo. La 4p-1 e la 4p-2 non ne hanno bisogno (§4.5). Scelta del coordinatore: con le impronte una copia nuova si riconosce, e le misure che servono prima della 4p-3 stanno nel repository.
 
 ## 5. Gli spike nel client vero
 
@@ -490,7 +491,7 @@ Decisioni, numeri e nomi sono in §12; i fatti del codice, con file e righe, nel
 ### 6.3 4p-3, l'arte del pesante
 
 - **Aspetta il sì del proprietario** alle anteprime dell'11/12, e con lui le risposte alle domande 1-3, che decidono le opzioni del generatore. Se una risposta chiede una cella più grande o occhi diversi, prima le anteprime nuove e un sì su quelle.
-- **Comincia solo con un pacchetto le cui impronte coincidono** con quelle di §4.6; in un contenitore nuovo, il proprietario lo carica di nuovo.
+- **Comincia solo con un pacchetto le cui impronte coincidono** con quelle di §4.6; in un contenitore nuovo si riprende dal Drive del proprietario.
 - **Primo compito, il cancello**: il generatore nel repository, letto tutto e ripulito (§4.1), riproduce il pacchetto: la geometria cubo per cubo uguale a quella di `pacchetto:exoframe-pesante-completo.geo.json`, salvo l'identificatore (e la cella, se la domanda 1 la cambia); l'atlante texel per texel, oppure per zona (§4.1, punto 5). Se la geometria differisce, per esempio perché gli smussi sono stati riscritti da zero (§4.1, punto 3), le uscite del generatore sono la proposta: vanno al proprietario con le anteprime affiancate del visore della mod (§4.2), e decide lui. Nulla sostituisce il segnaposto prima che il cancello passi o che il proprietario dica sì alla proposta. Scelta del coordinatore: il cancello della geometria ha la stessa uscita di quello dell'atlante.
 - **Poi**: i controlli con le prove negative, `check_art.sh` con il controllo dei nomi (§4.2); le uscite al posto del segnaposto; i test della geometria per corporatura, per il pesante con le rotazioni dei cubi applicate: cubi ruotati ammessi, ognuno su un asse con il suo perno; ingombro, senza le decalcomanie, x −9,5..9,5, y 0..28, z −5..4,75, e con le decalcomanie z da −5,25; il telaio nudo y 0..26,75, z −4..4,75; atlante 1024; `GlowMaskTest` con i due percorsi per corporatura; `PilotPoseTest` e `FirstPersonArmTest` sulla geometria vera.
 - **Test in mondo**: nessuno nuovo, perché nessun test in mondo vede un disegno (M4 §3); quelli della 4p-1 e della 4p-2 restano verdi con la grafica vera.
@@ -888,7 +889,7 @@ Le forme sono del proprietario (18/12). Nel codice i blocchi di rame hanno un'al
 
 - **Che cosa.** 22 pixel dell'interfaccia per blocco per il pesante e 32 per il telaio di oggi (§3.7), un dato in più della corporatura in `client/BuildLook.java`, che `SuitPreview.drawInGui` legge dalla vista. La corporatura arriva con il bit 6 delle bandierine (`BUILD_HEAVY = 1 << 6`, §2.4) e sta in `StationView`: `withSelection` e `withReply` rifanno il record e la devono tenere, altrimenti al primo clic torna il telaio di oggi (RB§3.1).
 - **I conti sul segnaposto** [calcolo]: alto 108,3 pixel dei 110 che ci sono, quindi 1,7 liberi sopra l'elmo (3,4 dello schermo a scala 2); girandolo, la mezza larghezza è al più 39,3 su 46, a 21 gradi.
-- **Niente spike 5** (coordinatore). Il pacchetto del pesante non c'è (cercato il 22 e il 23/12), e il segnaposto ha gli ingombri della geometria vera (§4.5): basta il cancello del primo compito (§6.2). Il ripiego resta 20 pixel per blocco (§5.5). **Scartato**: fermare la parte finché il proprietario non ricarica il pacchetto.
+- **Niente spike 5** (coordinatore). Il pacchetto del pesante non c'era (cercato il 22 e il 23/12; è tornato il 24/12, a cancello già passato, §4.6), e il segnaposto ha gli ingombri della geometria vera (§4.5): basta il cancello del primo compito (§6.2). Il ripiego resta 20 pixel per blocco (§5.5). **Scartato**: fermare la parte finché il proprietario non ricarica il pacchetto.
 
 ### 12.12 La ricerca dei telai dall'alto, e i rimandi della 4p-1
 
