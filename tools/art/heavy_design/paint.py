@@ -13,7 +13,9 @@ from heavy_design.shade import shade, tone
 from heavy_design.wear import wear
 
 SEED = 1234
-EYE_RGB = (225, 240, 255)
+# Gli occhi, accesi (design exoframe pesante §14.4). Un altro colore cambia solo i loro texel; se invece non fossero piu'
+# accesi, i segni dell'usura cadrebbero altrove su tutti i pezzi (wear.py).
+EYE_RGB = (255, 40, 32)
 
 
 def paint_cell(a, rng):
