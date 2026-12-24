@@ -20,9 +20,9 @@ Uso, dalla radice del repository (serve numpy, versione in tools/art/requirement
                                                             src/main/resources/assets/redstone_exoframes/
     python3 -I tools/art/heavy_placeholder.py --out <dir>   li scrive in <dir>/geo e <dir>/textures/entity
 
-Non legge nessun file: le ossa vengono dalle regole dei nomi della mod, le misure dalle tabelle qui sotto. Stesso
-input, stessi byte (JSON e PNG scritti da exo.py). tools/check_art.sh lo rigenera in una cartella temporanea e
-confronta i tre file con quelli committati.
+Non legge nessun file: le ossa vengono dalle regole dei nomi della mod (heavy_design/export.py, come nella grafica
+vera), le misure dalle tabelle qui sotto. Stesso input, stessi byte (JSON e PNG scritti da exo.py). tools/check_art.sh
+lo rigenera in una cartella temporanea e confronta i tre file con quelli committati.
 """
 import argparse
 import os
@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from exo import FACES, TOP_BONES, dumps_json, mirror_name, write_png, write_text  # noqa: E402
+from heavy_design.export import child_bones  # noqa: E402
 
 DEFAULT_OUT = os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'redstone_exoframes')
 GEO = os.path.join('geo', 'exoframe_heavy.geo.json')
@@ -42,16 +43,6 @@ TEXTURE = os.path.join('textures', 'entity', 'exoframe_heavy.png')
 GLOWMASK = os.path.join('textures', 'entity', 'exoframe_heavy_glowmask.png')
 
 ATLAS_SIZE = 1024
-
-# --- ossa --------------------------------------------------------------------------------------------------
-# Le ossa della mod, come nella geometria del telaio di oggi: per ogni osso di primo livello (exo.TOP_BONES, senza
-# cubi) l'osso del telaio, poi i pezzi stato per stato e zona per zona, poi la decalcomania della parte se c'e'; ogni
-# figlio ha il perno del padre e nessuna rotazione.
-STATES = 4
-ZONES = ('p1', 'p2', 'n')
-# il pezzo di ogni parte (il nome dopo "armor"), se non ha lo stesso nome della parte
-PIECES = {'Head': 'Helmet', 'Body': 'Torso'}
-DECALS = {'Body': 'pieceTorso_decal', 'LeftArm': 'pieceLeftArm_decal'}
 
 # --- misure ------------------------------------------------------------------------------------------------
 # Gli ingombri di design exoframe pesante §4.5, in pixel del modello e coordinate del file (y in alto, il fronte a -z,
@@ -168,16 +159,6 @@ SWATCHES = {
     'dark': ((16, 0), (0x3C, 0x3C, 0x3C)),   # grigio scuro, le zone n
     'decal': ((24, 0), None),                # trasparente, le due decalcomanie
 }
-
-
-def child_bones(part):
-    """Le ossa figlie di una parte, nell'ordine della geometria della mod."""
-    piece = PIECES.get(part, part)
-    names = ['frame' + part]
-    names += [f'piece{piece}_s{state}_{zone}' for state in range(STATES) for zone in ZONES]
-    if part in DECALS:
-        names.append(DECALS[part])
-    return names
 
 
 def row(name):
