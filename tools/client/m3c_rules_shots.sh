@@ -24,7 +24,7 @@
 #   4. uscita vera    V tenuto 4 s: con i secondi del server si esce, e il telaio resta piazzato
 #
 # Alla fine il giocatore torna in 0,5 -60 -5,5 per i tre scatti di client_shot.sh. Dura circa due minuti a cache
-# calde (misurati 95-128 s sulle quattro varianti). Le variabili d'ambiente sono quelle di client_shot.sh
+# calde (misurati 94-123 s sulle quattro varianti). Le variabili d'ambiente sono quelle di client_shot.sh
 # (EXO_ACCEPT_EULA obbligatoria; EXO_SHOT_SERVER_CONFIG la imposta questo script). Istruzioni in tools/client/README.md.
 set -u
 

@@ -45,8 +45,8 @@
 # orizzontale, a piu' di 0,25 blocchi da quella che calcola lui nello stesso tick. La sua assenza non prova che i due
 # siano d'accordo sul movimento: la tuta cammina a 0,18 blocchi per tick e corre a 0,24, quindi un client che urta con
 # un riquadro sbagliato resta sotto la soglia, e il server lo rimanda indietro senza scrivere nulla. Dura circa due
-# minuti a cache calde (misurati 107-127 s sulle quattro varianti). Le variabili d'ambiente sono quelle di
-# client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
+# minuti a cache calde (misurati 116-128 s). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA
+# obbligatoria). Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG

@@ -16,7 +16,8 @@
 #   05-prima-di-entrare      terza persona da dietro, a mano vuota davanti al telaio
 #   06-entrato-subito        subito dopo il clic destro a mano vuota e dopo mezzo secondo: la tuta grande nel punto
 #   07-entrato-mezzo-secondo del telaio, non il giocatore alla misura vanilla ne' tornato indietro (lo scatto a 0 s puo'
-#                            essere ancora quello di prima della risposta del server)
+#                            essere ancora quello di prima della risposta del server, o mostrare il
+#                            giocatore senza tuta: gli slot dell'armatura arrivano al tick dopo)
 #   08-dentro-da-dietro      dentro la tuta, da dietro; 09-dentro-davanti: davanti
 #   10-uscita-tasto-tenuto   V tenuto, a 0,6 s: l'avanzamento sulla barra delle azioni
 #   11-uscito                dopo l'uscita, ancora davanti: il giocatore con la sua armatura, un passo davanti al
@@ -36,8 +37,8 @@
 # sono, il braccio sinistro no (il clic sul lato destro del telaio non lo ha messo sul sinistro); gli scatti 02 e 03
 # lo mostrano. La cella la prova l'ingresso riuscito. Alla fine la telecamera torna in prima
 # persona e client_shot.sh fa i suoi tre scatti (back, front, quarter) con il giocatore otto blocchi davanti al
-# telaio. Dura circa due minuti a cache calde (misurati 115-132 s sulle quattro varianti). Le variabili d'ambiente
-# sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
+# telaio. Dura circa due minuti a cache calde (misurati 129-139 s). Le variabili d'ambiente sono quelle di
+# client_shot.sh (EXO_ACCEPT_EULA obbligatoria). Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG

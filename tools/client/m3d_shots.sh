@@ -82,16 +82,16 @@
 # <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle
 # quattro, prima di ogni altra cosa (e anche con M3D_SOLO_CONTROLLI=1).
 #
-# Dura circa tre minuti e mezzo a cache calde (misurati 196-225 s sulle quattro varianti: 106-119 s l'esecuzione A,
-# 71-86 s la B; 232 s una volta, la prima sequenza dopo una build). Le misure sono uguali al pixel sulle quattro
-# varianti (i valori accanto alle soglie, piu' sotto; rimisurate con l'HUD e la vignetta a fine parte 4c, e con la loro
-# grafica della parte 4d, che cambia solo la meta' sinistra della mappa), salvo due, che cambiano di poco anche fra due
-# esecuzioni della stessa variante: il magenta della terza persona (fra 23147 e 23745, sempre nel riquadro
-# 318x312+321+221) e quello dell'anteprima dell'inventario, che 1.21.1 ritaglia nel suo riquadro (98x140+356+120,
-# magenta fra 10779 e 10880) e 1.20.1 no (su Forge largo 166-176 pixel da x 318-323, magenta 18633-18831; su Fabric
-# 166-174 da x 319-323, magenta 18712-18810; alto 202 da y 66). Le variabili d'ambiente sono quelle di client_shot.sh
-# (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND la imposta questo script per tutte e due le esecuzioni, qualunque
-# valore abbia nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
+# Dura da quattro a cinque minuti a cache calde (misurati 234-285 s sulle quattro varianti: 106-139 s l'esecuzione A,
+# 84-107 s la B). Le misure sono uguali al pixel sulle quattro varianti (i valori accanto alle soglie, piu' sotto;
+# rimisurate con l'HUD e la vignetta a fine parte 4c, e con la loro grafica della parte 4d, che cambia solo la meta'
+# sinistra della mappa), salvo due, che cambiano di poco anche fra due esecuzioni della stessa variante: il magenta
+# della terza persona (fra 23147 e 23745, sempre nel riquadro 318x312+321+221) e quello dell'anteprima dell'inventario,
+# che 1.21.1 ritaglia nel suo riquadro (98x140+356+120, magenta fra 10777 e 10880) e 1.20.1 no (su Forge largo 166-176
+# pixel da x 318-323, magenta 18633-18831; su Fabric 166-176 da x 318-323, magenta 18712-18822; alto 202 da y 66). Le
+# variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND la imposta
+# questo script per tutte e due le esecuzioni, qualunque valore abbia nell'ambiente di chi lo chiama. Istruzioni in
+# tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG

@@ -147,11 +147,10 @@
 # un materiale diverso nella config e la frazione cambiata; le altre scale dell'interfaccia e il gioco in italiano. Sono
 # nella checklist per il PC della parte, docs/test-in-gioco/m4b1-riparare.md (design M4 §19.5).
 #
-# Dura circa tre minuti: misurati 196 s su 1.21.1-neoforge, 208 s su 1.20.1-forge, 193 s su 1.20.1-fabric e 197 s su
-# 1.21.1-fabric, di cui 174, 187, 171 e 175 s l'esecuzione di client_shot.sh. Le misure sono uguali al pixel sulle
-# quattro varianti, salvo i pixel del telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune
-# parti di kit-tuta, la mano destra, il primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche
-# decina (i valori accanto alle soglie, piu' sotto).
+# Dura da tre a quattro minuti: misurati 193-236 s sulle quattro varianti, di cui 166-206 s l'esecuzione di
+# client_shot.sh. Le misure sono uguali al pixel sulle quattro varianti, salvo i pixel del telaio di kit-telaio (da
+# 125208 a 125266, sempre nello stesso riquadro) e alcune parti di kit-tuta, la mano destra, il primo posto e gli angoli
+# a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto alle soglie, piu' sotto).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, nove controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh

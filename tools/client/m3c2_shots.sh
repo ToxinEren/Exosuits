@@ -11,7 +11,8 @@
 # (data get block ... cell_energy) restano in rcon.log.
 #
 #   1. sblocco        give di un lingotto di rame; dopo 2 s "recipe take" riesce per ciascuna delle sette ricette
-#                     della mod (riesce solo se il giocatore la conosce: la ha sbloccata il lingotto)
+#                     della parte 3c-2 (riesce solo se il giocatore la conosce: la ha sbloccata il lingotto);
+#                     quelle della stazione, del kit e del pesante le provano m4a, m4b e m4p2
 #   2. bottino        loot give della tabella blocks/charger: nell'inventario c'e' un caricatore
 #   3. posa           con il caricatore in mano, clic destro sull'erba: in 0 -60 1 c'e' il caricatore, fronte a nord,
 #                     senza cella e spento; scatto caricatore-posato (il fronte vuoto verso il giocatore)
@@ -31,9 +32,9 @@
 # Non prova: il clic da accovacciati (la lettura dello stato a mani vuote), che lo strumento sa fare ("@click ...
 # maiuscole") ma questa sequenza non usa; il banco da lavoro, di cui nessuna sequenza riempie la griglia; i suoni (non
 # c'e' un dispositivo audio); le tramogge, che provano i test in mondo con tramogge vere (ChargerGameTests). Sono nella
-# checklist per il PC, docs/test-in-gioco/m3c-giocarci.md. Dura circa un minuto e mezzo a cache calde (misurati 80-100 s
-# sulle quattro varianti). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria).
-# Istruzioni in tools/client/README.md.
+# checklist per il PC, docs/test-in-gioco/m3c-giocarci.md. Dura da uno e mezzo a due minuti a cache calde (misurati
+# 80-116 s sulle quattro varianti). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA
+# obbligatoria). Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -69,7 +70,7 @@ on_ground() { echo "execute if entity @e[type=minecraft:item,nbt={Item:{id:\"$1\
 
 steps=(
     "gamemode survival $u"
-    # 1. sblocco: il lingotto di rame sblocca le sette ricette (recipe take riesce solo su una ricetta conosciuta)
+    # 1. sblocco: il lingotto di rame sblocca anche queste sette (recipe take riesce solo su una ricetta conosciuta)
     "give $u minecraft:copper_ingot" "@attendi 2"
     "recipe take $u redstone_exoframes:exoframe" "recipe take $u redstone_exoframes:scrap_helmet"
     "recipe take $u redstone_exoframes:scrap_torso" "recipe take $u redstone_exoframes:scrap_arm"

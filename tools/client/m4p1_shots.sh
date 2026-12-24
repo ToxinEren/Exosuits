@@ -298,10 +298,8 @@
 # altre grandezze dell'interfaccia; la morte, il rientro, la raccolta e un mondo riaperto con un pesante; il nuoto (la
 # posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
-# Dura da sette a otto minuti a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh: misurate 195, 89 e
-# 155 s la A, la B e la C su 1.21.1-neoforge (466 s in tutto); prima che la C finisse con la visuale, che aggiunge 8 s
-# di attese, 195, 81 e 132 s su 1.21.1-neoforge (426 s) e 194, 82 e 130 s su 1.20.1-fabric (430 s); i controlli una
-# ventina di secondi.
+# Dura circa otto minuti a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh (misurati 466-507 s sulle
+# quattro varianti: 195-219 s la A, 89-99 s la B, 149-164 s la C, il resto i controlli).
 # La prima esecuzione di una variante dopo un riavvio della macchina, che compila la variante, dura di piu';
 # misurate quando le gallerie stavano nella A: 489, 109 e 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i
 # demoni di Gradle freddi), 277, 118 e 150 s su 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246,
@@ -353,8 +351,8 @@ SIL_RECT=154x226+403+120
 # Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante", di cui il controllo legge solo
 # la riga in cima e quella in fondo (la larghezza segue le braccia, che oscillano: design exoframe pesante §10.3).
 # Misurato su 1.21.1-neoforge 288x308+336+215, 22706 pixel; nelle esecuzioni dopo, sulle quattro varianti, la cima 215 e
-# il fondo 522 sempre, larghezze da 285 a 295 e da 22630 a 23153 pixel (nell'ultima 291x308+334+215 su 1.21.1-neoforge,
-# 295x308+331+215 su 1.20.1-forge, 294x308+332+215 su 1.20.1-fabric e 292x308+333+215 su 1.21.1-fabric). La cima e'
+# il fondo 522 sempre, larghezze da 284 a 295 e da 22444 a 23178 pixel (nell'ultima 295x308+331+215 su 1.21.1-neoforge,
+# 292x308+333+215 su 1.20.1-forge, 295x308+331+215 su 1.20.1-fabric e 284x308+337+215 su 1.21.1-fabric). La cima e'
 # l'elmo: con il limite della testa della tuta (design exoframe pesante §3.2) resta a 20 gradi in giu' invece dei 36
 # dell'inclinazione, e una testa senza il limite, che scende con lo sguardo, porta la cima alla riga 220, 5 righe sotto,
 # oltre ROW_TOL: indossato la rifiuta (provato con lo scatto di prima del limite). Il fondo sono i piedi.
@@ -383,8 +381,8 @@ SIL_BOTTOM_TOL=4
 # colonne fra i due bracci della tuta, allargato di 4 pixel per lato dentro quelle colonne (misurato 91x121+434+314,
 # 8871 pixel, nelle colonne da 370 a 589, e lo stesso con 12 pixel di margine per lato, 0,6 px del modello: la
 # differenza delle braccia, che oscillano, finisce alla colonna 369 e comincia alla 590, al bordo del busto, che di
-# fronte copre il resto del braccio). Nelle esecuzioni dopo, sulle quattro varianti, il pilota in 91x121+434+314 o
-# 92x121+434+314, da 8722 a 8884 pixel: le sue braccia oscillano.
+# fronte copre il resto del braccio). Nelle esecuzioni dopo, sulle quattro varianti, il pilota in 91x121+434+314,
+# 91x121+435+314 o 92x121+434+314, da 8722 a 8890 pixel: le sue braccia oscillano.
 WINDOW_RECT=99x129+430+310
 # I pixel del pilota in WINDOW_RECT, almeno: la meta', arrotondata per difetto alla decina, del valore misurato su
 # 1.21.1-neoforge (8871).
@@ -392,7 +390,7 @@ PILOT_MIN=4430
 # Con il torso, i pixel diversi in TORSO_RECT fra il pilota disegnato e quello invisibile, al piu': due scatti identici
 # (design exoframe pesante §10.3). TORSO_RECT sono le colonne di WINDOW_RECT, dalla riga 0 al fondo di WINDOW_RECT,
 # cioe' 99x439+430+0 (misurati 0 pixel sulle quattro varianti; nello scatto intero, tutti nelle braccia, che oscillano,
-# da 5263 a 8986, su 1.20.1-fabric e 1.21.1-neoforge: il conto cambia da un'esecuzione all'altra).
+# da 5378 a 9071 in una corsa per variante: il conto cambia da un'esecuzione all'altra).
 TORSO_MAX=8
 # Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
 # arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
@@ -428,8 +426,8 @@ ROW_TOL=2
 # Il bordo dei tappeti della seconda galleria, nelle righe "Move" del client (bordo, vedi il commento di testa): la
 # posizione del tp che la comincia, come la scrive il client; la x che almeno una riga in piedi raggiunge; la x che
 # nessuna riga passa; la y dell'erba. Il pesante, largo 0,8, si ferma 0,4 prima dei tappeti, che cominciano a x 24:
-# 23,6000 (misurato su 1.21.1-neoforge e 1.20.1-fabric). Un client piu' basso del server, al primo passo sul tappeto,
-# e' gia' a 23,6196 (misurato su 1.20.1-fabric): EDGE_MAX sta a meta' fra i due, cosi' la x lo rifiuta anche da sola.
+# 23,6000 (misurato sulle quattro varianti). Un client piu' basso del server, al primo passo sul tappeto, e' gia' a
+# 23,6196 (misurato su 1.20.1-fabric): EDGE_MAX sta a meta' fra i due, cosi' la x lo rifiuta anche da sola.
 EDGE_START=22.5000,-60.0000,10.5000
 EDGE_MIN=23.59
 EDGE_MAX=23.61

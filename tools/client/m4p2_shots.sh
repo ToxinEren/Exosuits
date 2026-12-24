@@ -117,8 +117,8 @@
 # stivata, che torna per prima (test in mondo); un pezzo montato, smontato o riparato alla stazione su un pesante (test
 # in mondo); la portata di chi il pesante lo indossa (m4p1_shots.sh); un secondo giocatore.
 #
-# Dura circa quattro minuti a cache calde: misurati 240 s su 1.21.1-neoforge e 237 s su 1.20.1-fabric, di cui 220 e
-# 216 s l'esecuzione di client_shot.sh, e una ventina i controlli.
+# Dura circa quattro minuti a cache calde (misurati 237-261 s sulle quattro varianti: 216-234 s l'esecuzione di
+# client_shot.sh, 21-27 s i controlli).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, sei controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
@@ -155,7 +155,7 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # Una soglia di pixel e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge, scritto accanto.
+# 1.21.1-neoforge, scritto accanto (uguale al pixel sulle altre tre varianti).
 # Il secondo posto della barra degli oggetti: il primo, 32x32+304+502, piu' i 40 pixel del passo.
 SLOT1_RECT=32x32+344+502
 # I pixel dell'icona del pesante che non sono quelli del posto vuoto (misurati 912, su 1024) e quelli che non sono
@@ -182,8 +182,8 @@ STRIPS=(184x2+596+74 184x1+596+305 1x232+596+74 1x232+779+74)
 PREVIEW_MIN=3410
 # I pixel del ritaglio che cambiano fra due angoli: la meta' della coppia che cambia meno, il fronte e la schiena
 # (misurati 11058 fra 0 e 21 gradi, 16183 fra 0 e 90, 18519 fra 21 e 90, 9940 fra 0 e 180, 18660 fra 21 e 180 e
-# 18918 fra 90 e 180, gli stessi su 1.20.1-fabric). Ogni angolo si confronta con tutti quelli prima e non con il solo
-# precedente: una vista tornata a 0 gradi al posto di 90 o di 180 differirebbe dal precedente quanto basta.
+# 18918 fra 90 e 180). Ogni angolo si confronta con tutti quelli prima e non con il solo precedente: una vista tornata a
+# 0 gradi al posto di 90 o di 180 differirebbe dal precedente quanto basta.
 ROT_MIN=4970
 # Il riquadro del magenta a 0 gradi (misurato). Il telaio di oggi, a 32 pixel per blocco, sta in 167x198+604+96; il
 # pesante a 32 in 184x219+596+74, fino al bordo del ritaglio.

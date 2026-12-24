@@ -55,7 +55,7 @@
 # vista di fronte, VISOR_RECT. Nella scatola, senza le luci, la tuta in terza persona non ha pixel ne' rossi ne' chiari;
 # i chiari si contano solo in terza persona, perche' in prima persona e' chiaro anche il mirino (design M4 par. 16).
 # LUCI_RETRO_MIN e' la meta' delle 2771 luci della tuta da dietro di giorno e al buio, e controlla anche notte, che ne
-# ha 2745, 2756 o 2765 secondo la corsa, e gli scatti accesi della B, che ne hanno 2247.
+# ha 2745, 2756 o 2765 secondo la corsa, e gli scatti accesi della B, che ne hanno da 2247 a 2249.
 #   giorno        luci di luce-retro almeno LUCI_RETRO_MIN; nella visiera di luce-fronte chiari almeno VISOR_DAY_MIN e
 #                 pixel del riflesso del vetro, il colore GLASS_TINT, almeno GLASS_DAY_MIN: la tuta si disegna, da
 #                 dietro e di fronte, con il vetro della visiera. Vista da dietro la tuta integra conta di giorno
@@ -109,11 +109,12 @@
 # nell'anteprima della stazione; la spia dell'avambraccio in prima persona, fuori dall'inquadratura; la nebbia e gli
 # effetti (sott'acqua, cecita', Oscurita', il bordo della distanza di disegno); altre mod di grafica e molti telai in
 # vista; un pacchetto di risorse che ridipinge la tuta. Sono nella checklist per il PC della parte,
-# docs/test-in-gioco/m4d-grafica.md. Delle luci spente vede solo la schiena della tuta indossata: non le spie e il vetro
-# della visiera di fronte, ne' il telaio piazzato.
+# docs/test-in-gioco/m4d-grafica.md, salvo la spia, che non si chiede piu' (docs/compat.md, "Limiti delle luci"). Delle
+# luci spente vede solo la schiena della tuta indossata: non le spie e il vetro della visiera di fronte, ne' il telaio
+# piazzato.
 #
-# Dura circa sei minuti a cache calde: misurati 375 s su 1.21.1-neoforge e 376 s su 1.20.1-forge, di cui 232 s
-# l'esecuzione A, 109 e 114 s la B e circa mezzo minuto i controlli.
+# Dura da sei a sette minuti a cache calde (misurati 375-411 s sulle quattro varianti: 232-256 s l'esecuzione A, 109-121
+# s la B e circa mezzo minuto i controlli).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le due esecuzioni di
@@ -165,16 +166,16 @@ u=${EXO_SHOT_USER:-Exo}
 SCENE_RECT=960x440+0+0
 VISOR_RECT=80x12+440+266
 HUD_RECT=176x70+4+466
-# La scena da y 200, per la B: su 1.20.1-forge all'orizzonte (y 192) una riga conta 25 luci anche con la tuta spenta.
+# La scena da y 200, per la B: sulle due varianti 1.20.1 una riga all'orizzonte (y 192) conta 25 luci anche con la tuta
+# spenta.
 SPENTA_RECT=960x240+0+200
 # Ciascuna soglia e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato da questa
 # sequenza su 1.21.1-neoforge, con lo strato delle luci (fra parentesi; lo stesso sulle altre tre varianti, dove non e'
-# detto altro, e, per le misure che ha, nella seconda prova del design M4 par. 16; quelle della B sono misurate solo su
-# 1.21.1-neoforge e 1.20.1-forge).
+# detto altro, e, per le misure che ha, nella seconda prova del design M4 par. 16).
 # Le luci della tuta integra da dietro: giorno, luci, ricarica, notte, spenta-giorno e spenta-buio (misurati 2771 di
-# giorno, al buio e dopo F3+T, nel riquadro 152x125+404+310; di notte 2745, 2756 o 2765 secondo la corsa: le stesse
-# luci, salvo qualche decina di pixel ai bordi; nella B, dove la vista piatta tiene il campo visivo piu' largo, 2247 al
-# buio e di giorno, un pixel in piu' in una corsa).
+# giorno, al buio e dopo F3+T, uno in meno in una corsa su 1.20.1-fabric, nel riquadro 152x125+404+310; di notte 2745,
+# 2756 o 2765 secondo la corsa: le stesse luci, salvo qualche decina di pixel ai bordi; nella B, dove la vista piatta
+# tiene il campo visivo piu' largo, da 2247 a 2249 al buio e di giorno).
 LUCI_RETRO_MIN=1380
 # I pixel chiari della visiera di giorno, di fronte: giorno (misurati 719, 713 sulle due varianti 1.20.1; 0 con i pezzi
 # rotti).
@@ -185,7 +186,7 @@ VISOR_DAY_MIN=350
 GLASS_TINT=36545A
 GLASS_DAY_MIN=10
 # Le luci della tuta integra di fronte, al buio: fronte (misurati 209, nel riquadro 22x24+556+349; con i pezzi rotti
-# 160, nel riquadro 24x28+571+363).
+# 160, nel riquadro 24x28+571+363; in una corsa su 1.20.1-fabric 208, e 162 in 25x28+571+363).
 LUCI_FRONTE_MIN=100
 # Le luci del telaio nudo di fronte, al buio: ossa (misurati 450; 451 su 1.20.1-forge, 449 su 1.20.1-fabric, 446 su
 # 1.21.1-fabric, da 445 a 452 nella prova: le spie degli avambracci cambiano posto di qualche pixel da una corsa
@@ -197,7 +198,7 @@ TELAIO_MIN=30
 # riquadro 6x5+462+270, prima e dopo F3+T; 0 senza l'elmo).
 OSSA_MIN=10
 # I pixel magenta della tuta spenta e dipinta, da dietro, di giorno: spenta-giorno (misurati 17598, nel riquadro
-# 288x206+336+225; 17461 su 1.20.1-forge).
+# 288x206+336+225; sulle quattro varianti da 17314 a 17598, secondo la corsa).
 SPENTA_MAGENTA_MIN=8790
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
