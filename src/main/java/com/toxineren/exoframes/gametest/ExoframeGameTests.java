@@ -210,6 +210,8 @@ public final class ExoframeGameTests {
         add(tests, "exitInAShaftStaysInPlace", ExoframeGameTests::exitInAShaftStaysInPlace);
         add(tests, "deadCellLetsYouBackInFromInsideTheFrame",
                 ExoframeGameTests::deadCellLetsYouBackInFromInsideTheFrame);
+        add(tests, "frameUnderYourFeetComesApartFromInside",
+                ExoframeGameTests::frameUnderYourFeetComesApartFromInside);
         add(tests, "exitStepsAroundFireAndDrops", ExoframeGameTests::exitStepsAroundFireAndDrops);
         add(tests, "exitDoesNotStepThroughADoorLeafOnItsSide",
                 ExoframeGameTests::exitDoesNotStepThroughADoorLeafOnItsSide);
@@ -3080,12 +3082,7 @@ public final class ExoframeGameTests {
         ServerPlayer inside = Compat.gameTests().survivalPlayer(helper);
         ServerPlayer outside = Compat.gameTests().survivalPlayer(helper);
         try {
-            for (int y = 2; y <= 7; y++) {
-                for (BlockPos wall : List.of(new BlockPos(2, y, 3), new BlockPos(4, y, 3), new BlockPos(3, y, 2),
-                        new BlockPos(3, y, 4))) {
-                    helper.setBlock(wall, Blocks.STONE);
-                }
-            }
+            digShaft(helper);
             for (FrameBuild build : FrameBuild.values()) {
                 assertBackInFromInside(helper, inside, outside, build, true);
                 assertBackInFromInside(helper, inside, outside, build, false);
@@ -3144,12 +3141,97 @@ public final class ExoframeGameTests {
         removeFramesAndDrops(helper);
     }
 
+    /** Le pareti di pietra di un pozzo largo un blocco attorno a (3, 2, 3), alto sei: piu' di tutti e due i telai. */
+    private static void digShaft(GameTestHelper helper) {
+        for (int y = 2; y <= 7; y++) {
+            for (BlockPos wall : List.of(new BlockPos(2, y, 3), new BlockPos(4, y, 3), new BlockPos(3, y, 2),
+                    new BlockPos(3, y, 4))) {
+                helper.setBlock(wall, Blocks.STONE);
+            }
+        }
+    }
+
     /** Porta a 0 RE la cella dello stato, o la toglie se {@code withCell} e' falso. */
     private static void killCell(FrameState state, boolean withCell) {
         EnergyCell cell = state.removeCell();
         if (withCell) {
             state.insertCell(new EnergyCell(cell.capacity(), 0));
         }
+    }
+
+    /**
+     * Da dentro il suo riquadro un telaio si smonta tutto con i soli clic accovacciati (design exoframe pesante
+     * §12.14). Chi indossa un telaio e scende in un pozzo largo un blocco dove ce n'e' gia' uno uguale non puo' uscire
+     * ne' spostarsi, e la mira prende sempre il telaio sotto, mai un blocco; la fascia delle gambe sta piu' in basso di
+     * dove arriva. Per il telaio di oggi e per il pesante, in un pozzo piu' alto di tutti e due: otto clic a mano vuota
+     * nel punto degli occhi, come li manda il client, danno i sei pezzi, la cella e il telaio vuoto, e poi il giocatore
+     * esce. Un altro giocatore, a un blocco dal centro di un suo telaio con le sole gambe, con lo stesso clic non
+     * prende nulla.
+     */
+    private static void frameUnderYourFeetComesApartFromInside(GameTestHelper helper) {
+        ServerPlayer inside = Compat.gameTests().survivalPlayer(helper);
+        ServerPlayer outside = Compat.gameTests().survivalPlayer(helper);
+        try {
+            digShaft(helper);
+            for (FrameBuild build : FrameBuild.values()) {
+                assertComesApartFromInside(helper, inside, outside, build);
+            }
+        } finally {
+            leaveTestFrame(inside);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Un giro di {@link #frameUnderYourFeetComesApartFromInside} con la corporatura data. Alla fine nessuno dei due
+     * giocatori ha qualcosa, e nella struttura non resta un telaio.
+     */
+    private static void assertComesApartFromInside(GameTestHelper helper, ServerPlayer inside, ServerPlayer outside,
+            FrameBuild build) {
+        MinecraftServer server = helper.getLevel().getServer();
+        FrameStateAccess frames = Compat.frameState();
+        Vec3 bottom = new Vec3(3.5, 2.0, 3.5);
+        FrameState state = scrapState(inside, 300, build);
+        ExoframeEntity below = placeFrame(helper, state, bottom, 0f);
+        UUID worn = wearFrameAt(helper, inside, charged(ownedBy(inside, build)), bottom);
+        inside.setShiftKeyDown(true);
+        inside.setPose(Pose.CROUCHING);
+        Vec3 hit = inside.getEyePosition().subtract(below.position());
+        int refused = messages(inside, FrameEntry.FRAME_TAKEN);
+        helper.assertTrue(!FrameEntry.exit(inside) && messages(inside, FrameEntry.FRAME_TAKEN) == refused + 1,
+                build + ": premise: the player can leave his frame over the one below");
+        helper.assertTrue(SuitSize.standingBox(build, below.position()).contains(inside.getEyePosition())
+                && hit.y >= build.legsTop(), build + ": premise: the crouching eyes are not inside the frame below, "
+                        + "above its legs: " + hit + " from its feet");
+
+        int clicks = 0;
+        while (!below.isRemoved() && clicks < 20) {
+            click(below, inside, hit.x, hit.y, hit.z);
+            clicks++;
+        }
+        int given = inside.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(clicks == 8 && given == 8 && frames.placed(server, below.frameId()).isEmpty()
+                && countInMainInventory(inside, ModItems.frameItem(build).get()) == 1, build + ": after " + clicks
+                        + " sneaking clicks from inside it the frame below has " + state.pieces().keySet()
+                        + " and the cell " + state.cell() + ", and the player has " + given
+                        + " items, expected six pieces, the cell and the frame after 8");
+        helper.assertTrue(FrameEntry.exit(inside) && frames.placed(server, worn).isPresent(),
+                build + ": the player cannot leave his frame where the one below was");
+
+        ExoframeEntity legs = placeFrame(helper, withPieces(outside, build, PieceSlot.LEFT_LEG, PieceSlot.RIGHT_LEG),
+                new Vec3(6.5, 1.0, 6.5), 0f);
+        Vec3 beside = legs.position().add(-1.0, 0.0, 0.0);
+        outside.moveTo(beside.x, beside.y, beside.z, -90f, 0f);
+        outside.setShiftKeyDown(true);
+        click(legs, outside, hit.x, hit.y, hit.z);
+        helper.assertTrue(recordState(helper, legs).pieces().size() == 2 && outside.getInventory().isEmpty(),
+                build + ": the same click from a block away took a leg: " + recordState(helper, legs).pieces().keySet()
+                        + " left");
+
+        inside.setPose(Pose.STANDING);
+        inside.getInventory().clearContent();
+        removeFramesAndDrops(helper);
     }
 
     /**

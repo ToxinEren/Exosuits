@@ -215,7 +215,10 @@ public final class FrameInteractions {
      * parte cliccata o, se lo slot e' vuoto, quello piu' vicino della stessa fascia; con la fascia vuota la cella;
      * senza cella, con il telaio del tutto vuoto, il telaio stesso torna oggetto, se il registro lo toglie: l'oggetto
      * di {@link ExoframeItem#pickedUp}, fatto con lo stato letto prima di toglierlo (lo sblocco, il rinforzo e, se a
-     * raccoglierlo non e' il proprietario, il proprietario). Altrimenti nulla.
+     * raccoglierlo non e' il proprietario, il proprietario). Se invece restano pezzi in altre fasce, chi ha gli occhi
+     * nel riquadro del telaio ({@link FrameEntry#eyesInside}, design exoframe pesante §12.14) toglie il primo: puo'
+     * essere chiuso in un pozzo con un altro telaio addosso, dove la mira prende solo questo e la fascia delle gambe e'
+     * troppo in basso, e finche' non lo ha raccolto non esce. Per chi sta fuori nulla.
      */
     private static InteractionResult unmount(ServerPlayer player, ExoframeEntity frame, PlacedFrame record,
             double height, double right) {
@@ -250,6 +253,9 @@ public final class FrameInteractions {
             FrameLog.event(record.frameId(), "picked up", player, player.serverLevel(), record.position());
             Handouts.give(player, item);
             return InteractionResult.SUCCESS;
+        }
+        if (FrameEntry.eyesInside(player, state.build(), record.position())) {
+            return result(player, FrameFitting.unmountPiece(player, record, state.pieces().keySet().iterator().next()));
         }
         return InteractionResult.CONSUME;
     }

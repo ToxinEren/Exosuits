@@ -397,9 +397,10 @@ public final class FrameEntry {
     /**
      * Vero se gli occhi del giocatore stanno nel riquadro in piedi di un telaio della corporatura {@code build} con i
      * piedi in {@code frame}: da li' ogni suo clic prende quel telaio, mai un blocco. All'uscita vuol dire un passo
-     * fuori ({@link #stepOut}), al ritorno un ingresso che non guarda la cella ({@link #enter}).
+     * fuori ({@link #stepOut}), al ritorno un ingresso che non guarda la cella ({@link #enter}), e da accovacciati uno
+     * smontaggio che arriva all'ultimo pezzo ({@link FrameInteractions#onInteract}).
      */
-    private static boolean eyesInside(ServerPlayer player, FrameBuild build, Vec3 frame) {
+    static boolean eyesInside(ServerPlayer player, FrameBuild build, Vec3 frame) {
         return SuitSize.standingBox(build, frame).contains(player.getEyePosition());
     }
 
