@@ -1,0 +1,1 @@
+- Important: `docs/compat.md:86`: nella voce di `GameTests` resta "le nove ricette per chiave e per forma". Con questo task sono dieci. Il vincolo "i documenti restano veri nello stesso task" e il task stesso ("`docs/compat.md` (dieci ricette)") chiedono la correzione; e' stata fatta solo l'altra occorrenza (riga 339). Correzione: "nove" -> "dieci" in quella frase.

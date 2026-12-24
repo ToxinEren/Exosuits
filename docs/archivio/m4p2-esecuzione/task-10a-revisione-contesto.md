@@ -1,0 +1,7 @@
+
+In short: the checklist the owner follows on their own PC, in the real game, step by step, in Italian. A step is good if a person who has never seen the code can do it and knows what they must see; a command in it must work as written on the four variants; what the cloud already proves is not asked again. Another reader checks the checklist's facts against the code later, in the whole-branch review: you judge the task as a whole.
+
+- One new file, three commits. The implementer ran nearly every step in the real client on two variants before writing the last text (eight runs, 381 checks OK and one wrong expectation): the evidence, with the screenshots, is in task-10a-prove/ next to the report, and the report maps every step to its proof. Look at the proofs of the steps you doubt instead of trusting the table.
+- Facts that are not in yet, on purpose: the pictures of docs/test-in-gioco/m4p2-screenshot/ (Task 9 adds them after the forty-eight client runs, which are going on now), and the outcome of those runs, which "Già verificato" already states; the coordinator checks both before the piece goes to `main`.
+- The code changed for the last time in 644ba24 (design §12.14); four minor findings of a later re-read stay as written limits (onda/rilievi-8e.md), and two of them are named in "Cosa non c'è ancora".
+- The machine is busy with client runs from this checkout: no Gradle, no client, no server; change nothing.

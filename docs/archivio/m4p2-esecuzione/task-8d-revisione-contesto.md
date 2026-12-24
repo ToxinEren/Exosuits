@@ -1,0 +1,8 @@
+
+## Notes for this review
+
+- The commits were made in a separate clone (branch m4p2-strumenti) because another agent was changing `src/` in the checkout; they are fetched into this repository, so `git show <sha>` works here, but the files in the working tree at /home/user/exosuits are still the old ones: read the new files with `git show <HEAD>:<path>`, or in the clone <scratchpad>/m4p2/clone-strumenti (read-only for you).
+- The three points come from the final review of the test tools (final-review-tools.md in the folder of the brief, "Minor (Nice to Have)"); the plan adds two things: the number of checks is mandatory in `run_checks`, and `client_shot.sh` removes the empty `log-check.txt` when `check_log.py` fails. A fourth small point was added later: the false reason in `tools/client/README.md` line 133 and in the header of `m3c2_shots.sh`.
+- What would hurt most: a sequence that could now end with `OK` although a check did not run, or one that could no longer end with `OK` although all is well. Forty-eight client runs of about an hour per variant will be made with these scripts. Look at `set -e`/`set -u`, at the counter inside subshells and pipelines (a counter raised in a subshell is lost), at the sequences without checks (`m3a`, `m3b`, `m3c`, `m3c_rules`, `m3c2`), and at the "solo controlli" form.
+- A second commit, asked for by the coordinator after the delivery, closes the same gap of Step 3 in `m4p1_shots.sh`, on the line that looks for the two logs of run C (`-s` in place of `-f`): an empty `percorso/server.log` counted as no "moved wrongly" line.
+- You may run the three self-tests in the clone (they take seconds): no Gradle, no client, no server; the machine is busy.

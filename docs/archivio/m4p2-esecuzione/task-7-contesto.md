@@ -1,0 +1,5 @@
+- This is a tools-only task of piece 4p-2 of the heavy exoframe ("il pesante"): six real-client sequences carry copies of the same skeleton (the run, the problems, the verdict), and the copies already differ. Move the common part into `tools/client/measure_lib.sh`, with its own selftest, before a seventh sequence is written.
+- `measure_lib.sh` already holds the arm-measure helpers (`criteria_bc`, `lower_right`, `lower_left`, `not_base_arm`, the strings `CRITERIA`, `RIGHT`, `LEFT`, `SAME`).
+- Good run folders of 1.21.1-neoforge from earlier tasks, if still there: see the paths listed in the reports of Tasks 1 (`m4a`), 5b (`m4p1`) and 6b (`m4d`) next to this file; otherwise make a run.
+- The paths, so you need not search: `m4a` `<scratchpad>/m4p2/t1/m4a/1.21.1-neoforge`; `m4p1` `<scratchpad>/m4p2/t5b/m4p1-neoforge` (with `mancino/` and `percorso/`); `m4d` `<scratchpad>/m4p2/t6b/client/neoforge` (with `spenta/`). Never write in them: work on copies. `m4p1_shots.sh` has fifteen checks since Task 5b, and `m4d_shots.sh` a second run in `spenta/` since Task 6b.
+- The sequences you move keep their thresholds, rectangles and steps exactly as they are at your BASE.

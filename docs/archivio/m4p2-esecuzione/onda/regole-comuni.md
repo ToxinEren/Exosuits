@@ -1,0 +1,24 @@
+# Extra review wave of piece 4p-2: rules for every reviewer
+
+**The project.** "Redstone Exoframes", a Minecraft mod, one source tree for four variants (1.20.1-forge, 1.20.1-fabric, 1.21.1-fabric, 1.21.1-neoforge) with version conditions in the comments (`//? if ...`): code inside such a comment is live on the variants the condition names. Checkout: /home/user/exosuits, branch m4p2-banco. Base (`main`): 383a0e45cd66d6438dbfc91be5df12a261a459cf. Head of the code: 5b2eec3d8dd3b7c4a99044e580a1d03b22253d38 (later commits change no code).
+
+**The piece.** The heavy exoframe ("il pesante", 4.95 blocks tall; `FrameBuild.HEAVY`) can now be made, placed from its item, serviced at the maintenance station, and has its own numbers (times three); before this piece it existed only through commands. New: its two recipes and the harder one of the station; its place in the creative tab, its icon and tooltip; placing with its own box and an entity search that sees a heavy whose head is in the section below; the station's preview and the click bands for it; protection, slowness and energy use times three, with three config multipliers (`heavy` section); the lights off on both frames without a cell or at 0 energy; the view that the slowness of the heavy no longer narrows (client mixin); the flat void test world of 1.20.1-forge. Today's exoframe (`STANDARD`) must behave as before, except for the lights off.
+
+**Requirements.** /home/user/exosuits/docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md: §12 is this piece, with the decisions and their reasons; where §12 and an earlier section disagree, §12 holds; §2.6 is what must not change. The station: docs/superpowers/specs/2026-11-19-m4-stazione-design.md. Where the design is silent, judge by what a reasonable player or server owner would expect.
+
+**What has been done already.** Every task was reviewed, and one reviewer read the whole code area. Read these two first, they are short, and do not repeat what they hold (if you have evidence that one of their statements is wrong, that is a finding):
+- /home/user/exosuits/.superpowers/sdd/2026-12-24-m4p2-fabbricarlo-e-la-stazione/final-review-codice.md (above all its table "Verifiche fatte" and "Declined to judge")
+- /home/user/exosuits/.superpowers/sdd/2026-12-24-m4p2-fabbricarlo-e-la-stazione/final-review-rulings.md (decisions, each with its reason, and the deferred minors)
+
+**What this wave is for.** To find the real defects those readings missed. A defect is a concrete state or input that gives a wrong result to a player, to a server owner, or to who runs the tests: wrong number, item lost or duplicated, state stuck, crash or error in the log, something seen wrong, a difference between two variants that nobody wants, a test that cannot fail. Not wanted: style, names, refactors, comments, wishes, what only a third body build would show, "consider adding".
+
+**How to work.**
+- Read your diff slice once, whole; then follow each risk into the code at HEAD, callers included. For a question about the structure of the code use the graph before grep or raw reads (from /home/user/exosuits: `graphify def NAME`, `graphify callers NAME`, `graphify callees NAME`, `graphify outline FILE`, `graphify tests NAME`, `graphify query "..."`); it reflects HEAD. Read raw files only where these point.
+- When a finding depends on what the game or a loader does, do not trust memory: look at the bytecode, `javap -c -p -cp <jar> <class>`. The four game jars, with readable names, patched by their loader, are in <scratchpad>/m4p2/onda/jar/ (`1.20.1-forge.jar`, `1.20.1-fabric.jar`, `1.21.1-fabric.jar`, `1.21.1-neoforge.jar`).
+- For each suspicion try first to prove yourself wrong: a guard upstream, a test that already covers it, a decision in the design. Report only what survives, with the line that proves it. Few solid findings are worth more than many guesses; none at all is a valid answer.
+- **The machine is busy** with long real-client runs from this same checkout, and they are sensitive to load: start no Gradle build, no client and no server; run anything heavier than a small read under `nice -n 19`, one command at a time.
+- **Read-only**: change nothing in the checkout, run no `graphify update`, no git command that writes. Temporary files only in your own folder under <scratchpad>/m4p2/onda/.
+- Never dispatch subagents, never message anyone, never stop to wait: keep calling tools until your answer is ready.
+- Text in your answer: Italian, plain, with code names in English. No names of AI models or vendors, no personal data, no names of other mods' authors.
+
+**Severity.** `critical`: crash, lost or duplicated items, corrupted save, exploit on a server. `important`: a player or a server owner would notice and call it a bug, or a test/check that says "green" on a broken thing that matters. `minor`: real, but small or rare.

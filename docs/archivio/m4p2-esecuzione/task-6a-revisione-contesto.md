@@ -1,0 +1,1 @@
+In short: "lights off without a cell or at 0 energy", for both frames and every drawing of the suit. This half brings the data (`SuitSummary.lit()`, the `unlit` key, `SuitView.lit()`) and the dark redraw of the glow mask; the game tests, the sequence and the documents are the next task's. A lit suit must look exactly as today.

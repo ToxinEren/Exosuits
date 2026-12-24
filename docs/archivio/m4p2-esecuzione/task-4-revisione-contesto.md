@@ -1,0 +1,1 @@
+In short: the click bands on a placed frame become data of the body build (today's frame 1.1 and 2.2, the heavy 2.1 and 4.2 with the helmet last in the middle band), and the station gets its in-world proofs with a heavy on it. Today's frame must behave exactly as before.

@@ -1,0 +1,2 @@
+- This is the fourth task of piece 4p-2 of the heavy exoframe ("il pesante"): making it craftable and putting it at the maintenance station. The station's view carries the body build since Task 1 of this piece (`StationView.build()`, bit 6 of the codec's flags); your task proves the station with a heavy on it, and makes a placed heavy dismantlable by hand from the ground, helmet included, with the click bands as data of `FrameBuild`.
+- Today's frame keeps its bands (1.1 and 2.2, no helmet in the middle band): `ClickZonesTest`'s three tests keep their expectations.

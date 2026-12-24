@@ -1,0 +1,1 @@
+In short: this task is a gate. The preview of the heavy at the station, at 22 GUI pixels per block, had to fit in the real client on the four variants (at least one free GUI pixel above the helmet), and the body build had to travel in the station's view without changing a byte of today's frame.

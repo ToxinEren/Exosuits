@@ -1,0 +1,1 @@
+In short: the piece's real-client sequence, `tools/client/m4p2_shots.sh`, and the crouched click step of `client_shot.sh`. Judge whether each check can fail for the defect it is named after, and whether the server-side conditions of each step stop the run when the step did not happen.

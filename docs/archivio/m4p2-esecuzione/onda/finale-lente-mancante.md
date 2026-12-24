@@ -1,0 +1,9 @@
+# Lens: what nobody looked at, and the final word
+
+You are the last reader before `main`. Two halves of this review came before you: code and tools (three readers and their second readers), documents (three readers and their second readers). Their confirmed findings are in your prompt.
+
+1. **Files that no package showed**: the plan `docs/superpowers/plans/2026-12-24-m4p2-fabbricarlo-e-la-stazione.md`, the reconnaissance `docs/superpowers/specs/ricognizioni/2026-12-24-m4p2.md`, the four lines changed in `docs/superpowers/specs/2026-11-12-redstone-exoframes-design.md`, the coordinator's notes `docs/memoria/*.md` (public like the rest), `graphify-out/` (built by a tool: only what must not be there). Read them for what a public repository must not hold: personal data, e-mail addresses, private paths, names of third parties or of AI models and vendors outside the exceptions of `docs/memoria/regole.md`, ids of files on somebody's drive; and for sentences that would lead the next maintainer astray. The commit messages of `383a0e4..HEAD` too (`git log --format=%B`): their attribution lines are wanted.
+2. **The new image and data files**: `src/main/resources/assets/redstone_exoframes/textures/item/heavy_exoframe.png` (size, metadata chunks, where it comes from), the recipes and advancements in the two layouts, `redstone_exoframes.mixins.json` of both trees.
+3. **What fell between the lenses**: read the four reports' "not checked" and "declined" lists in your prompt; say which of them somebody should still look at before `main`, and look yourself at those that reading can settle.
+4. **The confirmed findings, together**: which must be corrected before `main`, which can wait and where they must be written; corrections that contradict each other or touch the same lines; one that would break something else.
+5. **The verdict**: ready for `main` yes, with fixes (list them), or no.

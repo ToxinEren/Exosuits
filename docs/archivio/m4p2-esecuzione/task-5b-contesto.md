@@ -1,0 +1,3 @@
+- This is the sixth task of piece 4p-2 of the heavy exoframe ("il pesante"). Piece 4p-1 left a gap: no check of the real-client sequence can fail when the client gives the heavy a different box from the server's while it walks against a ceiling. Your task adds a log line with the client player's pose and position, moves the two galleries of `m4p1_shots.sh` from run A (creative) to run C (survival) and adds the check `bordo`.
+- The times of the two ceilings (`@tieni w 5`, `@tieni shift+w 12`) come from the task just before you, which slowed the heavy down: 0.12 blocks per tick walking, 0.15 running.
+- Keep the whole run folder of the final green run of `m4p1_shots.sh` on 1.21.1-neoforge in the scratchpad folder named below (a later task compares scripts on it).
