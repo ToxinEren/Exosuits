@@ -5,10 +5,10 @@ quella del telaio pesante (`tools/art/heavy.py`, e `tools/art/heavy_placeholder.
 tiene ancora il posto) e per la stazione di manutenzione (`tools/art/station.py`) in `tools/art/README.md`; per il
 client senza schermo (`tools/client/client_shot.sh`, le sequenze `m3a_shots.sh`, `m3b_shots.sh`, `m3c_shots.sh`,
 `m3c_rules_shots.sh`, `m3c2_shots.sh`, `m3d_shots.sh`, `m4a_shots.sh`, `m4b_shots.sh`, `m4c_shots.sh`, `m4d_shots.sh`,
-`m4p1_shots.sh`, `m4p2_shots.sh`, lo strumento di misura degli scatti, `arm_measure.sh`, il riferimento calcolato,
-`suit_reference.py`, che disegna le tute dai file della grafica e le confronta con uno scatto (vuole numpy,
-`tools/art/requirements.txt`), e lo scheletro comune delle sequenze che misurano scatti, `measure_lib.sh`, con gli
-aiuti dei controlli; ciascuno dei tre ha la sua prova, `--selftest`) in `tools/client/README.md`.
+`m4p1_shots.sh`, `m4p2_shots.sh`, `m4p3_shots.sh`, lo strumento di misura degli scatti, `arm_measure.sh`, il riferimento
+calcolato, `suit_reference.py`, che disegna le tute dai file della grafica e le confronta con uno scatto (vuole numpy,
+`tools/art/requirements.txt`), e lo scheletro comune delle sequenze che misurano scatti, `measure_lib.sh`, con gli aiuti
+dei controlli; ciascuno dei tre ha la sua prova, `--selftest`) in `tools/client/README.md`.
 
 | Strumento | Che cosa fa |
 |---|---|
