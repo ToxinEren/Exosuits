@@ -115,13 +115,25 @@ if (loader == "forge") {
     loom.forge.mixinConfig("${project.property("mod.id")}.mixins.json")
 }
 
-// Mondo nuovo a ogni esecuzione: su Forge 1.20.1 il server GameTest usa il mondo normale della cartella, che
-// altrimenti resta tra un'esecuzione e l'altra. Via anche il file di config della mod, come fa tools/run_gametests.sh:
-// i numeri attesi dei test sono quelli dei predefiniti, e la mod lo riscrive con i predefiniti all'avvio.
+// Mondo nuovo a ogni esecuzione, con lo stesso terreno sulle quattro varianti: piatto, seme 0, nessuna struttura. Il
+// server GameTest del gioco se lo fa cosi' da se'. Su Forge 1.20.1 invece parte sul mondo normale della cartella, che
+// altrimenti resta tra un'esecuzione e l'altra e che nasce da server.properties: con i predefiniti di quel file avrebbe
+// un seme a caso, il terreno vero e le strutture, e i test, a y -60, starebbero nella roccia, dove una miniera
+// abbandonata lascia cadere binari e torce fra i loro blocchi. Il gioco riscrive il file con tutte le sue chiavi a ogni
+// avvio, quindi si riparte ogni volta dalle tre che servono. Via anche il file di config della mod, come fa
+// tools/run_gametests.sh: i numeri attesi dei test sono quelli dei predefiniti, e la mod lo riscrive con i predefiniti
+// all'avvio.
 val cleanGameTestWorld = tasks.register<Delete>("cleanGameTestWorld") {
-    description = "Cancella il mondo del server GameTest e il file di config della mod."
+    description = "Cancella il mondo dei test e il file di config della mod; su Forge scrive server.properties."
     delete(layout.projectDirectory.dir("$gameTestRunDir/world"))
     delete(layout.projectDirectory.file("$gameTestRunDir/config/redstone_exoframes.json"))
+    if (loader == "forge") {
+        val serverProperties = layout.projectDirectory.file("$gameTestRunDir/server.properties").asFile
+        doLast {
+            serverProperties.parentFile.mkdirs()
+            serverProperties.writeText("level-type=minecraft\\:flat\nlevel-seed=0\ngenerate-structures=false\n")
+        }
+    }
 }
 tasks.matching { it.name == "runGameTestServer" }.configureEach { dependsOn(cleanGameTestWorld) }
 
