@@ -17,9 +17,12 @@ Dalla radice del repository (serve Python 3 con numpy, versione in `tools/art/re
     python3 tools/art/build.py --out <dir>     li scrive in <dir>/geo, <dir>/textures/entity, <dir>/animations
     python3 tools/art/build.py --out <dir> --designs frame
                                                solo i design indicati (per esempio il telaio nudo, per le anteprime)
-    bash tools/check_art.sh                    prove negative, poi rigenera in una cartella temporanea e confronta:
-                                               "OK art"
+    bash tools/check_art.sh                    prove negative e controllo dei nomi, poi rigenera in una cartella
+                                               temporanea e confronta: "OK art"
     python3 tools/art/selftest.py              solo le prove negative dei controlli (vedi sotto)
+    python3 -I tools/art/names.py <cartella o file>...
+                                               solo il controllo dei nomi (vedi sotto): stampa file e riga di ognuno
+    python3 -I tools/art/names.py --selftest   le prove del controllo dei nomi: "OK names: 47 casi"
     python3 tools/art/swing.py [--part gambe|braccia|testa|tutto] [--max N] [--all]
                                                arti e testa in movimento: per ogni parte e direzione il primo angolo
                                                (1..81 gradi, il passo di corsa del gioco base) a cui una sua scatola
@@ -122,6 +125,24 @@ iniettata; per la stazione e per le texture dell'interfaccia, che senza il difet
 dicendolo se il disegno cambia; 1a e 1b contano solo la segnalazione sulla faccia di cui hanno verificato la premessa
 (nord). Esce con 1 se un difetto passa, se una premessa non vale piu' o se non c'e' nessuna prova registrata. Un
 controllo nuovo va aggiunto anche li'.
+
+`tools/art/names.py` e' il controllo dei nomi (design exoframe pesante §14.6), che `check_art.sh` esegue subito dopo:
+nei file di `tools/` e delle tre cartelle delle risorse (`src/main/resources`, `-mc1.20.1`, `-mc1.21.1`) non deve
+esserci nessuno dei nomi di un elenco, di terzi, di persone, di modelli e fornitori di IA. L'elenco sta nello script,
+un'espressione regolare per riga, in ROT13 perche' anche lo script e' fra i file controllati: un nome nuovo si aggiunge
+li'. Cerca nei byte, senza badare a maiuscole, quindi anche in un file Latin-1, e nei nomi dei file e delle cartelle;
+dei file binari guarda solo il nome, e salta `node_modules`, `out` e `__pycache__`. Stampa solo `file:riga`, e per il
+nome di un file solo la sua cartella, mai il testo trovato: i registri della CI sono pubblici. Esce con 1 se trova un
+nome, con 2 se una cartella manca o e' vuota o un file non si legge. Non vede un nome spezzato, scritto con altri
+caratteri o disegnato in un'immagine, ne' un commento che dice a che cosa somiglia una parte: quelli si rileggono a
+occhio.
+
+Le sue prove (`--selftest`) lavorano in una cartella temporanea e pretendono proprio le righe attese, ne' una di piu'
+ne' una di meno: per ognuna delle 21 espressioni dell'elenco una parola che le corrisponde, minuscola e maiuscola, alla
+seconda riga di un file (42 casi); un file pulito con accenti Latin-1, accanto a un binario e a una cartella che non si
+guardano; un nome in un file Latin-1; un nome nel nome di un file, e in quello di una cartella; una cartella assente,
+da sola e accanto a un nome, che esce lo stesso, e un file che non si legge; una cartella vuota. Un caso fallito dice
+che cosa doveva uscire, non che cosa e' uscito.
 
 `ExoframeGeometryTest` (JUnit) legge il file generato e controlla nomi e perni delle ossa (quelli dei
 pezzi e delle decalcomanie costruiti da `SuitBones`), i due ingombri, che le quattro copie di un pezzo abbiano le

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Controllo della grafica generata (dalla radice del repository): bash tools/check_art.sh
-# Esegue le prove negative dei controlli (tools/art/selftest.py), poi rigenera geometria, atlante, maschera luminosa
-# e animazioni in una cartella temporanea e li confronta con i file committati in
+# Esegue le prove negative dei controlli (tools/art/selftest.py), poi cerca in tools/ e nelle tre cartelle delle
+# risorse i nomi che li' non devono stare, di terzi, di persone, di modelli e fornitori di IA (tools/art/names.py, prima
+# la sua prova e poi la ricerca; design exoframe pesante §14.6). Poi rigenera geometria, atlante, maschera luminosa e
+# animazioni in una cartella temporanea e li confronta con i file committati in
 # src/main/resources/assets/redstone_exoframes: byte per byte i JSON; per le PNG (atlante e maschera) blocchi, IHDR e
 # pixel decompressi (tools/art/compare_png.py), perche' i byte compressi dipendono dalla build di zlib. Poi rigenera
 # allo stesso modo il segnaposto del telaio pesante (tools/art/heavy_placeholder.py, design exoframe pesante §4.5:
@@ -33,6 +35,14 @@ if ! python3 tools/art/selftest.py >"$tmp/selftest.log" 2>&1; then
     cat "$tmp/selftest.log" >&2
     echo "FAIL: tools/art/selftest.py: un difetto iniettato non e' stato segnalato" >&2
     exit 1
+fi
+
+# nessun nome dell'elenco di tools/art/names.py nei generatori, negli altri strumenti e nelle risorse (design exoframe
+# pesante §14.6). Lo cerca uno script e non un grep perche' i registri della CI sono pubblici: stampa solo file e riga,
+# mai il testo; e una cartella che manca, o un file che non si legge, non passano per puliti
+if ! python3 -I tools/art/names.py --selftest || ! python3 -I tools/art/names.py \
+        tools src/main/resources src/main/resources-mc1.20.1 src/main/resources-mc1.21.1; then
+    echo "FAIL: un nome dell'elenco (file e riga sopra), o il controllo non ha potuto leggere" >&2; exit 1
 fi
 
 if ! python3 tools/art/build.py --out "$tmp" >"$tmp/build.log" 2>&1; then
