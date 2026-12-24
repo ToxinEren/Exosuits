@@ -119,8 +119,9 @@ sei). Pretende:
 - la tuta chiusa: si riempie il vuoto attorno al pilota, a celle di un quarto di pixel, e non si deve arrivare fuori,
   ne' con il torso montato ne' con il telaio nudo. Restano due aperture, che nel controllo hanno un nome: la finestra
   del telaio nudo (`WINDOW`) e la fessura davanti al pavimento dell'abitacolo (`FLOOR_GAP`);
-- il telaio tutto collegato, un gruppo solo di cubi che si toccano: e' la sola regola che si accorge delle rotazioni con
-  il segno sbagliato;
+- il telaio tutto collegato, un gruppo solo di cubi che si toccano: e' la sola regola che si accorge se le rotazioni
+  hanno il segno sbagliato, tutte insieme. Di un cubo solo non sempre, perche' girato al contrario puo' toccare gli
+  altri lo stesso, e di quelli dei pezzi mai;
 - il rettangolo di ogni faccia nella fascia dell'atlante della sua zona, senza coprirne un altro;
 - ogni zona di colore di ogni pezzo in media piu' scura a ogni stato, da integro a rotto.
 

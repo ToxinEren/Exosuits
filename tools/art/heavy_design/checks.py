@@ -171,8 +171,10 @@ def closed(cubes, openings):
 def connected(cubes):
     """I cubi del telaio, di tutte le ossa insieme, sono un gruppo solo: da ognuno si arriva agli altri passando per
     cubi che si toccano. Osso per osso "hip beam" resterebbe fuori, perche' tocca solo le gambe. Il contatto si misura
-    sui cubi ruotati, non sulle scatole che li contengono: cosi' e' la sola regola che si accorge di una rotazione con
-    il segno sbagliato. Rende un messaggio per ogni cubo fuori dal gruppo piu' grande, e quanti cubi ha il gruppo."""
+    sui cubi ruotati, non sulle scatole che li contengono: cosi' e' la sola regola che si accorge se le rotazioni hanno
+    il segno sbagliato. Di un cubo solo non sempre, perche' girato al contrario puo' toccare gli altri lo stesso, e dei
+    pezzi mai, perche' qui non ci sono. Rende un messaggio per ogni cubo fuori dal gruppo piu' grande, e quanti cubi ha
+    il gruppo."""
     lo, hi = (np.array(side) for side in zip(*map(bounds, cubes)))
     apart = np.maximum(lo[:, None] - hi[None], lo[None] - hi[:, None]).max(axis=2)
     group = np.arange(len(cubes))
