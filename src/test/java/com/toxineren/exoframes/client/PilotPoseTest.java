@@ -223,7 +223,7 @@ class PilotPoseTest {
         BuildLook h = BuildLook.HEAVY;
         BuildLook packageGrip = new BuildLook(h.scale(), h.pilotRaisePx(), h.palmOutPx(), h.palmDownPx(),
                 h.palmZPx(), 1.125f, 0f, 0f, h.armScale(), h.armShiftPx(), h.headDownLimitDeg(),
-                h.previewPxPerBlock(), h.slownessNarrowsView());
+                h.previewPxPerBlock(), h.slownessNarrowsView(), h.cameraFactor());
         double[] packagePoint = gripPoint(false, PilotPose.handOffsetPx(packageGrip, false));
         assertPoint(-7.125, 12, -2, packagePoint);
         assertEquals(0, cubesHolding(right, packagePoint, 0), "cubes of frameRightArm holding the package's grip");

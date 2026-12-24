@@ -12,7 +12,8 @@
     "client.LivingEntityCullingMixin",
     "client.PlayerRendererMixin",
     "client.LocalPlayerSprintMixin",
-    "client.AbstractClientPlayerFovMixin"
+    "client.AbstractClientPlayerFovMixin",
+    "client.CameraDistance120Mixin"
   ],
   "injectors": {
     "defaultRequire": 1

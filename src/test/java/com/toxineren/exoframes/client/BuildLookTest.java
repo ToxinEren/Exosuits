@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /**
  * I numeri del solo disegno per corporatura (design exoframe pesante §2.3): il telaio di oggi tiene le costanti di
  * oggi, uguali al bit (design exoframe pesante §2.6), il pesante ha i valori del design (§3.1, §3.2, §3.5, §12.7,
- * §12.11).
+ * §12.11, §14.8).
  */
 class BuildLookTest {
 
@@ -33,6 +33,7 @@ class BuildLookTest {
         assertEquals(SuitPreview.PIXELS_PER_BLOCK, look.previewPxPerBlock(), "station preview pixels per block");
         assertEquals(32f, look.previewPxPerBlock(), "station preview pixels per block, today's value");
         assertTrue(look.slownessNarrowsView(), "the suit's slowness narrows the view");
+        assertEquals(1.0, look.cameraFactor(), "the camera stays where the game puts it");
         assertSame(look, BuildLook.of(FrameBuild.STANDARD));
     }
 
@@ -53,6 +54,7 @@ class BuildLookTest {
         assertEquals(20f, look.headDownLimitDeg(), "head down limit");
         assertEquals(22f, look.previewPxPerBlock(), "station preview pixels per block");
         assertFalse(look.slownessNarrowsView(), "the suit's slowness leaves the view alone");
+        assertEquals(1.5, look.cameraFactor(), "third person camera, times the game's distance");
         assertSame(look, BuildLook.of(FrameBuild.HEAVY));
     }
 }

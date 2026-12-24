@@ -211,6 +211,11 @@ sourceSets.main {
     // e farebbe stampare a remapJar un "Cannot remap" a ogni build, lo stesso messaggio di un bersaglio sbagliato vero.
     val otherSizeMixin = if (mc == "1.20.1") "PlayerSize121Mixin" else "PlayerSize120Mixin"
     java.exclude("com/toxineren/exoframes/mixin/$otherSizeMixin.java")
+    // La telecamera piu' lontana (design exoframe pesante §14.8): un mixin client di Camera per versione del gioco, che
+    // dalla 1.20.1 alla 1.21.1 cambia il tipo della distanza, da double a float. Si compila solo il suo, per la stessa
+    // ragione.
+    val otherCameraMixin = if (mc == "1.20.1") "CameraDistance121Mixin" else "CameraDistance120Mixin"
+    java.exclude("com/toxineren/exoframes/mixin/client/$otherCameraMixin.java")
     // La mira del pesante (design exoframe pesante §3.4): il mixin di GameRenderer.pick serve solo su Fabric 1.20.1,
     // dove la portata non ha attributi, e si compila solo in quella variante. Nelle altre tre non finirebbe mai
     // caricato (su 1.21.1-fabric la configurazione solo di Fabric e' vuota, Forge e NeoForge non la leggono): il

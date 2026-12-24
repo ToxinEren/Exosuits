@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # La sequenza della parte 4p-1 ("dentro e fuori dal pesante") nel client vero: le esecuzioni A, B e C di client_shot.sh
-# con i passi qui sotto, la B con il giocatore mancino, la C con le gallerie, il percorso della portata e la visuale, e
-# poi i controlli, sugli scatti con arm_measure.sh e suit_reference.py e sui log della C. E' il cancello del pesante
-# (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui due lati, da
-# fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello (il segnaposto
-# di design exoframe pesante §4.5) e il suo strato delle luci; il secondo tipo di entita', heavy_exoframe, creato dal
-# record del pesante all'uscita con V; il pilota nell'abitacolo; il braccio del pesante in prima persona, a K 1,3 senza
-# spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5, §10.4); la portata del pesante, 5,75 sui blocchi
-# e 4,5 sulle entita', con gli scarti della mira su 1.20.1-fabric (design exoframe pesante §3.4, §10.2); la visuale, che
-# la lentezza del pesante non stringe (design exoframe pesante §12.7); su 1.20.1-fabric la configurazione dei mixin solo
-# di Fabric, caricata dal client (un errore di mixin finirebbe in log-check.txt e fermerebbe l'esecuzione).
+# con i passi qui sotto, la B con il giocatore mancino, la C con le gallerie, il percorso della portata, la visuale e la
+# telecamera, e poi i controlli, sugli scatti con arm_measure.sh e suit_reference.py e sui log della C. E' il cancello
+# del pesante (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui
+# due lati, da fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello (il
+# segnaposto di design exoframe pesante §4.5) e il suo strato delle luci; il secondo tipo di entita', heavy_exoframe,
+# creato dal record del pesante all'uscita con V; il pilota nell'abitacolo; il braccio del pesante in prima persona, a
+# K 1,3 senza spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5, §10.4); la portata del pesante, 5,75
+# sui blocchi e 4,5 sulle entita', con gli scarti della mira su 1.20.1-fabric (design exoframe pesante §3.4, §10.2); la
+# visuale, che la lentezza del pesante non stringe (design exoframe pesante §12.7); la telecamera in terza persona, che
+# nel pesante sta una volta e mezza piu' lontana (design exoframe pesante §14.8); su 1.20.1-fabric la configurazione dei
+# mixin solo di Fabric, caricata dal client (un errore di mixin finirebbe in log-check.txt e fermerebbe l'esecuzione).
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4p1_shots.sh <variante> <cartella>
 #
@@ -44,9 +45,10 @@
 #   5. indossati  in F, rivolto a nord con l'inclinazione 36; un passo avanti e lo stesso tp allineano il corpo alla
 #                 testa, come in m4d_shots.sh. Il pesante dipinto di magenta ("debug wear heavy scrap 0 FF00FF
 #                 FF00FF"), da dietro: indossato-pesante; il cambio di corporatura ("debug wear scrap 0 FF00FF FF00FF")
-#                 e il telaio di oggi dipinto, da dietro: indossato-oggi; "debug wear off". Con la telecamera a 4
-#                 blocchi dagli occhi (4,455) 34 e' la prima delle inclinazioni provate (30, 32, 34) con i piedi del
-#                 pesante nello scatto: a 30 e a 32 escono dal bordo in basso (misurato su 1.21.1-neoforge)
+#                 e il telaio di oggi dipinto, da dietro: indossato-oggi; "debug wear off". L'inclinazione e' di
+#                 quando la telecamera del pesante stava a 4 blocchi dagli occhi (4,455): 34 era la prima di quelle
+#                 provate (30, 32, 34) con i suoi piedi nello scatto, a 30 e a 32 uscivano dal bordo in basso (misurato
+#                 su 1.21.1-neoforge); a 6 blocchi (design exoframe pesante §14.8) ci stanno da circa 15 [calcolo]
 #   6. cella      in F2, rivolto a nord, "debug wear heavy scrap" e V tenuto 2 s: il pesante piazzato in F2, con la
 #                 cella verso sud; F1 rimostra l'interfaccia (sotto, le regole); dall'osservatore, di giorno, 8 s
 #                 dopo, quando la riga in chat di "debug wear" e il messaggio dell'uscita sono spariti, cella-giorno;
@@ -81,11 +83,12 @@
 # passo 8 della A, base-mancino senza tuta e base-senza da invisibile, braccio-mancino con il pesante dipinto e
 # tuta-senza da invisibile; "debug wear off".
 # L'esecuzione C, in <cartella>/percorso, e' quella in sopravvivenza: le due gallerie, dove il pesante cammina sotto un
-# soffitto (design exoframe pesante §6.2, §10.2), il percorso della portata (design exoframe pesante §3.4, §10.2) e la
-# visuale (design exoframe pesante §12.7). Ha la mano destra e le opzioni di sempre, anche gli effetti sul campo visivo,
-# che la vista piatta di A e B spegne, EXO_SHOT_SPAWN_ANIMALS=true (con false il server toglie il coniglio al suo primo
-# tick) ed EXO_SHOT_AIM_LOG=true (le righe "Aim", "Move" e "View" di client.log, la mira, la posizione e la visuale del
-# client, che leggono i controlli mira, bordo e visuale).
+# soffitto (design exoframe pesante §6.2, §10.2), il percorso della portata (design exoframe pesante §3.4, §10.2), la
+# visuale (design exoframe pesante §12.7) e la telecamera in terza persona (design exoframe pesante §14.8). Ha la mano
+# destra e le opzioni di sempre, anche gli effetti sul campo visivo, che la vista piatta di A e B spegne,
+# EXO_SHOT_SPAWN_ANIMALS=true (con false il server toglie il coniglio al suo primo tick) ed EXO_SHOT_AIM_LOG=true (le
+# righe "Aim", "Move", "View" e "Camera" di client.log, la mira, la posizione, la visuale e la distanza della telecamera
+# del client, che leggono i controlli mira, bordo, visuale e telecamera).
 # Mondo piatto con la cima dell'erba a y -60. Le gallerie sono due soffitti di vetro
 # a y -55 sopra x 24..28, il primo per z -3..3 sull'erba, il secondo per z 7..13 sopra un pavimento di tappeti bianchi
 # (luce 4,9375), con le partenze 22,5 -60 0,5 e 22,5 -60 10,5, rivolte a est. Nel percorso i piedi stanno in 0,5 -60
@@ -124,10 +127,15 @@
 #                    all'inizio del tick e cambia la posa dopo, nel tick del giocatore, quindi la riga "Aim" del tick in
 #                    cui la posa cambia ha gia' la posa nuova e il colpo mirato con gli occhi di prima, e la prima riga
 #                    con la posa a carponi e la rotazione del bersaglio deve venire da un tick gia' a carponi
-#   6. visuale       (design exoframe pesante §6.2, §12.7) il pesante, ancora addosso, a 0 RE ("debug energy 0"); "debug
-#                    wear off"; il telaio di oggi, "debug wear scrap"; "debug wear off"; 2 s dopo ciascuno. In mezzo si
-#                    resta senza tuta: cambiando torso sul posto, per un tick o due il client avrebbe il torso dell'una
-#                    e la velocita' dell'altra, e scriverebbe una riga "View" in piu'
+#   6. visuale e telecamera
+#                    (design exoframe pesante §6.2, §12.7, §14.8) il pesante, ancora addosso, a 0 RE ("debug energy 0");
+#                    in 40,5 -60 -20,5, all'aperto, rivolto a sud, F5 porta la telecamera da dietro, e ci resta fino in
+#                    fondo al passo; un supporto per armature otto blocchi piu' a sud, "gamemode spectator" e
+#                    "spectate": la telecamera segue il supporto, con il pesante sempre addosso; "gamemode survival" la
+#                    riporta sul giocatore, e il tp al suo posto; "debug wear off"; il telaio di oggi, "debug wear
+#                    scrap"; "debug wear off"; 2 s dopo ciascuno; F5 due volte riporta la prima persona. Fra le due tute
+#                    si resta senza: cambiando torso sul posto, per un tick o due il client avrebbe il torso dell'una e
+#                    la velocita' dell'altra, e scriverebbe una riga "View" in piu'
 #   7. fine          creativa, tp in 0,5 -60 -5,5 rivolto a sud
 # Gli esiti attesi (design exoframe pesante §10.2, con la portata sulle entita' a 4,5, §3.4; il secondo supporto, §11):
 #   bersaglio  in piedi: tp, raggio      accovacciato: tp, raggio  su 1.20.1-fabric            sulle altre tre
@@ -262,13 +270,24 @@
 #   visuale       (design exoframe pesante §6.2, §12.7) quanto il gioco allarga o stringe la visuale, nel client: tutte
 #                 le righe "View fov=<valore>" di percorso/client.log, una a ogni tick in cui il valore cambia, sono
 #                 esattamente VIEWS, in ordine: 1.0000 senza tuta e poi nel pesante, che cammina, si ferma, si
-#                 accovaccia e resta a 0 RE; 0.9250 nel telaio di oggi, che la visuale la stringe ancora, ed e' la
-#                 premessa: la riga vede una visuale stretta quando c'e'; 1.0000 di nuovo senza tuta. Rifiuta la
-#                 lentezza del pesante che stringe la visuale (0.7750, e 0.5825 a 0 RE), un telaio di oggi che non la
-#                 stringe piu', un salto della visuale quando si esce (una riga stretta e poi di nuovo 1.0000) e un
-#                 client che non scrive la riga, come nelle cartelle fatte prima che la riga ci fosse. Il salto si vede
-#                 solo nelle uscite in cui c'e': senza la regola che lo evita, 2 su 8 (misurato su 1.21.1-neoforge),
-#                 quindi un'esecuzione sola puo' non vederlo
+#                 accovaccia e resta a 0 RE; 1.1000 in spettatore, sempre con il pesante a 0 RE, perche' in spettatore
+#                 si vola e il gioco allarga la visuale di un decimo; 1.0000 di nuovo in sopravvivenza; 0.9250 nel
+#                 telaio di oggi, che la visuale la stringe ancora, ed e' la premessa: la riga vede una visuale stretta
+#                 quando c'e'; 1.0000 di nuovo senza tuta. Rifiuta la lentezza del pesante che stringe la visuale
+#                 (0.7750, e 0.5825 a 0 RE), un telaio di oggi che non la stringe piu', un salto della visuale quando
+#                 si esce (una riga stretta e poi di nuovo 1.0000) e un client che non scrive la riga, come nelle
+#                 cartelle fatte prima che la riga ci fosse. Il salto si vede solo nelle uscite in cui c'e': senza la
+#                 regola che lo evita, 2 su 8 (misurato su 1.21.1-neoforge), quindi un'esecuzione sola puo' non vederlo
+#   telecamera    (design exoframe pesante §14.8) la distanza della telecamera in terza persona, nel client: tutte le
+#                 righe "Camera dist=<valore>" di percorso/client.log, una a ogni fotogramma in terza persona in cui il
+#                 valore cambia, sono esattamente CAMERAS, in ordine: 6.0000 nel pesante, una volta e mezza i 4 blocchi
+#                 del gioco; 4.0000 quando segue il supporto, anche se chi guarda porta il pesante; 6.0000 di nuovo sul
+#                 giocatore; 4.0000 senza tuta e nel telaio di oggi, che resta come nel gioco. Rifiuta una telecamera
+#                 che nel pesante non si allontana (4.0000 e basta), una che si allontana anche nel telaio di oggi (un
+#                 altro 6.0000 e un altro 4.0000 in fondo), una distanza decisa da chi sta alla tastiera e non da chi la
+#                 telecamera segue (6.0000 4.0000), e un aggancio che non c'e', che non scrive nessuna riga. La scrive
+#                 l'aggancio: dice la distanza chiesta, prima che il gioco la accorci contro i blocchi. Che il gioco la
+#                 usi davvero lo dicono le righe in cima e in fondo di indossato
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante grigio e intero, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
@@ -292,7 +311,10 @@
 # §10.2), la rottura tenendo premuto, i tick in cui client e server non sono d'accordo sulla posa, la composizione con i
 # mixin di altre mod (docs/compat.md) e, su 1.20.1-fabric, secchi, barche, ninfee e bottiglie, che non usano il blocco
 # mirato: rifanno un raggio loro, che li' si ferma a 5 blocchi dagli occhi anche con il pesante (design exoframe pesante
-# §11); la visuale del pesante di corsa, in volo o con una pozione di lentezza (il conto e' provato in SuitFovTest); le
+# §11); la visuale del pesante di corsa o con una pozione di lentezza (il conto e' provato in SuitFovTest; in volo la
+# guarda visuale, da spettatore); la telecamera del pesante fra pareti e soffitti, che il gioco accorcia con i suoi
+# raggi, quella di chi guarda un altro giocatore e quella di un giocatore ingrandito o rimpicciolito (il conto e'
+# provato in SuitCameraTest); l'evento di NeoForge e un'altra mod che cambiano la stessa distanza (docs/compat.md); le
 # ombre, spente nelle esecuzioni A e B; il pilota accovacciato, camminando, da dietro e con il solo elmo o le
 # sole braccia (la regola del pesante e' provata in PilotPoseTest); l'oggetto nel pugno, che si guarda negli scatti a
 # beccheggio 35 e non si misura: le braccia oscillano da ferme, e una posa ferma vorrebbe un mixin solo per una prova
@@ -445,8 +467,11 @@ EDGE_MIN=23.59
 EDGE_MAX=23.61
 EDGE_Y=-60.0000
 # Le righe "View" del client nella C (visuale, vedi il commento di testa), tutte e in ordine: senza tuta e nel pesante,
-# nel telaio di oggi, di nuovo senza tuta.
-VIEWS="1.0000 0.9250 1.0000"
+# in spettatore, di nuovo in sopravvivenza, nel telaio di oggi, di nuovo senza tuta.
+VIEWS="1.0000 1.1000 1.0000 0.9250 1.0000"
+# Le righe "Camera" del client nella C (telecamera, vedi il commento di testa), tutte e in ordine: sul giocatore nel
+# pesante, sul supporto, di nuovo sul giocatore nel pesante, sul giocatore senza tuta e nel telaio di oggi.
+CAMERAS="6.0000 4.0000 6.0000 4.0000"
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
@@ -542,8 +567,8 @@ steps_b=(
     "@scatto tuta-senza" "$VIS" "$W off" "@attendi 2"
 )
 shots_b=(base-mancino base-senza braccio-mancino tuta-senza)
-# L'esecuzione C, le gallerie, il percorso e la visuale (vedi il commento di testa): nel percorso i piedi in 0,5 -60
-# 0,2, la mira con il tp.
+# L'esecuzione C, le gallerie, il percorso, la visuale e la telecamera (vedi il commento di testa): nel percorso i piedi
+# in 0,5 -60 0,2, la mira con il tp.
 # Su 1.20.1-fabric gli scarti della mira tolgono il mezzo, il lontano accovacciato, l'alto, il pulsante e il caso a
 # carponi.
 fabric120=false
@@ -638,9 +663,13 @@ if [ "$fabric120" = true ]; then
 else
     steps_c+=("execute if block 64 -55 2 minecraft:air")
 fi
-# 6. visuale (design exoframe pesante §6.2, §12.7): il pesante a 0 RE, senza tuta, il telaio di oggi, senza tuta
-steps_c+=("execute as $u run exoframe debug energy 0" "@attendi 2" "$W off" "@attendi 2" "$W scrap" "@attendi 2"
-    "$W off" "@attendi 2")
+# 6. visuale e telecamera (design exoframe pesante §6.2, §12.7, §14.8): il pesante a 0 RE, all'aperto, in terza persona;
+# in spettatore sul supporto; di nuovo sul giocatore; senza tuta, il telaio di oggi, senza tuta; poi la prima persona
+steps_c+=("execute as $u run exoframe debug energy 0" "@attendi 2" "tp $u 40.5 -60 -20.5 0 15" "$F5" "@attendi 2"
+    'summon minecraft:armor_stand 40.5 -60 -12.5 {Tags:["visto"]}' "@attendi 1" "gamemode spectator $u"
+    "spectate @e[type=minecraft:armor_stand,tag=visto,limit=1] $u" "@attendi 2" "gamemode survival $u"
+    "tp $u 40.5 -60 -20.5 0 15" "@attendi 2" "$W off" "@attendi 2" "$W scrap" "@attendi 2" "$W off" "@attendi 2"
+    "$F5" "$F5")
 # 7. fine: in prima persona, con l'interfaccia visibile, all'aperto, in creativa, per i tre scatti di client_shot.sh
 steps_c+=("gamemode creative $u" "tp $u 0.5 -60 -5.5 0 15" "@attendi 4")
 # Le righe "Aim" attese dal controllo mira: nome|posa|imbardata|inclinazione|colpo su 1.20.1-fabric|colpo altrove.
@@ -876,9 +905,9 @@ checks() {
 # I log dell'esecuzione C.
 percorso="$out/percorso"
 # I controlli dell'esecuzione C (vedi il commento di testa): mira sulle righe "Aim" di client.log, mosso su server.log,
-# bordo sulle righe "Move" e visuale sulle righe "View" di client.log.
+# bordo sulle righe "Move", visuale sulle righe "View" e telecamera sulle righe "Camera" di client.log.
 course_checks() {
-    local entry name pose yaw pitch want_f want_o want rot line hit good got=() wrong=() moved edge views
+    local entry name pose yaw pitch want_f want_o want rot line hit good got=() wrong=() moved edge views cameras
     # mira: per ogni bersaglio la prima riga con la sua posa e la rotazione del suo tp, scritta a quattro decimali con
     # il punto, come la scrive il client
     for entry in "${AIM_TARGETS[@]}"; do
@@ -928,12 +957,17 @@ course_checks() {
     good=1
     [ "$views" = "$VIEWS" ] && good=0
     verdict visuale "$good" "righe View fov= in percorso/client.log ${views:-nessuna}" "$VIEWS"
+    # telecamera: i valori di tutte le righe "Camera", in ordine, come per visuale
+    cameras=$(sed -n 's/.*Camera dist=//p' "$percorso/client.log" | paste -sd ' ')
+    good=1
+    [ "$cameras" = "$CAMERAS" ] && good=0
+    verdict telecamera "$good" "righe Camera dist= in percorso/client.log ${cameras:-nessuna}" "$CAMERAS"
 }
 
 want_shots "$out" "" "${shots_a[@]}"
 want_shots "$out/mancino" mancino/ "${shots_b[@]}"
-# Diciassette: i tredici di checks e i quattro di course_checks, sui log della C.
-run_checks checks 17
+# Diciotto: i tredici di checks e i cinque di course_checks, sui log della C.
+run_checks checks 18
 if [ -s "$percorso/client.log" ] && [ -s "$percorso/server.log" ]; then
     course_checks
 elif [ "${#problems[@]}" -eq 0 ]; then

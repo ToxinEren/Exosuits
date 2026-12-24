@@ -117,17 +117,21 @@ for value in json.load(sys.stdin).get("entrypoints", {}).values():
     #      grandezza reale della versione del jar (PlayerSize120Mixin o PlayerSize121Mixin) e PlayerSuitMixin (usura
     #      e acqua, design par. 12.2), in qualunque ordine, e la classe della grandezza dell'altra versione non e' nel
     #      jar (la esclude build.gradle.kts); la sezione server e' vuota, la sezione client elenca esattamente le
-    #      cinque classi ammesse (CLIENT qui sotto, in qualunque ordine); ogni classe elencata e' nel jar con i nomi
-    #      nello spazio del loader (intermediary su Fabric, SRG su Forge, Mojang su NeoForge), riconosciuti dai nomi
-    #      Mojang dei bersagli; la grandezza, il culling, PlayerSuitMixin, lo scatto e la visuale
-    #      (AbstractClientPlayerFovMixin) portano esattamente i nomi attesi dei loro bersagli per loader e versione, e
-    #      cosi' il braccio in prima persona (PlayerRendererMixin) quelli dei suoi due bersagli, renderHand e
-    #      PlayerModel.setupAnim; i metadati del loader la dichiarano (fabric.mod.json "mixins", MixinConfigs nel
-    #      manifest su Forge, [[mixins]] in neoforge.mods.toml).
+    #      sei classi ammesse (CLIENT qui sotto, in qualunque ordine), l'ultima la telecamera della versione del jar
+    #      (CameraDistance120Mixin o CameraDistance121Mixin), e quella dell'altra versione non e' nel jar (la esclude
+    #      build.gradle.kts anche lei); ogni classe elencata e' nel jar con i nomi nello spazio del loader
+    #      (intermediary su Fabric, SRG su Forge, Mojang su NeoForge), riconosciuti dai nomi Mojang dei bersagli; la
+    #      grandezza, il culling, PlayerSuitMixin, lo scatto, la visuale (AbstractClientPlayerFovMixin) e la telecamera
+    #      (Camera.setup e la sua chiamata a getMaxZoom) portano esattamente i nomi attesi dei loro bersagli per loader
+    #      e versione, e cosi' il braccio in prima persona (PlayerRendererMixin) quelli dei suoi due bersagli,
+    #      renderHand e PlayerModel.setupAnim; i metadati del loader la dichiarano (fabric.mod.json "mixins",
+    #      MixinConfigs nel manifest su Forge, [[mixins]] in neoforge.mods.toml).
     mixins=redstone_exoframes.mixins.json
     case "$mc" in
-        1.20.1) level=JAVA_17; size_mixin=PlayerSize120Mixin; other_size_mixin=PlayerSize121Mixin ;;
-        *) level=JAVA_21; size_mixin=PlayerSize121Mixin; other_size_mixin=PlayerSize120Mixin ;;
+        1.20.1) level=JAVA_17; size_mixin=PlayerSize120Mixin; other_size_mixin=PlayerSize121Mixin
+            camera_mixin=client.CameraDistance120Mixin; other_camera_mixin=client.CameraDistance121Mixin ;;
+        *) level=JAVA_21; size_mixin=PlayerSize121Mixin; other_size_mixin=PlayerSize120Mixin
+            camera_mixin=client.CameraDistance121Mixin; other_camera_mixin=client.CameraDistance120Mixin ;;
     esac
     case "$loader" in
         fabric) names=intermediary ;;
@@ -137,35 +141,42 @@ for value in json.load(sys.stdin).get("entrypoints", {}).values():
     if ! echo "$listing" | grep -qx "$mixins"; then
         err "$name" "manca $mixins alla radice"
     else
-        problems=$(python3 - "$jar" "$mixins" "$level" "$names" "$size_mixin" "$other_size_mixin" "$loader" "$mc" <<'PY'
+        problems=$(python3 - "$jar" "$mixins" "$level" "$names" "$size_mixin" "$other_size_mixin" \
+            "$camera_mixin" "$other_camera_mixin" "$loader" "$mc" <<'PY'
 import json, re, sys, zipfile
-jar, cfg_name, level, names, size_mixin, other_size_mixin, loader, mc = sys.argv[1:]
+(jar, cfg_name, level, names, size_mixin, other_size_mixin,
+ camera_mixin, other_camera_mixin, loader, mc) = sys.argv[1:]
 # Nomi esatti dei bersagli della grandezza reale, del culling, degli agganci comuni su Player, dello scatto, della
-# visuale (getFieldOfViewModifier) e del braccio in prima persona (renderHand e PlayerModel.setupAnim) nel jar, per
-# loader e versione (dopo remapJar).
+# visuale (getFieldOfViewModifier), della telecamera (Camera.setup e getMaxZoom) e del braccio in prima persona
+# (renderHand e PlayerModel.setupAnim) nel jar, per loader e versione (dopo remapJar).
 CULLING = "client.LivingEntityCullingMixin"
 RENDERER = "client.PlayerRendererMixin"
 SPRINT = "client.LocalPlayerSprintMixin"  # uguale al nome nel json: "mixin not in common + client" confronta quelli
 FOV = "client.AbstractClientPlayerFovMixin"
-# Le sole classi ammesse nella sezione client (lato client soltanto: un server dedicato non le carica).
-CLIENT = sorted(["client.ItemInHandLayerMixin", CULLING, RENDERER, SPRINT, FOV])
+# Le sole classi ammesse nella sezione client (lato client soltanto: un server dedicato non le carica). La telecamera
+# e' quella della versione del jar, come la grandezza reale nella sezione comune.
+CLIENT = sorted(["client.ItemInHandLayerMixin", CULLING, RENDERER, SPRINT, FOV, camera_mixin])
 TARGETS = {
     ("neoforge", "1.21.1"): {"PlayerSize121Mixin": [b"getDefaultDimensions("], CULLING: [b"getBoundingBoxForCulling("],
                              "PlayerSuitMixin": [b"hurtArmor(", b"isAffectedByFluids(", b"isPushedByFluid(",
                                                  b"updateSwimming("],
                              SPRINT: [b"hasEnoughFoodToStartSprinting("], FOV: [b"getFieldOfViewModifier("],
+                             camera_mixin: [b"setup(", b"getMaxZoom("],
                              RENDERER: [b"renderHand(", b"setupAnim("]},
     ("forge", "1.20.1"): {"PlayerSize120Mixin": [b"m_6972_(", b"m_6431_("], CULLING: [b"m_6921_("],
                           "PlayerSuitMixin": [b"m_6472_(", b"m_6129_(", b"m_6063_(", b"m_5844_("],
                           SPRINT: [b"m_255269_("], FOV: [b"m_108565_("],
+                          camera_mixin: [b"m_90575_(", b"m_90566_("],
                           RENDERER: [b"m_117775_(", b"m_6973_("]},
     ("fabric", "1.20.1"): {"PlayerSize120Mixin": [b"method_18377(", b"method_18394("], CULLING: [b"method_5830("],
                            "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
+                           camera_mixin: [b"method_19321(", b"method_19318("],
                            RENDERER: [b"method_23205(", b"method_17087("]},
     ("fabric", "1.21.1"): {"PlayerSize121Mixin": [b"method_55694("], CULLING: [b"method_5830("],
                            "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
+                           camera_mixin: [b"method_19321(", b"method_19318("],
                            RENDERER: [b"method_23205(", b"method_17087("]},
 }
 # Nomi Mojang dei bersagli dei mixin: nel jar restano solo su NeoForge, altrove li sostituisce remapJar. I marcatori
@@ -174,7 +185,7 @@ TARGETS = {
 MOJANG = (b"setModelProperties", b"renderArmWithItem", b"getDimensions(", b"getStandingEyeHeight(",
           b"getDefaultDimensions(", b"getBoundingBoxForCulling(", b"hurtArmor(", b"isAffectedByFluids(",
           b"isPushedByFluid(", b"updateSwimming(", b"hasEnoughFoodToStartSprinting(", b"renderHand(",
-          b"setupAnim(", b"getFieldOfViewModifier(")
+          b"setupAnim(", b"getFieldOfViewModifier(", b"setup(", b"getMaxZoom(")
 with zipfile.ZipFile(jar) as z:
     files = set(z.namelist())
     try:
@@ -200,9 +211,10 @@ with zipfile.ZipFile(jar) as z:
     if sorted(client) != CLIENT:
         print(f"{cfg_name}: sezione client {sorted(client)} invece di {CLIENT}")
     package = cfg.get("package", "")
-    other = (package + "." + other_size_mixin).replace(".", "/") + ".class"
-    if other in files:
-        print(f"{other}: mixin della grandezza dell'altra versione nel jar (va escluso in build.gradle.kts)")
+    for other_mixin, what in ((other_size_mixin, "grandezza"), (other_camera_mixin, "telecamera")):
+        other = (package + "." + other_mixin).replace(".", "/") + ".class"
+        if other in files:
+            print(f"{other}: mixin della {what} dell'altra versione nel jar (va escluso in build.gradle.kts)")
     targets = TARGETS.get((loader, mc))
     if targets is None:
         print(f"nessun nome atteso dei bersagli per {loader} {mc}")

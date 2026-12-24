@@ -103,7 +103,7 @@
 #                     gia' nati. Un altro valore ferma lo script prima di avviare qualunque cosa
 #   EXO_SHOT_AIM_LOG  true o false, default false: con true il client parte con la proprieta' di sviluppo
 #                     redstone_exoframes.aim_log (Gradle riceve -Pexo.shot.aimlog=true, e shot.init.gradle la passa al
-#                     solo client), e in client.log scrive tre righe INFO. "Aim pose=<posa> rot=<yaw>,<pitch>
+#                     solo client), e in client.log scrive quattro righe INFO. "Aim pose=<posa> rot=<yaw>,<pitch>
 #                     hit=<BLOCK x,y,z | ENTITY <id del tipo> | MISS>" a ogni tick in cui la sua mira cambia: l'esito
 #                     letto sul server da solo non distingue un blocco non mirato da uno mirato e rifiutato (design
 #                     exoframe pesante §10.2). "Move pose=<posa> pos=<x>,<y>,<z>" a ogni tick in cui la sua posa o la
@@ -111,8 +111,11 @@
 #                     torna indietro senza una riga nel log del server (design exoframe pesante §6.2, §11). "View
 #                     fov=<valore>" a ogni tick in cui cambia quanto il gioco allarga o stringe la visuale (1.0000 se
 #                     non la cambia, come con EXO_SHOT_PLAIN_VIEW=true): nel pesante la lentezza della tuta non la deve
-#                     stringere, nel telaio di oggi si' (design exoframe pesante §6.2, §12.7). Un altro valore ferma lo
-#                     script prima di avviare qualunque cosa
+#                     stringere, nel telaio di oggi si' (design exoframe pesante §6.2, §12.7). "Camera dist=<valore>" a
+#                     ogni fotogramma in terza persona in cui cambia la distanza della telecamera, prima che il gioco la
+#                     accorci contro i blocchi (4.0000 nel gioco): nel pesante e' una volta e mezza, nel telaio di oggi
+#                     quella del gioco (design exoframe pesante §14.8). Un altro valore ferma lo script prima di avviare
+#                     qualunque cosa
 #
 # Uscite: 0 scatti e mondo salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando
 # rifiutato, passo non riuscito, server o client fermo prima di un passo o di uno scatto, scatto, mondo che dopo gli
