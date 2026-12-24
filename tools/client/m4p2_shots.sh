@@ -85,9 +85,12 @@
 #                 pesante §6.2)
 #   luci-buio     lo stesso con spento-buio e acceso-buio, nella scatola chiusa
 #   anteprima     il magenta dei quattro angoli nel ritaglio dell'anteprima (CLIP_RECT), almeno PREVIEW_MIN, e lo stesso
-#                 numero in tutta la schermata (SCREEN_RECT): la tuta e' disegnata, e solo li'; a 0 gradi ogni lato del
-#                 suo riquadro entro ROW_TOL pixel da PREVIEW_RECT. Rifiuta un'anteprima vuota; il telaio di oggi al
-#                 posto del pesante, piu' basso e piu' largo; il pesante a un'altra scala
+#                 numero in tutta la schermata (SCREEN_RECT): la tuta e' disegnata, e solo li'; la differenza nel
+#                 ritaglio fra ogni angolo e ognuno di quelli prima, almeno ROT_MIN pixel: i trascinamenti l'hanno
+#                 girata; a 0 gradi ogni lato del suo riquadro entro ROW_TOL pixel da PREVIEW_RECT. Rifiuta un'anteprima
+#                 vuota; un trascinamento che non arriva o una vista che torna a un angolo di prima, e allora bordi
+#                 guarderebbe due volte lo stesso lato; il telaio di oggi al posto del pesante, piu' basso e piu' largo;
+#                 il pesante a un'altra scala
 #   bordi         a ognuno dei quattro angoli: il riquadro del magenta dentro INSIDE_RECT, cioe' il ritaglio senza le
 #                 quattro strisce del suo bordo; e in ciascuna striscia (STRIPS: le prime due righe, cioe' il pixel
 #                 dell'interfaccia libero sopra l'elmo, l'ultima riga, la prima e l'ultima colonna) nessun pixel diverso
@@ -177,6 +180,11 @@ STRIPS=(184x2+596+74 184x1+596+305 1x232+596+74 1x232+779+74)
 # Il magenta del pesante nel ritaglio, a ogni angolo: la meta' del piu' piccolo dei quattro, quello di fianco (misurati
 # 15916 a 0 gradi, 16612 a 21, 6835 a 90 e 11356 a 180).
 PREVIEW_MIN=3410
+# I pixel del ritaglio che cambiano fra due angoli: la meta' della coppia che cambia meno, il fronte e la schiena
+# (misurati 11058 fra 0 e 21 gradi, 16183 fra 0 e 90, 18519 fra 21 e 90, 9940 fra 0 e 180, 18660 fra 21 e 180 e
+# 18918 fra 90 e 180, gli stessi su 1.20.1-fabric). Ogni angolo si confronta con tutti quelli prima e non con il solo
+# precedente: una vista tornata a 0 gradi al posto di 90 o di 180 differirebbe dal precedente quanto basta.
+ROT_MIN=4970
 # Il riquadro del magenta a 0 gradi (misurato). Il telaio di oggi, a 32 pixel per blocco, sta in 167x198+604+96; il
 # pesante a 32 in 184x219+596+74, fino al bordo del ritaglio.
 PREVIEW_RECT=146x216+615+77
@@ -299,7 +307,8 @@ bare_screen() {
 }
 
 checks() {
-    local m1 m2 m3 good rest rect got want when angle strip borders
+    local m1 m2 m3 good rest rect got want when angle earlier strip borders
+    local -a before # gli angoli gia' guardati
     local -A painted # il magenta di ogni angolo nel ritaglio, per anteprima e bordi
 
     # icona: quella del pesante nel suo posto della barra, contro il posto vuoto e contro quella di oggi
@@ -323,14 +332,21 @@ checks() {
         verdict "luci-$when" "$good" "spento $m1; fra acceso e spento $m2" "$want"
     done
 
-    # anteprima: la tuta a ogni angolo, e solo nel ritaglio; di fronte, nel suo riquadro
-    rest=0 got=""
+    # anteprima: la tuta a ogni angolo, e solo nel ritaglio, girata rispetto a tutti quelli prima; di fronte, nel suo
+    # riquadro
+    rest=0 got="" before=()
     for angle in "${angles[@]}"; do
         m1=$(take_measure magenta "$out/$angle.png" "$CLIP_RECT")
         m2=$(take_measure magenta "$out/$angle.png" "$SCREEN_RECT")
         painted[$angle]=$m1
         [ "$(val "$m1" magenta)" -ge "$PREVIEW_MIN" ] && [ "$(val "$m2" magenta)" -eq "$(val "$m1" magenta)" ] || rest=1
         got+="${got:+; }$angle $m1, schermata $(val "$m2" magenta)"
+        for earlier in "${before[@]}"; do
+            m3=$(take_measure differenza "$out/$angle.png" "$out/$earlier.png" "$CLIP_RECT")
+            [ "$(val "$m3" pixel)" -ge "$ROT_MIN" ] || rest=1
+            got+=", contro $earlier $(val "$m3" pixel)"
+        done
+        before+=("$angle")
     done
     box "${painted[anteprima-0]}"
     rect=1
@@ -339,8 +355,9 @@ checks() {
         [ "$BL" -gt 0 ] && near "$ROW_TOL" $((BX - RX)) $((BY - RY)) $((BX + BL - RX - RL)) $((BY + BA - RY - RA)) \
             && rect=0
     fi
-    want="magenta >= $PREVIEW_MIN nel ritaglio a ogni angolo, e lo stesso in tutta la schermata; a 0 gradi ogni lato"
-    want+=" del riquadro entro $ROW_TOL pixel da PREVIEW_RECT ${PREVIEW_RECT:-(vuoto)}"
+    want="magenta >= $PREVIEW_MIN nel ritaglio a ogni angolo, e lo stesso in tutta la schermata; nel ritaglio pixel"
+    want+=" diversi >= $ROT_MIN contro ogni angolo prima; a 0 gradi ogni lato del riquadro entro $ROW_TOL pixel da"
+    want+=" PREVIEW_RECT ${PREVIEW_RECT:-(vuoto)}"
     judge anteprima "$rest" "$rect" "$PREVIEW_RECT" "$got" "$want" "${BL}x${BA}+${BX}+${BY}"
 
     # bordi: a ogni angolo, dipinta o no, la tuta non tocca le strisce del ritaglio, che restano quelle del fondo
