@@ -3,10 +3,11 @@
 Genera da script la grafica della tuta (telaio nudo e pezzi, con i loro stati visivi): geometria GeckoLib, atlante,
 maschera luminosa e animazioni. Direzione
 artistica e scelte in `docs/arte/README.md`; convenzioni delle ossa in
-`docs/superpowers/specs/2026-11-13-m3-telaio-design.md`, §5.1. La stazione di manutenzione ha un generatore suo
-(`station.py`, parte 4d), descritto in fondo, in "Stazione di manutenzione"; la schermata della stazione, i disegni
-dell'HUD, la vignetta del casco e l'icona del kit di riparazione un altro (`gui.py`, parte 4d), nell'ultima sezione,
-"Schermata, HUD, vignetta e icona del kit".
+`docs/superpowers/specs/2026-11-13-m3-telaio-design.md`, §5.1. Il telaio pesante ha un generatore suo (`heavy.py`,
+design exoframe pesante §14), descritto in "Struttura"; la stazione di manutenzione un altro (`station.py`, parte 4d),
+descritto in fondo, in "Stazione di manutenzione"; la schermata della stazione, i disegni dell'HUD, la vignetta del
+casco e l'icona del kit di riparazione un altro ancora (`gui.py`, parte 4d), nell'ultima sezione, "Schermata, HUD,
+vignetta e icona del kit".
 
 ## Comandi
 
@@ -17,6 +18,9 @@ Dalla radice del repository (serve Python 3 con numpy, versione in `tools/art/re
     python3 tools/art/build.py --out <dir>     li scrive in <dir>/geo, <dir>/textures/entity, <dir>/animations
     python3 tools/art/build.py --out <dir> --designs frame
                                                solo i design indicati (per esempio il telaio nudo, per le anteprime)
+    python3 -I tools/art/heavy.py --out <dir>  scrive la grafica del telaio pesante in <dir>/geo e
+                                               <dir>/textures/entity e ne stampa le impronte; nel gioco c'e' ancora
+                                               il segnaposto (vedi sotto)
     bash tools/check_art.sh                    prove negative e controllo dei nomi, poi rigenera in una cartella
                                                temporanea e confronta: "OK art"
     python3 tools/art/selftest.py              solo le prove negative dei controlli (vedi sotto)
@@ -59,6 +63,15 @@ pero' usa ancora i numeri in virgola mobile di numpy (anche `cos` e `sin` in `pa
 su x86-64 con il numpy fissato, ma su un'altra architettura (per esempio ARM) l'ultima cifra puo' cambiare. Se
 `check_art.sh` fallisce solo su una macchina cosi', si rigenera dove gira la CI (x86-64) e non si committa il
 risultato dell'altra macchina.
+
+Il telaio pesante fa eccezione: `heavy.py` prende tutti i numeri casuali da un solo generatore di numpy, nell'ordine
+dei cubi, delle facce e degli stati dell'usura (design exoframe pesante §4.1, punto 5, e §14.2). L'aspetto approvato
+dal proprietario e' nato cosi', e solo con lo stesso flusso si puo' provare, texel per texel, che il generatore lo
+rifa'. Due conseguenze: togliere, aggiungere o spostare un'estrazione, o un cubo, ridipinge tutto cio' che viene dopo;
+e chi aggiorna il numpy di `requirements.txt` rigenera il pesante e, se le impronte cambiano, guarda com'e' venuto.
+L'ombra dipinta usa per ora il prodotto di matrici di numpy, che dipende dal processore: senza le istruzioni FMA
+quattro texel dell'atlante vengono diversi.
+
 `check_art.sh` confronta byte per byte i due JSON; per le due PNG (atlante e maschera luminosa) confronta l'elenco
 dei blocchi (solo IHDR, IDAT, IEND), IHDR e i pixel decompressi (`tools/art/compare_png.py`), perche' i byte
 compressi cambiano con la build di zlib (per esempio zlib-ng) anche a pixel identici.
@@ -167,6 +180,16 @@ tuta con i pezzi Rottame 3.09 (misure complete in `docs/arte/README.md`).
   `build(model)`. `frame.py` e' il telaio nudo (lo scheletro), `scrap.py` i sei pezzi del livello Rottame con le
   decalcomanie; tutti e due vengono dalla quarta passata della prova d'arte (vedi `docs/arte/README.md`).
 - `build.py`: il punto d'ingresso.
+- `heavy.py`: il punto d'ingresso del telaio pesante. Costruisce il modello, lo dipinge e scrive geometria, atlante e
+  maschera, con i nomi e i formati di quelli del gioco; si ferma (uscita 1, senza scrivere nulla) se due facce che si
+  vedono si sovrappongono. Stampa tre impronte, `atlante`, `maschera` e `ossa`: le prime 16 cifre dello SHA-256 dei
+  pixel delle due texture e delle ossa della geometria. Se non cambiano, il disegno e' lo stesso.
+- `heavy_design/`: il telaio pesante, che di `exo.py` usa solo le ossa e la scrittura dei file. La forma e' in
+  `shapes.py` (il cubo, anche ruotato, e le forme composte), `upper.py` (testa e busto) e `limbs.py` (braccia e gambe);
+  `surfaces.py` toglie le facce nascoste e cerca quelle sovrapposte, `atlas.py` da' a ogni faccia il suo rettangolo,
+  `export.py` scrive le ossa, le stesse del segnaposto, e la geometria. La pittura e' in `materials.py` (la base di
+  ogni faccia), `details.py` (giunzioni, fori, bulloni), `shade.py` (l'ombra e il tono) e `wear.py` (gli stati
+  consumati), che `paint.py` mette insieme.
 - `preview/`: il visore (vedi sotto).
 
 ## Come un design dichiara ossa, scatole, materiali e regioni di colore
@@ -381,8 +404,9 @@ sopra e sotto comprese, facce specchiate (`uv_size` negativo) specchiate. La tex
 
 Finche' la sua grafica non entra nel gioco, il pesante si disegna con un segnaposto: scatole a tinte piatte con le
 misure del design, non la sua grafica (design exoframe pesante §4.5, §6.3). Il proprietario ha detto si' alle anteprime
-il 18 dicembre 2026 (design exoframe pesante §3.12): la grafica vera arriva con la 4p-3. Il segnaposto lo scrive
-`heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a ogni esecuzione):
+il 18 dicembre 2026 (design exoframe pesante §3.12): la grafica vera, che `heavy.py` genera gia', arriva nel gioco con
+la 4p-3. Il segnaposto lo scrive `heavy_placeholder.py`, che non legge nessun file e scrive con `exo.py` (stessi byte a
+ogni esecuzione):
 `geo/exoframe_heavy.geo.json` (`geometry.exoframe_heavy`: le 86 ossa della mod con i loro perni, ogni osso con le
 scatole del suo ingombro, tolti i vuoti, cioe' l'abitacolo in ogni osso, la finestra nel telaio del busto e il tunnel
 della cella; nel braccio la mano del pacchetto, 12 cubi dritti nel telaio e vuota nei pezzi, e sotto il gomito
