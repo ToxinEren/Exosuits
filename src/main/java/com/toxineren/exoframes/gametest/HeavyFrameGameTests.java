@@ -905,7 +905,9 @@ public final class HeavyFrameGameTests {
      * Un telaio non si posa dentro la testa di un pesante con i piedi nella sezione di sotto
      * ({@link HeavyUnderABorder}, design exoframe pesante §12.12): {@link FramePlacement#place} di un telaio di oggi
      * con i piedi 0,45 sotto la cima del pesante si rifiuta. Con i piedi 0,05 sopra la cima riesce: la ricerca
-     * allargata trova ancora il pesante, ma i due riquadri non si toccano.
+     * allargata trova ancora il pesante, ma i due riquadri non si toccano. Poi quanto in basso arriva la ricerca: un
+     * secondo pesante ha i piedi 0,02 sotto il confine, e un telaio 0,03 sotto la sua cima si rifiuta solo se il
+     * riquadro cercato si allarga di piu' di 0,9.
      */
     private static void placingSeesAHeavyAcrossASection(GameTestHelper helper) {
         HeavyUnderABorder scene = new HeavyUnderABorder(helper);
@@ -915,6 +917,11 @@ public final class HeavyFrameGameTests {
                     "a frame was placed inside the head of a heavy, 0.45 below its top");
             helper.assertTrue(scene.place(FrameBuild.STANDARD, scene.at(0.5, 4.5)).isPresent(),
                     "a frame was refused above the head of a heavy, 0.05 above its top");
+
+            helper.assertTrue(scene.place(FrameBuild.HEAVY, scene.at(2.5, -0.02)).isPresent(),
+                    "premise: the second heavy, 0.02 below the border, was refused");
+            helper.assertTrue(scene.place(FrameBuild.STANDARD, scene.at(2.5, 4.9)).isEmpty(),
+                    "a frame was placed inside the head of the second heavy, 0.03 below its top");
         } finally {
             scene.cleanUp();
         }
