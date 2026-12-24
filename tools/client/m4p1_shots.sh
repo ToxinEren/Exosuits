@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # La sequenza della parte 4p-1 ("dentro e fuori dal pesante") nel client vero: le esecuzioni A, B e C di client_shot.sh
 # con i passi qui sotto, la B con il giocatore mancino, la C con le gallerie, il percorso della portata e la visuale, e
-# poi i controlli che lo script fa da se' sugli scatti con arm_measure.sh e sui log della C. E' il cancello del pesante
+# poi i controlli, sugli scatti con arm_measure.sh e suit_reference.py e sui log della C. E' il cancello del pesante
 # (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui due lati, da
 # fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello (il segnaposto
 # di design exoframe pesante §4.5) e il suo strato delle luci; il secondo tipo di entita', heavy_exoframe, creato dal
@@ -155,13 +155,20 @@
 # provata la portata. Il secondo supporto (4,765) prova l'altro lato: la portata sulle entita' si ferma prima. Sulle
 # altre tre varianti gli stessi bersagli provano i modificatori della portata.
 #
-# Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh), ciascuno con il suo riquadro e l'immagine sbagliata ma
-# plausibile che rifiuta:
+# Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh, salvo oggi), ciascuno con il suo riquadro e l'immagine
+# sbagliata ma plausibile che rifiuta:
 #   sagoma        differenza piazzato-pesante vuoto e differenza piazzato-oggi vuoto: la riga in fondo dei due
 #                 riquadri uguale entro SIL_BOTTOM_TOL (gli stessi piedi); l'altezza del pesante divisa per quella di
 #                 oggi fra SIL_RATIO_MIN e SIL_RATIO_MAX centesimi; il riquadro del pesante entro ROW_TOL pixel per
 #                 lato da SIL_RECT. Rifiuta il pesante disegnato a 2,75 invece che a 3 (il rapporto 1,48 [stima]), il
 #                 disegno di oggi al posto del pesante (1,00), un pesante piazzato altrove o di un'altra misura
+#   oggi          suit_reference.py compare piazzato-oggi vuoto (design exoframe pesante §14.9): lo scatto intero contro
+#                 il riferimento, il telaio di oggi disegnato dai suoi file, in F e visto da S; al piu' REF_MAX pixel
+#                 sbagliati, su almeno REF_SUIT_MIN del telaio. Rifiuta un telaio di oggi che sullo schermo non e' piu'
+#                 quello dei suoi file, anche con la stessa sagoma: un cambio nel disegno comune alle due corporature o
+#                 nelle tinte (provato con le due scambiate, 9055 pixel), uno scatto fatto con un altro atlante (provato
+#                 con il suo spostato di un texel, 3984). Un cambio nei file, scatti compresi, non lo vede, perche' il
+#                 riferimento li legge: la guardia ai file e' check_art.sh
 #   indossato     magenta indossato-pesante e magenta indossato-oggi: l'altezza del primo divisa per quella del secondo
 #                 fra WORN_RATIO_MIN e WORN_RATIO_MAX centesimi; la riga in fondo del pesante al piu' WORN_BOTTOM_MAX
 #                 (i piedi nello scatto, con 2 pixel di margine dal bordo); la riga in cima e quella in fondo del
@@ -317,11 +324,11 @@
 # hanno gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella cartella, in
 # <cartella>/mancino o in <cartella>/percorso fa fallire anche cosi', e anche uno che manca (quell'esecuzione non e'
 # arrivata in fondo al controllo dei log), e la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata,
-# solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e
-# anche con M4P1_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA
-# obbligatoria); EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo
-# script per ogni esecuzione, qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in
-# tools/client/README.md.
+# solo i controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, o numpy che manca (lo vuole
+# oggi), prima di ogni altra cosa (e anche con M4P1_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di
+# client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed
+# EXO_SHOT_AIM_LOG le imposta questo script per ogni esecuzione, qualunque valore abbiano nell'ambiente di chi lo
+# chiama. Istruzioni in tools/client/README.md.
 set -u
 # Soglie valide solo con la config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente le falserebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -348,6 +355,11 @@ u=${EXO_SHOT_USER:-Exo}
 # (design exoframe pesante §4.5) e i pezzi dell'avambraccio stretti davanti (design exoframe pesante §10.4) lo stesso
 # riquadro, con 25822 pixel su 1.21.1-neoforge, 25818 su 1.20.1-forge, 25818 su 1.20.1-fabric e 25822 su 1.21.1-fabric.
 SIL_RECT=154x226+403+120
+# Il telaio di oggi piazzato in F, visto da S, contro il riferimento (oggi): i pixel sbagliati al piu', nello scatto
+# intero, e quelli del telaio almeno, perche' un riferimento vuoto non ne avrebbe di sbagliati contro uno scatto senza
+# telaio (misurati 0 sbagliati su 12762 sulle quattro varianti).
+REF_MAX=20
+REF_SUIT_MIN=10000
 # Il pesante indossato, dipinto, da dietro: il riquadro di "magenta indossato-pesante", di cui il controllo legge solo
 # la riga in cima e quella in fondo (la larghezza segue le braccia, che oscillano: design exoframe pesante §10.3).
 # Misurato su 1.21.1-neoforge 288x308+336+215, 22706 pixel; nelle esecuzioni dopo, sulle quattro varianti, la cima 215 e
@@ -443,6 +455,8 @@ FIRST_WAIT=12
 # controlli".
 source "$here/measure_lib.sh" || exit 2
 known_variant "$variant" || exit 2
+# Il controllo oggi vuole numpy: se manca, suit_reference.py lo dice adesso, non dopo le tre esecuzioni.
+python3 -I -c 'import numpy' 2>/dev/null || { python3 -I "$here/suit_reference.py"; exit 2; }
 
 # --- passi ----------------------------------------------------------------------------------------------------------
 W="execute as $u run exoframe debug wear" # seguito da "heavy scrap", "heavy bare", "scrap" o "off"
@@ -701,6 +715,16 @@ checks() {
     want+=" lato del riquadro del pesante entro $ROW_TOL pixel da SIL_RECT ${SIL_RECT:-(vuoto)}"
     judge sagoma "$rest" "$rect" "$SIL_RECT" "$got" "$want" "${hl}x${ha}+${hx}+${hy}"
 
+    # oggi: il telaio di oggi del passo 4, con i sei pezzi Rottame nuovi e la cella carica, contro lo stesso disegnato
+    # dai suoi file
+    today=$(python3 -I "$here/suit_reference.py" compare "$out/piazzato-oggi.png" "$out/vuoto.png" \
+        --camera 0.5,-60,-8.5,0,0 --suit standard:0.5,-60,0.5:180:armed:0:on 2>/dev/null || echo "misura-non-riuscita")
+    n=$(val "$today" sbagliati)
+    good=1
+    [ "$(val "$today" pixel)" -ge "$REF_SUIT_MIN" ] && [ "$n" -ge 0 ] && [ "$n" -le "$REF_MAX" ] && good=0
+    verdict oggi "$good" "piazzato-oggi contro il riferimento $today" \
+        "almeno $REF_SUIT_MIN pixel della tuta, al piu' $REF_MAX sbagliati"
+
     # indossato: le due tute dipinte, da dietro; contano le altezze, non le larghezze (le braccia oscillano)
     heavy=$(take_measure magenta "$out/indossato-pesante.png")
     today=$(take_measure magenta "$out/indossato-oggi.png")
@@ -908,8 +932,8 @@ course_checks() {
 
 want_shots "$out" "" "${shots_a[@]}"
 want_shots "$out/mancino" mancino/ "${shots_b[@]}"
-# Sedici: i dodici di checks e i quattro di course_checks, sui log della C.
-run_checks checks 16
+# Diciassette: i tredici di checks e i quattro di course_checks, sui log della C.
+run_checks checks 17
 if [ -s "$percorso/client.log" ] && [ -s "$percorso/server.log" ]; then
     course_checks
 elif [ "${#problems[@]}" -eq 0 ]; then
