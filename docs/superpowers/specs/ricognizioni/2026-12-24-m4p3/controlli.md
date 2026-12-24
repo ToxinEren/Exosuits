@@ -391,7 +391,7 @@ Pixel della testa del pilota, 960x540, 4 blocchi, solo pelle. "Attorno": il mass
 | quanto si nota nel client la testa che esce dal collo, e se il cappello sfarfalla contro l'elmo | due scatti con la grafica vera, accovacciati senza torso: di lato (90 gradi) nudo, e con l'elmo e una skin con il cappello |
 | se si nota che le anche della tuta entrano nelle braccia del pilota rigido (§5.3) | uno scatto accovacciato di fronte, dalla finestra, con e senza i pezzi delle gambe |
 | se il pilota rigido con il busto sta bene con l'oggetto in mano | uno scatto accovacciato con il piccone, prima e dopo: il manico deve restare nello stesso pugno |
-| se al proprietario dà fastidio la testa che esce dalla schiena guardando dritto in su | un passo della checklist, F5, telaio nudo, sguardo a −85 |
+| se al proprietario dà fastidio la testa che esce dalla schiena guardando dritto in su | un passo della checklist: F5 da dietro, telaio nudo, da fermi, girando lo sguardo di una quindicina di gradi (accovacciati a −52, in piedi a −79), perché con il corpo dritto non si vede; e il secondo giocatore, 4 blocchi alle spalle, sguardo a −85 |
 | se i tre cubetti della fessura, con un generatore di numeri a parte, lasciano uguale il resto dell'atlante | il generatore eseguito così, confronto texel per texel: atteso, solo la fascia del telaio [dedotto] |
 
 ## 10. Come rifare i conti

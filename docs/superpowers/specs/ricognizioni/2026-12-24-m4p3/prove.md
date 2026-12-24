@@ -6,7 +6,7 @@
 
 **I numeri [calcolato] vengono da un rasterizzatore che ridà gli scatti veri**, sulle quattro varianti [misurato: `identita.py`, `oggi_identita.py`, `luci_identiche.py`]:
 
-- il segnaposto (`piazzato-pesante`): 25 822 pixel di sagoma sulle due 1.21.1 e 25 818 sulle due 1.20.1, **0 diversi**;
+- il segnaposto (`piazzato-pesante`): 25 822 pixel di sagoma sulle due 1.21.1 e 25 818 sulle due 1.20.1, **0 diversi** con l'ordine di disegno di GeckoLib; lo strumento del repository, dove a pari distanza vince la prima faccia del file, ne dà 11, in una riga sola dove due scatole del segnaposto stanno sullo stesso piano;
 - il telaio di oggi, che è dipinto (`piazzato-oggi`): 12 762 pixel, **0 diversi**, e con la luce di giorno vera, 251/255, anche i colori sono tutti uguali (§2.6);
 - la cella del segnaposto accesa e spenta, di giorno e al buio: gli stessi 600 pixel, uno a uno.
 
@@ -180,13 +180,13 @@ Prove negative, tutte senza client: si guasta il riferimento o lo scatto e si ri
 | angoli dei cubi con il segno opposto | 10 674 | 11 039 |
 | solo l'asse z opposto | 3 798 | 5 584 |
 | gambe a ±2 e non a ±1,9 (D:587) | 366 | 330 |
-| atlante spostato di un texel | 21 783 | 17 115 |
+| atlante spostato di un texel | 21 784 | 17 115 |
 | primario e secondario scambiati | 30 719 | 28 084 |
 | nessuna passata delle luci | 78 | 230 |
 | luci spente non scurite | 78 | 230 |
 | scala 2,95 e non 3 | 27 391 | 27 157 |
 | stato 3 disegnato come stato 0 | 20 585 | 18 148 |
-| occhi bianco-azzurri | 62 | |
+| occhi bianco-azzurri | 51 | |
 
 Senza la passata delle luci cadono solo le due tute spente, C e D: di giorno i texel accesi hanno nella maschera e nell'atlante lo stesso colore, e su A e B l'immagine cambia al più di un livello. Che le luci accese si disegnino davvero lo provano gli scatti al buio.
 
@@ -259,7 +259,7 @@ Preparazione A-F come in `m4p2-pesante-banco-e-stazione.md:72-97` (jar della CI,
 | 11. Inventario | sopravvivenza, E | come `m4p1` passo 17: non ci sta, è noto |
 | 12. Pilota | `m4p1` passi 19 e 20 | alla finestra dietro due barre; accovacciati, in F5, davanti, di lato e da dietro, la testa del pilota si vede solo dalla finestra (§5, seconda riga); con il torso nulla |
 | 13. Braccio | `m4p1` passo 21: fermo, colpo, mappa, mano sinistra | più stretto di prima verso destra, non tocca la barra |
-| 14. Pugno | `m4p1` passo 22, con le due viste `90 -20` e `270 -20` | gli oggetti nel palmo, come `pugno-spada` e `pugno-piccone` |
+| 14. Pugno | `m4p1` passo 22, con le due viste `270 -20` (la spada) e `90 -20` (il piccone) | gli oggetti nel palmo, come `pugno-spada` e `pugno-piccone` |
 | 15. In movimento | camminare, correre, saltare, accovacciarsi, strisciare (sotto un soffitto di 1,5), nuotare, in F5 | nessun pezzo che si stacca; annotare pistoni e piastre che si attraversano e quanto si nota |
 | 16. Effetti | sott'acqua, `/effect give @s minecraft:blindness 20`, `darkness 20`, `invisibility 20`, `glowing 20` | con la cecità il proprio pesante è quasi nero (la nebbia chiude a 5 blocchi, la telecamera sta a 6): è il gioco |
 | 17. Opzioni | grafica Veloce, Sofisticata, Favolosa; scale 2, 3, 4 | niente cambia nel disegno |

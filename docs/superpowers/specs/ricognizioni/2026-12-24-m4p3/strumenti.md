@@ -217,7 +217,7 @@ Che cosa manca per la mod [letto]:
 ### 3.4 L'innesto proposto
 
 ```
-tools/art/heavy.py          ingresso: [--out <dir>]; uscite 0, 1 (controlli falliti, nessun file), 2 (argomenti)
+tools/art/heavy.py          ingresso: --out <dir>, obbligatorio (design §14.2); uscite 0, 1 (controlli falliti, nessun file), 2 (argomenti)
 tools/art/heavy_design/     package, come designs/ e station_designs/
     cubi e specchi, facce sepolte e sovrapposte, atlante, esportazione, materiali, dettagli, ombra, pittura, usura
     checks.py               i controlli, un messaggio per problema
@@ -228,7 +228,7 @@ tools/art/heavy_design/     package, come designs/ e station_designs/
 - `python3 -I` non mette la cartella dello script in `sys.path`: `heavy.py` la inserisce da sé, come `heavy_placeholder.py:35`.
 - Da `exo.py` prende solo `TOP_BONES`, `FACES`, `mirror_name`, `dumps_json`, `write_png`, `write_text`. `exo.py` non cambia, quindi il telaio di oggi non cambia di un byte.
 - Ordine di `main`: costruire, controllare la geometria, impacchettare, dipingere, controllare la pittura, scrivere. I controlli prima della pittura fanno fallire in meno di 5 s.
-- Uscite, relative a `--out` (predefinito gli asset della mod): `geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png`, `textures/entity/exoframe_heavy_glowmask.png`; identificatore `geometry.exoframe_heavy`. `visible_bounds*`: i valori del segnaposto (4, 6, [0, 3, 0]) coprono la tuta alta 4,92 blocchi, quelli del pacchetto (3, 3, [0, 1,25, 0]) arrivano a 2,75; il gioco non li legge, stanno solo nella classe grezza `ModelProperties` di GeckoLib, nelle due versioni [bytecode].
+- Uscite, relative a `--out` (obbligatorio, senza valore predefinito: design §14.2): `geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png`, `textures/entity/exoframe_heavy_glowmask.png`; identificatore `geometry.exoframe_heavy`. `visible_bounds*`: i valori del segnaposto (4, 6, [0, 3, 0]) coprono la tuta alta 4,92 blocchi, quelli del pacchetto (3, 3, [0, 1,25, 0]) arrivano a 2,75; il gioco non li legge, stanno solo nella classe grezza `ModelProperties` di GeckoLib, nelle due versioni [bytecode].
 - In `check_art.sh` cambiano otto righe: il comando :66, il testo per rigenerare :65, il messaggio :68 e i commenti :7-8, :61-63. Il resto del passo è già quello giusto: scrive in `$tmp/heavy`, poi confronta i tre file con quelli committati, `cmp` per il JSON (:80) e `compare_png.py` per le PNG (:76).
 - (Superato: il sì è arrivato il 24/12 alle 18:56 UTC.) **Prima del sì del proprietario agli occhi rossi** i tre file del gioco non cambiano, e il generatore può entrare lo stesso: un passo in più di `check_art.sh` lo esegue in un'altra sottocartella e pretende uscita 0, mentre il segnaposto si confronta come oggi. `heavy.py` stampa l'impronta dei pixel, come `build.py:75` stampa le sue misure: la prima corsa in CI dice già se l'atlante è lo stesso con Python 3.12. Dopo il sì, un commit solo: i tre file riscritti, via lo script del segnaposto, `HeavyGeometryTest` al posto del suo test, e il passo confronta i file veri.
 - Facoltativo: la regola "nessun file in più" per `geo/exoframe*.geo.json` e `textures/entity/exoframe*.png`, come :116-125.
@@ -268,7 +268,7 @@ In CI, con il rapporto di §1.3 (i tempi della CI non sono stati riletti da chi 
 
 | Punto di oggi | Che cosa diventa |
 |---|---|
-| :11-29 Comandi | due righe per `python3 -I tools/art/heavy.py [--out <dir>]` e una per il controllo dei nomi |
+| :11-29 Comandi | due righe per `python3 -I tools/art/heavy.py --out <dir>` e una per il controllo dei nomi |
 | :31-43 File generati | i tre file del pesante: 86 ossa, 1527 cubi di cui 116 ruotati, atlante 1024, 128 texel accesi |
 | :51-61 "Stesso input, stessi byte" | l'eccezione: il pesante usa il generatore di numpy, con la ragione (l'aspetto resta quello approvato, provato texel per texel); a ogni cambio di numpy si riconfronta l'atlante. "I byte sono gli stessi su x86-64" (:55-56) resta vero solo con l'ombra per componenti (§3.2) |
 | :63-83 Controlli | quelli del pesante. **La :78 è giusta e non si tocca**: l'elenco :66-79 è quello dei **difetti** che fermano `build.py` ("si ferma se il modello non passa i controlli", :63-64), quindi "la luminosità media … non cala" è il difetto, ed è quello che `paint.check_wear` segnala (`tools/art/paint.py:648-664`) [riletto: la prima stesura la dava per sbagliata] |
@@ -500,7 +500,7 @@ Nella tuta armata allo stato 0 ce ne sono 44: 20 nel telaio, 6 nel torso, 8 nell
 - **Il visore fuori dalla CI**: invecchia se nessuno lo confronta con gli scatti.
 - **Soglie della 4p-1 e della 4p-2**: `CELL_RECT` resta senza margine; `SIL_RECT` cambia di 1-3 pixel per lato e di 5.400 pixel di conto; `PREVIEW_*`, `ROT_MIN`, `WORN_RECT` vanno rimisurate nel client.
 - **Il segno di quattro cubetti dell'elmo** non si può provare con gli scatti (§5.7).
-- **Stato 3**: con gli occhi rossi, due texel su cinque diventerebbero (81, 13, 9), un rosso scuro che si confonde con quello delle spie morte. Deciso poi (48, 18, 14) (design §14.4); in nessuna immagine mandata al proprietario si vedono.
+- **Stato 3**: con gli occhi rossi, due texel su cinque diventerebbero (81, 13, 9), un rosso scuro che si confonde con quello delle spie morte. Deciso poi (48, 18, 14) (design §14.4); si vedono in `usura-davanti.png`, mandata al proprietario il 24/12 alle 19:32 UTC.
 - **Peso**: circa 0,3 MB in più per jar (atlante 264 KB, geometria 48 KB compressa) [calcolato].
 
 ## 9. Frasi sbagliate o non più vere
