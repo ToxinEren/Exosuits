@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # Lo scheletro comune delle sequenze del client che controllano gli scatti con arm_measure.sh (m3d_shots.sh,
-# m4a_shots.sh, m4b_shots.sh, m4c_shots.sh, m4d_shots.sh, m4p1_shots.sh; design exoframe pesante §12.12): le esecuzioni
-# di client_shot.sh, le ragioni di un FAIL, gli scatti che mancano e l'ultima riga; e gli aiuti che trasformano le
-# righe delle misure in controlli "ok" o "KO". Si carica con source dalla sequenza, prima di avviare qualunque cosa;
-# eseguito fa solo la prova dello scheletro, senza client, e stampa "OK measure_lib":
+# m4a_shots.sh, m4b_shots.sh, m4c_shots.sh, m4d_shots.sh, m4p1_shots.sh, m4p2_shots.sh; design exoframe pesante
+# §12.12): le esecuzioni di client_shot.sh, le ragioni di un FAIL, gli scatti che mancano e l'ultima riga; e gli aiuti
+# che trasformano le righe delle misure in controlli "ok" o "KO". Si carica con source dalla sequenza, prima di avviare
+# qualunque cosa; eseguito fa solo la prova dello scheletro, senza client, e stampa "OK measure_lib":
 #
 #   bash tools/client/measure_lib.sh --selftest
 #

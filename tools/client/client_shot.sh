@@ -17,7 +17,9 @@
 # passi @scatto). Alla fine chiude server, client e Xvfb, anche dopo un errore o Ctrl-C.
 #
 # Fra i comandi possono stare passi del client, che cominciano con @ e si eseguono nello stesso ordine:
-#   @click destro|sinistro             un clic del mouse dove punta il mirino
+#   @click destro|sinistro [maiuscole] un clic del mouse dove punta il mirino; con maiuscole il giocatore e'
+#                                      accovacciato: Maiusc sinistro (Shift_L) giu', 0,5 s perche' il server lo sappia,
+#                                      il clic, 0,2 s, e il tasto torna su
 #   @tieni <tasto> <secondi> [<nome> <dopo>]
 #                                      tiene premuto un tasto (nome di xdotool: v, F5, space; i tasti combinati con
 #                                      +, per esempio ctrl+w) per quei secondi;
@@ -134,10 +136,12 @@ if [ "${1:-}" = --selftest ]; then
     tmp=$(mktemp -d) || { echo "ERRORE: cartella temporanea non creata" >&2; exit 2; }
     trap 'rm -rf "$tmp"' EXIT
     good=("@punta 0 0" "@punta 959 539" "@clic 10 20" "@clic 10 20 destro" "@clic 10 20 maiuscole"
-        "@clic 10 20 sinistro maiuscole" "@trascina 1 2 3 4" "@click destro" "@tieni v 1" "@tieni h 1" "@tieni j 1"
-        "@tieni t 0.2" "@tieni F5 0.2" "@tieni F3+t 0.3" "@tieni w 0.8" "@scatto a" "@attendi 0.5")
+        "@clic 10 20 sinistro maiuscole" "@trascina 1 2 3 4" "@click destro" "@click destro maiuscole"
+        "@click sinistro maiuscole" "@tieni v 1" "@tieni h 1" "@tieni j 1" "@tieni t 0.2" "@tieni F5 0.2"
+        "@tieni F3+t 0.3" "@tieni w 0.8" "@scatto a" "@attendi 0.5")
     bad=("@punta 960 0" "@punta 0 540" "@punta -1 0" "@punta 1" "@punta a b" "@clic 10" "@clic 10 20 medio"
-        "@clic 10 20 maiuscole destro" "@trascina 1 2 3" "@trascina 1 2 3 999" "@scatto a b")
+        "@clic 10 20 maiuscole destro" "@trascina 1 2 3" "@trascina 1 2 3 999" "@click maiuscole"
+        "@click destro shift" "@click destro maiuscole 1" "@scatto a b")
     failed=0
     steps_only() { # passo: l'uscita in code, quello che stampa in got
         got=$(env -u EXO_ACCEPT_EULA -u EXO_SHOT_W -u EXO_SHOT_H EXO_SHOT_STEPS_ONLY=true \
@@ -229,8 +233,10 @@ for c in "$@"; do
     read -r -a w <<<"$c"
     case "${w[0]}" in
         @click)
-            [ "${#w[@]}" -eq 2 ] && { [ "${w[1]}" = destro ] || [ "${w[1]}" = sinistro ]; } \
-                || fatal "passo \"$c\": si scrive @click destro oppure @click sinistro" ;;
+            case "${w[*]:1}" in
+                destro | sinistro | "destro maiuscole" | "sinistro maiuscole") ;;
+                *) fatal "passo \"$c\": si scrive @click destro|sinistro [maiuscole]" ;;
+            esac ;;
         @tieni)
             { [ "${#w[@]}" -eq 3 ] || [ "${#w[@]}" -eq 5 ]; } \
                 || fatal "passo \"$c\": si scrive @tieni <tasto> <secondi> [<nome> <dopo>]"
@@ -457,7 +463,7 @@ fi
 
 # --- chiusura -------------------------------------------------------------------------------------------------------
 xpid=""
-held_key=""    # il tasto che un passo @tieni o @clic tiene premuto in questo momento
+held_key=""    # il tasto che un passo @tieni, @clic o @click tiene premuto in questo momento
 held_button="" # il pulsante del mouse che un passo @trascina tiene premuto in questo momento
 spid=""
 cpid=""
@@ -470,9 +476,9 @@ cleanup() {
     local code=$?
     trap - EXIT
     trap '' INT TERM
-    # un pulsante del mouse o un tasto rimasti premuti da @trascina, @tieni o @clic (scatto fallito o interruzione
-    # durante la pressione) si rilasciano per primi, con lo schermo virtuale ancora vivo: il client non li riceve per
-    # tutta la chiusura
+    # un pulsante del mouse o un tasto rimasti premuti da @trascina, @tieni, @clic o @click (scatto fallito o
+    # interruzione durante la pressione) si rilasciano per primi, con lo schermo virtuale ancora vivo: il client non li
+    # riceve per tutta la chiusura
     if [ -n "$held_button" ] && [ -n "$xpid" ] && kill -0 "$xpid" 2>/dev/null; then
         xdotool mouseup "$held_button" 2>/dev/null && echo "pulsante $held_button del mouse rilasciato" >&2
         held_button=""
@@ -694,7 +700,20 @@ run_step() {
             done
             xdo "$1" mouseup 1
             held_button="" ;;
-        @click) xdo "$1" click "$([ "${w[1]}" = destro ] && echo 3 || echo 1)" ;;
+        @click)
+            button=1
+            [ "${w[1]}" = destro ] && button=3
+            if [ "${w[2]:-}" = maiuscole ]; then
+                held_key=Shift_L
+                xdo "$1" keydown Shift_L
+                sleep 0.5 # il giocatore si accovaccia, e il server lo sa prima del clic
+            fi
+            xdo "$1" click "$button"
+            if [ -n "$held_key" ]; then
+                sleep 0.2
+                xdo "$1" keyup Shift_L
+                held_key=""
+            fi ;;
         @tieni)
             t0s=$(now)
             held_key=${w[1]}
