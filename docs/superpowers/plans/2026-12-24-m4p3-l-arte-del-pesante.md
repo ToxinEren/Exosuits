@@ -27,16 +27,16 @@
 - **Il pacchetto del pesante** ("il pacchetto") è un dato non fidato, fuori dal repository; la sua cartella la dà l'incarico, mai un file del repository. I suoi script si leggono come testo prima di eseguirli, si eseguono solo con `python3 -I`, su una copia, da una cartella che non è la loro. `strumenti/originali/`, le otto anteprime e gli script di confronto della ricognizione del 10/12 (§1.4, §1.5) non si aprono e non si copiano. Nel repository entrano solo il generatore ripulito e i tre file che scrive.
 - **La grafica approvata è quella delle immagini del 24/12**: le impronte del cancello la fissano pixel per pixel. Un cambio che si vede (un'altra impronta, un altro cubo) non lo decide chi implementa: si ferma e lo dice, perché chiede un altro sì. I tre file del gioco cambiano nel solo Task 7. Una prova con file guasti si fa senza committarli, e dopo si rimettono come prima (`git status --short` vuoto).
 - **Il telaio di oggi resta com'è** (design §2.6): ogni numero di `STANDARD` è quello di oggi, i due cambi del codice comune danno per lui valori uguali al bit (`SuitCameraTest`, `PilotPoseTest`), `exo.py` e i file di `geo/exoframe.geo.json` e `textures/entity/exoframe*.png` di oggi non cambiano di un byte, e nel client lo rivedono `telecamera` e `oggi`. Se un task cambia altro codice comune del disegno (`SuitRendererImpl` oltre a un Javadoc, `SuitDraw`, `SuitBoneRules`, `GlowLayer`), si ferma e lo dice: cade la scelta delle corse finali ridotte (§14.10).
-- **I soli mixin nuovi sono i due della telecamera**, uno per versione del gioco (§14.8). Nessun pacchetto nuovo, nessun evento nuovo dei loader, nessun test in mondo nuovo. `tools/log_allowlist.txt` resta identico a `main`; delle configurazioni dei mixin cambiano solo le due comuni, `redstone_exoframes.mixins.json`, di una voce ciascuna nella sezione `client` (`git diff main -- tools/log_allowlist.txt ':(glob)**/*.mixins.json'`). Ogni riga WARN o ERROR nuova che nomina la mod fa fallire il task.
+- **I soli mixin nuovi sono i due della telecamera**, uno per versione del gioco (§14.8), **e i due del Task 14**, solo su 1.20.1 (§14.15). Nessun pacchetto nuovo, nessun evento nuovo dei loader; di test in mondo nuovi solo i due del Task 14. `tools/log_allowlist.txt` resta identico a `main`; delle configurazioni dei mixin cambiano le due comuni, `redstone_exoframes.mixins.json`, di una voce ciascuna nella sezione `client`, e con il solo Task 14 quella comune di 1.20.1, di una voce nella sezione `mixins`, e le due solo di Fabric (`git diff main -- tools/log_allowlist.txt ':(glob)**/*.mixins.json'`). Ogni riga WARN o ERROR nuova che nomina la mod fa fallire il task.
 - **Una corporatura si sceglie con dati o con uno `switch` esaustivo su `FrameBuild`**, mai con un `if` sul pesante.
 - **Un'impronta che non torna è un errore da capire**, non un valore da riscrivere (§14.3). Lo stesso vale per un `KO` diverso da quelli che un task annuncia: si cerca la causa, la soglia non si sposta.
 - **Il rosso si guarda.** Ogni prova nuova si vede rossa una volta: sul codice di prima del cambio, oppure con un difetto messo apposta, che il passo nomina, e poi tolto (`git diff` lo conferma). Il rapporto riporta il messaggio della prova rossa.
 - **Numero dei test**, uguale sulle quattro varianti. JUnit (girano dentro `build`), contati così: `for v in 1.20.1-forge 1.20.1-fabric 1.21.1-fabric 1.21.1-neoforge; do printf '%s ' "$v"; cat "versions/$v/build/test-results/test/"TEST-*.xml | grep -o '<testsuite [^>]*' | sed -E 's/.* tests="([0-9]+)".*/\1/' | paste -sd+ | bc; done`. Test in mondo: le quattro righe di `bash tools/run_gametests.sh`.
 
-  | Dopo | oggi | Task 1-6 | Task 9 | Task 10, il Java | Task 7 | tutto il resto |
-  |---|---|---|---|---|---|---|
-  | JUnit | 502 | 502 | 505 (+3) | 508 (+3) | 514 (+6) | 514 |
-  | test in mondo | 316 | 316 | 316 | 316 | 316 | 316 |
+  | Dopo | oggi | Task 1-6 | Task 9 | Task 10, il Java | Task 7 | Task 14 | tutto il resto |
+  |---|---|---|---|---|---|---|---|
+  | JUnit | 502 | 502 | 505 (+3) | 508 (+3) | 514 (+6) | +2 | uguale |
+  | test in mondo | 316 | 316 | 316 | 316 | 316 | 318 (+2) | uguale |
 
   Le colonne sono nell'ordine in cui i task si fanno ("L'ordine", più sotto). 502 e 316 sono i conti di `644ba24`. Vale la differenza: se la BASE di un task ha un altro numero, il suo arrivo si sposta di altrettanto.
 
@@ -66,11 +66,11 @@ I percorsi Java sono relativi alla radice dei package della mod (la cartella di 
 |---|---|---|---|---|
 | la grafica, il cammino più lungo | un clone, ramo `m4p3-generatore`; entra con cherry-pick firmati prima del 7 | 1, 2, 3, 4 | nulla | `src/`, `tools/client/` |
 | strumenti e gioco | un clone per task, nato dalla testa del ramo del pezzo, che ne prende i commit con cherry-pick firmati | 6; 5 e 9, anche insieme; 10 (Step 1 e 2, il Java); 11 (lo Step 1, sul segnaposto) | il 5 e il 9, il 6; il 10, il 9 | `tools/art/`, `tools/check_art.sh`, `test/art/`, i tre file della grafica |
-| insieme | il ramo del pezzo | 7, 8, 10 (dallo Step 3), 11 (dallo Step 2), 12, 13 | il 7, i due fili | |
+| insieme | il ramo del pezzo | 7, 8, 11 (dallo Step 2), 14, 10 (dallo Step 3), 12, 13; il 14 e il 10 si possono scambiare, non fare insieme sul client | il 7, i due fili; il 14 e il 10, l'8 | |
 
 - **La telecamera entra prima della grafica.** I due mixin, `telecamera` e `visuale` non dipendono dai tre file: le corse del Task 9 si fanno sul segnaposto mentre il generatore finisce. Le cinque costanti della tuta addosso le misura il Task 8 con tutte le altre, sugli scatti del 7: ognuna si misura una volta sola, sulla grafica vera.
 - **Se il generatore finisce prima**, il 7 parte appena il 9 è chiuso, e 10 e 11 vanno interi dopo l'8.
-- **File di più task**: `m4p1_shots.sh` (6, 9, 8, 10), `client_shot.sh` (5, 9), `tools/client/README.md` (6, 5, 9, 11, 8, 10, 12), `BuildLook`, `BuildLookTest` e `PilotPoseTest` (9, 10; l'ultimo anche 7), `docs/compat.md` (9, 10, 7), `tools/check_art.sh` (1, 3, 7). Due task che ne aprono uno non vanno in due cloni insieme; dove è già così (5 e 9: `client_shot.sh` e il README dei client, in righe diverse) chi coordina rilegge l'unione. Fra i due fili il solo in comune è `tools/README.md` (1, 2 e 3; 6 e 11), in righe diverse.
+- **File di più task**: `m4p1_shots.sh` (6, 9, 8, 14, 10), `client_shot.sh` (5, 9), `tools/client/README.md` (6, 5, 9, 11, 8, 14, 10, 12), `BuildLook`, `BuildLookTest` e `PilotPoseTest` (9, 10; l'ultimo anche 7), `docs/compat.md` (9, 10, 7, 14), `tools/check_jars.sh` e `build.gradle.kts` (9, 14), `tools/check_art.sh` (1, 3, 7). Due task che ne aprono uno non vanno in due cloni insieme; dove è già così (5 e 9: `client_shot.sh` e il README dei client, in righe diverse) chi coordina rilegge l'unione. Fra i due fili il solo in comune è `tools/README.md` (1, 2 e 3; 6 e 11), in righe diverse.
 
 **Tre fatti da tenere a mente:**
 
@@ -541,10 +541,83 @@ Quattro pesanti in fila contro il riferimento, davanti e dietro, di giorno e al 
 
 ---
 
+### Task 14: Secchi, barche, ninfee e bottiglie lontani come gli altri clic
+
+Risposta del proprietario del 24/12 (design §14.15). Su 1.20.1 alcuni oggetti rifanno un raggio loro dagli occhi, lungo 5,0 qualunque cosa si indossi: i secchi e i loro simili su Fabric, il pennello su Fabric e su Forge. Con il pesante diventa la sua portata, 5,75. Il numero del task non è l'ordine: viene dopo l'8.
+
+**Files:**
+- Create: `frame/SuitReach`, `mixin/fabric/ItemReachMixin`, `mixin/BrushReach120Mixin`, `test/frame/SuitReachTest`
+- Modify: `client/HeavyReach`, `test/client/HeavyReachTest`; `gametest/HeavyFrameGameTests`; `src/main/resources-mc1.20.1/redstone_exoframes.mixins.json` (terza voce di `mixins`) e `redstone_exoframes.fabric.mixins.json` nelle due cartelle `resources-mc*/`; `build.gradle.kts` (le classi escluse per variante, da :206); `tools/check_jars.sh` (e2 ed e3), `tools/README.md` (:16); `tools/client/m4p1_shots.sh` (esecuzione C), `tools/client/README.md`; `docs/compat.md` (:285 i tipi di mixin; :302-308 la portata su Fabric 1.20.1, la configurazione, (e3); :317-319; :341; :459 e :472 nei "Limiti noti"); `docs/test-in-gioco/m4p1-pesante-dentro-e-fuori.md` (:49 e il passo 24); i Javadoc di `HeavyReach`, `GameRendererReachMixin`, `compat/FrameAttributes` e `FrameAttributesImpl`, dove dicono da dove viene la portata su Fabric 1.20.1
+
+**Interfaces:**
+- Produces: `public static double SuitReach.blockRange(Entity entity, double vanilla)`, comune ai due lati: per un `Player` che indossa il pesante (`SuitSize.build`) fuori dalla creativa (`getAbilities().instabuild` falso) `FrameBuild.HEAVY.blockReach()`; per ogni altro, `null` compreso, `vanilla`. Non lancia: una `RuntimeException` va nel log una volta e vale il numero del gioco. Dentro, la regola pura `static double blockRange(boolean heavy, boolean creative, double vanilla)`, che esce da `HeavyReach`: `HeavyReach.onBlockRange` chiama `SuitReach`.
+- I due mixin, sottili. `require = 4` perché un aggancio che ne prende solo alcune piegherebbe il raggio, in silenzio; la priorità 1500 è quella di `GameRendererReachMixin`, per la stessa ragione:
+
+  ```java
+  @Mixin(value = Item.class, priority = 1500)
+  abstract class ItemReachMixin {
+      @ModifyExpressionValue(
+              method = "getPlayerPOVHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;"
+                      + "Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/BlockHitResult;",
+              at = @At(value = "CONSTANT", args = "doubleValue=5.0"), require = 4)
+      private static double exoframes$itemRange(double vanilla, Level level, Player player, ClipContext.Fluid fluid) {
+          return SuitReach.blockRange(player, vanilla);
+      }
+  }
+
+  @Mixin(BrushItem.class)
+  abstract class BrushReach120Mixin {
+      @ModifyArg(
+              method = "calculateHitResult(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/HitResult;",
+              at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/ProjectileUtil;"
+                      + "getHitResultOnViewVector(Lnet/minecraft/world/entity/Entity;Ljava/util/function/Predicate;D)"
+                      + "Lnet/minecraft/world/phys/HitResult;"),
+              index = 2)
+      private double exoframes$brushRange(Entity entity, Predicate<Entity> filter, double vanilla) {
+          return SuitReach.blockRange(entity, vanilla);
+      }
+  }
+  ```
+
+- La configurazione solo di Fabric: `"package": "com.toxineren.exoframes.mixin"` nelle due cartelle; su 1.20.1 `"mixins": ["fabric.ItemReachMixin"]` e `"client": ["client.fabric.GameRendererReachMixin"]`, su 1.21.1 le sezioni vuote. `ItemReachMixin` si compila solo su `1.20.1-fabric`, `BrushReach120Mixin` solo su 1.20.1.
+
+- [ ] **Step 1: I JUnit.** `SuitReachTest.onlyTheHeavyInSurvivalChangesTheGamesRange`: `blockRange(true, false, 5.0)` e `(true, false, 4.5)` → 5,75; `(true, true, 5.0)` → 5,0; `(false, false, 5.0)` → 5,0 e `(false, false, 4.5)` → 4,5. `SuitReachTest.withoutAPlayerTheGamesRangeStays`: `blockRange((Entity) null, 5.0)` → 5,0. In `HeavyReachTest` le tre righe sui blocchi se ne vanno, le tre sulle entità restano (`entityRangeKeepsTheGameInCreativeAndForTodaysFrame`). Rosso: non compila; poi la prima con la regola che ignora `creative`, la seconda senza il caso `null`.
+- [ ] **Step 2: I test in mondo**, prima degli agganci, in `HeavyFrameGameTests`, con l'operatore finto in sopravvivenza e il tick a mano come in `reachModifiersFollowTheBuild`. Piedi in `STAND` (2,5; 1; 2,5), pavimento solido sotto, lo sguardo portato sul punto con `lookAt(EYES, punto)`:
+
+  | Chi | punto | dagli occhi | deve |
+  |---|---|---|---|
+  | il pesante | (4,8; 1; 4,9) | 5,56 | funzionare |
+  | il pesante | (5,9; 1; 5,8) | 6,50 | non fare nulla |
+  | il telaio di oggi | (5,9; 1; 5,9) | 5,50 | non fare nulla |
+
+  `itemsWithTheirOwnRayReachAsFarAsTheAim`: un secchio d'acqua, usato come lo usa il server (`gameMode.useItem`), lascia l'acqua sopra il blocco mirato, tolta nello stesso tick; una barca di quercia nasce a meno di un quarto di blocco dal punto, poi tolta; nei due casi "non fare nulla", niente acqua, niente barca, e l'oggetto resta in mano. `brushReachesAsFarAsTheAim`: il pennello usato sul blocco del punto (`useOn`) mette il giocatore a spazzolare (`isUsingItem()`), o no; fra un caso e l'altro il giocatore smette di usarlo.
+  Run: `bash tools/run_gametests.sh` su `1.20.1-fabric` e `1.20.1-forge` — Expected, prima del codice: su Fabric cadono tutti e due, su Forge il solo pennello, sempre sulla prima riga della tabella; le altre due righe si vedono rosse una volta con un difetto messo apposta (la portata a 7 per tutti) e poi tolto.
+- [ ] **Step 3: Il codice**: `SuitReach`, i due mixin, le configurazioni, `build.gradle.kts`.
+  Run: build e test in mondo — Expected: due JUnit più di prima, 318 test in mondo, sulle quattro varianti.
+- [ ] **Step 4: `check_jars.sh`.** (e2): su 1.20.1 la sezione `mixins` ha tre classi, su 1.21.1 due e nel jar non c'è `BrushReach120Mixin`; i bersagli del pennello (`calculateHitResult` e `getHitResultOnViewVector`) in `TARGETS` nei nomi di Fabric e di Forge, e in `MOJANG`. (e3): il package nuovo; le due sezioni; nelle cartelle `mixin/fabric/` e `mixin/client/fabric/` esattamente una classe ciascuna su `1.20.1-fabric` e nessuna altrove; di `ItemReachMixin` il bersaglio nei nomi intermediary (la classe di `Item` e il metodo di `getPlayerPOVHitResult`) e non in quelli Mojang. Il rosso, su copie dei jar: la voce `fabric.ItemReachMixin` tolta dalla configurazione; `ItemReachMixin.class` nel jar di Forge; `BrushReach120Mixin` tolta dalla sezione `mixins` → un `FAIL` ciascuno, che nomina il difetto.
+- [ ] **Step 5: La barca nel client vero.** Nel percorso di `m4p1_shots.sh`, in piedi, subito dopo il primo `hit_floor 0 -61 -3`:
+
+  ```bash
+  steps_c+=("item replace entity $u weapon.mainhand with minecraft:oak_boat" "$T -180.0 56.5" "@click destro"
+      "@attendi 1" "execute if entity @e[type=minecraft:boat]" "kill @e[type=minecraft:boat]"
+      "item replace entity $u weapon.mainhand with minecraft:slime_block 64")
+  ```
+
+  Il punto mirato è a 5,34 dagli occhi, sul blocco vicino: nella tabella delle righe `Aim` una riga in più, con quel blocco su tutte le varianti. Un passo che non riesce ferma già la corsa, quindi i controlli restano 18.
+  Run: `m4p1_shots.sh 1.20.1-fabric`, poi `1.21.1-neoforge` — Expected: `OK`, 18 controlli, nessuna riga nuova nei log. Il rosso, su `1.20.1-fabric` con `fabric.ItemReachMixin` tolto dalla configurazione, non committato: la corsa si ferma sul passo della barca. Rimesso.
+- [ ] **Step 6: I documenti e il commit.** In `docs/compat.md` il limite di :472 se ne va; al suo posto ciò che resta: in creativa vale il gioco (su Forge 1.20.1 la mira del pesante arriva a 6,25 e il pennello a 5,0), al bordo su Fabric 1.20.1 l'acqua si versa anche dove non c'è il contorno, e una mod che riscrive `getPlayerPOVHitResult` o `calculateHitResult` ferma il gioco all'avvio, anche un server dedicato. Nella checklist i due punti di "Solo su 1.20.1-fabric" del passo 24 diventano una prova sola, per tutte le varianti: con il secchio in mano, sul terzo blocco (`210.5 -60 0.5 180 56`) l'acqua si versa; e una riga dice che con i jar di prima di questa parte su 1.20.1-fabric non succedeva.
+
+  ```bash
+  git add -A src build.gradle.kts tools/check_jars.sh tools/README.md tools/client docs/compat.md docs/test-in-gioco/m4p1-pesante-dentro-e-fuori.md
+  git commit -m "nel pesante secchi, barche, ninfee, bottiglie e pennello arrivano lontano come gli altri clic, anche su 1.20.1"
+  ```
+
+---
+
 ## Fine del pezzo (chi coordina)
 
-1. **La rilettura a fondo del codice e la revisione finale di codice e strumenti stanno prima del Task 12**, non dopo: un difetto in `src/` farebbe rifare le sedici corse. Con l'ordine di sopra `src/` è finito dopo il Task 7 (dopo lo Step 2 del 10, se il generatore finisce prima): la rilettura parte lì, mentre gli altri task usano il client. Una sola ondata di correzioni, con la sua ri-revisione, poi le corse. La revisione finale dei documenti (checklist, compatibilità, design) viene dopo il Task 13. Dopo il Task 12 si rifà solo ciò che un cambio tocca: codice che disegna il solo pesante, o uno dei tre file della grafica → le sequenze che lo mostrano, sulle quattro varianti, con i loro scatti di riferimento; altro codice comune del disegno → tutte e tredici le sequenze (§14.10); lo script di una sequenza → quella sequenza, o i soli controlli (`*_SOLO_CONTROLLI=1`) se è cambiata una soglia; un testo, o il generatore con le stesse impronte → nulla.
-2. **Verifica finale** sull'HEAD esatto: tutti i comandi di fine task, con build e test in mondo; albero pulito; `git diff main -- tools/log_allowlist.txt ':(glob)**/*.mixins.json'` con le sole due voci della telecamera. Poi la CI verde, l'avanti veloce di `main`, il grafo, la memoria (con le righe di RC§7), l'archivio.
+1. **La rilettura a fondo del codice e la revisione finale di codice e strumenti stanno prima del Task 12**, non dopo: un difetto in `src/` farebbe rifare le sedici corse. Con l'ordine di sopra `src/` è finito dopo il Task 7 (dopo lo Step 2 del 10, se il generatore finisce prima): la rilettura parte lì, mentre gli altri task usano il client. Il codice del Task 14, che viene dopo, lo legge a fondo la seconda metà della revisione, con le misure. Una sola ondata di correzioni, con la sua ri-revisione, poi le corse. La revisione finale dei documenti (checklist, compatibilità, design) viene dopo il Task 13. Dopo il Task 12 si rifà solo ciò che un cambio tocca: codice che disegna il solo pesante, o uno dei tre file della grafica → le sequenze che lo mostrano, sulle quattro varianti, con i loro scatti di riferimento; altro codice comune del disegno → tutte e tredici le sequenze (§14.10); lo script di una sequenza → quella sequenza, o i soli controlli (`*_SOLO_CONTROLLI=1`) se è cambiata una soglia; un testo, o il generatore con le stesse impronte → nulla.
+2. **Verifica finale** sull'HEAD esatto: tutti i comandi di fine task, con build e test in mondo; albero pulito; `git diff main -- tools/log_allowlist.txt ':(glob)**/*.mixins.json'` con le sole due voci della telecamera e, del Task 14, `BrushReach120Mixin` nella comune di 1.20.1 e le due configurazioni solo di Fabric. Poi la CI verde, l'avanti veloce di `main`, il grafo, la memoria (con le righe di RC§7), l'archivio.
 3. **Il messaggio al proprietario** dice ciò che §14.1 vuole e le immagini non mostrano: con gli stessi colori il pesante è circa il 30 % più chiaro del telaio di oggi; sulla tuta armata le spie rosse sono coperte dalle piastre. Con quattro scatti del gioco, non del visore, da `1.21.1-neoforge`: `fila-fronte`, `fila-retro`, `occhi-buio` e `torso`, la tuta armata addosso vista di fronte con la telecamera a 6 blocchi (non `indossato-pesante`, che per la misura è dipinto di magenta). Poi che cosa entra, come è stato provato, la checklist, le decisioni prese con il loro costo, i minori rimandati, i limiti accettati, le domande aperte, il passo dopo.
 
 ## Se si divide in due unioni
@@ -568,3 +641,4 @@ Il taglio è dopo i Task 1-6: il ramo da unire nasce da `main` con i soli commit
 13. **Le corse finali sono sedici**, non cinquantadue (design §14.10). Costo: se un altro disegno comune cambiasse senza che nessuno lo dica, lo vedrebbe solo `oggi`.
 14. **L'usura è stata mostrata al proprietario prima dell'unione** (design §14.1): il suo sì del 24/12 era su pezzi integri. Ha risposto "Rotto meno scuro" e poi "Rotto A". Costo: nessuno, è deciso.
 15. **`check_art.sh` vuole le impronte del passo 6** dal Task 3 al Task 7, non le stampa soltanto. Costo: se la macchina della CI desse altri pixel, la CI sarebbe rossa finché non si capisce perché; è ciò che si vuole sapere prima che la grafica entri.
+16. **Il Task 14 entra in questa parte**, aggiunto il 24/12 dopo la risposta del proprietario (design §14.15), e porta con sé il pennello, che lui non ha nominato. Sta prima delle corse finali, che così provano anche lui, e i suoi agganci stanno anche sul server, che il Task 12 avvia. Costo: quattro build con i test in mondo e due corse di `m4p1` in più; i mixin nuovi della parte sono quattro.
