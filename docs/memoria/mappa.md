@@ -16,14 +16,15 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - M3, `2026-11-13-m3-telaio-design.md`: §4.6 divisione del lavoro, §4.7 la tuta più grande e le parole del proprietario sull'arte, §7 scelte da mostrare, §8 domande aperte, §10-11 riporti di 3a e 3b, §12 decisioni della 3c, §13 il braccio della 3d;
   - M4, `2026-11-19-m4-stazione-design.md`: §6 le parti e i "fatta quando", §8 scelte da mostrare, §9 domande (1-16, col valore "intanto"), §10 rischi, §11 tracciabilità (RP-xx), §13-15 riporti di 4a-1, 4c e 4a-2; §16-18 la 4d; §19 le decisioni della 4b-1 e §20 i suoi riporti;
     - §16 lo strato luminoso, §17 i riporti della grafica 4d, §18 i riporti delle luci della 4d (per M5, per le sequenze, per le checklist di prima, il filo rosso sotto la visiera). §16 decisione 5: se una sequenza fallisce su una variante, la parte si ferma e decide chi coordina; nessun task toglie lo strato da solo;
-  - il pesante, `2026-12-11-exoframe-pesante-design.md`: §3 le decisioni, con le risposte del proprietario (§3.12), §4.6 le impronte del pacchetto, §6 i pezzi, §10 gli spike, §11 i riporti della 4p-1, §12 le decisioni e §13 i riporti della 4p-2;
+  - il pesante, `2026-12-11-exoframe-pesante-design.md`: §3 le decisioni, con le risposte del proprietario (§3.12), §4.6 le impronte del pacchetto, §6 i pezzi, §10 gli spike, §11 i riporti della 4p-1, §12 le decisioni e §13 i riporti della 4p-2, §14 le decisioni e §15 i riporti della 4p-3 (la grafica vera);
   - il documento di gioco del 4/11, fonte dei requisiti della M4 (stazione, riparazione e kit, verniciatura, preset, HUD, tasti): il file che finisce in `-doc-2026-11-04-redstone-exoframes.md`. Il suo nome contiene un nome vietato: qui si descrive, non si scrive.
-- Ricognizioni, in `docs/superpowers/specs/ricognizioni/`: M3 GeckoLib e agganci dei loader, M3 GameTest (con patch e script della struttura vuota), 3b grandezza reale (con patch), 3c movimento e dati (con patch), M4 requisiti, codice e piattaforma, 4b-1 codice, pesante, 4p-2.
+- Ricognizioni, in `docs/superpowers/specs/ricognizioni/`: M3 GeckoLib e agganci dei loader, M3 GameTest (con patch e script della struttura vuota), 3b grandezza reale (con patch), 3c movimento e dati (con patch), M4 requisiti, codice e piattaforma, 4b-1 codice, pesante, 4p-2, 4p-3 (`2026-12-24-m4p3/`: generatore, controlli, codice, camera, prove, strumenti).
 - Anteprime per il proprietario, in `docs/superpowers/specs/anteprime/`:
   - `2026-11-19-m4/`, quelle del design, con `anteprime.py`;
   - `2026-11-27-m4d/`, le tre direzioni della stazione e il confronto;
   - `2026-11-27-m4d-grafica/`, schermata, HUD, vignetta e icona del kit;
   - `2026-12-11-pesante/`, quelle del pesante;
+  - `2026-12-24-m4p3/`, la grafica vera del pesante con gli occhi rossi, l'usura e il rotto scelto ("Rotto A"), con le risposte del proprietario;
   - L'arte della M3: `docs/arte/README.md` (direzione artistica, colori del Rottame) e `docs/arte/anteprime/`.
 - Piani, in `docs/superpowers/plans/`, uno per parte (`.md`):
   - `2026-11-13-m1-setup`, `-m2a-core`, `-m2b-compat`, `-m3a-vedere-il-telaio`, `-m3b-entrare-e-uscire`, più `2026-11-13-m3-note-dalla-revisione-m2b`;
@@ -36,7 +37,8 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `m3c-giocarci.md` (tutta la 3c, 113 passi; `m3c1-consumare.md` rimanda lì), `m3d-braccio.md`;
   - `m4a1-banco.md` (resta come storia), `m4a-stazione.md` (tutta la 4a), `m4c-hud.md`;
   - `m4d-grafica.md`, le luci della 4d, con i suoi scatti in `m4d-screenshot/`. Chiede tutte le righe ERROR e WARN del log (`trappole.md`).
-  - `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`.
+  - `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`;
+  - `m4p3-grafica-pesante.md`, la grafica del pesante, la telecamera, il pilota accovacciato e i secchi, con il pacchetto di dati dei venti telai in `m4p3-venti-telai/`.
 - `docs/compat.md`: le cuciture fra versioni e loader (voci DEC-nn), i mixin, le cuciture client, i GameTest, i limiti noti e i rinvii.
 - `docs/audit/`: un solo file, l'audit della mod precedente (cosa riusare, con l'attribuzione). Anche il suo nome contiene un nome vietato.
 - `docs/memoria/`: questa cartella, solo sul ramo fino all'avanti veloce (un clone nuovo parte da `main`: `LEGGIMI.md`, "In un contenitore nuovo").
@@ -45,9 +47,11 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 - `tools/README.md`: i controlli `check_sources.sh`, `check_jars.sh` (con `check_jar_privacy.py`), `check_data.sh`, `check_art.sh`, `check_log.py`, e `run_gametests.sh`.
 - `tools/client/README.md`: `client_shot.sh` e i suoi passi, le sequenze, le misure (`arm_measure.sh`, `measure_lib.sh`), le variabili `EXO_SHOT_*`, i messaggi innocui, quanto dura.
-  - Sequenze: `m3a`, `m3b`, `m3c`, `m3c_rules`, `m3c2`, `m3d`, `m4a` (la stazione; fino alla 4a-2 si chiamava `m4a1_shots.sh`), `m4c` (l'HUD), `m4d` (le luci), `m4b` (riparare), `m4p1` (il pesante, dentro e fuori), `m4p2` (il pesante al banco e alla stazione).
+  - Sequenze: `m3a`, `m3b`, `m3c`, `m3c_rules`, `m3c2`, `m3d`, `m4a` (la stazione; fino alla 4a-2 si chiamava `m4a1_shots.sh`), `m4c` (l'HUD), `m4d` (le luci), `m4b` (riparare), `m4p1` (il pesante, dentro e fuori), `m4p2` (il pesante al banco e alla stazione), `m4p3` (quattro pesanti in fila contro i loro file).
+  - `suit_reference.py`: disegna una tuta dai suoi file e la confronta con uno scatto, pixel per pixel (`compare`, `lights`).
 - `tools/art/README.md`: i generatori.
   - La tuta: `build.py` e `paint.py` (`GLOWING`: spie, vetro, cella).
+  - Il pesante: `heavy.py` con il pacchetto `heavy_design/` (forma, pittura, controlli) scrive geometria, atlante e maschera; `check_art.sh` li rifà, li confronta e vuole le tre impronte approvate. `names.py` cerca i nomi di terzi in `tools/` e nelle risorse.
   - La stazione: `station.py` con `bench.py`; le direzioni in `station_designs/`, la scelta è `officina`.
   - L'interfaccia: `gui.py`, `gui_layout.py`, `gui_officina.py` e `gui_map.json`, la mappa degli sprite che `GuiMapTest` confronta col codice.
 - `tools/gen_data.py`: i dati per versione (ricette, sblocchi, bottino, tag). `tools/gen_placeholders.py`: i segnaposto di M3, che restano fino alla grafica definitiva.
