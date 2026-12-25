@@ -1,6 +1,6 @@
 # Redstone Exoframes
 
-Mod di power armor originale per Minecraft Java: un telaio in cui si entra, sei pezzi con durabilità propria, celle di redstone, stazione di manutenzione, moduli e cinque tier. Nomi, estetica e lore sono originali.
+Mod di power armor originale per Minecraft Java: un telaio in cui si entra, sei pezzi con durabilità propria, celle di redstone, stazione di manutenzione, moduli e cinque tier. Nomi e lore sono originali.
 
 Target: **1.21.1** (NeoForge + Fabric) e **1.20.1** (Forge + Fabric) da un unico sorgente.
 
