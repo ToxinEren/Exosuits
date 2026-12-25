@@ -181,9 +181,11 @@
 #                   in tutta la schermata (SCREEN_RECT): la tuta prova il colore sotto il puntatore, e via il puntatore
 #                   non ne resta nulla
 #   regioni         fra prova-secondario e tinta-prima almeno SECONDARY_MIN pixel diversi nel ritaglio, e meno della
-#                   meta' di quelli del primario: con "Secondary" si provano le sole parti del secondario
+#                   meta' di quelli del primario; e in prova-secondario almeno SECONDARY_LIME_MIN del colore delle
+#                   piastre in lime: con "Secondary" si provano le sole parti del secondario, e nella stessa tinta
 #   costo           fra tinta-prova e tinta-prima almeno COST_MIN pixel diversi nella riga dei costi (COST_RECT), in un
-#                   riquadro alto almeno COST_HEIGHT_MIN: due righe, il nome della tinta e il conto
+#                   riquadro alto almeno COST_HEIGHT_MIN: due righe, il nome della tinta e il conto; e in tinta-prova
+#                   nessun pixel rosso (RED), perche' le sei tinte bastano
 #   vernice         fra dipinto e tinta-prova nessun pixel diverso nel ritaglio: cio' che si vede prima di pagare e'
 #                   cio' che si compra (design M4 §21.3, punto 6); e fra dipinto e tinta-prima nessuno nella riga dei
 #                   costi: il clic non ha una risposta
@@ -411,10 +413,13 @@ TRIAL_MIN=7370
 TRIAL_LIME_MIN=3140
 # I pixel dell'anteprima che cambiano con "Secondary" al posto di "Primary": regioni (misurati 3926, nel riquadro
 # 158x141+609+96: poco piu' di un quarto dei 14747 del primario, e nessuno sulle gambe, che un secondario non ce
-# l'hanno).
+# l'hanno), e quelli che prendono li' il colore piu' frequente delle piastre dipinte (misurati 1675, nel riquadro
+# 154x141+611+96; 0 prima).
 SECONDARY_MIN=1960
+SECONDARY_LIME_MIN=830
 # I pixel della riga dei costi che compaiono con il puntatore sulla lime, e quanto e' alto il loro riquadro: costo
 # (misurati 1060, nel riquadro 190x34+524+450: "Lime Dye" e "Cost: 6, you have 6"). Una riga sola e' alta al piu' 16.
+# Di rossi nessuno, perche' le tinte bastano: quando non bastano sono quelli di LACK_MIN, qui sotto.
 COST_MIN=530
 COST_HEIGHT_MIN=30
 # I pixel rossi della riga dei costi quando le tinte non bastano: tinte-mancanti (misurati 840, nel riquadro
@@ -674,19 +679,24 @@ checks() {
 
     # m1 e' ancora la prova del primario
     m2=$(take_measure differenza "$secondary" "$plain" "$CLIP_RECT")
+    m3=$(take_measure colore "$secondary" "$LIME_ON_SUIT" "$CLIP_RECT")
     good=1
-    [ "$(val "$m2" pixel)" -ge "$SECONDARY_MIN" ] && [ $(($(val "$m2" pixel) * 2)) -lt "$(val "$m1" pixel)" ] && good=0
-    want="in $CLIP_RECT pixel >= $SECONDARY_MIN, e meno della meta' di quelli del primario: le sole parti del"
-    want+=" secondario"
-    verdict regioni "$good" "prova-secondario contro tinta-prima $m2; il primario $(val "$m1" pixel)" "$want"
+    [ "$(val "$m2" pixel)" -ge "$SECONDARY_MIN" ] && [ $(($(val "$m2" pixel) * 2)) -lt "$(val "$m1" pixel)" ] \
+        && [ "$(val "$m3" colore)" -ge "$SECONDARY_LIME_MIN" ] && good=0
+    want="in $CLIP_RECT pixel >= $SECONDARY_MIN, e meno della meta' di quelli del primario, e $LIME_ON_SUIT >="
+    want+=" $SECONDARY_LIME_MIN in prova-secondario: le sole parti del secondario, in lime"
+    got="prova-secondario contro tinta-prima $m2; il primario $(val "$m1" pixel); lime $m3"
+    verdict regioni "$good" "$got" "$want"
 
     m1=$(take_measure differenza "$trial" "$plain" "$COST_RECT")
+    m2=$(take_measure colore "$trial" "$RED" "$COST_RECT")
     box "$m1"
     good=1
-    [ "$(val "$m1" pixel)" -ge "$COST_MIN" ] && [ "$BA" -ge "$COST_HEIGHT_MIN" ] && good=0
+    [ "$(val "$m1" pixel)" -ge "$COST_MIN" ] && [ "$BA" -ge "$COST_HEIGHT_MIN" ] && [ "$(val "$m2" colore)" -eq 0 ] \
+        && good=0
     want="pixel >= $COST_MIN in $COST_RECT, alti almeno $COST_HEIGHT_MIN: il nome della tinta e, sotto, quante ne"
-    want+=" servono e quante ce ne sono"
-    verdict costo "$good" "tinta-prova contro tinta-prima $m1" "$want"
+    want+=" servono e quante ce ne sono; e rosso $RED = 0 in tinta-prova: le tinte bastano"
+    verdict costo "$good" "tinta-prova contro tinta-prima $m1; rosso $m2" "$want"
 
     m1=$(take_measure differenza "$painted" "$trial" "$CLIP_RECT")
     m2=$(take_measure differenza "$painted" "$plain" "$COST_RECT")
