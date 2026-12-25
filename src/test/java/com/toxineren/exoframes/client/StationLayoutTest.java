@@ -40,13 +40,14 @@ import org.junit.jupiter.api.Test;
  * texture della schermata (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, lo sfondo
  * opaco, nessun magenta, la grandezza dei rettangoli che riempiono e i colori esatti della legenda; la risposta della
  * stazione nella riga dei costi (design M4 §19.3), al piu' due righe chiuse da "...", e i suoi 60 tick da un numero
- * nuovo; i widget della riparazione (design M4 §19.4): il riquadro del materiale nel suo stato, "Ripara" e "Tutto"
- * che mandano il loro numero solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le
- * etichette con il tetto; il clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa
- * dalla sua vista a quella della tuta (design exoframe pesante §12.11), e le luci dell'anteprima, dalla cella della
- * vista (design exoframe pesante §12.8); i posti della vernice e dei preset (design M4 §21.4), grandi quanto i loro
- * disegni, e le sedici tinte della tavolozza, che non contano come magenta. Che cosa c'e' sotto il puntatore lo prova
- * StationTargetTest, che cosa fa la vernice StationPaintRulesTest.
+ * nuovo; i suggerimenti dei widget, che quella riga non la coprono (design M4 §21.4, punto 6); i widget della
+ * riparazione (design M4 §19.4): il riquadro del materiale nel suo stato, "Ripara" e "Tutto" che mandano il loro numero
+ * solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le etichette con il tetto; il
+ * clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa dalla sua vista a quella
+ * della tuta (design exoframe pesante §12.11), e le luci dell'anteprima, dalla cella della vista (design exoframe
+ * pesante §12.8); i posti della vernice e dei preset (design M4 §21.4), grandi quanto i loro disegni, e le sedici tinte
+ * della tavolozza, che non contano come magenta. Che cosa c'e' sotto il puntatore lo prova StationTargetTest, che cosa
+ * fa la vernice StationPaintRulesTest.
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -698,6 +699,20 @@ class StationLayoutTest {
     }
 
     @Test
+    void tooltipsNeverCoverTheCostRow() {
+        // a ogni ordinata della schermata, quindi anche a quelle dei tre "applica" e dei tre "salva", e da una riga al
+        // titolo con dodici tinte: il fondo del riquadro sta dove lo mette il gioco con l'ordinata del mouse, o sulla
+        // cima della riga dei costi se la passerebbe
+        for (int mouseY = 0; mouseY < StationLayout.HEIGHT; mouseY++) {
+            for (int lines = 1; lines <= 13; lines++) {
+                assertEquals(Math.min(tooltipBottom(mouseY, lines), 205),
+                        tooltipBottom(StationLayout.tooltipY(mouseY, lines), lines),
+                        "the bottom with the mouse at y " + mouseY + " and " + lines + " lines");
+            }
+        }
+    }
+
+    @Test
     void repairButtonsSendOnlyWhenTheyCanDoSomething() {
         // l'elmo Rottame rotto, 45 punti a unita', in sopravvivenza con un lingotto: accesi, e "Tutto" ne paga uno
         Map<PieceSlot, StationView.PieceInfo> broken = Map.of(PieceSlot.HELMET, scrap(0));
@@ -1010,6 +1025,15 @@ class StationLayoutTest {
     private static StationView.PieceInfo industrial(int durability) {
         return new StationView.PieceInfo(Tier.INDUSTRIAL, durability, 240, Appearance.UNPAINTED, Appearance.UNPAINTED,
                 0);
+    }
+
+    /**
+     * Il fondo, escluso, del riquadro di un suggerimento di {@code lines} righe che il gioco disegna a quell'ordinata,
+     * la stessa regola sulle due versioni: il testo comincia 12 pixel piu' su, e' alto 10 per riga, 8 se la riga e' una
+     * sola, e il riquadro ne esce di 4.
+     */
+    private static int tooltipBottom(int y, int lines) {
+        return y - 12 + (lines == 1 ? 8 : 10 * lines) + 4;
     }
 
     /** Vero se il punto (x, y) degli scatti di 960x540 cade nel riquadro, relativo all'angolo della schermata. */

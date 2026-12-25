@@ -998,6 +998,27 @@ final class StationLayout {
         return fit;
     }
 
+    /**
+     * L'ordinata da dare al gioco per un suggerimento di {@code lines} righe con il mouse a {@code mouseY}, tutte e due
+     * dall'angolo della schermata: quella del mouse, o piu' in alto quanto basta perche' il fondo del riquadro non
+     * passi la cima della riga dei costi ({@link #COST_ROW}). Li' sta quante tinte mancano ad "applica", che il
+     * suggerimento non dice, o la risposta della stazione, e il riquadro si disegna sopra le scritte (design M4 §21.4,
+     * punto 6).
+     * <p>
+     * Quanto e' grande il riquadro e' una regola del gioco, uguale sulle due versioni e sui loro loader
+     * ({@code DefaultTooltipPositioner}, {@code GuiGraphics.renderTooltipInternal} e {@code TooltipRenderUtil}): il
+     * testo comincia 12 pixel sopra l'ordinata, e' alto 10 per riga, 8 se la riga e' una sola, e il riquadro ne esce di
+     * 4. Se cambiasse, i JUnit non lo vedrebbero: lo vede tools/client/m4b_shots.sh.
+     * <p>
+     * Il prezzo: fra l'anteprima e la riga dei costi stanno al piu' il titolo e cinque tinte. Da sei tinte diverse in
+     * su il riquadro copre un angolo dell'anteprima.
+     */
+    static int tooltipY(int mouseY, int lines) {
+        int height = lines == 1 ? 8 : 10 * lines;
+        int bottom = mouseY - 12 + height + 4;
+        return mouseY - Math.max(0, bottom - COST_ROW.y0());
+    }
+
     /** @throws IllegalArgumentException per un posto che non e' fra 0 e {@link #CELL_PLACE} */
     private static void checkPlace(int place) {
         if (place < 0 || place > CELL_PLACE) {

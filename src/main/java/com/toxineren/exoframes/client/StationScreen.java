@@ -296,7 +296,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         return view.reply().map(StationView.Reply::serial).orElse(0);
     }
 
-    /** Il suggerimento del widget sotto il mouse, con il cursore vuoto. */
+    /**
+     * Il suggerimento del widget sotto il mouse, con il cursore vuoto: dove lo mette il gioco, o piu' in alto quanto
+     * basta perche' la riga dei costi si legga ({@link StationLayout#tooltipY}).
+     */
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
         if (!menu.getCarried().isEmpty()) {
@@ -304,7 +307,8 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         }
         List<Component> lines = tooltip(refresh(), mouseX - leftPos, mouseY - topPos);
         if (!lines.isEmpty()) {
-            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+            int y = topPos + StationLayout.tooltipY(mouseY - topPos, lines.size());
+            graphics.renderComponentTooltip(font, lines, mouseX, y);
         }
     }
 
