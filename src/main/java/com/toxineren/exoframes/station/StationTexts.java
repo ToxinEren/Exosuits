@@ -70,6 +70,20 @@ public final class StationTexts {
      * nome del materiale (design M4 §19.4, scelta 4); la risposta del server con lo stesso testo e' {@link #MISSING}.
      */
     public static final String MISSING_TIP = GUI + "station.missing";
+    /** L'etichetta del pulsante della regione primaria (design M4 §21.4, punto 1). */
+    public static final String PRIMARY = GUI + "station.primary";
+    /** L'etichetta del pulsante della regione secondaria. */
+    public static final String SECONDARY = GUI + "station.secondary";
+    /** Il suggerimento del pulsante della regione secondaria spento: su quel telaio le gambe non ce l'hanno. */
+    public static final String NO_SECONDARY = GUI + "station.no_secondary";
+    /** Il nome del predefinito, che riporta al colore del livello, nella riga dei costi (design M4 §21.4, punto 8). */
+    public static final String TIER_COLOUR = GUI + "station.tier_colour";
+    /** Che cosa costa un clic, nella riga dei costi: le unita' che usa e quante ne ha il giocatore. */
+    public static final String COST_HAVE = GUI + "station.cost_have";
+    /** Al posto del costo, quando il clic cambia i colori e non vuole nessuna tinta. */
+    public static final String NO_COST = GUI + "station.no_cost";
+    /** Al posto del costo, quando il clic non cambierebbe nulla. */
+    public static final String NO_CHANGE = GUI + "station.no_change";
     /** Il nome di una condizione: la chiave continua con il nome della condizione in minuscolo. */
     public static final String CONDITION_PREFIX = GUI + "condition.";
     /**
@@ -103,7 +117,8 @@ public final class StationTexts {
     /** Tutte le chiavi qui sopra, con i quattro nomi delle condizioni al posto del loro prefisso. */
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
             UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED, REPAIR,
-            REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, CONDITION_PREFIX + "intact",
+            REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, PRIMARY, SECONDARY, NO_SECONDARY,
+            TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, CONDITION_PREFIX + "intact",
             CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical", CONDITION_PREFIX + "broken", FAILED,
             UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING);
 

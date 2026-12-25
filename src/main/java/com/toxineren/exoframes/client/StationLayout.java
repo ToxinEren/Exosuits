@@ -5,6 +5,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationAction.Kind;
@@ -29,7 +30,10 @@ import java.util.function.ToIntFunction;
  * riparazione (design M4 §19.4): lo stato del riquadro del materiale, i numeri di "Ripara" e di "Tutto", che mandano
  * qualcosa solo quando possono fare qualcosa, la ragione per cui sono spenti, i loro piani e le etichette con il
  * tetto, tutto dalla vista con le regole di {@link RepairRule}, le stesse del server; la risposta della stazione
- * nella riga dei costi, le sue righe e i suoi tick (design M4 §19.3: {@link #replyLines}, {@link ReplyClock}); poi i
+ * nella riga dei costi, le sue righe e i suoi tick (design M4 §19.3: {@link #replyLines}, {@link ReplyClock}); i
+ * posti della vernice e dei preset (design M4 §21.4), cioe' le due regioni, le sedici tinte e il predefinito con le
+ * loro zone del mouse, le righe dei preset e le due dei costi ({@link #fitLine}): che cosa fa la vernice lo dice
+ * {@link StationPaintRules}, che cosa c'e' sotto il puntatore, in tutta la schermata, {@link StationTarget}; poi i
  * disegni della schermata nella loro texture (parte 4d, stile A: {@code textures/gui/station.png}, scritta da
  * tools/art/gui.py), con i nomi della mappa del generatore, anche quelli dei widget delle parti 4a-2 e 4b, e quale
  * disegno va con una condizione o con lo stato di un pulsante. I rettangoli sono in pixel dell'interfaccia, relativi
@@ -78,6 +82,17 @@ final class StationLayout {
      * (design §5.3 e §5.8).
      */
     static final Rect REPAIR_ALL = new Rect(148, 53, 207, 69);
+    /** Il pulsante "Primary", sotto il materiale: le tinte dipingono il primario (design M4 §21.4, punto 1). */
+    static final Rect REGION_PRIMARY = new Rect(81, 73, 143, 85);
+    /** Il pulsante "Secondary", accanto a "Primary": le tinte dipingono il secondario. */
+    static final Rect REGION_SECONDARY = new Rect(145, 73, 207, 85);
+    /**
+     * Il predefinito, a destra delle sedici tinte ({@link #dye}) nella stessa vaschetta: mostra i due colori del
+     * livello, e riporta la scelta a quelli (design M4 §21.4, punto 3).
+     */
+    static final Rect TIER_COLOUR = new Rect(193, 88, 207, 110);
+    /** La zona del mouse del predefinito, un pixel in piu' per lato: tocca quelle delle tinte ({@link #dyeZone}). */
+    static final Rect TIER_COLOUR_ZONE = TIER_COLOUR.grow(1);
     /** Il pannello dell'anteprima 3D della tuta. */
     static final Rect PREVIEW_PANEL = new Rect(215, 17, 309, 135);
     /** Il ritaglio dell'anteprima, dentro il suo pannello: la tuta non ne esce, e trascinarci dentro la gira. */
@@ -88,6 +103,8 @@ final class StationLayout {
     static final Rect INVENTORY = new Rect(7, 149, 169, 203);
     /** La barra degli oggetti del giocatore, cornici degli slot comprese. */
     static final Rect HOTBAR = new Rect(7, 207, 169, 225);
+    /** L'etichetta dei preset, sopra le loro tre righe ({@link #presetNumber} e gli altri; design M4 §21.4). */
+    static final Rect PRESETS_LABEL = new Rect(177, 140, 240, 149);
     /**
      * La riga dell'armatura custodita, nella riga del titolo, sulla sua piastra: "Custodisce un'armatura", solo se il
      * telaio ne custodisce una (design §5.7); come si ritira lo dice il suo suggerimento. E' testo del codice: la
@@ -142,13 +159,30 @@ final class StationLayout {
     static final int REPLY_TICKS = 60;
     /** Le righe della risposta, al piu'. */
     private static final int REPLY_MAX_LINES = 2;
-    /** Cio' che chiude la seconda riga di una risposta che ne avrebbe di piu'. */
-    private static final String REPLY_ELLIPSIS = "...";
+    /** Cio' che chiude una riga tagliata: la seconda di una risposta che ne avrebbe di piu', o una dei costi. */
+    private static final String ELLIPSIS = "...";
+
+    /**
+     * L'ascissa delle due righe dei costi, nella vaschetta della riga dei costi ({@link #COST_ROW}): il nome di cio'
+     * che sta sotto il mouse e che cosa costa (design M4 §21.4, punto 8).
+     */
+    static final int COST_X = 180;
+    /**
+     * La larghezza di una riga dei costi, in pixel dell'interfaccia e negli avanzamenti del font: finisce dove finisce
+     * quella di una risposta. Una riga piu' larga la taglia {@link #fitLine}.
+     */
+    static final int COST_WIDTH = 126;
+    /** La cima della riga del nome. */
+    static final int COST_TOP_NAME = 206;
+    /** La cima della riga del costo, subito sotto. */
+    static final int COST_TOP_COST = 215;
 
     /** Il testo. */
     static final int TEXT = 0xFFE6E6E6;
     /** Il testo spento: uno slot vuoto. */
     static final int TEXT_DIM = 0xFF9AA0A6;
+    /** Un costo che il giocatore non puo' pagare, perche' le tinte o il materiale non bastano (design M4 §21.4). */
+    static final int TEXT_MISSING = 0xFFFF5555;
     /** Un pezzo integro: il verde della legenda, che e' quella dell'HUD (design §5.3 e §5.12). */
     static final int CONDITION_INTACT = HudModel.GREEN;
     /** Un pezzo danneggiato: il giallo della legenda dell'HUD. */
@@ -159,11 +193,12 @@ final class StationLayout {
     static final int CONDITION_BROKEN = HudModel.GREY;
 
     /**
-     * Tutti i colori che la schermata disegna da se', cioe' i suoi testi, per il controllo del magenta e
-     * dell'opacita': tutto il resto viene dalla texture ({@link #TEXTURE_W}).
+     * Tutti i colori dei testi della schermata, per il controllo del magenta e dell'opacita'. Gli altri colori che
+     * disegna da se' non sono scritti qui: quelli delle tinte vengono da {@link DyePalette}, quelli del livello da
+     * {@link TierPalette}. Tutto il resto viene dalla texture ({@link #TEXTURE_W}).
      */
-    static final List<Integer> ALL_COLOURS = List.of(TEXT, TEXT_DIM, CONDITION_INTACT, CONDITION_DAMAGED,
-            CONDITION_CRITICAL, CONDITION_BROKEN);
+    static final List<Integer> ALL_COLOURS = List.of(TEXT, TEXT_DIM, TEXT_MISSING, CONDITION_INTACT,
+            CONDITION_DAMAGED, CONDITION_CRITICAL, CONDITION_BROKEN);
 
     /**
      * Fra il bordo di un posto del pannello del telaio e la sua icona, o il fantasma di un posto vuoto: il bordo e la
@@ -390,6 +425,62 @@ final class StationLayout {
     }
 
     /**
+     * Il riquadro di una tinta della tavolozza, nell'ordine di {@link DyePalette}: due file da otto nella vaschetta
+     * cotta nello sfondo. E' il posto del suo colore, con la cornice ({@link #TINTA}); il mouse la prende nella sua
+     * zona ({@link #dyeZone}).
+     */
+    static Rect dye(int dye) {
+        int x = 81 + 14 * (dye % 8);
+        int y = 88 + 12 * (dye / 8);
+        return new Rect(x, y, x + 12, y + 10);
+    }
+
+    /**
+     * La zona del mouse di una tinta: il suo riquadro con un pixel in piu' per lato, quanto l'anello che lo circonda
+     * ({@link #TINTA_SOPRA}). Le sedici zone e {@link #TIER_COLOUR_ZONE} riempiono la vaschetta 80,87-208,111 senza
+     * sovrapporsi: passando da una tinta all'altra la tuta in prova non lampeggia (design M4 §21.4, punto 2).
+     */
+    static Rect dyeZone(int dye) {
+        return dye(dye).grow(1);
+    }
+
+    /** Il numero di un preset (0-2), all'inizio della sua riga (design M4 §21.4). */
+    static Rect presetNumber(int preset) {
+        int y = presetTop(preset) + 4;
+        return new Rect(177, y, 183, y + 8);
+    }
+
+    /** La striscia di un preset: il fondo dei suoi dodici colori ({@link #PRESET_COLORI}, {@link #PRESET_VUOTO}). */
+    static Rect presetStrip(int preset) {
+        int y = presetTop(preset) + 3;
+        return new Rect(184, y, 258, y + 10);
+    }
+
+    /** Una delle dodici caselle (0-11) dentro il bordo della striscia di un preset, con un pixel fra una e l'altra. */
+    static Rect presetBox(int preset, int box) {
+        int x = 185 + 6 * box;
+        int y = presetTop(preset) + 4;
+        return new Rect(x, y, x + 5, y + 8);
+    }
+
+    /** Il pulsante che applica un preset, con il pennello ({@link #APPLICA_NORMALE}). */
+    static Rect presetApply(int preset) {
+        int y = presetTop(preset);
+        return new Rect(261, y, 279, y + 16);
+    }
+
+    /** Il pulsante che salva un preset, con il libro ({@link #SALVA_NORMALE}). */
+    static Rect presetSave(int preset) {
+        int y = presetTop(preset);
+        return new Rect(283, y, 301, y + 16);
+    }
+
+    /** La cima della riga di un preset: tre righe alte 16, una ogni 18 pixel. */
+    private static int presetTop(int preset) {
+        return 150 + 18 * preset;
+    }
+
+    /**
      * Il colore della condizione di un pezzo: la legenda e' quella dell'HUD, design §5.3 e §5.12
      * ({@link HudModel#conditionColor}), cosi' un cambio di colore si fa in un posto solo.
      */
@@ -428,7 +519,13 @@ final class StationLayout {
         return new SuitView(pieces, view.build(), lit);
     }
 
-    private static int colour(int painted, Tier tier, ToIntFunction<Tier> tierDefault) {
+    /**
+     * Il colore che si vede di una regione dipinta {@code painted}, RGB senza alfa: quello, o con
+     * {@link Appearance#UNPAINTED} quello del livello, che {@code tierDefault} prende da {@link TierPalette}. Lo usa
+     * anche la tuta con il colore in prova ({@link StationPaintRules#trial}), cosi' le due tute non dicono mai colori
+     * diversi.
+     */
+    static int colour(int painted, Tier tier, ToIntFunction<Tier> tierDefault) {
         return painted == Appearance.UNPAINTED ? tierDefault.applyAsInt(tier) : painted;
     }
 
@@ -811,11 +908,28 @@ final class StationLayout {
         if (lines.size() <= REPLY_MAX_LINES) {
             return List.copyOf(lines);
         }
-        String second = lines.get(1);
-        while (!second.isEmpty() && width.applyAsInt(second + REPLY_ELLIPSIS) > REPLY_WIDTH) {
-            second = second.substring(0, second.length() - 1);
+        return List.of(lines.get(0), cutLine(lines.get(1), REPLY_WIDTH, width));
+    }
+
+    /**
+     * Una riga larga al piu' {@code width} secondo {@code measure} (gli avanzamenti del font): il testo com'e', se ci
+     * sta; altrimenti perde caratteri dalla fine finche' con "..." sta nella larghezza, come la seconda riga di una
+     * risposta ({@link #replyLines}). Serve alle righe dei costi: il nome di una tinta in un'altra lingua, o un conto
+     * piu' lungo, non esce dalla vaschetta (design M4 §21.4, punto 8).
+     */
+    static String fitLine(String text, int width, ToIntFunction<String> measure) {
+        Objects.requireNonNull(text, "text must not be null");
+        Objects.requireNonNull(measure, "measure must not be null");
+        return measure.applyAsInt(text) <= width ? text : cutLine(text, width, measure);
+    }
+
+    /** Il testo tagliato in fondo e chiuso con "...", largo al piu' {@code width}, senza spazi prima dei puntini. */
+    private static String cutLine(String text, int width, ToIntFunction<String> measure) {
+        String cut = text;
+        while (!cut.isEmpty() && measure.applyAsInt(cut + ELLIPSIS) > width) {
+            cut = cut.substring(0, cut.length() - 1);
         }
-        return List.of(lines.get(0), second.stripTrailing() + REPLY_ELLIPSIS);
+        return cut.stripTrailing() + ELLIPSIS;
     }
 
     /** Quanti caratteri della parola, dall'inizio, stanno in una riga della risposta: almeno uno. */

@@ -15,6 +15,7 @@ import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.station.StationMenu;
 import com.toxineren.exoframes.station.StationTexts;
@@ -42,7 +43,9 @@ import org.junit.jupiter.api.Test;
  * che mandano il loro numero solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le
  * etichette con il tetto; il clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa
  * dalla sua vista a quella della tuta (design exoframe pesante §12.11), e le luci dell'anteprima, dalla cella della
- * vista (design exoframe pesante §12.8).
+ * vista (design exoframe pesante §12.8); i posti della vernice e dei preset (design M4 §21.4), grandi quanto i loro
+ * disegni, e le sedici tinte della tavolozza, che non contano come magenta. Che cosa c'e' sotto il puntatore lo prova
+ * StationTargetTest, che cosa fa la vernice StationPaintRulesTest.
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -144,6 +147,29 @@ class StationLayoutTest {
                             entry.getKey() + " " + entry.getValue() + " overlaps the part 4b widget " + reserved);
                 }
             }
+        }
+
+        // le righe dei preset, nei riquadri che lo sfondo tiene per loro: il numero, la striscia dei colori, "applica"
+        // e "salva" uno accanto all'altro, e le dodici caselle in fila dentro il bordo della striscia (design M4 §21.4)
+        assertEquals(new Rect(177, 140, 240, 149), StationLayout.PRESETS_LABEL);
+        for (int preset = 0; preset < 3; preset++) {
+            Rect row = new Rect(177, 150 + 18 * preset, 301, 166 + 18 * preset);
+            Rect strip = StationLayout.presetStrip(preset);
+            Map<String, Rect> parts = new LinkedHashMap<>();
+            parts.put("presetNumber", StationLayout.presetNumber(preset));
+            parts.put("presetStrip", strip);
+            parts.put("presetApply", StationLayout.presetApply(preset));
+            parts.put("presetSave", StationLayout.presetSave(preset));
+            parts.forEach((name, r) -> assertInside(name, r, "the row of the preset", row));
+            assertNoOverlap(parts);
+            assertEquals(List.of(177, 184, 261, 283), parts.values().stream().map(Rect::x0).toList(),
+                    "the parts of preset " + preset);
+            for (int box = 0; box < 12; box++) {
+                int left = strip.x0() + 1 + 6 * box;
+                assertEquals(new Rect(left, strip.y0() + 1, left + 5, strip.y1() - 1),
+                        StationLayout.presetBox(preset, box), "box " + box + " of preset " + preset);
+            }
+            assertInside("the last box", StationLayout.presetBox(preset, 11), "its strip", strip.grow(-1));
         }
 
         // le cornici dei 36 slot del menu, dagli angoli di StationMenu, riempiono inventario e barra
@@ -309,6 +335,20 @@ class StationLayoutTest {
         }
     }
 
+    /**
+     * Le sedici tinte della tavolozza, che la schermata disegna piene, non contano come magenta nei controlli degli
+     * scatti (design M4 §21.9): la piu' vicina e' il viola.
+     */
+    @Test
+    void noDyeIsMagentaForTheChecks() {
+        assertTrue(SpriteSheet.magenta(0xFFFF00FF), "control: FF00FF is magenta for arm_measure.sh");
+        for (int dye = 0; dye < 16; dye++) {
+            int colour = DyePalette.rgb(dye);
+            assertFalse(SpriteSheet.magenta(colour), String.format("%s, %06X, is magenta for arm_measure.sh",
+                    DyePalette.name(dye), colour));
+        }
+    }
+
     @Test
     void spritesCoverTheScreenTextureAndCarryTheLegend() {
         SpriteSheet.assertMagentaRuleWorks();
@@ -459,6 +499,25 @@ class StationLayoutTest {
         assertEquals(16, icon.height());
         for (int ghost = 0; ghost <= 6; ghost++) {
             assertSize("ghostSprite(" + ghost + ")", StationLayout.ghostSprite(ghost), icon);
+        }
+
+        // la vernice e i preset (design M4 §21.4): i pulsanti, la cornice e il velo di una tinta, le cornici con i loro
+        // anelli, che riempiono la zona del mouse, e la striscia di un preset pieno o vuoto
+        for (Rect region : List.of(StationLayout.REGION_PRIMARY, StationLayout.REGION_SECONDARY)) {
+            assertSize("REGIONE_NORMALE", StationLayout.REGIONE_NORMALE, region);
+        }
+        for (int dye = 0; dye < 16; dye++) {
+            assertSize("TINTA", StationLayout.TINTA, StationLayout.dye(dye));
+            assertSize("TINTA_SPENTA", StationLayout.TINTA_SPENTA, StationLayout.dye(dye));
+            assertSize("TINTA_SOPRA", StationLayout.TINTA_SOPRA, StationLayout.dyeZone(dye));
+        }
+        assertSize("PREDEFINITO", StationLayout.PREDEFINITO, StationLayout.TIER_COLOUR);
+        assertSize("PREDEFINITO_SOPRA", StationLayout.PREDEFINITO_SOPRA, StationLayout.TIER_COLOUR_ZONE);
+        for (int preset = 0; preset < 3; preset++) {
+            assertSize("PRESET_COLORI", StationLayout.PRESET_COLORI, StationLayout.presetStrip(preset));
+            assertSize("PRESET_VUOTO", StationLayout.PRESET_VUOTO, StationLayout.presetStrip(preset));
+            assertSize("APPLICA_NORMALE", StationLayout.APPLICA_NORMALE, StationLayout.presetApply(preset));
+            assertSize("SALVA_NORMALE", StationLayout.SALVA_NORMALE, StationLayout.presetSave(preset));
         }
     }
 
