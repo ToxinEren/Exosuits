@@ -38,7 +38,7 @@
 #                   mano, sotto la schermata, e in prima persona, nella mano sinistra, a sinistra della schermata. Sotto
 #                   la riparazione "Primary" premuto, le sedici tinte sotto il velo, perche' il giocatore non ne ha, e
 #                   il colore del livello acceso, perche' e' gratis; delle righe dei preset la 1 e la 2 "empty" e la 3
-#                   con sei caselle blu e sei scure, il preset del file con cui il mondo nasce (qui sotto,
+#                   con sei caselle blu e sei ciano, il preset del file con cui il mondo nasce (qui sotto,
 #                   PRESET_START); "apply" spento e "save" acceso in tutte e tre
 #   6. ripara       clic su "Repair" (punto 412,160): il server ripara l'elmo di un'unita', da 0 a 45, e prende il
 #                   lingotto dalla seconda mano ("execute unless data" la vuole vuota); il puntatore nel punto neutro;
@@ -110,8 +110,15 @@
 #                   perche' le regioni scelte ce l'hanno gia' (design M4 §21.4, punto 2)
 #  16. salva        un clic su "save" del preset 1 (punto 748,354), che e' gratis; scatto preset-salvato, da guardare:
 #                   nella prima riga dei preset sei caselle lime e sei scure al posto di "empty"
-#  17. livello      un clic sul colore del livello (punto 564,236), senza tinte; scatto colore-livello, da guardare: la
-#                   tuta con i colori di prima e la lime sotto il velo
+#  17. livello,     un clic sul colore del livello (punto 564,236), senza tinte; scatto colore-livello, da guardare: la
+#      e tinte      tuta con i colori di prima e la lime sotto il velo. Poi il puntatore su "apply" del preset 3 (punto
+#      che mancano  704,426), che ne vuole sei blu e quattro ciano; scatto tinte-mancanti, da guardare: la tuta in blu e
+#                   ciano, il suggerimento "Apply preset 3" con "4 × Cyan Dye" e "6 × Blue Dye" in rosso, e sotto, non
+#                   coperta, la riga dei costi con "Preset 3" e, in rosso, "Dyes: 10, you lack 10". Una farina d'ossa
+#                   nel secondo posto della barra, un clic (punto 232,470) che la prende sul cursore ("execute unless
+#                   data" vuole vuoto il posto) e il puntatore di nuovo su "apply"; scatto tinte-mancanti-cursore, da
+#                   guardare: la farina d'ossa al posto del suggerimento, e la stessa riga dei costi. Poi "clear" la
+#                   toglie dal cursore
 #  18. preset in    altre sei tinte lime, e il puntatore su "apply" del preset 1 (punto 704,354), senza cliccare; scatto
 #      prova        preset-prova, da guardare: la tuta in lime, il suggerimento "Apply preset 1" e "6 × Lime Dye" a
 #                   destra del puntatore, fuori dall'anteprima, e nella riga dei costi "Preset 1" e "Dyes: 6". Il server
@@ -165,7 +172,7 @@
 #                   passo 10, sul server: con il ramo del client del kit che risponde sempre pass l'esecuzione si ferma
 #                   li' ("Found 3 matching item(s)"), e anche kit-tuta fallisce, per l'erba e i fiori cresciuti
 #                   (provato una volta su 1.21.1-neoforge)
-# Undici sono della vernice e dei preset (design M4 §21.9). La tuta dell'anteprima si guarda nel suo ritaglio
+# Dodici sono della vernice e dei preset (design M4 §21.9). La tuta dell'anteprima si guarda nel suo ritaglio
 # (CLIP_RECT), e due scatti della stessa tuta li' sono uguali al pixel:
 #   tavolozza       nella casella della lime (LIME_RECT) almeno PALETTE_MIN pixel del suo colore in tinta-prima, con sei
 #                   tinte per sei pezzi, e nessuno in colore-livello, senza tinte: sotto il velo
@@ -182,6 +189,12 @@
 #                   costi: il clic non ha una risposta
 #   predefinito     fra colore-livello e tinta-prima nessun pixel diverso nel ritaglio: senza tinte si torna ai colori
 #                   di prima
+#   tinte-mancanti  nella riga dei costi (COST_RECT) di tinte-mancanti almeno LACK_MIN pixel rossi (RED), quante tinte
+#                   mancano, e nessuno diverso da tinte-mancanti-cursore, che non ha il suggerimento: il suggerimento
+#                   non copre la riga (design M4 §21.4, punto 6), che c'e' anche con un oggetto sul cursore (punto 8).
+#                   Quanto e' alto il suggerimento lo decide il gioco: se cambiasse, i JUnit di StationLayout non lo
+#                   vedrebbero. Dove lo mette il gioco copre la fine della riga, 1200 pixel, e questo controllo
+#                   fallisce (provato una volta su 1.21.1-neoforge)
 #   preset-salva    nelle tre righe dei preset (PRESETS_RECT) almeno PRESET_MIN pixel lime in preset-salvato, tutti
 #                   dentro la prima (PRESET1_RECT), e nessuno in dipinto: "save" mette i colori del telaio nel suo
 #                   preset, e solo in quello
@@ -201,12 +214,13 @@
 # punto neutro in tutti e due gli scatti di un confronto nella schermata. Con tre eccezioni, che servono ai controlli:
 # kit-telaio viene 1,5 s dopo il clic del kit, con il messaggio ancora sulla barra delle azioni (sbiadisce solo nel suo
 # ultimo secondo) e finita l'attesa di 20 tick del kit, che si vede sul suo posto della barra degli oggetti; il
-# puntatore di tinta-prova, prova-secondario e preset-prova sta sul widget, e di quegli scatti si guardano solo il
-# ritaglio e la riga dei costi, dove il widget e il suo suggerimento non arrivano; e quattro riquadri vengono dalle
-# misure, non da una disposizione: FRAME_RECT, OFFHAND_RECT e HAND_RECT dalle differenze della prima variante misurata,
-# in kit-telaio, in seconda-mano e nella mano di kit-tuta (FRAME_RECT e HAND_RECT allargati di 8 pixel per lato, dentro
-# lo scatto), e NUMBER_RECT dal "1" di rotto, misurato sulle quattro varianti. Sulle altre varianti i controlli vogliono
-# gli stessi cambi negli stessi posti.
+# puntatore di tinta-prova, prova-secondario, tinte-mancanti, tinte-mancanti-cursore e preset-prova sta sul widget, e di
+# quegli scatti si guardano solo il ritaglio e la riga dei costi, dove il widget e il suo suggerimento non arrivano (per
+# la riga dei costi lo prova tinte-mancanti); e quattro riquadri vengono dalle misure, non da una disposizione:
+# FRAME_RECT, OFFHAND_RECT e HAND_RECT dalle differenze della prima variante misurata, in kit-telaio, in seconda-mano e
+# nella mano di kit-tuta (FRAME_RECT e HAND_RECT allargati di 8 pixel per lato, dentro lo scatto), e NUMBER_RECT dal "1"
+# di rotto, misurato sulle quattro varianti. Sulle altre varianti i controlli vogliono gli stessi cambi negli stessi
+# posti.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo); i suoni (il client non ha audio); il
 # consumo del kit sul telaio piazzato (al passo 9 la creativa non lo consuma), l'attesa fra due usi, il kit tenuto nella
@@ -214,13 +228,13 @@
 # altrove, il telaio bloccato di un altro e due giocatori sullo stesso telaio (li provano i test in mondo di
 # RepairKitGameTests e la checklist per il PC); "Repair" con tutti i pezzi scelti, le risposte not_needed, none_needed e
 # missing, l'ordine del pagamento e il cursore, il registro che rifiuta la scrittura (li provano i test in mondo di
-# RepairGameTests); le tinte che mancano o non bastano, l'ordine del loro pagamento, un colore che nessuna tinta fa,
-# "All" con pezzi gia' di quel colore, due giocatori con i loro preset, i preset in sola lettura (li provano i test in
-# mondo di PaintGameTests e PresetGameTests); la vernice sul pesante, che ha il secondario anche nelle gambe (il colore
-# in prova sull'anteprima lo guarda m4p2_shots.sh); un riavvio vero del server con gli stessi preset; i suggerimenti dei
-# widget e del kit, che si guardano e non si misurano; un materiale diverso nella config e la frazione cambiata; le
-# altre scale dell'interfaccia e il gioco in italiano. Sono nella checklist per il PC della parte,
-# docs/test-in-gioco/m4b-riparare-verniciare.md (design M4 §19.5 e §21.9).
+# RepairGameTests); il rifiuto del server quando le tinte mancano o non bastano, l'ordine del loro pagamento, un colore
+# che nessuna tinta fa, "All" con pezzi gia' di quel colore, due giocatori con i loro preset, i preset in sola lettura
+# (li provano i test in mondo di PaintGameTests e PresetGameTests); la vernice sul pesante, che ha il secondario anche
+# nelle gambe (il colore in prova sull'anteprima lo guarda m4p2_shots.sh); un riavvio vero del server con gli stessi
+# preset; i testi dei suggerimenti dei widget e del kit, che si guardano e non si misurano; un materiale diverso nella
+# config e la frazione cambiata; le altre scale dell'interfaccia e il gioco in italiano. Sono nella checklist per il PC
+# della parte, docs/test-in-gioco/m4b-riparare-verniciare.md (design M4 §19.5 e §21.9).
 #
 # Dura da quattro a cinque minuti: misurati 232-268 s su 1.21.1-neoforge e 1.20.1-forge, di cui 194-243 s l'esecuzione
 # di client_shot.sh. Le misure della riparazione e del kit sono uguali al pixel sulle quattro varianti, salvo i pixel
@@ -228,10 +242,10 @@
 # destra, il primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto
 # alle soglie, piu' sotto); quelle della vernice e dei preset lo sono su 1.21.1-neoforge e 1.20.1-forge.
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, venti controlli tutti
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventuno controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
-# solo se ci sono tutti e diciannove gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i
+# solo se ci sono tutti e ventuno gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i
 # controlli sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non
 # vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata in fondo al controllo
 # dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2:
@@ -321,17 +335,20 @@ LIME_RECT=24x20+466+214
 PRESETS_RECT=144x88+534+346
 PRESET1_RECT=144x16+534+346
 PRESET3_RECT=144x16+534+418
-# I colori della barra della durata, RRGGBB: integro e danneggiato; e il bianco del numero del riquadro del materiale.
+# I colori della barra della durata, RRGGBB: integro e danneggiato; il bianco del numero del riquadro del materiale; e
+# il rosso di cio' che non basta, nella riga dei costi.
 GREEN=55FF55
 YELLOW=FFFF55
 WHITE=FFFFFF
+RED=FF5555
 # Le tinte (design M4 §21.2): la lime che dipinge, com'e' nella tavolozza e nei preset, sulla tuta dell'anteprima e sul
-# telaio nel mondo, di giorno (il colore piu' frequente delle sue piastre), e il blu del preset che il mondo ha gia'
-# all'inizio.
+# telaio nel mondo, di giorno (il colore piu' frequente delle sue piastre), e il blu e il ciano, primario e secondario
+# del preset che il mondo ha gia' all'inizio.
 LIME=80C71F
 LIME_ON_SUIT=538214
 LIME_IN_WORLD=497211
 BLUE=3C44AA
+CYAN=169C9C
 
 # --- il file dei preset ---------------------------------------------------------------------------------------------
 # Quello con cui nasce il mondo, che la sequenza scrive nella cartella, e quello che client_shot.sh ci riporta alla fine
@@ -400,6 +417,9 @@ SECONDARY_MIN=1960
 # (misurati 1060, nel riquadro 190x34+524+450: "Lime Dye" e "Cost: 6, you have 6"). Una riga sola e' alta al piu' 16.
 COST_MIN=530
 COST_HEIGHT_MIN=30
+# I pixel rossi della riga dei costi quando le tinte non bastano: tinte-mancanti (misurati 840, nel riquadro
+# 210x16+524+468: "Dyes: 10, you lack 10").
+LACK_MIN=420
 # I pixel del colore di un preset salvato con lo stesso primario sui sei pezzi: preset-salva e preset-file (misurati
 # 960, nel riquadro largo 130 e alto 16: sei caselle di 10x16, una ogni due).
 PRESET_MIN=480
@@ -490,8 +510,13 @@ steps=(
     "@clic 478 224" "@attendi 1" "$LIME_GONE" "$NEUTRAL" "@attendi 1" "@scatto dipinto"
     # 16. "salva" del preset 1
     "@clic 748 354" "$NEUTRAL" "@attendi 1" "@scatto preset-salvato"
-    # 17. il colore del livello, gratis
+    # 17. il colore del livello, gratis; poi, senza tinte, il puntatore su "applica" del preset 3, prima con il cursore
+    # vuoto e poi con una farina d'ossa, che "clear" non troverebbe altrove
     "@clic 564 236" "$NEUTRAL" "@attendi 1" "@scatto colore-livello"
+    "@punta 704 426" "@attendi 1" "@scatto tinte-mancanti"
+    "item replace entity $u hotbar.1 with minecraft:bone_meal 1" "@attendi 1" "@clic 232 470" "@attendi 1"
+    "execute unless data entity $u Inventory[{Slot:1b}]" "@punta 704 426" "@attendi 1"
+    "@scatto tinte-mancanti-cursore" "clear $u minecraft:bone_meal"
     # 18. altre sei lime, e il puntatore su "applica" del preset 1, senza cliccare: il server ne ha ancora sei
     "$LIME_SIX" "$LIME_THERE" "@attendi 2" "@punta 704 354" "@attendi 1" "@scatto preset-prova"
     "$LIME_COUNT" "$LIME_STILL"
@@ -506,14 +531,15 @@ steps=(
     "tp $u 0.5 -60 -5.5 0 15"
 )
 shots=(rotto riparato tutto chiusa kit-prima kit-telaio kit-telaio-dopo tuta-prima tuta-kit tinta-prima tinta-prova
-    tinta-via prova-secondario dipinto preset-salvato colore-livello preset-prova preset-applicato dipinto-nel-mondo)
+    tinta-via prova-secondario dipinto preset-salvato colore-livello tinte-mancanti tinte-mancanti-cursore preset-prova
+    preset-applicato dipinto-nel-mondo)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4b"
     fresh "$out" "${shots[@]}"
     mkdir -p "$out" || { echo "ERRORE: non riesco a creare la cartella $out" >&2; exit 2; }
-    python3 -I "$here/preset_file.py" write "$PRESET_START" "$variant" "$u" "3:$BLUE/-" || exit 2
+    python3 -I "$here/preset_file.py" write "$PRESET_START" "$variant" "$u" "3:$BLUE/$CYAN" || exit 2
     EXO_SHOT_PRESET_FILE=$PRESET_START run_shots "" "$out" "${steps[@]}"
 else
     logs_read "" "$out"
@@ -535,6 +561,7 @@ checks() {
     local plain="$out/tinta-prima.png" trial="$out/tinta-prova.png" away="$out/tinta-via.png"
     local secondary="$out/prova-secondario.png" painted="$out/dipinto.png" saved="$out/preset-salvato.png"
     local tier="$out/colore-livello.png" preset_trial="$out/preset-prova.png" applied="$out/preset-applicato.png"
+    local lacking="$out/tinte-mancanti.png" lacking_held="$out/tinte-mancanti-cursore.png"
     local world="$out/dipinto-nel-mondo.png" start end
 
     m1=$(take_measure colore "$broken" "$GREEN" "$BAR_RECT")
@@ -675,6 +702,14 @@ checks() {
     verdict predefinito "$good" "colore-livello contro tinta-prima $m1" \
         "0 pixel in $CLIP_RECT: con zero tinte il telaio torna quello di prima della vernice"
 
+    m1=$(take_measure colore "$lacking" "$RED" "$COST_RECT")
+    m2=$(take_measure differenza "$lacking" "$lacking_held" "$COST_RECT")
+    good=1
+    [ "$(val "$m1" colore)" -ge "$LACK_MIN" ] && [ "$(val "$m2" pixel)" -eq 0 ] && good=0
+    want="in $COST_RECT rosso $RED >= $LACK_MIN, quante tinte mancano, e 0 pixel fra i due scatti: il suggerimento non"
+    want+=" copre la riga dei costi, che c'e' anche con un oggetto sul cursore"
+    verdict tinte-mancanti "$good" "tinte-mancanti $m1; contro tinte-mancanti-cursore $m2" "$want"
+
     m1=$(take_measure colore "$saved" "$LIME" "$PRESETS_RECT")
     m2=$(take_measure colore "$painted" "$LIME" "$PRESETS_RECT")
     box "$m1"
@@ -715,5 +750,5 @@ checks() {
 }
 
 want_shots "$out" "" "${shots[@]}"
-run_checks checks 20
+run_checks checks 21
 finish "$out"
