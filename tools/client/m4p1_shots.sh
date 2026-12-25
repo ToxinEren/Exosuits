@@ -240,7 +240,9 @@
 #                 CROUCH_RECT. Rifiuta anche un pilota che arretra dalla parte sbagliata, davanti al busto
 #                 (65x80+448+274), e uno che non si disegna (nessun pixel), che da dietro non si vedono. Un pilota che
 #                 scende e non arretra puo' passare: e' largo da 54 a 66 pixel, secondo la skin e l'oscillazione delle
-#                 braccia, e a 54 sta ancora entro ROW_TOL [calcolo]; lo ferma PilotPoseTest
+#                 braccia, e a 54 sta ancora entro ROW_TOL [calcolo]; lo ferma PilotPoseTest. Da dietro passa anche un
+#                 pilota rimasto in piedi, se Maiusc si perde in quella sola vista, perche' in piedi da dietro non si
+#                 vede comunque: che la tuta sia china si guarda in china-retro
 # I controlli del braccio in prima persona, con i nomi di m3d_shots.sh e gli aiuti di measure_lib.sh che le due sequenze
 # condividono (design M3 §13 e design exoframe pesante §10.4), sugli scatti dei passi 8 e 9 e dell'esecuzione B; il
 # braccio in prima persona non oscilla da fermo, quindi due scatti si confrontano anche dove c'e' il braccio:
@@ -334,15 +336,16 @@
 # torso (il torso chiuso, nessun pezzo del pilota fuori), china-fronte e china-retro (la tuta china, il pilota nella
 # finestra e nessuna testa sopra il collo), braccio-pesante (il pugno intero in basso a destra, accanto
 # alla barra), mappa (le due braccia ai lati della mappa), pugno-* (la spada e il piccone nei pugni, da dietro, di
-# fronte e di tre quarti), china-pugno e china-oggi (spada e piccone nei pugni come in piedi, nel pesante e nel telaio
-# di oggi accovacciati) e mancino/braccio-mancino (lo specchio di braccio-pesante). Le regole degli scatti misurati
+# fronte e di tre quarti), china-pugno (il pesante accovacciato, con spada e piccone nei pugni come in pugno-piccone),
+# china-oggi (il telaio di oggi accovacciato: spada e piccone escono dal fondo degli avambracci, che coprono quasi tutti
+# i pugni) e mancino/braccio-mancino (lo specchio di braccio-pesante). Le regole degli scatti misurati
 # (tools/client/README.md): il primo almeno 12 s dopo il primo passo; nessun "gamemode"; 3 s dopo che cambia
 # l'oggetto in mano, e nessun oggetto che sblocca ricette prima di uno scatto misurato (la mappa non ne sblocca; spada
 # e piccone, dati dopo l'ultimo scatto misurato, solo in quelli del passo 10); le viste da osservatore e in terza
 # persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella; le viste del
 # braccio in prima persona con l'interfaccia visibile, perche' con F1 il gioco non disegna la mano. Nella
-# scatola buia l'interfaccia resta visibile perche' lo scatto abbia piu' colori: client_shot.sh ne vuole almeno 64, o
-# lo rifiuta come schermo vuoto; cella-buio ne ha 423, e 173 fuori dalla barra degli oggetti, dalla mano vuota e dal
+# scatola buia l'interfaccia resta visibile: e' un margine, perche' client_shot.sh rifiuta come schermo vuoto uno scatto
+# con meno di 64 colori, e cella-buio ne ha 423, 173 anche fuori dalla barra degli oggetti, dalla mano vuota e dal
 # mirino. Nessuno dei loro pixel e' rosso lampada al buio, e cella-giorno, dove si guarda solo CELL_RECT, ha la stessa
 # interfaccia, cosi' i due scatti si confrontano.
 #

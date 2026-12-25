@@ -61,8 +61,9 @@
 # accanto a B integro), buio-* e occhi-buio (quanto spiccano le sue luci: la cella dietro le lamelle della schiena, gli
 # occhi nella fessura dell'elmo, le spie di A).
 # Le regole degli scatti misurati (tools/client/README.md): il primo piu' di 12 s dopo il primo passo; al buio
-# l'interfaccia resta visibile, perche' client_shot.sh rifiuta uno scatto con meno di 64 colori, e non copre nessuna
-# luce; nessuno scatto misurato di giorno dopo la scatola, perche' la vignetta del buio impiega 20 s a sparire.
+# l'interfaccia resta visibile, e non copre nessuna luce. E' un margine: client_shot.sh rifiuta uno scatto con meno di
+# 64 colori, e questi ne hanno piu' di 200 anche fuori dall'interfaccia. Nessuno scatto misurato di giorno dopo la
+# scatola, perche' la vignetta del buio impiega 20 s a sparire.
 #
 # Non prova: che i file della grafica siano giusti, perche' il riferimento li legge (li provano i JUnit e
 # tools/check_art.sh); quale di due facce sullo stesso piano si veda; gli stati visivi 1 e 2; una tuta indossata, che si
@@ -121,12 +122,13 @@ EYES="-1.5 -57 26.5 0 0"
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # I pixel sbagliati ammessi in una vista della fila (design exoframe pesante §14.9). Sono arrotondamenti: la scheda
-# mette i vertici su una griglia di 1/256 di pixel e la distanza in 24 bit, e un pixel con il centro su uno spigolo puo'
-# prendere il colore della faccia accanto, del texel appena fuori dalla toppa o di cio' che sta dietro. Su
-# 1.21.1-neoforge sono 15 davanti e 23 dietro, su 1.20.1-forge 16 e 24, sparsi sugli spigoli delle quattro tute e mai
-# uno accanto all'altro; calcolati, con gli arrotondamenti che cadono in altro modo, al piu' 30. Oltre 30 non si va: gli
-# occhi di C accesi, di giorno, ne danno 35 su 1.21.1-neoforge, e fronte li deve vedere. Un solo cubo del telaio girato
-# dalla parte sbagliata ne da' almeno 143. Un gruppo, o un pixel dentro una faccia, e' un difetto.
+# mette i vertici su una griglia di 1/256 di pixel e la distanza in 24 bit, e un pixel con il centro su uno spigolo, o
+# dove due facce si incrociano (in retro 189;381 e 770;381), puo' prendere il colore della faccia accanto, del texel
+# appena fuori dalla toppa o di cio' che sta dietro. Su 1.21.1-neoforge sono 15 davanti e 23 dietro, su 1.20.1-forge 16
+# e 24, sparsi sulle quattro tute e mai uno accanto all'altro; calcolati con gli arrotondamenti che cadono in altro
+# modo, in 200 prove per vista al piu' 30. Oltre 30 non si va: gli occhi di C accesi, di giorno, ne danno 35 su
+# 1.21.1-neoforge, e fronte li deve vedere. Un solo cubo del telaio girato dalla parte sbagliata ne da' almeno 143. Un
+# gruppo, o un pixel dentro una faccia e lontano da dove ne incrocia un'altra, e' un difetto.
 REF_MAX=30
 # I pixel della fila nel riferimento, almeno: la meta', arrotondata per difetto alla decina, dei 99980 davanti e dei
 # 96592 dietro.

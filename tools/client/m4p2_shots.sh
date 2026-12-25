@@ -40,7 +40,8 @@
 #                  mezzo un clic destro con una cella carica in mano gliela monta; acceso-buio; pareti e tetto via
 #                  (il pavimento resta) e, 20 s dopo, acceso-giorno: la vignetta del gioco, che al buio scurisce i bordi
 #                  dello schermo, segue la luce dell'1 % a tick, e dopo 8 s ne resta un quinto. L'interfaccia resta
-#                  visibile perche' nella scatola buia lo scatto abbia piu' colori (client_shot.sh ne vuole almeno 64)
+#                  visibile: e' un margine, perche' client_shot.sh rifiuta uno scatto con meno di 64 colori, e
+#                  spento-buio ne ha 341, 128 anche fuori dall'interfaccia
 #   6. sulla       la stazione posata dall'oggetto in B, come in m4a_shots.sh; in piedi su una pietra dietro di lei,
 #      stazione    con l'oggetto del pesante in mano, un clic destro da accovacciati sulla faccia di sopra della
 #                  principale lo posa la' sopra (in piedi il clic la aprirebbe); scatto pesante-sulla-stazione, dal
