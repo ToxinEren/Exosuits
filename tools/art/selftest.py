@@ -59,7 +59,10 @@ servono, senza dipingere, che costa secondi:
  33. il pilota sollevato di meno e di piu', e un cubo ruotato che gli entra nel braccio solo con uno spigolo;
  34. la testa della tuta che si china di 25 e di 32 gradi: a 20, il massimo nel gioco, il pilota e' ancora libero;
  35. le facce sovrapposte che si vedono (heavy_design/surfaces.py): lastre a filo con altre, anche larghe 0,01, cubi
-     ruotati uno nell'altro, un cubo dritto contro uno ruotato, una piastra in meno che ne scopre due;
+     ruotati uno nell'altro, un cubo dritto contro uno ruotato, a destra o a sinistra, una sbarra in croce con la sua
+     copia specchiata, una piastra in meno che ne scopre due; e le facce che non si disegnano: a un cubo con la copia
+     uno messo da un lato solo non ne toglie nessuna, e una decalcomania o un cubo ruotato con una faccia sola restano
+     con quella;
  36. la tuta aperta: senza il pavimento dell'abitacolo, la cintura o una fetta della corazza, e senza tappare le due
      aperture che hanno un nome;
  37. il telaio staccato: un cubo, una catena di quattro, un braccio, tutte le rotazioni con il segno opposto, due cubi
@@ -792,6 +795,14 @@ def named(name):
     return lambda cube: cube.name == name
 
 
+def find(cubes, name):
+    """Il primo dei cubi con quel nome, che nel modello deve esserci."""
+    cube = next(filter(named(name), cubes), None)
+    if cube is None:
+        raise Premise(f'nel pesante non c\'e\' piu\' il cubo "{name}"')
+    return cube
+
+
 def changed(cubes, which, change):
     """L'elenco dei cubi, con quelli scelti da `which` cambiati da `change` in una copia: gli altri casi della prova
     li trovano com'erano."""
@@ -954,23 +965,26 @@ def heavy_head_tilt():
         ('di 32', checks.tilted_head(head, 32), 1, '"neck"', '32', 'pilota (head)'))
 
 
-@case('35. facce sovrapposte del pesante che si vedono, anche di cubi ruotati')
+@case('35. facce sovrapposte del pesante che si vedono, anche di cubi ruotati, e facce tolte anche dove si vedono')
 def heavy_overlaps():
-    from heavy_design.shapes import Cube, Model as Heavy
+    from heavy_design.shapes import FACE_AXES, MIRROR_FACES, Cube, Model as Heavy, mirror_box
     from heavy_design.surfaces import cull, overlaps
     cubes = [c for c in heavy_model().cubes if c.group in ('head', 'body')]
     body = [c for c in cubes if c.group == 'body']
     frame = [c for c in body if c.zone == 'frame']
-    cylinder = next(filter(named('back cylinder'), frame), None)
-    if not cylinder:
-        raise Premise('nel pesante non c\'e\' piu\' il cubo "back cylinder"')
+    cylinder = find(frame, 'back cylinder')
     center, angle = cylinder.pivot, cylinder.rotation[2]
 
-    def found(cubes, *box, **turn):
+    def culled(cubes, *box, **more):
         m = Heavy()
-        m.cubes = cubes + ([Cube('body', *box, 'f_dark', name='selftest', **turn)] if box else [])
+        m.cubes = list(cubes)
+        if box:
+            m.box('body', *box, 'f_dark', name='selftest', **more)
         cull(m)
-        return overlaps(m)
+        return m
+
+    def found(cubes, *box, **more):
+        return overlaps(culled(cubes, *box, **more))
 
     def slab(x):
         return found(body, 'p2', (x, 19.5, -5), (1, 20.5, -4))
@@ -979,7 +993,27 @@ def heavy_overlaps():
         lo, hi = (tuple(v + d * side / 2 for v in center) for d in (-1, 1))
         return found(frame, 'frame', lo, hi, rotation=(0, 0, angle + more), pivot=center)
 
-    both = '"selftest"', '"back cylinder"'
+    def bare(name, face, **more):
+        # un cubo appoggiato a destra contro quella faccia: chi non ce l'ha piu', fra il cubo con quel nome e la sua
+        # copia, che ha quella specchiata
+        cube = find(frame, name)
+        axis, lo, hi = FACE_AXES[face][0], list(cube.lo), list(cube.hi)
+        lo[axis], hi[axis] = hi[axis], hi[axis] + 0.5
+        wanted = {name: face, name + '*': MIRROR_FACES.get(face, face)}
+        return [f'"{c.name}" senza la faccia {wanted[c.name]}' for c in culled(frame, 'frame', lo, hi, **more).cubes
+                if c.name in wanted and wanted[c.name] not in c.faces]
+
+    def regrown(zone, **turn):
+        # un cubo con sym a cui si lascia la sola faccia east: chi non ha piu' quella sola, che nella copia e' west
+        m = Heavy()
+        m.box('body', zone, (1, 0, 0), (2, 1, 1), 'f_dark', sym=True, name='selftest', **turn).faces = {'east'}
+        cull(m)
+        return [f'"{c.name}" con le facce {", ".join(sorted(c.faces))}' for c in m.cubes
+                if c.faces != {'west' if c.mirror_of else 'east'}]
+
+    both, left = ('"selftest"', '"back cylinder"'), '"back cylinder*"'
+    plate = (3.5, 21.5, 4), (4.5, 22.5, 4.5)
+    cover = Cube('body', 'frame', (3.5, 21.5, 4.5), (4.5, 22.5, 5), 'f_dark', name='cover')
     return verdict(
         ('senza difetto', found(cubes), 0),
         ('una lastra a filo con il petto', slab(-1), 2, '"selftest"', '"pectoral bulge'),
@@ -989,9 +1023,20 @@ def heavy_overlaps():
         ('di 90 gradi in piu\'', twin(0.75, 90), 4, *both),
         ('di 180', twin(0.75, 180), 4, *both),
         ('piu\' piccolo del cilindro', twin(0.625, 0), 0),
-        ('un cubo dritto a filo con il capo del cilindro', found(frame, 'frame', (3.5, 21.5, 4), (4.5, 22.5, 4.5)), 1,
-         *both),
-        ('senza "barrel 23.5 M"', found(without(cubes, 'barrel 23.5 M')), 1, 'si vedono'))
+        ('un cubo dritto a filo con il capo del cilindro', found(frame, 'frame', *plate), 1, *both),
+        ('lo stesso a sinistra', found(frame, 'frame', *mirror_box(*plate)), 1, '"selftest"', left),
+        ('uno per lato, e quello di destra coperto', found([*frame, cover], 'frame', *plate, sym=True), 1,
+         '"selftest*"', left),
+        # non di 45 gradi: le due sbarre sarebbero perpendicolari, e le vedrebbe gia' parallel_overlaps()
+        ('una sbarra in croce con la sua copia', found(body, 'p2', (-1.25, 17.75, 4.25), (1.75, 18.25, 4.75), sym=True,
+                                                       rotation=(0, 0, 30), pivot=(0.25, 18, 4.5)), 2, '"selftest"',
+         '"selftest*"'),
+        ('senza "barrel 23.5 M"', found(without(cubes, 'barrel 23.5 M')), 1, 'si vedono'),
+        ('un coperchio sul solo pomello di destra', bare('antenna knob', 'up'), 0),
+        ('uno per lato', bare('antenna knob', 'up', sym=True), 2, '"antenna knob'),
+        ('un cubo contro la sola spalla destra', bare('shoulder socket', 'east'), 0),
+        ('una decalcomania con sym e una faccia sola', regrown('decal'), 0),
+        ('un cubo ruotato con sym e una faccia sola', regrown('frame', rotation=(0, 0, 30), pivot=(1.5, 0.5, 0.5)), 0))
 
 
 @case('36. il pesante aperto: una piastra in meno, o le aperture con un nome non tappate')

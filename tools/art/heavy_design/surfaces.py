@@ -35,19 +35,24 @@ def hidden(cube, face, others):
 
 
 def cull(model):
-    """Lascia a ogni cubo dritto le sole facce che si possono vedere. Una faccia del telaio la nasconde solo il telaio
-    dello stesso osso, che c'e' sempre; una di un pezzo anche gli altri cubi del suo pezzo. I cubi ruotati e le
-    decalcomanie tengono le loro facce, le copie specchiate prendono quelle del loro cubo. Riparte ogni volta dalle
-    sei facce: chi aggiunge o toglie un cubo la richiama."""
+    """Toglie ai cubi dritti le facce che non si possono vedere. Una faccia del telaio la nasconde solo il telaio dello
+    stesso osso, che c'e' sempre; una di un pezzo anche gli altri cubi del suo pezzo. Un cubo e la sua copia specchiata
+    hanno le stesse facce, perche' hanno gli stessi texel: una cade solo se e' nascosta da tutti e due i lati, cosi' un
+    cubo messo da un lato solo non apre un buco dall'altro. I cubi ruotati e le decalcomanie tengono le facce che hanno,
+    e le loro copie le stesse. Riparte ogni volta dalle sei facce: chi aggiunge o toglie un cubo la richiama."""
     for cube in model.cubes:
-        if cube.zone == 'decal' or cube.mirror_of is not None or cube.rotation:
+        if cube.zone == 'decal' or cube.rotation:
             continue
         others = [c for c in model.cubes if c.group == cube.group and c is not cube and not c.rotation
                   and (c.zone == 'frame' if cube.zone == 'frame' else c.zone != 'decal')]
         cube.faces = {face for face in FACES if not hidden(cube, face, others)}
     for cube in model.cubes:
-        if cube.mirror_of is not None:
-            cube.faces = {MIRROR_FACES.get(face, face) for face in cube.mirror_of.faces}
+        original = cube.mirror_of
+        if original is None:
+            continue
+        if cube.zone != 'decal' and not cube.rotation:
+            original.faces |= {MIRROR_FACES.get(face, face) for face in cube.faces}
+        cube.faces = {MIRROR_FACES.get(face, face) for face in original.faces}
 
 
 def turn_axis(cube):
@@ -146,15 +151,17 @@ def straight_overlaps(model):
 
 def end_overlaps(model):
     """Le coppie fra le due facce che un cubo ruotato tiene dritte, quelle perpendicolari al suo asse, e le facce
-    parallele degli altri cubi, dritti o ruotati attorno allo stesso asse."""
+    parallele degli altri cubi, dritti o ruotati attorno allo stesso asse. Le copie specchiate si guardano come gli
+    altri: un cubo messo da un lato solo puo' essere a filo con la copia, o coprire soltanto l'originale, e un cubo che
+    passa da x 0 incrocia la sua."""
     found = []
     for a in model.cubes:
-        if not a.rotation or a.mirror_of is not None:
+        if not a.rotation:
             continue
         axis = turn_axis(a)
         box = bounds(a)
         for b in model.cubes:
-            if b is a or b.mirror_of is a or b.zone == 'decal' or (b.rotation and turn_axis(b) != axis):
+            if b is a or b.zone == 'decal' or (b.rotation and turn_axis(b) != axis):
                 continue
             for sign in (-1, 1):
                 plane = side(a, axis, sign)
@@ -195,7 +202,8 @@ def parallel_overlaps(model):
 
 def overlaps(model):
     """Le facce sovrapposte che si vedono, un messaggio per coppia di facce: nessuno se il modello va bene. Dei cubi
-    dritti guarda quelle lasciate da cull(). Di due cubi ruotati i rilevatori trovano i capi piu' volte: contano una."""
+    dritti guarda quelle lasciate da cull(). Di due cubi ruotati i rilevatori trovano i capi piu' volte: contano una. Lo
+    stesso difetto su un cubo e sulla sua copia specchiata conta due."""
     found = {}
     for a, b, axis, sign in straight_overlaps(model) + end_overlaps(model) + parallel_overlaps(model):
         where = f'{"+" if sign > 0 else "-"}{"xyz"[axis]}' + (' prima di ruotare il primo' if a.rotation else '')
