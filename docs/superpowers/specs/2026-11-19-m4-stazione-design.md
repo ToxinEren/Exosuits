@@ -333,7 +333,7 @@ Nessun pacchetto C2S nuovo: la regola 5 non cambia e `module_toggle` resta di M5
 | config | `config/redstone_exoframes.json`, sezione nuova `station` | — | un jar della milestone 3 ignora la sezione (le chiavi in più si ignorano, DEC-32) |
 
 - **Perché i preset in un file loro** (D4): una sezione nuova dentro il registro la perderebbe in silenzio il primo salvataggio di un jar più vecchio (riscrive solo le sezioni che conosce), e alzare lo schema metterebbe tutti i telai in sola lettura per quel jar [ricognizione della piattaforma §8]. Cucitura nuova `compat/PresetAccess` (`Compat.presets()`), con `PresetAccessImpl` e `PresetSavedData` in `compat/impl/` (`save` e `computeIfAbsent` cambiano firma fra le versioni). Quando scrivere lo dice il gioco (`setDirty`); come scrivere lo fa `compat/impl/RegistryFile`, come per il registro: file temporaneo, copia precedente, spostamento in un colpo. La voce di un giocatore è immutabile e la mappa si sostituisce intera a ogni cambio, perché la vista confronta i preset per uguaglianza (§21.5). Un crash può perdere gli ultimi preset salvati dopo il salvataggio automatico: accettato, sono preferenze e non oggetti (scelta del costruttore).
-- **File dei preset illeggibile** (scelta del controllo). Se il gioco non riesce a leggere un dato salvato scrive "Error loading saved data", ne crea uno vuoto e al primo cambio sovrascrive il file [javap: `readSavedData` cattura l'eccezione su 1.20.1 e 1.21.1]: i preset di tutti i giocatori sparirebbero in silenzio. Quindi, nel ramo che crea il dato, se il file esiste già: prima vale la copia precedente; se non si legge neanche quella, il file rovinato si mette da parte e si riparte da preset vuoti e scrivibili; se non si riesce a metterlo da parte, sola lettura, come per uno `schema` più nuovo (§5.10). Un ERROR una volta, con il nome della copia (§21.5). Test in mondo con il file rovinato e la riga ERROR prevista nel log.
+- **File dei preset illeggibile** (scelta del controllo). Se il gioco non riesce a leggere un dato salvato scrive "Error loading saved data", ne crea uno vuoto e al primo cambio sovrascrive il file [javap: `readSavedData` cattura l'eccezione su 1.20.1 e 1.21.1]: i preset di tutti i giocatori sparirebbero in silenzio. Quindi, nel ramo che crea il dato, se il file esiste già: prima vale la copia precedente; se non si legge neanche quella, il file rovinato si mette da parte e si riparte da preset vuoti e scrivibili; se non si riesce a metterlo da parte, o a spostarlo quando la copia è buona, sola lettura, come per uno `schema` più nuovo (§5.10). I casi, uno per uno, e la riga ERROR, che esce una volta: §21.5, punto 7. Test in mondo con il file rovinato e la riga ERROR prevista nel log.
 - **La regola dello schema** (D1, come la decide chi coordina): resta quella di oggi, chi aggiunge un livello, uno slot o un id di modulo alza lo `schema` del registro (RP-10, COMPAT "Limiti noti"); M4 non ne aggiunge, quindi non lo alza (D4).
 - **Il file delle preferenze del client** (D4): `config/redstone_exoframes-client.json`, nella cartella di config della piattaforma, oggetto JSON `{"version": 1, "hudHidden": false, "vignette": true}`; letto una volta all'avvio del client (`configfile/ClientPrefsFile`, Java e Gson come `ConfigFile`, con JUnit). Lo scrive il client a ogni cambio fatto con H o con il tasto della vignetta: tutto il file in un temporaneo della stessa cartella, poi spostato al suo posto in un colpo, tenendo le chiavi che non conosce (quelle di una versione più nuova restano). File assente: HUD visibile e vignetta accesa, e il file nasce al primo cambio. Illeggibile, non JSON o con tipi sbagliati: i predefiniti, un WARN con il nome del file, e il primo cambio lo sostituisce con uno valido (il WARN lo dice). Chiave assente: il suo predefinito, in silenzio. A differenza della config della mod, questo file la mod lo riscrive: è uno stato del client, non una configurazione scritta a mano.
 
@@ -429,7 +429,7 @@ La stazione non aggiunge eccezioni a "nulla si perde e nulla si duplica": nel bl
 | un telaio senza pezzi | nulla si dipinge e nulla si salva; "applica" è spento | test in mondo |
 | un pezzo rotto | si dipinge come gli altri e resta rotto | test in mondo |
 | uscire o morire subito dopo un clic che dipinge | il clic vale intero o per niente: colori e tinte cambiano nella stessa chiamata; un preset appena salvato arriva nel file con il salvataggio dopo (§21.5) | codice della 4b-1 |
-| tastiera e narratore | la schermata si usa solo con il mouse: limite dichiarato in `docs/compat.md` | — |
+| tastiera e narratore | la schermata si usa solo con il mouse: limite da dichiarare in `docs/compat.md` con la 4b-2 | — |
 
 ### 5.19 Prove
 
@@ -1003,17 +1003,18 @@ Con questo pezzo si chiude la riga 4b di §6.
 
 **L'ordine dei task** (il piano lo fissa):
 
-1. gli strumenti, senza codice del gioco: lo script del server dedicato in `tools/server/`, e in un commit suo la soglia del magenta a 0,30 (§21.9). È il cancello: senza la soglia nuova, dal primo commit con la tavolozza cadono quattro controlli;
-2. le due chiavi di config, `DyePalette`, `PaintRegion`, `PaintRegions`, `Colors`, `PaintPlan`;
+1. gli strumenti, senza codice del gioco: lo script del server dedicato in `tools/server/`; in un commit suo la soglia del magenta a 0,30 (§21.9); un file dei preset preparato, messo nel mondo prima dell'avvio, che il gioco non deve toccare. È il cancello: senza la soglia nuova, dal primo commit con la tavolozza cadono quattro controlli;
+2. le due chiavi di config e tutto il core: `DyePalette`, `PaintRegion`, `PaintRegions`, `Colors`, `ColorPreset`, `PaintPlan`;
 3. il conto delle tinte (`Payment.countBy`, `DyeStacks`) e `PaintInfo` nella vista e nel codec, con i tre preset ancora vuoti;
 4. dipingere sul server (i numeri 32-48 e 64-80), il suono, i testi, `PaintGameTests`;
-5. nella schermata le regioni, la tavolozza, il predefinito, il colore in prova e la riga dei costi; si chiude con una corsa nel client vero che fa vedere il colore in prova;
-6. `ColorPreset`, `PaintPlan.preset` e il file dei preset con la sua cucitura;
-7. salvare e applicare sul server (i numeri 96-98 e 100-102), i preset nella vista, `PresetGameTests`;
-8. le tre righe dei preset nella schermata;
-9. le sequenze (§21.9);
-10. le corse sulle quattro varianti, i server dedicati, gli scatti di riferimento;
-11. checklist, `README.md`, `docs/compat.md`, `docs/arte/README.md`, `tools/client/README.md`, i riporti nel design.
+5. le regole pure della schermata (`StationTarget`, `StationPaintRules`);
+6. nella schermata le regioni, la tavolozza, il predefinito, il colore in prova e la riga dei costi; si chiude con `m4a_shots.sh` e con una corsa breve nel client vero che fa vedere il colore in prova, con i passi che poi la sequenza riprende;
+7. il file dei preset con la sua cucitura, e i tre test in mondo sul file con le loro righe in `tools/log_allowlist.txt`: ogni riga vuole un numero esatto, quindi nasce con il test che la provoca;
+8. salvare e applicare sul server (i numeri 96-98 e 100-102), i preset nella vista, gli altri test di `PresetGameTests`;
+9. le tre righe dei preset nella schermata, con la stessa corsa breve allungata;
+10. le sequenze (§21.9);
+11. le corse sulle quattro varianti, i server dedicati, gli scatti di riferimento;
+12. checklist, `README.md`, `docs/compat.md`, `docs/arte/README.md`, `tools/client/README.md`, i riporti nel design.
 
 ### 21.2 Che cosa non tornava
 
@@ -1060,9 +1061,9 @@ Caso per caso, con esito, testo, suono e prezzo: `server.md` §3.4 e `design.md`
 ### 21.4 La schermata
 
 1. **Le regioni** (`REGIONE_*`, 81,73 e 145,73). Etichette centrate come quella di "Repair". Si apre su Primary, e la regione resta la stessa finché la schermata è aperta, anche quando il gioco richiama `init()`. Con "All", "Secondary" è acceso se almeno un pezzo montato ce l'ha. Se nessun pezzo scelto ce l'ha è spento, con il suggerimento "Legs have no secondary color on this exoframe", e si mostra e si usa Primary; Secondary torna da sé con il primo pezzo che ce l'ha. Quindi per una gamba del telaio di oggi il client manda 32-48, mai 64-80.
-2. **La tavolozza.** La tinta i sta in 81 + 14·(i mod 8), 88 + 12·(i div 8), 12x10: il colore pieno, la cornice `TINTA`, il velo `TINTA_SPENTA` se le tinte non bastano per tutto il clic, l'anello `TINTA_SOPRA` sotto il mouse, un pixel fuori. La zona del mouse è quella dell'anello, 14x12, per il clic e per la prova: le zone si toccano, così fra una tinta e l'altra la tuta non lampeggia. In creativa e con il costo a 0 nessuna ha il velo. Una tinta già su tutte le regioni scelte resta accesa, e il clic non manda nulla.
-3. **Il predefinito** (193,88). Il primario del livello in 194,89-206,99 e il secondario in 194,100-206,109, poi `PREDEFINITO`, e `PREDEFINITO_SOPRA` in 192,87 sotto il mouse. Il livello è quello del pezzo scelto; con "All" quello del primo pezzo montato nell'ordine di `PieceSlot`; senza pezzi il Rottame (oggi i colori sono gli stessi per ogni livello). Il clic riporta al colore del livello la sola regione attiva, senza conferma; se è già così non manda nulla.
-4. **La cella, uno slot vuoto, "All" senza pezzi.** Regioni, tavolozza e predefinito spenti anche in creativa; nessun colore in prova, nessun costo, nessun suggerimento.
+2. **La tavolozza.** La tinta i sta in 81 + 14·(i mod 8), 88 + 12·(i div 8), 12x10: il colore pieno, la cornice `TINTA`, il velo `TINTA_SPENTA` se le tinte non bastano per tutto il clic, l'anello `TINTA_SOPRA` sotto il mouse, un pixel fuori. La zona del mouse è quella dell'anello, 14x12, per il clic e per la prova: le zone si toccano, così fra una tinta e l'altra la tuta non lampeggia. In creativa e con il costo a 0 nessuna ha il velo. Con il velo il clic non manda nulla, come ogni widget spento (§19.4, scelta 4): "You need: 6 × Black Dye" si legge solo se la vista era in ritardo. Una tinta già su tutte le regioni scelte resta accesa, e il clic non manda nulla.
+3. **Il predefinito** (193,88). Il primario del livello in 194,89-206,99 e il secondario in 194,100-206,109, poi `PREDEFINITO`, e `PREDEFINITO_SOPRA` in 192,87 sotto il mouse. La zona del mouse è quella dell'anello, 192,87-208,111, per il clic e per la prova: tocca quella dell'ultima colonna della tavolozza. Il livello è quello del pezzo scelto; con "All" quello del primo pezzo montato nell'ordine di `PieceSlot`; senza pezzi il Rottame (oggi i colori sono gli stessi per ogni livello). Il clic riporta al colore del livello la sola regione attiva, senza conferma; se è già così non manda nulla.
+4. **La cella, uno slot vuoto, "All" senza pezzi.** Regioni, tavolozza e predefinito spenti anche in creativa, e per loro nessun colore in prova, nessun costo, nessun suggerimento. "Applica" e "salva" non guardano la scelta: prova, costo e suggerimenti restano quelli dei punti 6, 7 e 8.
 5. **Le righe dei preset** (y0 = 150, 168, 186). "Presets" in 177,140; il numero in 177,y0+4; la striscia `PRESET_COLORI` in 184,y0+3 con sopra dodici caselle 5x8 in 185 + 6·i, y0+4 (primario e secondario dei pezzi nell'ordine di `PieceSlot`); per un preset vuoto `PRESET_VUOTO` e "empty" in 189,y0+4; `APPLICA_*` in 261,y0 e `SALVA_*` in 283,y0. La striscia mostra ciò che è salvato, secondario delle gambe compreso, sui due telai: che cosa farebbe su questo telaio lo mostra l'anteprima. "Colore del livello" si riempie con quello del pezzo montato in quello slot, o del Rottame se è vuoto.
 6. **"Applica" e "salva"** sono spenti quando il clic non farebbe nulla, e il suggerimento dice perché; vale la prima riga che fa al caso.
 
@@ -1089,11 +1090,11 @@ Caso per caso, con esito, testo, suono e prezzo: `server.md` §3.4 e `design.md`
    | tinta in creativa; con costo 0 | Red Dye | Free in creative; Free |
    | predefinito; se è già così | Tier color | Free; Nothing to change |
    | "applica" | Preset 1 | Dyes: 10; Dyes: 10, you lack 2 (rosso); Free in creative; Free; Nothing to change |
-   | "applica" su un preset vuoto, in sola lettura, o con un colore che nessuna tinta fa | vuota | vuota: lo dice il suggerimento |
+   | "applica" su un preset vuoto, in sola lettura o, fuori dalla creativa, con un colore che nessuna tinta fa | vuota | vuota: lo dice il suggerimento |
    | "Repair", "Max" | Iron Ingot | Cost: 3, you have 12; Cost: 1, you have 0 (rosso); Free in creative |
-   | "Repair", "Max" senza nulla da riparare; "salva", le regioni, "All", nulla; e i casi del punto 4 | vuota | vuota |
+   | "Repair", "Max" senza nulla da riparare; "salva", le regioni, "All", nulla; una tinta o il predefinito nei casi del punto 4 | vuota | vuota |
 
-   "Dyes: N" è la somma delle tinte che il preset vuole, "you lack N" quante ne mancano in tutto. I suggerimenti di "Repair" e "Max" restano.
+   Per una tinta, il predefinito e "applica" vale la prima che fa al caso: righe vuote; nulla da cambiare, "Nothing to change"; nessuna tinta da pagare (costo 0, o soli colori del livello), "Free"; in creativa, "Free in creative"; il conto. "Dyes: N" è la somma delle tinte che il preset vuole, "you lack N" quante ne mancano in tutto. Per "Repair" e "Max" il numero sono le unità che il clic userebbe, mai più di quelle che ci sono (§5.8): con sei bisogni e due lingotti è "Cost: 2, you have 2", non rosso; senza lingotti è 1, rosso. I suggerimenti di "Repair" e "Max" restano.
 9. **Nessun suggerimento su tavolozza e predefinito** (eccezione alla scelta 4 di §19.4): coprirebbe la tuta che sta cambiando colore, e nome e costo stanno già nella riga, che si legge anche con un oggetto sul cursore.
 10. **"Max: N" al posto di "All: N"** (§9 domanda 16). Chi dei due mentiva era lui: con un pezzo scelto ripara quello solo, fino al massimo, mentre "All" sceglie davvero tutti i pezzi. Con 3, 24 e 999+ è largo 29, 35 e 47 pixel sui 57 del pulsante [misurato].
 11. **Il codice del disegno.** Il colore pieno si disegna con `GuiGraphics.fill` e l'alfa (`0xFF000000 | rgb`), il primo uso nella mod; scarica subito, quindi l'ordine riempi-poi-disegna regge, e dopo `GuiTexture.blit` riaccende la fusione da sé [bytecode]. In `renderLabels` il mouse arriva in coordinate assolute: per trovare il bersaglio si toglie l'angolo della schermata. Il widget premuto prende un indice, o i tre "applica" sembrerebbero premuti insieme. Tasto destro, rotella e tastiera non fanno nulla di nuovo.
@@ -1112,25 +1113,37 @@ Caso per caso, con esito, testo, suono e prezzo: `server.md` §3.4 e `design.md`
 
    Tre assenze diverse: colore assente = colore del livello; slot assente = quello slot non si tocca; preset assente = vuoto. Uno slot presente ma vuoto (`helmet: {}`) è una coppia di due colori del livello, diversa da uno slot assente. Circa 1 KB per giocatore prima della compressione.
 6. **Quando si legge e quando si scrive.** Si legge alla prima stazione aperta, e l'eventuale ERROR compare allora. Si scrive quando salva il gioco, con `RegistryFile.write`; se la scrittura fallisce il dato resta da salvare e si riprova al salvataggio dopo. Un arresto brusco del server perde al più i preset degli ultimi cinque minuti circa, mai tinte né oggetti: si accetta (§5.14).
-7. **Un file che il gioco non legge.** Nell'ordine: la mod prova a leggerlo da sé; se non ci riesce vale la copia precedente; se non si legge neanche quella il file rovinato si mette da parte (`RegistryFile.recover`, `keptAs`) e si riparte da preset vuoti e scrivibili; se non si riesce a metterlo da parte, sola lettura per quella sessione. Il registro dei telai resta in sola lettura in un caso così, perché tiene oggetti; questi sono colori. Il lettore dei preset non lancia mai: un'eccezione varrebbe come un file rovinato per tutti i giocatori.
-8. **Uno `schema` più nuovo di 1, o non numerico**: nessuna voce letta, sola lettura, un ERROR, il file non si riscrive. Senza `schema` vale 1.
+7. **Un file che il gioco non legge.** La mod prova a leggerlo da sé; se non ci riesce chiede a `RegistryFile.recover`:
+
+   | Il file | La copia precedente (`_old`) | Che cosa si usa |
+   |---|---|---|
+   | rovinato, messo da parte; o manca | buona | la copia |
+   | rovinato, e non si può spostare | buona | sola lettura per quella sessione, e nulla si scrive |
+   | rovinato, messo da parte | rovinata, o manca | preset vuoti e scrivibili |
+   | manca | rovinata | preset vuoti e scrivibili |
+   | rovinato, e non si riesce a metterlo da parte | rovinata, o manca | sola lettura per quella sessione |
+
+   La seconda riga e la terza `recover` oggi non le distingue: dà `UNREADABLE` con un `keptAs` tutte e due le volte, perché un file che non si può spostare lo copia. Ripartire da vuoto lì distruggerebbe l'unica copia buona: `RegistryFile.write` copia il file in uso, quello rovinato, sopra `_old`. Quindi `Recovery` dice anche se la copia precedente si legge. Il dato preso dalla copia e quello che riparte da vuoto nascono da salvare: il primo salvataggio del gioco rimette il file, e l'ERROR esce una volta sola. Chi vuole ripartire da zero toglie tutti e due i file. Il registro dei telai resta in sola lettura quando nulla si legge, perché tiene oggetti; questi sono colori. Il lettore dei preset non lancia mai: un'eccezione varrebbe come un file rovinato per tutti i giocatori.
+8. **Uno `schema` più nuovo di 1, o non numerico**: nessuna voce letta, sola lettura, un ERROR, il file non si riscrive. Senza `schema` vale 1, se c'è `players`. Un dato senza né l'uno né l'altro, o con un `players` che non è un compound (un file svuotato, o scritto da altro), vale come un file che non si legge, anche se il gioco l'ha letto: punto 7. Anche per il registro un file senza sezioni è un file rovinato.
 9. **In sola lettura** i tre preset sono vuoti e "applica" e "salva" sono spenti tutti e due.
 10. **Le voci che non si capiscono.**
 
     | Nel file | Si legge | Si riscrive | Log |
     |---|---|---|---|
-    | in `players`, una chiave che non è un UUID o un valore che non è un compound | si salta | identica | un WARN |
+    | in `players`, una chiave che non è un UUID o un valore che non è un compound | si salta | identica; se poi quel giocatore salva un preset, vale il suo | un WARN |
     | `p1`-`p3` che non è un compound | preset vuoto | sparisce | un WARN |
     | `p4`, uno slot sconosciuto | si ignora | sparisce al salvataggio dopo | un WARN |
     | un colore non numerico | colore del livello | chiave assente | nessuno |
     | un colore oltre 24 bit | i 24 bit bassi | ridotto | nessuno |
 
     Le due righe dei colori sono la regola di `PieceTags`, che si chiama com'è. Chi un giorno aggiunge uno slot o un quarto preset alza lo `schema`, così un jar più vecchio apre il file in sola lettura invece di perderne un pezzo.
-11. **Le righe del log**, in inglese, sul modello di quelle del registro (le parole restano al costruttore, con le voci di `tools/log_allowlist.txt` nello stesso commit):
+11. **Le righe del log**, in inglese, sul modello di quelle del registro (le parole restano al costruttore, con le voci di `tools/log_allowlist.txt` e i test che le provocano nello stesso commit):
     - WARN "The game could not read the color preset file {}, but the mod read it itself: using it as it is";
     - ERROR "Color preset file {} could not be read: using the previous copy {}; the unreadable file is kept as {}. Presets saved after that copy are lost";
     - ERROR "Color preset file {} is missing: using the previous copy {}. Presets saved after that copy are lost";
     - ERROR "Color preset file {} could not be read, nor its previous copy {}: all color presets start empty; the unreadable file is kept as {}";
+    - ERROR "Color preset file {} is missing and its previous copy {} could not be read: all color presets start empty";
+    - ERROR "Color preset file {} could not be read and could not be moved aside; its previous copy {} is good and is left as it is: color presets are read-only this session";
     - ERROR "Color preset file {} could not be read, nor its previous copy {}, and it could not be kept aside: color presets are read-only this session";
     - ERROR "Color presets saved with schema {} (known: {}): read-only this session, the file is not written";
     - ERROR, una volta fino alla prossima scrittura riuscita, "Could not save the color presets to {}: the previous file is kept, and the next save tries again".
@@ -1170,21 +1183,21 @@ record PaintPlan(Map<PieceSlot, Colors> after, List<Cost> costs, boolean notADye
 
 `check`, nell'ordine: `after` vuoto, `NOTHING`; `free`, `READY`; `notADye`, `NOT_A_DYE`; una tinta che non basta, `MISSING`; altrimenti `READY`.
 
-**Sul server**: `station/StationPaint` con `paint`, `applyPreset`, `savePreset` (danno un `Outcome`) e `info` (il `PaintInfo` della vista); `station/DyeStacks` fra gli stack e la tavolozza (`dyeOf`, `count`, `take`, `nameArg`); `Payment.countBy(ServerPlayer, ToIntFunction<ItemStack>, int)`, che conta le sedici tinte in un giro solo sugli stessi posti da cui si paga. In `StationActions.press` sei casi nuovi; `handled` se ne va, perché ogni tipo di pulsante ha il suo gestore. Due suoni in `FrameSounds`: `PAINT` (`DYE_USE`) e `PRESET_SAVED` (`BOOK_PAGE_TURN`), tutti e due `PLAYERS` (§5.17).
+**Sul server**: `station/StationPaint` con `paint`, `applyPreset`, `savePreset` (danno un `Outcome`) e `info` (il `PaintInfo` della vista); `station/DyeStacks` fra gli stack e la tavolozza (`dyeOf`, `count`, `take`, `nameArg`); `Payment.countBy(ServerPlayer, ToIntFunction<ItemStack>, int)`, che conta le sedici tinte in un giro solo sugli stessi posti da cui si paga. In `StationActions.press` sei casi nuovi; `handled` se ne va quando l'ultimo tipo di pulsante, i preset, ha il suo gestore. Due suoni in `FrameSounds`: `PAINT` (`DYE_USE`) e `PRESET_SAVED` (`BOOK_PAGE_TURN`), tutti e due `PLAYERS` (§5.17).
 
 **La vista.** Un componente solo in fondo a `StationView`, sempre scritto:
 
 ```java
-record PaintInfo(List<Integer> dyes, int dyesPerRegion, int presetDyesPerRegion, List<ColorPreset> presets, boolean presetsReadOnly) { static final PaintInfo NONE; }
+record PaintInfo(List<Integer> dyes, int dyesPerRegion, int presetDyesPerRegion, List<ColorPreset> presets, boolean presetsReadOnly) { static final PaintInfo NONE; }   // StationView.PaintInfo; il componente e' paint
 ```
 
-con `colours()` e `withPaint(...)`; un costruttore a 13 argomenti mette `NONE`, per i 37 punti che oggi costruiscono una vista; `withSelection` e `withReply` lo copiano. Nel codec sta in coda, così i byte di oggi restano un prefisso: 16 conti (80 byte al più), 2 costi (2), 3 preset (147), un byte di bandierine (1). La vista più grande passa da 636 a **866 byte**, e il test vuole il numero esatto. Le liste sono copie immutabili (`List.copyOf`), mai `int[]`: `StationMenu` confronta le viste con `equals`, e un array farebbe partire un pacchetto a ogni tick, mentre una lista viva non farebbe mai arrivare un "salva". `StationMenu.viewFor` prende una riga.
+con `colours()` e `withPaint(...)`; un costruttore a 13 argomenti mette `NONE` (sedici zeri, costi 0, tre `ColorPreset.EMPTY`, non in sola lettura), per i 37 punti che oggi costruiscono una vista; un numero di conti diverso da sedici o di preset diverso da tre si rifiuta; `withSelection` e `withReply` lo copiano. Nel codec sta in coda, così i byte di oggi restano un prefisso: nell'ordine 16 conti (80 byte al più), 2 costi (2), un byte di bandierine (quali preset non sono vuoti, e la sola lettura), i preset non vuoti (147); `NONE` sono 19 byte a zero. La vista più grande passa da 636 a **866 byte**, e il test vuole il numero esatto. Le liste sono copie immutabili (`List.copyOf`), mai `int[]`: `StationMenu` confronta le viste con `equals`, e un array farebbe partire un pacchetto a ogni tick, mentre una lista viva non farebbe mai arrivare un "salva". `StationMenu.viewFor` prende una riga.
 
-**La cucitura dei preset.** `compat/PresetAccess` (`Compat.presets()`): i tre preset di un giocatore, se sono in sola lettura, salvarne uno. In `compat/impl/` `PresetAccessImpl`, `PresetSavedData` (copia la forma di `FrameStateSavedData`, senza una base comune) e `PresetTags` (usa `PieceTags.readAppearance` e `writeAppearance`). `NbtKeys` prende `players` e `p1`-`p3`.
+**La cucitura dei preset.** `compat/PresetAccess` (`Compat.presets()`): i tre preset di un giocatore, se sono in sola lettura, salvarne uno. In `compat/impl/` `PresetAccessImpl`, `PresetSavedData` (copia la forma di `FrameStateSavedData`, senza una base comune) e `PresetTags` (usa `PieceTags.readAppearance` e `writeAppearance`). `NbtKeys` prende `players` e `p1`-`p3`. Anche `compat/GameTests` cresce, perché i test in mondo sono codice comune: il colore che il gioco dà a una tinta (un metodo diverso su 1.20.1 e su 1.21.1), i preset letti da un secondo archivio su una cartella data, e un rifiuto dei preset sul modello di `refusePlacedUpdates`, l'unico modo di provare la sola lettura nella vista, che legge il dato vivo di tutti i test. Per salvare e per la cartella ci sono già `saveRegistry`, che salva l'intero archivio dell'overworld, e `registryFolder`.
 
-**Nel client.** `StationLayout` (914 righe) prende i rettangoli e i loro punti; i disegni ci sono già. Le regole pure stanno in una classe nuova, `StationPaintRules`: il bersaglio in un punto, il numero che manda, il piano, il velo, le due righe dei costi, la vista in prova, perché "applica" e "salva" sono spenti. Due pannelli nuovi come `StationRepairPanel`: `StationPaintPanel` (regioni, tavolozza, predefinito) e `StationPresetPanel` (etichetta e tre righe). `StationScreen` smista.
+**Nel client.** `StationLayout` (914 righe) prende i rettangoli e i loro punti; i disegni ci sono già. Le regole pure stanno in due classi nuove: `StationTarget`, che cosa c'è in un punto della schermata, con l'indice (prende il posto del `Widget` privato di `StationScreen`), e `StationPaintRules`: il numero che un clic manda, il piano, il velo, le due righe dei costi, la vista in prova, perché "applica" e "salva" sono spenti. Due pannelli nuovi come `StationRepairPanel`: `StationPaintPanel` (regioni, tavolozza, predefinito) e `StationPresetPanel` (etichetta e tre righe). `StationScreen` smista.
 
-**Javadoc da correggere con il codice**: `StationAction.java:34-35` e `:121-127` ("vero se l'azione cambia il telaio": salvare un preset non lo cambia), `StationActions.java:42`, `:57`, `:71-72`, `StationView.java:36-40` (la corporatura non serve più solo al disegno), `NbtKeys.SCHEMA`.
+**Javadoc da correggere con il codice**: `StationAction.java:34-35` e `:121-127` ("vero se l'azione cambia il telaio": salvare un preset non lo cambia), `StationActions.java:42`, `:57`, `:71-72`, `StationView.java:36-40` (la corporatura non serve più solo al disegno), `StationViewCodec.java:18-24` (i 636 byte), `StationTexts.java:48` e `:54` ("All: 3", "1 Iron Ingot"), `StationItem.java:18-19` e `:29` (le righe diventano tre), `RegistryFile` (la classe e `Kind`: non è più solo del registro), `NbtKeys.SCHEMA`. `StationLayoutTest.RESERVED_4B` e `GuiMapTest.BACKGROUND_ONLY` perdono i widget fatti.
 
 ### 21.8 I testi
 
@@ -1215,18 +1228,18 @@ Solo `en_us.json`, con "color" e "armor" come nei nomi del gioco base; le chiavi
 
 Le tabelle di `prove.md` §2-§5 valgono, con le correzioni di qui.
 
-- **JUnit** (circa 67 in più, da 516): `DyePaletteTest`, `PaintRegionsTest` (la tabella, e i cubi contati nei due file `geo` per corporatura, slot, regione e stato), `PaintPlanTest`, `ColorPresetTest`, `ColorsTest`, vista e codec, `StationPaintRulesTest`, config, `PresetSavedDataTest`. Le differenze dalle tabelle:
+- **JUnit** (72 in più, da 516 a 588): `DyePaletteTest`, `PaintRegionsTest` (la tabella, e i cubi contati nei due file `geo` per corporatura, slot, regione e stato), `PaintPlanTest`, `ColorPresetTest`, `ColorsTest`, vista e codec, `StationPaintRulesTest`, config, `PresetSavedDataTest`. Le differenze dalle tabelle:
   - `dyesAreFoundUnderThePointer`: le zone 14x12 si toccano; nulla solo fuori dalla tavolozza;
-  - `offPaintWidgetsSendNothing`: con una gamba del telaio di oggi e Secondary scelta partono 32-47, mai 64-79;
-  - `bothDamagedFollowsTheDecision`: vuoto e scrivibile se il file è stato messo da parte, sola lettura se no;
+  - `offPaintWidgetsSendNothing`: con una gamba del telaio di oggi e Secondary scelta partono 32-47, mai 64-79; una tinta con il velo non manda nulla;
+  - `bothDamagedFollowsTheDecision`: i cinque casi di §21.5, punto 7, sulla decisione pura, con gli esiti di `recover` scritti a mano (un file che non si può spostare non si prepara in un test); con la copia buona e il file che resta lì, sola lettura e `_old` intatta; dove si riparte, il dato è da salvare;
   - i test sulle chiavi di config guardano **ognuna** delle due: `validate` costruisce un oggetto nuovo, e una chiave dimenticata varrebbe sempre 1 in silenzio;
   - i tag dei colori e dei preset si provano anche con le chiavi scritte per esteso: un nome cambiato cancellerebbe ciò che i giocatori hanno pagato con ogni altro test verde.
-- **In mondo** (circa 34 in più, da 318): `PaintGameTests` (20) e `PresetGameTests` (14); ogni test sul pagamento conta le tinte rimaste. `viewCarriesDyesAndCosts` tiene fermi cinque tick e vuole che `viewsSent` non cresca. `damagedPresetFileFollowsTheDecision` lavora su una cartella temporanea, mai sul dato vivo.
-- **La soglia del magenta**, in un commit suo prima della tavolozza: da 0,45 a **0,30** nelle sue cinque copie (`tools/client/arm_measure.sh:137`, con il commento e `tools/client/README.md`; `tools/art/gui.py:58-61`; `SpriteSheet`, `StationLayoutTest` e `HudModelTest`, che possono usarne una sola). Il rosso-blu puro delle prove ha il verde a zero e resta magenta; le sedici tinte ne restano fuori (il viola, la più vicina, sta a 0,349). Provata su 272 controlli archiviati di sei sequenze, nessuno caduto. `noScreenColourIsMagentaForTheChecks` guarda anche i sedici colori. La regola della lampada, che ha lo stesso 0,45, non si tocca.
-- **Le sequenze** (`prove.md` §3). `m4b_shots.sh` allunga la sua esecuzione con i passi 2 bis e 11-22 e dieci controlli, da nove a diciannove, fino a circa 243-295 s; i colori sono lime sul primario e blu dove ne servono due, mai rosso (entra nelle misure delle luci) e mai blu sott'acqua. I controlli confrontano scatti della stessa corsa: la tuta in prova e quella pagata devono essere uguali al pixel. `m4p2_shots.sh` prende `prova-pesante` (l'anteprima in prova di un pesante resta un pesante), `m4a_shots.sh` una misura lime sulla tavolozza accesa. Le soglie si fissano alla prima corsa, a metà della misura.
+- **In mondo** (35 in più, da 318 a 353): `PaintGameTests` (20) e `PresetGameTests` (15, con `readOnlyPresetsAreClosed`: segno nella vista, tre preset vuoti, i due pulsanti rifiutati, nessuna tinta presa); ogni test sul pagamento conta le tinte rimaste. `newerPresetSchemaIsReadOnly` lavora su una cartella sua, quindi guarda il file e non la vista. `viewCarriesDyesAndCosts` tiene fermi cinque tick e vuole che `viewsSent` non cresca. `damagedPresetFileFollowsTheDecision` lavora su una cartella temporanea, mai sul dato vivo.
+- **La soglia del magenta**, in un commit suo prima della tavolozza: da 0,45 a **0,30** nelle sue cinque copie (`tools/client/arm_measure.sh:137`, con il commento e `tools/client/README.md`; `tools/art/gui.py:58-61`; `SpriteSheet`, `StationLayoutTest` e `HudModelTest`, che possono usarne una sola). Il rosso-blu puro delle prove ha il verde a zero e resta magenta; le sedici tinte ne restano fuori (il viola, la più vicina, sta a 0,349). Provata su 272 controlli archiviati di sei sequenze, nessuno caduto. Un test gemello di `noScreenColourIsMagentaForTheChecks` guarda i sedici colori, appena `DyePalette` c'è. La regola della lampada, che ha lo stesso 0,45, non si tocca.
+- **Le sequenze** (`prove.md` §3). `m4b_shots.sh` allunga la sua esecuzione con i passi 2 bis e 11-22 e undici controlli, da nove a venti (i dieci di `prove.md` §3.5 e `preset-file`, il file dei preset a fine corsa), fino a circa 243-295 s; i colori sono lime sul primario e blu dove ne servono due, mai rosso (entra nelle misure delle luci) e mai blu sott'acqua. I controlli confrontano scatti della stessa corsa: la tuta in prova e quella pagata devono essere uguali al pixel. `m4p2_shots.sh` prende `prova-pesante` (l'anteprima in prova di un pesante resta un pesante), `m4a_shots.sh` una misura lime sulla tavolozza accesa. Le soglie si fissano alla prima corsa, a metà della misura.
 - **I preset dopo un riavvio**: `client_shot.sh` prende un'opzione che mette nel mondo un file dei preset preparato e a fine corsa lo riporta fra gli scatti; il preset 3 preparato si vede nella schermata, il preset 1 salvato nella corsa è nel file finale. In più un test in mondo rilegge il file con un secondo archivio, e la checklist riavvia davvero.
-- **Il server dedicato**: lo script, che oggi sta fuori dal repository, va in `tools/server/` con le sue prove contro un server finto. Il confronto del file di config toglie due chiavi in più; i telai della prova prendono due colori su alcuni pezzi, così i colori dopo un riavvio si provano anche fuori da Java.
-- **Che cosa si rifà**: `m4a`, `m4b` e `m4p2` sulle quattro varianti; le altre sequenze non aprono la stazione. Ventiquattro scatti di riferimento rifatti e quattro nuovi.
+- **Il server dedicato**: lo script, che oggi sta fuori dal repository, va in `tools/server/` con le sue prove contro un server finto. Il confronto del file di config toglie due chiavi in più, dal commit che le aggiunge; i telai della prova prendono due colori su alcuni pezzi, così i colori dopo un riavvio si provano anche fuori da Java.
+- **Che cosa si rifà**: `m4a`, `m4b` e `m4p2` sulle quattro varianti; le altre sequenze non aprono la stazione. Dodici scatti di riferimento rifatti e quattro nuovi, ognuno su `1.20.1-forge` e `1.21.1-neoforge`: ventiquattro file e otto.
 - **La checklist** `m4b-riparare-verniciare.md` è della 4b intera: i passi 1-25 di `m4b1-riparare.md` tengono il numero, i nuovi vanno da 26 a 52, e il file vecchio diventa un rimando. Le note sulle checklist vecchie e i documenti da cambiare: `prove.md` §5.3 e §6.
 
 ### 21.10 Rischi e cancelli
@@ -1236,8 +1249,9 @@ Le tabelle di `prove.md` §2-§5 valgono, con le correzioni di qui.
 - **La vista non uguale a se stessa**: un pacchetto a ogni tick, e nessuna schermata sbagliata che lo dica. Lo prende il conto di `viewsSent`.
 - **Le decalcomanie**: chi rifà l'aspetto dai due colori le cancella, e se ne accorgerebbe solo M5. Ha il suo test.
 - **Righe nuove nel log** senza la voce in `tools/log_allowlist.txt`: i test in mondo sono rossi su tutte le varianti.
-- **Il secondo clic nello stesso tick** e **la latenza** (dopo il clic, per un andata e ritorno, si rivede il colore vecchio): si accettano, e la checklist li guarda.
-- **Fuori da questo pezzo**: il riporto di §20 su `SERVER_STARTED` e `RepairMaterial`, se quel file non si tocca; tastiera e narratore, limite dichiarato in `docs/compat.md`.
+- **Il secondo clic nello stesso tick** e **la latenza** (se dopo il clic il mouse lascia subito la tinta, per un andata e ritorno si rivede il colore vecchio; con il mouse fermo no, perché resta il colore in prova): si accettano, e la checklist li guarda.
+- **Fuori da questo pezzo**: il riporto di §20 su `SERVER_STARTED` e `RepairMaterial`, se quel file non si tocca.
+- **Da dichiarare con questo pezzo** in `docs/compat.md`, "Limiti noti e rinvii": la schermata si usa solo con il mouse, senza tastiera né narratore; l'icona di un pezzo dipinto non mostra i suoi colori.
 - **Che cosa chiude i dubbi rimasti**: `design.md` §8.
 
 ### 21.11 Che cosa decide il proprietario
@@ -1253,6 +1267,6 @@ Passare alla A vuol dire disegnare due rettangoli in più in un caso e uno nell'
 
 **Un prezzo diverso sul pesante** lo può volere lui, che i prezzi li ha decisi (§9 domande 3 e 4): intanto una tinta per regione, come sul telaio di oggi.
 
-**Da dirgli**: il secondario delle gambe è acceso sul pesante e spento sul telaio di oggi; un pesante intero a due colori costa 12 tinte e il telaio di oggi 10; il grigio è quasi il secondario del Rottame, il nero nasconde le crepe, con il rosso e l'arancione le luci di giorno si leggono male; un pezzo dipinto, nell'inventario, non mostra i suoi colori (limite dichiarato in `docs/compat.md`).
+**Da dirgli**: il secondario delle gambe è acceso sul pesante e spento sul telaio di oggi; un pesante intero a due colori costa 12 tinte e il telaio di oggi 10; il grigio è quasi il secondario del Rottame, il nero nasconde le crepe, con il rosso e l'arancione le luci di giorno si leggono male; un pezzo dipinto, nell'inventario, non mostra i suoi colori (limite da dichiarare in `docs/compat.md`).
 
 **Idee che senza un suo sì non si fanno**: i colori scritti nel suggerimento di un pezzo sciolto; un'icona colorata dei pezzi; un segno sulla tinta che c'è già; un velo diverso per il nero.
