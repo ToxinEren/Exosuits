@@ -37,7 +37,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `m3c-giocarci.md` (tutta la 3c, 113 passi; `m3c1-consumare.md` rimanda lì), `m3d-braccio.md`;
   - `m4a1-banco.md` (resta come storia), `m4a-stazione.md` (tutta la 4a), `m4c-hud.md`;
   - `m4d-grafica.md`, le luci della 4d, con i suoi scatti in `m4d-screenshot/`. Chiede tutte le righe ERROR e WARN del log (`trappole.md`).
-  - `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`;
+  - `m4b-riparare-verniciare.md` (tutta la 4b; `m4b1-riparare.md` è solo un rimando), `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`;
   - `m4p3-grafica-pesante.md`, la grafica del pesante, la telecamera, il pilota accovacciato e i secchi, con il pacchetto di dati dei venti telai in `m4p3-venti-telai/`.
 - `docs/compat.md`: le cuciture fra versioni e loader (voci DEC-nn), i mixin, le cuciture client, i GameTest, i limiti noti e i rinvii.
 - `docs/audit/`: un solo file, l'audit della mod precedente (cosa riusare, con l'attribuzione). Anche il suo nome contiene un nome vietato.
