@@ -10,18 +10,19 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 06:12 UTC)
+## Dove siamo (25/12, 06:44 UTC)
 
 **La 4p-3 "L'arte del pesante" è finita e sta su `main`** (`ee948df`, 25/12, 04:42 UTC; CI verde, corsa 51726383779, con i jar). L'ultima richiesta di lavoro del proprietario è del 24/12, 16:17 UTC: "Procedi e lavora fino al 70% di uso".
 
 - **Che cosa dà**: il pesante ha la grafica vera nei quattro stati d'usura, con gli occhi rossi e la cella accesi; la telecamera da fuori sta a 6 blocchi; il pilota si accovaccia con la tuta; su 1.20.1 secchi, barche, ninfee, bottiglie e pennello arrivano a 5,75 blocchi come gli altri clic. 516 JUnit e 318 test in mondo per variante, 16 sequenze nel client vero, 13 avvii di server dedicato. I controlli nuovi: `check_art.sh` con le impronte approvate, `tools/art/names.py`, `suit_reference.py`, `m4p3_shots.sh`.
 - **Le carte**: `docs/archivio/m4p3-esecuzione/` sul ramo `archivio/m3c-fascicoli` (`a7b279c`), con i ruling M4p3-1…30 ed E1 e seguenti. La cartella del registro è cancellata; una copia sta nel blocco appunti (`registro-4p3-copia`). La checklist per il PC è `docs/test-in-gioco/m4p3-grafica-pesante.md`.
-- **I rami**: `m4p3-arte` va avanti di qualche commit di memoria e di grafo dopo l'unione; da lì nasce il ramo della parte dopo.
-- **Aspetta il proprietario, senza fermare niente** (25/12): con quale piano del servizio esterno è nato il modello da cui vengono l'elmo e altri dettagli del pesante (`mappa.md`, "Exoframe pesante"). Se era gratuito si cita la fonte nei crediti.
-- **Il passo dopo, già cominciato**: la 4b-2 "Verniciare" (design M4 §19.1 e §20), poi la 4e.
-  - La ricognizione è finita (25/12, 06:09 UTC: cinque letture e due verifiche, i fatti e il design), letta tutta da chi coordina: rapporti in `.superpowers/sdd/m4b2-preparazione/` (fuori da git), con le decisioni proposte V1-V48 e le righe del design da riscrivere in `design.md` §1 e §6. Si accettano tutte.
-  - In corso: le decisioni nel §21 nuovo del design M4 (e le righe vecchie corrette), i rapporti ripuliti in `docs/superpowers/specs/ricognizioni/2026-12-25-m4b2/`, un'anteprima sola per il proprietario (due disegni già approvati usati in un posto nuovo vogliono il suo sì: il velo sul predefinito spento e il tratteggio nella casella di uno slot che il preset non tocca), il piano in `docs/superpowers/plans/`, il ramo della parte da `m4p3-arte`. Gli script di lavoro si copiano da `<scratchpad>/registro-4p3-copia/modelli/`.
-  - Lo script del server dedicato sta solo nel blocco appunti (`registro-4p3-copia/modelli/`, e le sue prove in `registro-4p2-copia/task-9-prove/finti/`): il primo task della parte lo porta in `tools/server/`.
+- **I rami**: `m4p3-arte` si ferma a `f8059f6` (`main` più i commit di memoria e di grafo dopo l'unione); da lì è nato il 25/12 `m4b2-verniciare`, il ramo della parte in corso.
+- **Aspetta il proprietario, senza fermare niente** (25/12), due domande (`mappa.md`, "Che cosa aspetta il proprietario"): con quale piano del servizio esterno è nato il modello da cui vengono l'elmo e altri dettagli del pesante; i due disegni della stazione, "1 A o B, 2 A o B" (consigliate A e A).
+- **La parte in corso: la 4b-2 "Verniciare"**, sul ramo `m4b2-verniciare` (poi la 4e). Il progetto è il **§21 del design M4** (`5362a79`, 25/12, 06:42 UTC): chi coordina ha accettato tutte le decisioni V1-V48 della ricognizione, e ha corretto le righe vecchie del design.
+  - La ricognizione (cinque letture e due verifiche) è nel repo, `docs/superpowers/specs/ricognizioni/2026-12-25-m4b2/` (`ac9a7ac`): `design.md` ha le decisioni, `prove.md` le tabelle dei test e degli scatti che il piano userà.
+  - Le anteprime (`002d495`, `docs/superpowers/specs/anteprime/2026-12-25-m4b2/`) sono andate al proprietario il 25/12 alle 06:17 UTC, con due scelte: il velo sul predefinito quando non c'è nulla da dipingere (1 A) o nessun velo (1 B); il tratteggio nella casella di uno slot che il preset non tocca (2 A) o il fondo scuro (2 B). Finché non risponde si costruisce con la B in tutti e due i casi.
+  - In corso: tre lettori controllano il §21 (fatti, casi scomodi, costruttore). Poi le correzioni, e il piano in `docs/superpowers/plans/` (undici task, l'ordine in §21.1).
+  - Gli script di lavoro si copiano da `<scratchpad>/registro-4p3-copia/modelli/`; in `grafo.sh` va cambiato il nome del ramo. Lo script del server dedicato sta solo lì (e le sue prove in `registro-4p2-copia/task-9-prove/finti/`): il primo task della parte lo porta in `tools/server/`.
   - Nessun implementatore nuovo sopra circa 0,65 del contatore; ci si ferma vicino a 0,70.
 
 **La 4p-2 "Fabbricarlo, e la stazione" è finita e sta su `main`** (`465d185`, 24/12, 20:39 UTC; CI verde alle 20:45, corsa 51663288651, con i jar).
@@ -41,7 +42,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li hanno chiusi la 4p-2 e la 4p-3, salvo quelli per le parti dopo, che stanno in design del pesante §13 e §15.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md` e `m4p3-grafica-pesante.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38 e 0,62 alle 06:10 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
+- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38, 0,62 alle 06:10 e 0,63 alle 06:43 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
 
 ## I file
 
@@ -73,7 +74,7 @@ Come distinguerli: se `/home/user/exosuits/.superpowers/sdd/` c'è ed è pieno, 
   - il blocco appunti: note di direzione, carte di M1-3b, script di verifica, immagini di riferimento, l'estratto dello zip del pesante (lo zip resta nel Drive del proprietario: `mappa.md`, "Fuori dal repo");
   - gli script e i diari dei workflow, i caricamenti della sessione, le cache di Gradle e Loom.
 - Restano: il repo e i rami sul server, il ramo `archivio/m3c-fascicoli` (fascicoli dalla 3c in poi), la chat sonda (`come-si-fa.md`).
-- **Il clone parte da `main`**, ma questa cartella può essere più avanti sul ramo della parte in corso o dell'ultima parte (oggi `m4p3-arte`, di qualche commit).
+- **Il clone parte da `main`**, ma questa cartella può essere più avanti sul ramo della parte in corso o dell'ultima parte (oggi `m4b2-verniciare`).
   - `git ls-remote origin` mostra i rami; si prende quello più avanti di `main`: `git fetch -q origin <ramo>:refs/remotes/origin/<ramo>`, poi `git checkout -b <ramo> origin/<ramo>`. Funziona anche senza la refspec di fetch.
 - Le istruzioni per chi riparte stanno nel file alla radice del repo, che l'ambiente carica da solo: manda a questa cartella, sul ramo della parte in corso. Il promemoria che stava in `/home/user` non c'è più, e con lui la legenda dei nomi neutri: il nome del modello grande è nella frase del proprietario del 17/11, che il riassunto della conversazione riporta alla lettera.
 - Lo zip dell'exoframe pesante si riprende dalla cartella `exosuits` del Drive del proprietario (tre parti; le impronte in design del pesante §4.6; come si scarica: `come-si-fa.md`, "File nel Drive del proprietario").
