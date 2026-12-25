@@ -110,6 +110,7 @@ Ogni voce dice cosa succede e come si evita.
 - **Un criterio che il codice di oggi passa già non prova niente** (25/12, progetto della 4e): il filmato dell'uscita cercava un fotogramma vuoto, ma il difetto dell'uscita è il contrario, telaio e tuta insieme, e sarebbe stato verde da subito. Per ogni "fatta quando" ci si chiede prima se oggi è rosso, e da che parte si guarda: la finestra della cella si vede solo da dietro.
 - **I bordi di una tuta ferma si muovono** (25/12, piano della 4e): le braccia a riposo ondeggiano di 8-10 pixel in tre secondi e mezzo, e la tuta le segue. Se la tuta è dritta lo dice il centro orizzontale delle luci rosse della schiena, che sta fermo: 479 pixel dritta, 459 a 12 gradi (il pesante 479,5 e 469,5), con l'interfaccia nascosta perché i cuori sono dello stesso rosso.
 - **Con l'interfaccia nascosta (F1) il gioco non disegna nemmeno la mano** in prima persona: una misura del braccio darebbe sempre zero.
+- **Una sequenza scritta a tavolino si ripercorre passo per passo, chiedendosi che cosa c'è già nel mondo** (25/12, piano della 4e): un `setblock` che non cambia nulla è un comando fallito e ferma la corsa; un passo che lavora in sottofondo, come un film, lascia partire quelli dopo; in creativa la cella resta piena, e R risponde con un messaggio invece di contare; con lo sguardo orizzontale metà dello scatto è cielo.
 
 ## GeckoLib e disegno
 
