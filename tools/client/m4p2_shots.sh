@@ -83,7 +83,9 @@
 #                 (pixel diversi fuori dalla cella); una cella carica che non riaccende nulla. Zero luci le darebbe
 #                 anche un pesante che non c'e': per questo ogni scatto spento ha il suo gemello acceso (design exoframe
 #                 pesante §6.2)
-#   luci-buio     lo stesso con spento-buio e acceso-buio, nella scatola chiusa
+#   luci-buio     lo stesso con spento-buio e acceso-buio, nella scatola chiusa, ma di spento-buio si contano le braci
+#                 (arm_measure.sh braci), zero: rifiuta anche una cella spenta disegnata a luce piena, di un rosso quasi
+#                 nero che luci non conta. Di giorno e' una brace anche la cella spenta giusta
 #   anteprima     il magenta dei quattro angoli nel ritaglio dell'anteprima (CLIP_RECT), almeno PREVIEW_MIN, e lo stesso
 #                 numero in tutta la schermata (SCREEN_RECT): la tuta e' disegnata, e solo li'; la differenza nel
 #                 ritaglio fra ogni angolo e ognuno di quelli prima, almeno ROT_MIN pixel: i trascinamenti l'hanno
@@ -307,7 +309,7 @@ bare_screen() {
 }
 
 checks() {
-    local m1 m2 m3 good rest rect got want when angle earlier strip borders
+    local m1 m2 m3 good rest rect got want when lamps angle earlier strip borders
     local -a before # gli angoli gia' guardati
     local -A painted # il magenta di ogni angolo nel ritaglio, per anteprima e bordi
 
@@ -321,14 +323,18 @@ checks() {
     want="in $SLOT1_RECT magenta=0, pixel >= $ICON_MIN contro il posto vuoto e >= $ICON_DIFF_MIN contro l'icona di oggi"
     verdict icona "$good" "$m1; contro il posto vuoto $m2; contro l'icona di oggi $m3" "$want"
 
-    # luci-giorno e luci-buio: spento senza cella, e con la cella carica cambia la cella, e solo lei
-    want="spento luci=0 in $CELL_RECT; fra acceso e spento, in $HEAVY_RECT, pixel >= $CELL_MIN, tutti dentro $CELL_RECT"
+    # luci-giorno e luci-buio: spento senza cella, e con la cella carica cambia la cella, e solo lei. Al buio la cella
+    # spenta non deve avere nemmeno braci; di giorno le ha anche quando e' giusta
     for when in giorno buio; do
-        m1=$(take_measure luci "$out/spento-$when.png" "$CELL_RECT")
+        lamps=luci
+        [ "$when" = giorno ] || lamps=braci
+        m1=$(take_measure "$lamps" "$out/spento-$when.png" "$CELL_RECT")
         m2=$(take_measure differenza "$out/acceso-$when.png" "$out/spento-$when.png" "$HEAVY_RECT")
         box "$m2"
         good=1
-        [ "$(val "$m1" luci)" -eq 0 ] && [ "$(val "$m2" pixel)" -ge "$CELL_MIN" ] && inside "$CELL_RECT" && good=0
+        [ "$(val "$m1" "$lamps")" -eq 0 ] && [ "$(val "$m2" pixel)" -ge "$CELL_MIN" ] && inside "$CELL_RECT" && good=0
+        want="spento $lamps=0 in $CELL_RECT; fra acceso e spento, in $HEAVY_RECT, pixel >= $CELL_MIN, tutti dentro"
+        want+=" $CELL_RECT"
         verdict "luci-$when" "$good" "spento $m1; fra acceso e spento $m2" "$want"
     done
 

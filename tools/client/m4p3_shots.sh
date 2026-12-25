@@ -49,8 +49,10 @@
 #                 che non sono quelli dei file; una tuta spenta con le luci accese
 #   retro         lo stesso con fila-retro e vuota-retro, su almeno REF_BACK_MIN
 #   luci-fronte   suit_reference.py lights buio-fronte: ci sono tutte le luci del riferimento (mancanti=0), nessun'altra
-#                 (fuori=0), e il riferimento ne ha almeno una; e arm_measure.sh luci nella meta' dello schermo di C e D
-#                 (OFF_FRONT_RECT), zero. Rifiuta una luce che manca, una di troppo, una tuta spenta che brilla
+#                 (fuori=0), e il riferimento ne ha almeno una; e arm_measure.sh braci nella meta' dello schermo di C e
+#                 D (OFF_FRONT_RECT), zero. Rifiuta una luce che manca, una di troppo, una tuta spenta che brilla, anche
+#                 solo del rosso quasi nero delle luci spente disegnate a luce piena, e uno scatto di giorno al posto
+#                 di quello al buio
 #   luci-retro    lo stesso con buio-retro e OFF_BACK_RECT
 #   occhi         suit_reference.py lights occhi-buio e occhi-giorno, nel riquadro degli occhi di B (EYES_RECT): in
 #                 ognuno dei due tutte le luci del riferimento, nessun'altra, e almeno una. Rifiuta gli occhi che non
@@ -206,9 +208,9 @@ daylight() {
 darkness() {
     local m1 m2 good=1
     m1=$(reference lights "$out/buio-$1.png" --camera "${2// /,}")
-    m2=$(take_measure luci "$out/buio-$1.png" "$3")
-    lit "$m1" && [ "$(val "$m2" luci)" -eq 0 ] && good=0
-    verdict "luci-$1" "$good" "buio-$1 $m1; C e D, in $3, $m2" "$LIT; C e D luci=0"
+    m2=$(take_measure braci "$out/buio-$1.png" "$3")
+    lit "$m1" && [ "$(val "$m2" braci)" -eq 0 ] && good=0
+    verdict "luci-$1" "$good" "buio-$1 $m1; C e D, in $3, $m2" "$LIT; C e D braci=0"
 }
 
 checks() {

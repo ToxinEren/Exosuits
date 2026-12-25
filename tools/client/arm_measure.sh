@@ -26,6 +26,10 @@
 #       luci=<N> riquadro=<LxA+X+Y>
 #       I pixel "rosso lampada" dello scatto (del solo rettangolo, se dato), le luci della tuta (design M4 par. 16),
 #       e il riquadro che li contiene, nelle coordinate dello scatto intero.
+#   bash tools/client/arm_measure.sh braci <scatto.png> [<LxA+X+Y>]
+#       braci=<N> riquadro=<LxA+X+Y>
+#       I pixel "brace" dello scatto (del solo rettangolo, se dato), cioe' il rosso lampada e quello quasi nero delle
+#       luci spente disegnate a luce piena, e il riquadro che li contiene, nelle coordinate dello scatto intero.
 #   bash tools/client/arm_measure.sh chiari <scatto.png> [<LxA+X+Y>]
 #       chiari=<N> riquadro=<LxA+X+Y>
 #       I pixel chiari dello scatto (del solo rettangolo, se dato) e il riquadro che li contiene, nelle coordinate
@@ -35,7 +39,7 @@
 #       Dei pixel in cui a differisce da senza (la sagoma di a), quanti sono uguali in a e in b.
 #   bash tools/client/arm_measure.sh --selftest
 #       OK arm_measure
-#       Costruisce cinque immagini di prova e un file vuoto, e controlla ventuno uscite note.
+#       Costruisce cinque immagini di prova e un file vuoto, e controlla ventidue uscite note.
 #
 # Senza pixel il riquadro e' 0x0+0+0. I rettangoli si scrivono LxA+X+Y (larghezza, altezza, angolo in alto a sinistra)
 # e devono stare dentro lo scatto.
@@ -54,6 +58,10 @@
 # accese, il telaio nudo di piu'. Un pixel e' "chiaro" se 0,299 r + 0,587 g + 0,114 b > 40/255: nella scatola di
 # pietra chiusa, senza luce, la tuta in terza persona non ne ha se le sue luci sono spente; in prima persona lo e'
 # anche il mirino (design M4 par. 16).
+# Un pixel e' "brace" con la regola del rosso lampada, ma con r > 0,08: da 21 su 255 in su, e non da 52. Lo e' anche una
+# luce spenta della tuta disegnata a luce piena invece che con la luce del posto (design exoframe pesante §12.8): negli
+# scatti il suo rosso arriva a 38, e luci non la conta. Si usa nella scatola di pietra chiusa, dove il rosso delle luci
+# spente disegnate come si deve arriva a 9; di giorno sono braci anche quelle.
 #
 # Gli scatti sono quelli di client_shot.sh, 960x540. Uscite: 0 con una riga su stdout; 1 una misura non riuscita
 # (convert) o un'uscita del selftest diversa dall'attesa; 2 uso sbagliato (anche una mano che non e' destra o sinistra,
@@ -79,6 +87,7 @@ usage() {
     echo "     bash tools/client/arm_measure.sh colore <scatto.png> <RRGGBB> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh magenta <scatto.png> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh luci <scatto.png> [<LxA+X+Y>]" >&2
+    echo "     bash tools/client/arm_measure.sh braci <scatto.png> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh chiari <scatto.png> [<LxA+X+Y>]" >&2
     echo "     bash tools/client/arm_measure.sh uguali <a.png> <b.png> <senza.png>" >&2
     echo "     bash tools/client/arm_measure.sh --selftest" >&2
@@ -129,9 +138,9 @@ magenta_mask() { # scatto maschera
         "$2" 2>"$tmp/convert.err" || fail "ricerca del magenta in '$1' non riuscita: $(why)"
 }
 
-# Maschera dei pixel "rosso lampada" di uno scatto.
-lamp_mask() { # scatto maschera
-    convert "$1" -alpha off -fx '(r>0.2 && g<0.45*r && b<0.45*r) ? 1 : 0' -colorspace Gray -threshold 50% \
+# Maschera dei pixel "rosso lampada" di uno scatto; con un rosso minimo piu' basso, dei pixel "brace".
+lamp_mask() { # scatto maschera [rosso-minimo]
+    convert "$1" -alpha off -fx "(r>${3:-0.2} && g<0.45*r && b<0.45*r) ? 1 : 0" -colorspace Gray -threshold 50% \
         "$2" 2>"$tmp/convert.err" || fail "ricerca del rosso lampada in '$1' non riuscita: $(why)"
 }
 
@@ -244,6 +253,16 @@ measure_luci() { # scatto [rettangolo]
     echo "luci=$n riquadro=$box"
 }
 
+measure_braci() { # scatto [rettangolo]
+    local n box
+    check_shot "$1"
+    [ "$#" -lt 2 ] || check_rect "$2"
+    lamp_mask "$1" "$tmp/braci.png" 0.08
+    n=$(count "$tmp/braci.png" "${@:2}") || exit 1
+    box=$(bbox "$tmp/braci.png" "$n" "${@:2}") || exit 1
+    echo "braci=$n riquadro=$box"
+}
+
 measure_chiari() { # scatto [rettangolo]
     local n box
     check_shot "$1"
@@ -317,6 +336,8 @@ selftest() {
     expect "luci=1100 riquadro=130x20+100+100" luci "$d/buio.png"
     expect "luci=300 riquadro=30x10+200+100" luci "$d/buio.png" 100x30+150+95
     expect "luci=0 riquadro=0x0+0+0" luci "$d/con.png"
+    # la brace e' anche il rosso quasi nero (r 45 su 255), che luci non conta
+    expect "braci=1400 riquadro=130x110+100+100" braci "$d/buio.png"
     # uno scatto che non si legge e' un errore, non zero luci
     expect "ERRORE: lo scatto '$d/vuoto.png' non si legge come immagine (uscita 2)" luci "$d/vuoto.png"
     # chiari il rosso lampada chiaro, l'azzurro, l'arancio e il blu scuro appena sopra la soglia (luminosita' 45,2), non
@@ -355,6 +376,9 @@ case "${1:-}" in
     luci)
         [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage; fatal "luci vuole uno scatto e, se serve, un rettangolo"; }
         measure_luci "${@:2}" ;;
+    braci)
+        [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage; fatal "braci vuole uno scatto e, se serve, un rettangolo"; }
+        measure_braci "${@:2}" ;;
     chiari)
         [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage; fatal "chiari vuole uno scatto e, se serve, un rettangolo"; }
         measure_chiari "${@:2}" ;;
@@ -366,5 +390,6 @@ case "${1:-}" in
         selftest ;;
     *)
         usage
-        fatal "misura sconosciuta '${1:-}' (sagoma, differenza, colore, magenta, luci, chiari, uguali, --selftest)" ;;
+        fatal "misura sconosciuta '${1:-}' (sagoma, differenza, colore, magenta, luci, braci, chiari, uguali," \
+            "--selftest)" ;;
 esac
