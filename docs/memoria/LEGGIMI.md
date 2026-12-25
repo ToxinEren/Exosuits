@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 16:50 UTC)
+## Dove siamo (25/12, 17:10 UTC)
 
 **La 4b-2 "Verniciare" è finita e sta su `main`** (`9e1bc38`, 25/12, 16:25 UTC; CI verde, corsa 51814202414, con i jar). L'ultima richiesta di lavoro del proprietario è del 25/12, 09:21 UTC: "Lavora fino al 80% sta settimana".
 
@@ -20,9 +20,10 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Aspetta il proprietario, senza fermare niente** (`mappa.md`, "Che cosa aspetta il proprietario"): con quale piano del servizio esterno è nato il modello da cui vengono l'elmo e altri dettagli del pesante; i due disegni della stazione, "1 A o B, 2 A o B" (consigliate A e A; intanto c'è la B in tutti e due i casi); l'ingresso animato, telaio di oggi A o B, pesante A o B, se si muove anche l'uscita (consigliate B e B, l'uscita dopo); chi lavora per primo dal 31/12, questa mod o un altro suo progetto che usa lo stesso limite (consigliato l'altro, fino al suo 40%).
 - **Il passo dopo: la 4e "Animazioni"**, non prima dell'azzeramento del 31/12, 16:00 UTC (Ruling P8 e P15).
   - È preparata: la ricognizione è in `docs/superpowers/specs/ricognizioni/2026-12-25-m4e/`, con l'indice, il giudizio di chi coordina e la proposta (`proposta.md`: la posa la calcola la mod, niente controllori della libreria). Le anteprime in movimento sono in `docs/superpowers/specs/anteprime/2026-12-25-m4e/`. Gli script che le fanno stanno in `.superpowers/sdd/m4e-preparazione/script/` (fuori dal repo).
-  - **Il progetto è scritto** (design M4 §23, bozza in `1a04e45`; tre verificatori la rileggono dalle 16:49 UTC). Due pezzi: la **4e-1**, il primo istante dell'ingresso e dell'uscita, senza grafica nuova, che va su `main` da sola e non aspetta risposte; la **4e-2**, la tuta che si apre, che comincia con una prova da buttare e solo dopo il sì del proprietario alle anteprime.
-  - L'ordine: il piano della 4e-1, la 4e-1, la prova da buttare, la 4e-2. **Il movimento non entra nel gioco senza il sì del proprietario alle anteprime.**
-  - Il primo task porta con sé i rimedi rimandati della 4p-2 (design del pesante §13, "chi riapre"): l'attimo senza tuta all'ingresso, `Handouts`, `PortalArrival` (Ruling P7).
+  - **Il progetto è scritto** (design M4 §23: bozza in `1a04e45`, corretto in `d28b361` dopo che tre verificatori l'hanno riletto contro codice, jar e documenti). Due pezzi: la **4e-1**, il primo istante dell'ingresso e dell'uscita, senza grafica nuova, che va su `main` da sola e non aspetta risposte; la **4e-2**, la tuta che si apre, che comincia con una prova da buttare e solo dopo il sì del proprietario alle anteprime.
+  - **Il piano della 4e-1 è scritto** (`docs/superpowers/plans/2026-12-25-m4e1-primo-istante.md`, `f94c3b2`, otto task). Non l'ha ancora riletto nessuno, per non passare il tetto: alla ripresa si comincia dal ramo `m4e-primo-istante`, dalla testa di `m4b2-verniciare`, dalla cartella dell'esecuzione (gli script di lavoro si copiano da `registro-4b2-copia/modelli/`, cambiando il ramo dove c'è scritto) e dal controllo preliminare del piano, con un verificatore. Il Task 1 è un cancello: se i difetti di oggi non si vedono nei filmati, il resto non parte.
+  - L'ordine: la 4e-1, la prova da buttare, la 4e-2. **Il movimento non entra nel gioco senza il sì del proprietario alle anteprime.**
+  - La 4e-1 porta con sé i rimedi rimandati della 4p-2 (design del pesante §13, "chi riapre"): l'attimo senza tuta all'ingresso, `Handouts`, `PortalArrival` (Ruling P7); e il braccio del pilota che oggi manca con il suo pezzo montato e il torso no.
 
 **La 4p-3 "L'arte del pesante" è finita e sta su `main`** (`ee948df`, 25/12, 04:42 UTC; CI verde, corsa 51726383779, con i jar).
 
@@ -44,7 +45,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li hanno chiusi la 4p-2 e la 4p-3, salvo quelli per le parti dopo, che stanno in design del pesante §13 e §15.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b-riparare-verniciare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md` e `m4p3-grafica-pesante.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,80 ("Lavora fino al 80% sta settimana", 25/12, 09:21 UTC, `regole.md`; prima 0,70, del 24/12); azzerato il 24/12 alle 16:00 UTC; 0,45 alle 00:31, 0,62 alle 06:10, 0,70 alle 11:02, 0,74 alle 14:03, 0,76 alle 15:21, 0,77 alle 16:48 del 25/12 (circa 0,02-0,05 all'ora con gli agenti, 0,01 quando lavorano solo le macchine); il prossimo azzeramento il 31/12 alle 16:00 UTC.
+- **Limite**: tetto 0,80 ("Lavora fino al 80% sta settimana", 25/12, 09:21 UTC, `regole.md`; prima 0,70, del 24/12); azzerato il 24/12 alle 16:00 UTC; 0,45 alle 00:31, 0,62 alle 06:10, 0,70 alle 11:02, 0,74 alle 14:03, 0,76 alle 15:21, 0,77 alle 16:48, 0,78 alle 17:08 del 25/12 (circa 0,02-0,05 all'ora con gli agenti, 0,01 quando lavorano solo le macchine); il prossimo azzeramento il 31/12 alle 16:00 UTC.
 
 ## I file
 
