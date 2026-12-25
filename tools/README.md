@@ -7,8 +7,8 @@ quella del telaio pesante (`tools/art/heavy.py`) e per la stazione di manutenzio
 `m4c_shots.sh`, `m4d_shots.sh`, `m4p1_shots.sh`, `m4p2_shots.sh`, `m4p3_shots.sh`, lo strumento di misura degli scatti,
 `arm_measure.sh`, il riferimento calcolato, `suit_reference.py`, che disegna le tute dai file della grafica e le
 confronta con uno scatto (vuole numpy, `tools/art/requirements.txt`), e lo scheletro comune delle sequenze che misurano
-scatti, `measure_lib.sh`, con gli aiuti dei controlli; ciascuno dei tre ha la sua prova, `--selftest`) in
-`tools/client/README.md`.
+scatti, `measure_lib.sh`, con gli aiuti dei controlli; ciascuno dei tre ha la sua prova, `--selftest`; e
+`preset_file.py`, che scrive e legge il file dei preset di colori di un mondo) in `tools/client/README.md`.
 
 | Strumento | Che cosa fa |
 |---|---|
@@ -19,6 +19,8 @@ scatti, `measure_lib.sh`, con gli aiuti dei controlli; ciascuno dei tre ha la su
 | `bash tools/check_data.sh` | prove negative del generatore dei dati, poi rigenera ricette, sblocchi, bottino e tag in una cartella temporanea e li confronta con quelli committati; i due alberi per versione contengono solo i file generati: `OK data` |
 | `bash tools/run_gametests.sh [variante...]` | test in gioco sulle varianti (di default tutte e quattro); conta le righe `add(tests,` di tutti i file di `gametest/`; una variante passa se tutti i test elencati sono passati e il log non ha avvisi del mod fuori elenco, ciascuno il numero di volte che l'elenco ammette per il suo loader; prima di ogni variante toglie `versions/<variante>/run-gametest/config/redstone_exoframes.json`, che la mod riscrive con i predefiniti all'avvio (i test contano sui predefiniti) |
 | `python3 -I tools/check_log.py gametest\|client --variant <variante> <log>...` | avvisi ed errori del mod in un log, confrontati con `tools/log_allowlist.txt` con i conteggi del loader della variante (lo chiamano `run_gametests.sh` e `client/client_shot.sh`; a mano, con l'ambito `client`, legge anche il `latest.log` di un server dedicato, che su Forge e NeoForge ha la data davanti all'ora); una riga con livello in una forma che non conosce è un problema, non si salta |
+| `EXO_ACCEPT_EULA=true bash tools/server/quattro.sh <cartella delle prove> [variante...]` | un server dedicato vero (`:<variante>:runServer`) su una variante dopo l'altra, di default tutte e quattro, con `tools/server/server.sh` (sotto): parte con il file di config di una versione prima senza lamentarsene, e ritrova dopo un riavvio due telai piazzati, dipinti: `OK <variante>: N controlli` |
+| `bash tools/server/prova.sh <cartella che non esiste>` | prova ogni ramo di `server.sh` contro un server finto (`server_finto.py`), senza Gradle e senza il gioco, in cinque minuti circa: `OK server.sh: N casi, tutti come attesi` |
 | `python3 -I tools/gen_placeholders.py [--out <dir>]` | rigenera le texture placeholder (sotto) |
 | `python3 -I tools/gen_data.py [--out <dir> \| --selftest]` | rigenera i dati per versione: ricette, sblocchi, bottino e tag (sotto) |
 
@@ -42,6 +44,35 @@ le sequenze del client vero, con la config predefinita, non la scrivono mai, e l
 quell'id conta da sé che compaia una volta. Un avviso voluto esatto che smette di comparire (un test che non arriva più
 al punto che lo provoca, o un avviso spostato su un altro loader) fa fallire il controllo come uno in più, invece di
 passare inosservato.
+
+## Server dedicato: `server/`
+
+Solo Linux (guarda i processi in `/proc`). `quattro.sh` lancia `server.sh` su ogni variante; una sola, o un'altra volta
+il solo ultimo riavvio (`riletti`), si prova a mano:
+
+    EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante> [riletti]
+
+`EXO_ACCEPT_EULA=true` accetta l'EULA di Minecraft per quel server locale. Su ogni variante il server parte e si ferma
+tre volte, sulla prima quattro (design exoframe pesante §12.4, design M4 §21.9): che cosa si prova a ogni avvio, che cosa
+lo fa fallire e le uscite stanno in testa a `server.sh`.
+
+1. Solo sulla prima variante, senza mondo e senza config: il file che il server scrive da sé.
+2. Con il file di config di una versione prima: nessuna riga nel log che parli del file, e il file resta com'è.
+3. Con due telai scritti nel registro da `telai.py`, uno di oggi e uno pesante, con i sei pezzi, alcuni dipinti, e una
+   cella: le due entità nascono.
+4. Dopo un riavvio: le due entità si rileggono dal disco, e il registro, che il server ha riscritto, ha gli stessi due
+   record, con le durabilità, i colori e la cella.
+
+Le prove (console, log, registro, `esito.txt`) vanno in `EXO_SERVER_PROVE`, mai nel repository: senza quella variabile
+`server.sh` esce con 2, e la cartella di una variante che c'è già non si sovrascrive. Nel repository tocca solo
+`versions/<variante>/run/`, la cartella di `runServer`: il mondo e il file di config che ci sono li toglie e li rifà, e
+riscrive `eula.txt` e `logs/latest.log`.
+
+Il file di una versione prima lo fa `config_vecchia.py`, che toglie da quello nuovo ciò che il gioco ha aggiunto da
+allora, l'elenco `AGGIUNTE` in testa allo script; il risultato deve essere `config-4b1.json`, byte per byte, il file che
+un server con il codice della 4b-1 ha scritto da sé. Chi aggiunge una voce alla config allunga quell'elenco, e dà al
+server finto di `prova.sh` un file che ce l'ha (oggi `config-4p3.json`). I file NBT li legge e li scrive `tools/nbt.py`,
+che serve anche a `tools/client/preset_file.py`.
 
 ## Texture placeholder: `gen_placeholders.py`
 

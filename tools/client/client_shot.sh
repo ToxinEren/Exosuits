@@ -13,10 +13,11 @@
 # (avvisi ed errori del mod o dei mixin nei due log fuori da tools/log_allowlist.txt, vuoto se non ce ne sono: se non
 # e' vuoto, o se tools/check_log.py non riesce e il file non c'e', l'esecuzione esce con 1) e
 # redstone_exoframes-client.json (il file delle preferenze del client com'e' dopo i tre scatti finali, se il client ne
-# ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con EXO_SHOT_CLIENT_PREFS). I log li legge
-# dopo i tre scatti e dopo aver fatto salvare il mondo al server (save-all flush). Prima di cominciare cancella dalla
-# cartella solo questi file, per nome (e gli scatti dei passi @scatto). Alla fine chiude server, client e Xvfb, anche
-# dopo un errore o Ctrl-C.
+# ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con EXO_SHOT_CLIENT_PREFS) e
+# redstone_exoframes_presets.dat (il file dei preset di colori del mondo, se il mondo ne ha uno, com'e' dopo il
+# salvataggio: lo legge preset_file.py). I log li legge dopo i tre scatti e dopo aver fatto salvare il mondo al server
+# (save-all flush). Prima di cominciare cancella dalla cartella solo questi file, per nome (e gli scatti dei passi
+# @scatto). Alla fine chiude server, client e Xvfb, anche dopo un errore o Ctrl-C.
 #
 # Fra i comandi possono stare passi del client, che cominciano con @ e si eseguono nello stesso ordine:
 #   @click destro|sinistro [maiuscole] un clic del mouse dove punta il mirino; con maiuscole il giocatore e'
@@ -49,17 +50,17 @@
 # "OK passi" (uscita 0) o una riga "FAIL:" per caso (uscita 1).
 #
 # Lavora sul checkout in cui si trova, in cartelle di esecuzione proprie (versions/<variante>/run-shot-client e
-# run-shot-server, ignorate da git), senza toccare run/ e run-gametest/. Il mondo del server si ricrea ogni volta, e
-# il file di config della mod (config/redstone_exoframes.json) si toglie nelle due cartelle: ogni esecuzione parte dai
-# predefiniti, che il mod riscrive all'avvio. Salvo EXO_SHOT_SERVER_CONFIG: se e' impostata, il file che indica si
-# copia nella cartella del server al posto di quello tolto, e il solo server parte con quei valori (il client resta ai
-# predefiniti: cosi' si prova cio' che il client riceve dal server). Allo stesso modo nella cartella del client si
-# toglie il file delle preferenze del client (config/redstone_exoframes-client.json): ogni esecuzione parte con l'HUD
-# visibile e la vignetta accesa, salvo EXO_SHOT_CLIENT_PREFS, il cui file si copia li' al posto di quello tolto. In
-# options.txt il tasto della vignetta, che la mod lascia senza tasto, e' J (key_key.redstone_exoframes.vignette), e la
-# prima riga e' la versione dei dati del gioco della variante (version), senza la quale il gioco scarta tutto il file;
-# con EXO_SHOT_PLAIN_VIEW=true vi si spengono anche ombre, ondeggiamento della vista ed effetti sul campo visivo
-# (sotto).
+# run-shot-server, ignorate da git), senza toccare run/ e run-gametest/. Il mondo del server si ricrea ogni volta: con
+# EXO_SHOT_PRESET_FILE nasce con quel file dei preset gia' al suo posto, e senza nient'altro. Il file di config della
+# mod (config/redstone_exoframes.json) si toglie nelle due cartelle: ogni esecuzione parte dai predefiniti, che il mod
+# riscrive all'avvio. Salvo EXO_SHOT_SERVER_CONFIG: se e' impostata, il file che indica si copia nella cartella del
+# server al posto di quello tolto, e il solo server parte con quei valori (il client resta ai predefiniti: cosi' si
+# prova cio' che il client riceve dal server). Allo stesso modo nella cartella del client si toglie il file delle
+# preferenze del client (config/redstone_exoframes-client.json): ogni esecuzione parte con l'HUD visibile e la vignetta
+# accesa, salvo EXO_SHOT_CLIENT_PREFS, il cui file si copia li' al posto di quello tolto. In options.txt il tasto della
+# vignetta, che la mod lascia senza tasto, e' J (key_key.redstone_exoframes.vignette), e la prima riga e' la versione
+# dei dati del gioco della variante (version), senza la quale il gioco scarta tutto il file; con
+# EXO_SHOT_PLAIN_VIEW=true vi si spengono anche ombre, ondeggiamento della vista ed effetti sul campo visivo (sotto).
 # Una sola esecuzione per variante alla volta (lucchetto sulla cartella del server); esecuzioni su varianti diverse
 # in parallelo vogliono porte diverse (EXO_SHOT_PORT).
 #
@@ -83,6 +84,11 @@
 #                     redstone_exoframes-client.json); senza, HUD visibile e vignetta accesa. Un file che non c'e' o
 #                     non si legge, o che e' quello che lo script scrive nella cartella, ferma lo script prima di
 #                     avviare qualunque cosa
+#   EXO_SHOT_PRESET_FILE
+#                     file dei preset di colori (copiato nel mondo nuovo del server, in
+#                     data/redstone_exoframes_presets.dat, prima dell'avvio); senza, il mondo nasce senza preset. Lo
+#                     prepara preset_file.py (design M4 §21.9). Un file che non c'e' o non si legge, o che e' quello che
+#                     lo script scrive nella cartella, ferma lo script prima di avviare qualunque cosa
 #   EXO_SHOT_MAIN_HAND
 #                     left o right, default right: la mano principale del giocatore (mainHand in options.txt del
 #                     client); con left il gioco disegna a sinistra il braccio della prima persona. Un altro valore
@@ -119,12 +125,13 @@
 #
 # Uscite: 0 scatti e mondo salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando
 # rifiutato, passo non riuscito, server o client fermo prima di un passo o di uno scatto, scatto, mondo o giocatore che
-# dopo gli scatti non si salva, avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o
-# ambiente sbagliati (variante, passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di
-# EXO_SHOT_SERVER_CONFIG o di EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right,
-# EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non
-# parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
-# "ERRORE: ..." che dice cosa non e' andato.
+# dopo gli scatti non si salva, file di EXO_SHOT_PRESET_FILE che il mondo non ha piu', avvisi del mod fuori elenco in
+# log-check.txt, controllo dei log non riuscito); 2 uso o ambiente sbagliati (variante, passo sconosciuto o scritto
+# male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di
+# EXO_SHOT_PRESET_FILE che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW,
+# EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte o non
+# risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice
+# cosa non e' andato.
 # Istruzioni complete in tools/client/README.md.
 set -u
 
@@ -356,6 +363,13 @@ if [ -n "$client_prefs" ]; then
     [ -f "$client_prefs" ] && [ -r "$client_prefs" ] \
         || fatal "EXO_SHOT_CLIENT_PREFS: file non trovato o non leggibile: $client_prefs"
 fi
+# File dei preset di colori del mondo: come gli altri due.
+preset_file=${EXO_SHOT_PRESET_FILE:-}
+if [ -n "$preset_file" ]; then
+    case "$preset_file" in /*) ;; *) preset_file="$PWD/$preset_file" ;; esac
+    [ -f "$preset_file" ] && [ -r "$preset_file" ] \
+        || fatal "EXO_SHOT_PRESET_FILE: file non trovato o non leggibile: $preset_file"
+fi
 rport=$((port + 10))
 # Password RCON nuova a ogni esecuzione: non si stampa, non va sulla riga di comando (rcon.py la legge dalla variabile
 # d'ambiente EXO_RCON_PASSWORD) e resta solo in server.properties, nella cartella del server, con permessi 600.
@@ -377,13 +391,18 @@ if [ -n "$client_prefs" ] && [ "$client_prefs" -ef "$out/redstone_exoframes-clie
     fatal "EXO_SHOT_CLIENT_PREFS: $client_prefs e' il file che lo script toglie e riscrive nella cartella degli" \
           "scatti: copialo altrove"
 fi
+# E nemmeno quello di EXO_SHOT_PRESET_FILE.
+if [ -n "$preset_file" ] && [ "$preset_file" -ef "$out/redstone_exoframes_presets.dat" ]; then
+    fatal "EXO_SHOT_PRESET_FILE: $preset_file e' il file che lo script toglie e riscrive nella cartella degli" \
+          "scatti: copialo altrove"
+fi
 
 exec 9>"$sdir/.lock"
 flock -n 9 || fatal "un'altra esecuzione di client_shot.sh usa gia' la variante $variant"
 
 # Si tolgono solo i file che lo script scrive, per nome: la cartella e' dell'utente e puo' contenere altro.
 for f in back.png front.png quarter.png gradle-server.log gradle-client.log server.log client.log rcon.log xvfb.log \
-        log-check.txt redstone_exoframes-client.json "${step_names[@]/%/.png}"; do
+        log-check.txt redstone_exoframes-client.json redstone_exoframes_presets.dat "${step_names[@]/%/.png}"; do
     rm -f "$out/$f"
 done
 
@@ -392,6 +411,12 @@ log() { echo "[$(($(date +%s) - t0))s] $*"; }
 
 # --- cartelle di esecuzione -----------------------------------------------------------------------------------------
 rm -rf "$sdir/world"
+# EXO_SHOT_PRESET_FILE: il server trova il file indicato in un mondo che per il resto non c'e' ancora, e che crea nuovo,
+# perche' manca level.dat.
+if [ -n "$preset_file" ]; then
+    mkdir -p "$sdir/world/data" && cp "$preset_file" "$sdir/world/data/redstone_exoframes_presets.dat" \
+        || fatal "EXO_SHOT_PRESET_FILE: non riesco a copiare $preset_file in $sdir/world/data/"
+fi
 # I latest.log di un'esecuzione di prima: la chiusura copia quelli che trova, e se la build non riesce il gioco non
 # parte e non li riscrive.
 rm -f "$sdir/logs/latest.log" "$cdir/logs/latest.log"
@@ -794,6 +819,15 @@ sleep 1
 # di quale giocatore).
 if grep -q "Failed to save player data for" "$out/gradle-server.log"; then
     fail "il file del giocatore non si e' salvato: \"Failed to save player data for\" in $out/gradle-server.log"
+fi
+# Il file dei preset di colori del mondo, se c'e', accanto agli scatti: una sequenza lo legge con preset_file.py. Quello
+# di EXO_SHOT_PRESET_FILE ci deve essere ancora.
+if [ -f "$sdir/world/data/redstone_exoframes_presets.dat" ]; then
+    cp "$sdir/world/data/redstone_exoframes_presets.dat" "$out/redstone_exoframes_presets.dat" \
+        || fail "non riesco a copiare il file dei preset del mondo in $out"
+    log "copiato redstone_exoframes_presets.dat"
+elif [ -n "$preset_file" ]; then
+    fail "il mondo non ha piu' il file di EXO_SHOT_PRESET_FILE, data/redstone_exoframes_presets.dat"
 fi
 
 # Log del client e del server: le righe WARN/ERROR che nominano il mod o la sua entita' (anche quelle di vanilla, come
