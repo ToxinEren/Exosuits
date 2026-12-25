@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 07:14 UTC)
+## Dove siamo (25/12, 09:34 UTC)
 
 **La 4p-3 "L'arte del pesante" è finita e sta su `main`** (`ee948df`, 25/12, 04:42 UTC; CI verde, corsa 51726383779, con i jar). L'ultima richiesta di lavoro del proprietario è del 25/12, 09:21 UTC: "Lavora fino al 80% sta settimana" (quella di prima, del 24/12: "Procedi e lavora fino al 70% di uso").
 
@@ -26,7 +26,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - **Task 1 (strumenti) e 2 (core) chiusi**, revisioni pulite, sul ramo come `95681c7`, `be227fd`, `467bc4f`, `db1d0d3` e `45da7ce`: 554 JUnit e 318 test in mondo per variante. Le note minori del Task 1 stanno nel registro, per il Task 10.
   - **Task 7 (file dei preset) e Task 3 (conto delle tinte, vista) chiusi**, revisioni pulite, sul ramo come `144071b` e `08ffc3c`: insieme 573 JUnit e 323 test in mondo per variante, provati sull'unione. Le note minori sono negli incarichi dei Task 4 e 8.
   - **Task 4 (dipingere sul server) e Task 5 (regole pure della schermata)** partiti insieme alle 09:02 UTC del 25/12 da `08ffc3c`, nei cloni `<scratchpad>/m4b2/cloni/server` e `.../regole`: attesi 573 e 341 per il 4, 584 e 323 per il 5. Il contesto del Task 8 è pronto (`task-8-contesto.md`, accanto al registro).
-  - **La 4e "Animazioni" si prepara intanto** (09:25 UTC del 25/12): una ricognizione in sola lettura, cinque letture, due verifiche e una proposta, in `.superpowers/sdd/m4e-preparazione/` (fuori dal repo; il contesto è `contesto.md`, il workflow `wf_4805faba-e95`). La sua prova da buttare parte dopo la 4b-2, o quando il posto pesante è libero.
+  - **La 4e "Animazioni" si prepara intanto** (09:25 UTC del 25/12): una ricognizione in sola lettura, cinque letture, due verifiche e una proposta, in `.superpowers/sdd/m4e-preparazione/` (fuori dal repo; il contesto è `contesto.md`, il workflow `wf_4805faba-e95`). La sua prova da buttare parte dopo la 4b-2, o quando il posto pesante è libero. Il suo primo task porta con sé i rimedi rimandati della 4p-2 (design del pesante §13, "chi riapre"): l'attimo senza tuta all'ingresso, `Handouts`, `PortalArrival` (Ruling P7).
   - Gli script di lavoro stanno in `modelli/`, accanto al registro; `verifica.sh <checkout> <log> <JUnit> <in mondo>` prova una copia intera sulle quattro varianti, in circa tre minuti. Lo script del server dedicato adesso è nel repo, in `tools/server/`.
   - Due task con le loro revisioni costano circa 0,01 del contatore: si aprono implementatori nuovi fino a circa 0,78 (Ruling P6), e ci si ferma vicino a 0,80.
 
@@ -47,7 +47,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li hanno chiusi la 4p-2 e la 4p-3, salvo quelli per le parti dopo, che stanno in design del pesante §13 e §15.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md` e `m4p3-grafica-pesante.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,80 ("Lavora fino al 80% sta settimana", 25/12, 09:21 UTC, `regole.md`; prima 0,70, del 24/12); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38, 0,62 alle 06:10, 0,63 alle 06:43, 0,64 alle 07:13 0,65 alle 07:53 e 0,66 alle 09:00 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
+- **Limite**: tetto 0,80 ("Lavora fino al 80% sta settimana", 25/12, 09:21 UTC, `regole.md`; prima 0,70, del 24/12); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38, 0,62 alle 06:10, 0,63 alle 06:43, 0,64 alle 07:13, 0,65 alle 07:53, 0,66 alle 09:00 e 0,67 alle 09:34 del 25/12 (nella 4b-2 circa 0,01-0,02 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
 
 ## I file
 
