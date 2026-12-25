@@ -8,6 +8,7 @@ import com.toxineren.exoframes.compat.impl.GameTestsImpl;
 import com.toxineren.exoframes.compat.impl.ItemDataAccessImpl;
 import com.toxineren.exoframes.compat.impl.NetImpl;
 import com.toxineren.exoframes.compat.impl.PlatformImpl;
+import com.toxineren.exoframes.compat.impl.PresetAccessImpl;
 import com.toxineren.exoframes.compat.impl.SuitAssetsImpl;
 
 /**
@@ -54,6 +55,10 @@ public final class Compat {
         return SuitAssetsHolder.INSTANCE;
     }
 
+    public static PresetAccess presets() {
+        return PresetsHolder.INSTANCE;
+    }
+
     private static final class PlatformHolder {
         static final Platform INSTANCE = new PlatformImpl();
     }
@@ -88,5 +93,9 @@ public final class Compat {
 
     private static final class SuitAssetsHolder {
         static final SuitAssets INSTANCE = new SuitAssetsImpl();
+    }
+
+    private static final class PresetsHolder {
+        static final PresetAccess INSTANCE = new PresetAccessImpl();
     }
 }

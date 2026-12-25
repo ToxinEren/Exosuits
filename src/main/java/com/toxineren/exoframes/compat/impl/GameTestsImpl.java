@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.NbtKeys;
+import com.toxineren.exoframes.core.station.ColorPreset;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -486,6 +487,23 @@ public final class GameTestsImpl implements GameTests {
                 registry.unregister(listener);
             }
         };
+    }
+
+    @Override
+    public Optional<List<ColorPreset>> readPresets(MinecraftServer server, Path dataFolder, UUID player) {
+        //? if >=1.21 {
+        DimensionDataStorage storage = new DimensionDataStorage(dataFolder.toFile(), server.getFixerUpper(),
+                server.registryAccess());
+        //?} else {
+        /*DimensionDataStorage storage = new DimensionDataStorage(dataFolder.toFile(), server.getFixerUpper());*/
+        //?}
+        PresetSavedData data = PresetSavedData.get(storage, dataFolder);
+        storage.save();
+        //? if >=1.21 && neoforge {
+        // come in readRegistry: la pulizia dei file temporanei che NeoForge fa dopo un file letto finisce prima
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        //?}
+        return data.readOnly() ? Optional.empty() : Optional.of(data.presets(player));
     }
 
     /** Conta gli eventi {@code EQUIP} entro {@value #RADIUS} blocchi dalla sua posizione. */

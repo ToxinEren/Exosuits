@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.compat;
 
+import com.toxineren.exoframes.core.station.ColorPreset;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -105,13 +106,16 @@ public interface GameTests {
 
     /**
      * Salva il registro dei telai del server come il gioco salva i dati dell'overworld (a ogni salvataggio automatico:
-     * {@code DimensionDataStorage.save}) e da' il percorso del suo file. Esiste solo per i test.
+     * {@code DimensionDataStorage.save}) e da' il percorso del suo file. E' il salvataggio di tutto l'archivio
+     * dell'overworld: scrive anche il file dei preset di colori ({@link PresetAccess}), nella stessa cartella, se ce
+     * n'e' di nuovi. Esiste solo per i test.
      */
     Path saveRegistry(MinecraftServer server);
 
     /**
      * La cartella dei dati salvati dell'overworld in cui il server tiene il file del registro, come la usa il registro
-     * a ogni richiesta (non ricalcolata: lo stesso oggetto a ogni chiamata per lo stesso server). Solo per i test.
+     * a ogni richiesta (non ricalcolata: lo stesso oggetto a ogni chiamata per lo stesso server); ci sta anche il file
+     * dei preset di colori. Solo per i test.
      */
     Path registryFolder(MinecraftServer server);
 
@@ -231,6 +235,17 @@ public interface GameTests {
      * l'equipaggiamento: zero eventi dopo un cambio degli slot armatura vuol dire nessun suono. Esiste solo per i test.
      */
     EquipEventCounter countEquipEvents(ServerLevel level, BlockPos center);
+
+    /**
+     * I tre preset di colori del giocatore nel file della cartella dei dati {@code dataFolder}, il gemello di
+     * {@link #readRegistry}: un {@code DimensionDataStorage} nuovo su quella cartella e la factory della mod, con cio'
+     * che la mod usa quando il file non si legge (design M4 §21.5, punto 7); vuoto se sono rimasti in sola lettura. Poi
+     * salva quell'archivio, come fa il gioco al suo primo salvataggio: un file sano, o in sola lettura, resta com'e';
+     * al posto di uno rovinato ce n'e' uno nuovo, che una seconda lettura trova sano. Per questo {@code dataFolder} e'
+     * sempre una cartella temporanea, mai quella del mondo; come per {@link #readRegistry} chi chiama puo' cancellarla
+     * subito. Non tocca i preset del server ({@link PresetAccess}). Esiste solo per i test.
+     */
+    Optional<List<ColorPreset>> readPresets(MinecraftServer server, Path dataFolder, UUID player);
 
     /** Il rifiuto di {@link #refusePlacedUpdates}; {@link #close} lo toglie, una volta sola anche se ripetuto. */
     interface Refusal extends AutoCloseable {

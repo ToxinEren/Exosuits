@@ -13,7 +13,9 @@ package com.toxineren.exoframes.compat;
  * pezzi (aspetto compreso), cella, proprietario e flag, cosi' i due codec restano allineati; le chiavi {@link #CAPACITY},
  * {@link #ACTIVE}, {@link #CARRY_MILLI} e {@link #BUILD} esistono solo nello stato del telaio. Il registro dei telai
  * del dato salvato (FrameStateSavedData) ha le sue chiavi, dalla radice del file: {@link #SCHEMA}, {@link #WORN},
- * {@link #PLACED} e quelle dei record.
+ * {@link #PLACED} e quelle dei record. Il file dei preset di colori (PresetSavedData) ha {@link #SCHEMA},
+ * {@link #PLAYERS} e {@link #PRESET_1}, {@link #PRESET_2} e {@link #PRESET_3}, poi gli id degli slot e le due chiavi
+ * dei colori dei pezzi.
  * <p>
  * Le chiavi del caricatore ({@code CHARGER_*}) non stanno sotto {@link #ROOT}: stanno alla radice del tag della sua
  * block entity, nei dati del chunk, accanto a {@code id}, {@code x}, {@code y} e {@code z} del gioco.
@@ -145,11 +147,29 @@ public final class NbtKeys {
     public static final String CONDITION = "condition";
 
     /**
-     * Versione dello schema del dato salvato del registro dei telai (int), accanto a {@link #WORN} e {@link #PLACED}
-     * (schema 2; lo schema 1 aveva solo {@code frames}, uno stato per giocatore); assente vale 1. Non c'e' marcatore
-     * sugli item.
+     * Versione dello schema di un dato salvato (int); assente vale 1. Il registro dei telai e il file dei preset hanno
+     * ognuno la sua: nel registro sta accanto a {@link #WORN} e {@link #PLACED} (schema 2; lo schema 1 aveva solo
+     * {@code frames}, uno stato per giocatore), nel file dei preset accanto a {@link #PLAYERS} (schema 1). Non c'e'
+     * marcatore sugli item.
      */
     public static final String SCHEMA = "schema";
+
+    /**
+     * Preset di colori dei giocatori, nel file dei preset (compound con una voce per giocatore, chiave = UUID in forma
+     * testuale; ogni voce ha {@link #PRESET_1}, {@link #PRESET_2} e {@link #PRESET_3}).
+     */
+    public static final String PLAYERS = "players";
+    /**
+     * Primo preset di un giocatore (compound con una voce per id di PieceSlot in minuscolo, ciascuna un compound con
+     * {@link #COLOR_PRIMARY} e {@link #COLOR_SECONDARY}), in una voce di {@link #PLAYERS}; assente = preset vuoto. Uno
+     * slot assente non si tocca applicando il preset; uno slot presente senza colori e' la coppia dei due colori del
+     * livello.
+     */
+    public static final String PRESET_1 = "p1";
+    /** Secondo preset di un giocatore, come {@link #PRESET_1}. */
+    public static final String PRESET_2 = "p2";
+    /** Terzo preset di un giocatore, come {@link #PRESET_1}. */
+    public static final String PRESET_3 = "p3";
 
     /** Vero se nel caricatore c'e' una cella (boolean), alla radice del tag del caricatore. */
     public static final String CHARGER_HAS_CELL = "has_cell";

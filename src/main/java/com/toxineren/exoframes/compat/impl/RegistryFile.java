@@ -25,9 +25,10 @@ import net.minecraft.nbt.NbtAccounter;
 //?}
 
 /**
- * Il file del registro dei telai sul disco ({@link FrameStateSavedData}): come si scrive senza mai lasciare un file a
- * meta' al posto di quello buono, e che cosa si fa quando il gioco non ha potuto leggerlo. Solo file e tag: nessuna
- * classe del gioco oltre a NBT, cosi' i test JUnit la provano su cartelle temporanee.
+ * Un file di dati della mod sul disco, quello del registro dei telai ({@link FrameStateSavedData}) o quello dei preset
+ * di colori ({@link PresetSavedData}): come si scrive senza mai lasciare un file a meta' al posto di quello buono, e
+ * che cosa si fa quando il gioco non ha potuto leggerlo. Solo file e tag: nessuna classe del gioco oltre a NBT, cosi'
+ * i test JUnit la provano su cartelle temporanee.
  * <p>
  * Scrittura ({@link #write}): il tag va in un file temporaneo accanto ({@code <nome>-<numero>.tmp}, creato con i
  * permessi predefiniti dei file nuovi, 0644 con la umask usuale), che si forza sul disco; poi il file in uso, se
@@ -41,10 +42,13 @@ import net.minecraft.nbt.NbtAccounter;
  * Lettura dopo un fallimento del gioco ({@link #recover}): il gioco legge il file da se' e, se non ci riesce, lo dice
  * solo nel log e da' alla mod un dato vuoto. Allora (dopo che chi chiama ha provato a leggere lo stesso file da se')
  * si guarda la copia precedente: se si legge, il file rovinato si mette da parte con un nome che dice che cos'e' e si
- * usa quella; se non si legge nemmeno quella, il file rovinato si copia da parte e resta dov'e', e chi chiama tiene il
- * registro in sola lettura, cosi' nulla lo sovrascrive. Un file messo da parte non si sovrascrive e non si cancella
- * mai; una sessione che ritrova lo stesso file rovinato (stesso contenuto di una copia gia' messa da parte) non ne fa
- * un'altra copia.
+ * usa quella; se non si legge nemmeno quella, o il file rovinato non si puo' spostare, il file rovinato si copia da
+ * parte e resta dov'e', e che cosa fare lo decide chi chiama: il registro, che tiene oggetti, resta in sola lettura,
+ * cosi' nulla sovrascrive il file; i preset, che sono colori, possono ripartire da vuoto (design M4 §21.5, punto 7).
+ * Chi riscrive il file deve sapere che cosa perde: {@link #write} copia il file in uso, anche rovinato, sopra la copia
+ * precedente, quindi una copia buona accanto a un file rovinato che non si e' spostato non sopravvive a una scrittura
+ * ({@link Recovery#previousReadable}). Un file messo da parte non si sovrascrive e non si cancella mai; una sessione
+ * che ritrova lo stesso file rovinato (stesso contenuto di una copia gia' messa da parte) non ne fa un'altra copia.
  */
 final class RegistryFile {
     /** Suffisso della copia precedente, accanto al file in uso. */
@@ -68,19 +72,28 @@ final class RegistryFile {
 
     /** Che cosa e' rimasto da leggere dopo che il gioco non ha letto il file. */
     enum Kind {
-        /** Ne' il file ne' la copia precedente esistono: un mondo nuovo, il registro vuoto. */
+        /** Ne' il file ne' la copia precedente esistono: un mondo nuovo, il dato vuoto. */
         NEW,
-        /** La copia precedente si legge: {@link Recovery#root()} e' il suo tag radice. */
+        /**
+         * La copia precedente si legge, e il file mancava o e' stato spostato da parte: {@link Recovery#root()} e' il
+         * suo tag radice.
+         */
         PREVIOUS,
-        /** Nulla si legge: il registro resta in sola lettura per questa sessione. */
+        /**
+         * Non c'e' un tag da usare: ne' il file ne' la copia precedente si leggono, oppure la copia si legge ma il file
+         * rovinato non si e' potuto spostare. Che cosa fare lo decide chi chiama: il registro dei telai resta in sola
+         * lettura, i preset guardano gli altri campi di {@link Recovery} ({@link PresetSavedData#start}).
+         */
         UNREADABLE
     }
 
     /**
-     * L'esito di {@link #recover}: il tipo, il tag radice della copia precedente (solo per {@link Kind#PREVIOUS}) e
-     * dove e' stato messo da parte il file che non si leggeva (null se non c'era o non si e' potuto).
+     * L'esito di {@link #recover}: il tipo; il tag radice della copia precedente (solo per {@link Kind#PREVIOUS}); dove
+     * e' stato messo da parte il file che non si leggeva, spostato o copiato (null se mancava o non si e' potuto); se
+     * il file mancava; se la copia precedente si legge, anche quando il tipo e' {@link Kind#UNREADABLE} perche' il
+     * file rovinato non si e' potuto spostare.
      */
-    record Recovery(Kind kind, CompoundTag root, Path keptAs) {
+    record Recovery(Kind kind, CompoundTag root, Path keptAs, boolean missing, boolean previousReadable) {
         Recovery {
             Objects.requireNonNull(kind, "kind must not be null");
         }
@@ -139,8 +152,8 @@ final class RegistryFile {
      * Crea accanto un file temporaneo vuoto con un nome nuovo, {@code <nome>-<numero>.tmp}, con
      * {@code Files.createFile} senza attributi, quindi con i permessi predefiniti dei file nuovi del processo (su POSIX
      * 0666 meno la umask), e non con {@code Files.createTempFile}, che su POSIX crea il file leggibile solo dal
-     * proprietario (0600): lo spostamento atomico tiene i permessi del temporaneo, che diventano quelli del file del
-     * registro.
+     * proprietario (0600): lo spostamento atomico tiene i permessi del temporaneo, che diventano quelli del file in
+     * uso.
      */
     private static Path createTemporary(Path folder, String name) throws IOException {
         for (int attempt = 1; ; attempt++) {
@@ -169,13 +182,14 @@ final class RegistryFile {
     /**
      * Che cosa usare quando il gioco non ha letto il file (vedi la classe). Se il file manca e la copia precedente si
      * legge, si usa quella senza mettere da parte nulla. Se la copia precedente si legge ma il file rovinato non si puo'
-     * spostare, l'esito e' {@link Kind#UNREADABLE}: meglio la sola lettura che riscrivere sopra le prove.
+     * spostare, l'esito e' {@link Kind#UNREADABLE}, con {@link Recovery#previousReadable} vero: meglio la sola lettura
+     * che riscrivere sopra le prove.
      */
     static Recovery recover(Path file) {
         Path old = oldCopy(file);
         boolean exists = Files.exists(file);
         if (!exists && !Files.exists(old)) {
-            return new Recovery(Kind.NEW, null, null);
+            return new Recovery(Kind.NEW, null, null, true, false);
         }
         CompoundTag previous = null;
         if (Files.exists(old)) {
@@ -187,14 +201,14 @@ final class RegistryFile {
         }
         if (previous != null) {
             if (!exists) {
-                return new Recovery(Kind.PREVIOUS, previous, null);
+                return new Recovery(Kind.PREVIOUS, previous, null, true, true);
             }
             Path kept = keepAside(file, true);
             if (kept != null) {
-                return new Recovery(Kind.PREVIOUS, previous, kept);
+                return new Recovery(Kind.PREVIOUS, previous, kept, false, true);
             }
         }
-        return new Recovery(Kind.UNREADABLE, null, exists ? keepAside(file, false) : null);
+        return new Recovery(Kind.UNREADABLE, null, exists ? keepAside(file, false) : null, !exists, previous != null);
     }
 
     /**

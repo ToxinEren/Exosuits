@@ -22,6 +22,7 @@
 
 = UUID [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 = TESTREG [\S ]*exoframes-registry-test[0-9]+[/\\]redstone_exoframes_frames\.dat
+= TESTPRE [\S ]*exoframes-preset-test[0-9]+[/\\]redstone_exoframes_presets\.dat
 = STAMP \.unreadable-[0-9]{8}-[0-9]{6}(-[0-9]+)?
 
 # --- test in gioco -------------------------------------------------------------------------------------------------
@@ -43,6 +44,14 @@ gametest | =1 | Frame registry file {TESTREG} could not be read: using the previ
 gametest | =1 | Frame registry file {TESTREG} could not be read, nor its previous copy {TESTREG}_old: frames are read-only for this session and nothing is written\. Restore {TESTREG} from a backup and restart the server \(a copy of the unreadable file is kept as {TESTREG}{STAMP}\) | registryFileIsReadBack
 # Un file del registro che si legge ma non ha schema ne' sezioni, in una copia in una cartella temporanea: sola lettura.
 gametest | =1 | Frame registry file {TESTREG} has no schema and no sections: frames are read-only this session | registryFileWithoutSectionsIsReadOnly
+# Il file dei preset di colori rovinato apposta, sempre in una cartella temporanea: vanilla non lo legge (due volte) ...
+gametest | =2 | Error loading saved data: redstone_exoframes_presets | damagedPresetFileFollowsTheDecision
+# ... il mod usa la copia precedente ...
+gametest | =1 | Color preset file {TESTPRE} could not be read: using the previous copy {TESTPRE}_old; the unreadable file is kept as {TESTPRE}{STAMP}\. Presets saved after that copy are lost | damagedPresetFileFollowsTheDecision
+# ... oppure, con tutte e due rovinate, riparte da preset vuoti e scrivibili (design M4 §21.5, punto 7).
+gametest | =1 | Color preset file {TESTPRE} could not be read, nor its previous copy {TESTPRE}_old: all color presets start empty; the unreadable file is kept as {TESTPRE}{STAMP} | damagedPresetFileFollowsTheDecision
+# Un file dei preset di una versione piu' recente della mod, in una cartella temporanea: sola lettura.
+gametest | =1 | Color presets saved with schema 2 \(known: 1\): read-only this session, the file is not written | newerPresetSchemaIsReadOnly
 # Un pezzo di un livello senza oggetto (in questa parte solo il Rottame ne ha) non si smonta dalla stazione: resta montato.
 gametest | =1 | Cannot unmount HELMET from frame {UUID}: no item for a INDUSTRIAL HELMET piece | unmountWithoutAnItemKeepsThePiece
 # Il materiale che ripara il Rottame chiesto per un id che non c'e' e per minecraft:air (design M4 §19.4, scelta 10):
