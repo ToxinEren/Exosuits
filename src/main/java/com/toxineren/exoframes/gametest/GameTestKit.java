@@ -26,6 +26,11 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.station.Colors;
+import com.toxineren.exoframes.core.station.DyePalette;
+import com.toxineren.exoframes.core.station.PaintPlan;
+import com.toxineren.exoframes.core.station.PaintRegion;
+import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugWear;
 import com.toxineren.exoframes.frame.FrameEntry;
@@ -48,6 +53,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -100,14 +106,17 @@ import net.minecraft.world.phys.Vec3;
  * e {@code StationBlockGameTests} il suo blocco di due meta' (parte 4a-1), {@code StationActionGameTests} i suoi
  * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2),
  * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
- * (parte 4b-1), e {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe pesante §6.1). Il banco dei
+ * (parte 4b-1), {@code PaintGameTests} la vernice alla stazione (parte 4b-2), e {@code HeavyFrameGameTests} il pesante
+ * dentro e fuori (design exoframe pesante §6.1). Il banco dei
  * test della stazione, {@link Bench},
  * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
  * {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti {@code StationActionGameTests}; il banco,
  * {@link #withPieces}, {@link #assertPress} e {@link #modMessages} {@code RepairGameTests}; {@link #withPieces},
  * {@link #placedRecord} e, per la vista di un pesante, il banco e {@link #assertPress} {@code StationMenuGameTests},
  * che conta i messaggi della mod con un suo {@code modMessages}, che da' la lista; {@link #modMessages}
- * {@code RepairKitGameTests}. Ogni classe ha un
+ * {@code RepairKitGameTests}. Gli aiuti di un pulsante che si paga ({@link #scrapAt}, {@link #countPayable},
+ * {@link #reply}, {@link #assertAfter}, {@link #assertDurabilities}) ci stanno per la riparazione e la vernice,
+ * {@link #paintButton} e {@link #assertColours} per la sola vernice. Ogni classe ha un
  * costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e
  * una riga {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
  * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga
@@ -772,6 +781,15 @@ final class GameTestKit {
     }
 
     /**
+     * Quanti item del tipo dato ha il giocatore dove la stazione li conta e li prende: l'inventario principale e la
+     * seconda mano, mai il cursore ne' gli slot dell'armatura (design M4 §19.4, scelta 14).
+     */
+    static int countPayable(ServerPlayer player, Item item) {
+        ItemStack offhand = player.getOffhandItem();
+        return countInMainInventory(player, item) + (offhand.is(item) ? offhand.getCount() : 0);
+    }
+
+    /**
      * Aggiunge un test obbligatorio nella struttura vuota, il cui corpo parte con {@link #startWhenEntitiesLoaded}. Il
      * nome {@code temaCaso} diventa {@code redstone_exoframes:tema_caso}: Forge lo legge come ResourceLocation, che non
      * ammette maiuscole.
@@ -1001,6 +1019,71 @@ final class GameTestKit {
         return state;
     }
 
+    /** Lo stato del giocatore con i pezzi Rottame degli slot dati, tutti con la durata data su 180. */
+    static FrameState scrapAt(ServerPlayer owner, int durability, PieceSlot... slots) {
+        FrameState state = ownedBy(owner);
+        for (PieceSlot slot : slots) {
+            state.mount(new Piece(slot, Tier.SCRAP, 180, durability));
+        }
+        return state;
+    }
+
+    /**
+     * Il pulsante che dipinge quella regione della scelta con la tinta 0-15, o che con {@link DyePalette#DYES} la
+     * riporta al colore del livello: i numeri della tabella di design §5.6, 32-48 per il primario e 64-80 per il
+     * secondario, scritti qui e non chiesti a {@code StationAction}, che e' fra cio' che i test provano.
+     */
+    static int paintButton(PaintRegion region, int dye) {
+        return (region == PaintRegion.PRIMARY ? 32 : 64) + dye;
+    }
+
+    /** La risposta della stazione con il numero, la chiave e gli argomenti dati. */
+    static Optional<StationView.Reply> reply(int serial, String key, StationView.ReplyArg... args) {
+        return Optional.of(new StationView.Reply(serial, key, List.of(args)));
+    }
+
+    /**
+     * Cio' che si controlla dopo un pulsante che si paga, oltre al record (design M4 §5.6 e §19.3): quanti oggetti del
+     * tipo con cui si paga restano a chi ha premuto ({@link #countPayable}), la risposta del suo menu, i suoni del
+     * banco e nessun messaggio della mod arrivato a lui: le risposte stanno nel menu, mai sulla barra delle azioni.
+     */
+    static void assertAfter(GameTestHelper helper, Bench bench, ServerPlayer player, StationMenu menu, Item paid,
+            int left, Optional<StationView.Reply> reply, List<FrameSounds.Sound> sounds, String when) {
+        String name = player.getGameProfile().getName();
+        helper.assertTrue(countPayable(player, paid) == left, when + " " + name + " has " + countPayable(player, paid)
+                + " " + paid + ", expected " + left);
+        helper.assertTrue(menu.reply().equals(reply), when + " the reply of " + name + " is " + menu.reply()
+                + ", expected " + reply);
+        bench.assertSounds(sounds, when);
+        helper.assertTrue(modMessages(player) == 0, when + " the messages to " + name + " are "
+                + Compat.gameTests().messagesTo(player));
+    }
+
+    /** Il record ha i pezzi degli slot dati, con quelle durate, e nessun altro. */
+    static void assertDurabilities(GameTestHelper helper, ExoframeEntity frame, Map<PieceSlot, Integer> expected,
+            String when) {
+        Map<PieceSlot, Integer> actual = new TreeMap<>();
+        recordState(helper, frame).pieces().forEach((slot, piece) -> actual.put(slot, piece.durability()));
+        helper.assertTrue(actual.equals(expected), when + " the record has the durabilities " + actual
+                + ", expected " + new TreeMap<>(expected));
+    }
+
+    /**
+     * Il pezzo dello slot ha quei due colori, {@link Appearance#UNPAINTED} per quello del livello, nel record e nel
+     * riassunto dell'entita' insieme: un telaio dipinto nel registro e uguale a prima nel mondo e' un errore (design M4
+     * §21.3, punto 7, lettera f). Il riassunto di un'entita' appena nata e' nudo fino al suo primo tick, o a un cambio
+     * fatto dalla stazione.
+     */
+    static void assertColours(GameTestHelper helper, ExoframeEntity frame, PieceSlot slot, int primary, int secondary,
+            String when) {
+        Colors expected = new Colors(primary, secondary);
+        Colors recorded = PaintPlan.mounted(recordState(helper, frame)).get(slot);
+        PieceLook look = frame.summary().pieces().get(slot);
+        Colors shown = look == null ? null : Colors.of(look.appearance());
+        helper.assertTrue(expected.equals(recorded) && expected.equals(shown), when + " the piece in " + slot + " has "
+                + recorded + " in the record and " + shown + " on the entity, expected " + expected);
+    }
+
     /** Il record piazzato del telaio, che deve esserci. */
     static PlacedFrame placedRecord(GameTestHelper helper, ExoframeEntity frame) {
         PlacedFrame record = Compat.frameState().placed(helper.getLevel().getServer(), frame.frameId()).orElse(null);
@@ -1135,9 +1218,9 @@ final class GameTestKit {
 
     /**
      * Il banco di un test della stazione (design M4 §19.4, scelta 15), per i test dei pulsanti
-     * ({@code StationActionGameTests}), della riparazione ({@code RepairGameTests}) e della vista di un pesante
-     * ({@code StationMenuGameTests}): la stazione dei test posata con
-     * il fronte a nord, con la meta' principale in {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud
+     * ({@code StationActionGameTests}), della riparazione ({@code RepairGameTests}), della vernice
+     * ({@code PaintGameTests}) e della vista di un pesante ({@code StationMenuGameTests}): la stazione dei test posata
+     * con il fronte a nord, con la meta' principale in {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud
      * ({@link #STAND}), rivolto a nord; i suoni di {@link FrameSounds} registrati nel riquadro della struttura; e cio'
      * che il test aggiunge (altri giocatori, di solito in {@link #OTHER_STAND}, e telai). {@link #run} esegue il corpo
      * del test: se il corpo non ha messo un ultimo passo ({@link #last}) pulisce e chiude il test con successo subito;

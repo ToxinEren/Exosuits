@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -13,8 +14,9 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Cio' che il giocatore paga alla stazione (design M4 §19.4, scelta 14): conta e prende le pile del suo inventario che
  * passano un filtro (per il materiale di riparazione lo stesso oggetto, {@code stack.is(oggetto)}, con qualunque nome o
- * dato). Un conto solo per mostrare e per pagare: la vista della stazione porta al client cio' che {@link #count} conta
- * (design M4 §19.2, punto 2), e il server prende con {@link #take} nello stesso ordine.
+ * dato), o le conta divise per tipo in un giro solo (le sedici tinte, design M4 §21.7). Un conto solo per mostrare e
+ * per pagare: la vista della stazione porta al client cio' che {@link #count} e {@link #countBy} contano (design M4
+ * §19.2, punto 2), e il server prende con {@link #take} nello stesso ordine.
  * <p>
  * L'ordine e' quello del cambio cella ({@link CellSwap}): la barra degli oggetti (posti 0-8), l'inventario (9-35), la
  * seconda mano per ultima. Mai il cursore ne' gli slot dell'armatura: per questo non usa
@@ -41,13 +43,30 @@ public final class Payment {
     public static int count(ServerPlayer player, Predicate<ItemStack> filter) {
         Objects.requireNonNull(player, "player must not be null");
         Objects.requireNonNull(filter, "filter must not be null");
-        long total = 0;
+        return countBy(player, stack -> filter.test(stack) ? 0 : -1, 1)[0];
+    }
+
+    /**
+     * Come {@link #count}, per {@code kinds} tipi in un giro solo sugli stessi posti: {@code kind} da' il tipo di una
+     * pila non vuota, da 0 a {@code kinds} escluso, e una pila con un altro numero non conta. L'elemento {@code i} e'
+     * il conto del tipo {@code i}, al piu' {@code Integer.MAX_VALUE}; l'array e' nuovo a ogni chiamata.
+     *
+     * @throws NullPointerException se il giocatore o la funzione sono null
+     */
+    public static int[] countBy(ServerPlayer player, ToIntFunction<ItemStack> kind, int kinds) {
+        Objects.requireNonNull(player, "player must not be null");
+        Objects.requireNonNull(kind, "kind must not be null");
+        int[] counts = new int[kinds];
         for (ItemStack stack : payable(player.getInventory())) {
-            if (!stack.isEmpty() && filter.test(stack)) {
-                total += stack.getCount();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int i = kind.applyAsInt(stack);
+            if (i >= 0 && i < kinds) {
+                counts[i] = (int) Math.min((long) counts[i] + stack.getCount(), Integer.MAX_VALUE);
             }
         }
-        return (int) Math.min(total, Integer.MAX_VALUE);
+        return counts;
     }
 
     /**

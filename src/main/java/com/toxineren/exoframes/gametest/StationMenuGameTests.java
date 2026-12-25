@@ -16,6 +16,8 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.station.ColorPreset;
+import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationReach;
 import com.toxineren.exoframes.core.station.StationView;
@@ -33,6 +35,7 @@ import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -621,7 +624,8 @@ public final class StationMenuGameTests {
      * accesa (la config predefinita), la scelta 0 (l'elmo, il primo pezzo montato), nessuna armatura custodita,
      * {@code free} uguale alla capacita' {@code instabuild} di A e i dati della riparazione (design M4 §19.4): i punti
      * di un'unita' della config (45 per ogni pezzo Rottame), il lingotto di ferro e il suo conto, 0 perche' A non ne
-     * ha. Scritta in un buffer, la legge il menu del client,
+     * ha, e quelli della vernice (design M4 §21.7): sedici conti a 0, perche' A non ha tinte, una tinta per regione,
+     * anche per un preset, e tre preset vuoti. Scritta in un buffer, la legge il menu del client,
      * come la fabbrica del tipo; il buffer si rilascia subito dopo il costruttore, e solo dopo si confrontano
      * posizione, {@code frameId} e vista: nulla si legge tardi dal buffer, che su Fabric 1.21.1 si rilascia appena il
      * costruttore torna. Il menu di {@code openStation} ha la stessa vista. Con un telaio con il solo torso la scelta
@@ -646,7 +650,9 @@ public final class StationMenuGameTests {
             PlacedFrame record = placedRecord(helper, frame);
             double fraction = RedstoneExoframes.config().station.repairUnitFraction;
             StationView expected = StationView.of(record.state(), true, true, 0, false, a.getAbilities().instabuild,
-                    piece -> RepairRule.unitPoints(piece, fraction), "minecraft:iron_ingot", 0);
+                    piece -> RepairRule.unitPoints(piece, fraction), "minecraft:iron_ingot", 0)
+                    .withPaint(new StationView.PaintInfo(Collections.nCopies(DyePalette.DYES, 0), 1, 1,
+                            Collections.nCopies(StationView.PaintInfo.PRESETS, ColorPreset.EMPTY), false));
             helper.assertTrue(expected.pieces().get(PieceSlot.HELMET).equals(new StationView.PieceInfo(Tier.SCRAP, 60,
                     180, 0x3A6EA5, Appearance.UNPAINTED, 45)) && durability(expected, PieceSlot.TORSO) == 180
                     && expected.cell().equals(Optional.of(new StationView.CellInfo(3_000, capacity)))

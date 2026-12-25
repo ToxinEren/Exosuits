@@ -230,6 +230,13 @@ public interface GameTests {
     boolean hasAdvancement(MinecraftServer server, ResourceLocation id);
 
     /**
+     * Il colore che il gioco da' alla tinta con quell'indice di {@code DyeColor} (0-15), come intero RGB a 24 bit:
+     * quello con cui il gioco tinge cio' che si colora con quella tinta, che la tavolozza della stazione deve avere
+     * uguale (design M4 §21.3, punto 1). Esiste solo per i test.
+     */
+    int gameDyeColour(int dye);
+
+    /**
      * Comincia a contare gli eventi di gioco {@code EQUIP} che arrivano entro 16 blocchi da {@code center}, finche' il
      * contatore non si chiude. {@code LivingEntity.onEquipItem} emette quell'evento nello stesso ramo in cui suona
      * l'equipaggiamento: zero eventi dopo un cambio degli slot armatura vuol dire nessun suono. Esiste solo per i test.

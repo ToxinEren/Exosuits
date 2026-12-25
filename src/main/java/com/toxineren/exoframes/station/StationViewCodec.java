@@ -4,12 +4,16 @@ import com.toxineren.exoframes.compat.PacketCodec;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.station.ColorPreset;
+import com.toxineren.exoframes.core.station.Colors;
+import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.StationView;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
@@ -17,11 +21,12 @@ import net.minecraft.network.FriendlyByteBuf;
  * ({@link StationOpening}) e per il pacchetto {@code station_view} ({@link StationViewPacket}). Usa solo interi
  * variabili, interi, booleani, byte e stringhe (l'id del livello, l'id del materiale e i testi della risposta), uguali
  * sui quattro buffer (su Fabric 1.21.1 un {@code FriendlyByteBuf} semplice, su NeoForge un
- * {@code RegistryFriendlyByteBuf}); niente NBT ne' codec degli stack. La vista piu' grande che si possa scrivere (sei
- * pezzi con l'id di livello piu' lungo e gli interi variabili di 5 byte, l'id del materiale di
- * {@link StationView#MAX_TEXT} caratteri e la risposta piu' lunga: la chiave e due argomenti di
- * {@link StationView#MAX_TEXT} caratteri) occupa 636 byte, sotto i 650 di design M4 §19.3 e sotto il kilobyte, contro
- * il limite di 32 600 byte dei dati extra di Forge e NeoForge.
+ * {@code RegistryFriendlyByteBuf}); niente NBT ne' codec degli stack. La vista piu' grande che il server possa scrivere
+ * (sei pezzi con l'id di livello piu' lungo e gli interi variabili di 5 byte, l'id del materiale di
+ * {@link StationView#MAX_TEXT} caratteri, la risposta piu' lunga, cioe' la chiave e due argomenti di
+ * {@link StationView#MAX_TEXT} caratteri, e la vernice piu' lunga, 230 byte: sedici conti di 5 byte, i due costi al
+ * massimo della config e tre preset con le sei coppie) occupa 866 byte (design M4 §21.7), sotto il kilobyte, contro il
+ * limite di 32 600 byte dei dati extra di Forge e NeoForge.
  * <p>
  * Formato, nell'ordine:
  * <ol>
@@ -41,7 +46,13 @@ import net.minecraft.network.FriendlyByteBuf;
  * <li>{@code writeBoolean} della risposta (design M4 §19.3) e, se c'e', {@code writeVarInt} del numero,
  * {@code writeUtf} della chiave, un byte con quanti argomenti e, per argomento, {@code writeBoolean} di "da
  * tradurre" e {@code writeUtf} del testo; i testi con il tetto {@link StationView#MAX_TEXT}, lo stesso quando si
- * leggono.</li>
+ * leggono;</li>
+ * <li>la vernice (design M4 §21.7), sempre, in coda, cosi' i byte di prima restano gli stessi: {@code writeVarInt} dei
+ * sedici conti, nell'ordine di {@link DyePalette}, e dei due costi, di una tinta e di un preset; un byte di bandierine:
+ * bit 0, 1 e 2 accesi se il preset 1, 2 e 3 non e' vuoto, bit 3 la sola lettura; per ogni preset non vuoto un byte con
+ * un bit per slot che ha una coppia, come quello degli slot montati, e per ognuno, nell'ordine di {@link PieceSlot},
+ * {@code writeInt} del colore primario e del secondario ({@code -1} quello del livello). Senza vernice
+ * ({@link StationView.PaintInfo#NONE}) sono 19 byte a zero.</li>
  * </ol>
  * La lettura rifa' i record con i loro costruttori: un livello sconosciuto, un testo oltre il tetto o un valore
  * incoerente lanciano, perche' la vista la scrive solo il server della stessa versione.
@@ -58,16 +69,15 @@ public final class StationViewCodec implements PacketCodec<StationView> {
     private static final int FREE = 1 << 5;
     private static final int BUILD_HEAVY = 1 << 6;
 
+    /** La sola lettura fra le bandierine della vernice: il bit dopo quelli dei tre preset. */
+    private static final int PRESETS_READ_ONLY = 1 << StationView.PaintInfo.PRESETS;
+
     private StationViewCodec() {
     }
 
     @Override
     public void write(FriendlyByteBuf buf, StationView view) {
-        int mounted = 0;
-        for (PieceSlot slot : view.pieces().keySet()) {
-            mounted |= 1 << slot.ordinal();
-        }
-        buf.writeByte(mounted);
+        buf.writeByte(slotBits(view.pieces().keySet()));
         for (PieceSlot slot : PieceSlot.values()) {
             StationView.PieceInfo piece = view.pieces().get(slot);
             if (piece != null) {
@@ -100,6 +110,7 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 buf.writeUtf(arg.text(), StationView.MAX_TEXT);
             }
         });
+        writePaint(buf, view.paint());
     }
 
     @Override
@@ -142,7 +153,67 @@ public final class StationViewCodec implements PacketCodec<StationView> {
         return new StationView(pieces, cell, (flags & UNLOCKED) != 0, (flags & REINFORCED) != 0,
                 (flags & CAN_TOGGLE_LOCK) != 0, (flags & OWNER_ONLY) != 0, selection, (flags & HAS_STOWED) != 0,
                 (flags & FREE) != 0, materialId, materialCount, reply,
-                (flags & BUILD_HEAVY) != 0 ? FrameBuild.HEAVY : FrameBuild.STANDARD);
+                (flags & BUILD_HEAVY) != 0 ? FrameBuild.HEAVY : FrameBuild.STANDARD, readPaint(buf));
+    }
+
+    private static void writePaint(FriendlyByteBuf buf, StationView.PaintInfo paint) {
+        for (int count : paint.dyes()) {
+            buf.writeVarInt(count);
+        }
+        buf.writeVarInt(paint.dyesPerRegion());
+        buf.writeVarInt(paint.presetDyesPerRegion());
+        int flags = flag(paint.presetsReadOnly(), PRESETS_READ_ONLY);
+        for (int preset = 0; preset < StationView.PaintInfo.PRESETS; preset++) {
+            flags |= flag(!paint.presets().get(preset).slots().isEmpty(), 1 << preset);
+        }
+        buf.writeByte(flags);
+        for (ColorPreset preset : paint.presets()) {
+            if (!preset.slots().isEmpty()) {
+                buf.writeByte(slotBits(preset.slots().keySet()));
+                // le coppie di un preset sono nell'ordine di PieceSlot
+                for (Colors colours : preset.slots().values()) {
+                    buf.writeInt(colours.primary());
+                    buf.writeInt(colours.secondary());
+                }
+            }
+        }
+    }
+
+    private static StationView.PaintInfo readPaint(FriendlyByteBuf buf) {
+        List<Integer> dyes = new ArrayList<>();
+        for (int dye = 0; dye < DyePalette.DYES; dye++) {
+            dyes.add(buf.readVarInt());
+        }
+        int dyesPerRegion = buf.readVarInt();
+        int presetDyesPerRegion = buf.readVarInt();
+        int flags = buf.readUnsignedByte();
+        List<ColorPreset> presets = new ArrayList<>();
+        for (int preset = 0; preset < StationView.PaintInfo.PRESETS; preset++) {
+            presets.add((flags & (1 << preset)) != 0 ? readPreset(buf) : ColorPreset.EMPTY);
+        }
+        return new StationView.PaintInfo(dyes, dyesPerRegion, presetDyesPerRegion, presets,
+                (flags & PRESETS_READ_ONLY) != 0);
+    }
+
+    private static ColorPreset readPreset(FriendlyByteBuf buf) {
+        int paired = buf.readUnsignedByte();
+        Map<PieceSlot, Colors> slots = new EnumMap<>(PieceSlot.class);
+        for (PieceSlot slot : PieceSlot.values()) {
+            if ((paired & (1 << slot.ordinal())) != 0) {
+                int primary = buf.readInt();
+                slots.put(slot, new Colors(primary, buf.readInt()));
+            }
+        }
+        return new ColorPreset(slots);
+    }
+
+    /** I bit di quegli slot: il bit {@code i} e' lo slot {@code PieceSlot.values()[i]}. */
+    private static int slotBits(Set<PieceSlot> slots) {
+        int bits = 0;
+        for (PieceSlot slot : slots) {
+            bits |= 1 << slot.ordinal();
+        }
+        return bits;
     }
 
     private static int flag(boolean value, int bit) {

@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
@@ -463,6 +464,20 @@ public final class GameTestsImpl implements GameTests {
         return server.getAdvancements().get(id) != null;
         //?} else {
         /*return server.getAdvancements().getAdvancement(id) != null;
+        *///?}
+    }
+
+    /**
+     * Su 1.21.1 il gioco tiene un intero ARGB opaco; su 1.20.1 solo tre {@code float} fra 0 e 1, ognuno il canale
+     * diviso per 255: arrotondati, ridanno il canale di partenza.
+     */
+    @Override
+    public int gameDyeColour(int dye) {
+        //? if >=1.21 {
+        return DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
+        //?} else {
+        /*float[] rgb = DyeColor.byId(dye).getTextureDiffuseColors();
+        return Math.round(rgb[0] * 255.0F) << 16 | Math.round(rgb[1] * 255.0F) << 8 | Math.round(rgb[2] * 255.0F);
         *///?}
     }
 

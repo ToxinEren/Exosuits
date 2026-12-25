@@ -497,39 +497,10 @@ public final class RepairGameTests {
         assertAfter(helper, bench, bench.a, menu, 3, Optional.empty(), List.of(), when);
     }
 
-    /**
-     * Cio' che si controlla dopo un pulsante, oltre al record (design M4 §5.6 e §19.3): i lingotti di ferro di chi ha
-     * premuto ({@link #ingotsOf}), la risposta del suo menu, i suoni del banco e nessun messaggio della mod arrivato a
-     * lui: le risposte stanno nel menu, mai sulla barra delle azioni.
-     */
+    /** {@link GameTestKit#assertAfter} con i lingotti di ferro, con cui si paga ogni riparazione di questi test. */
     private static void assertAfter(GameTestHelper helper, Bench bench, ServerPlayer player, StationMenu menu,
             int ingots, Optional<StationView.Reply> reply, List<Sound> sounds, String when) {
-        String name = player.getGameProfile().getName();
-        helper.assertTrue(ingotsOf(player) == ingots, when + " " + name + " has " + ingotsOf(player)
-                + " iron ingots, expected " + ingots);
-        helper.assertTrue(menu.reply().equals(reply), when + " the reply of " + name + " is " + menu.reply()
-                + ", expected " + reply);
-        bench.assertSounds(sounds, when);
-        helper.assertTrue(modMessages(player) == 0, when + " the messages to " + name + " are "
-                + Compat.gameTests().messagesTo(player));
-    }
-
-    /** Il record ha i pezzi degli slot dati, con quelle durate, e nessun altro. */
-    private static void assertDurabilities(GameTestHelper helper, ExoframeEntity frame,
-            Map<PieceSlot, Integer> expected, String when) {
-        Map<PieceSlot, Integer> actual = new TreeMap<>();
-        recordState(helper, frame).pieces().forEach((slot, piece) -> actual.put(slot, piece.durability()));
-        helper.assertTrue(actual.equals(expected), when + " the record has the durabilities " + actual
-                + ", expected " + new TreeMap<>(expected));
-    }
-
-    /** Lo stato del giocatore con i pezzi Rottame degli slot dati, tutti con la durata data su 180. */
-    private static FrameState scrapAt(ServerPlayer owner, int durability, PieceSlot... slots) {
-        FrameState state = ownedBy(owner);
-        for (PieceSlot slot : slots) {
-            state.mount(new Piece(slot, Tier.SCRAP, 180, durability));
-        }
-        return state;
+        GameTestKit.assertAfter(helper, bench, player, menu, Items.IRON_INGOT, ingots, reply, sounds, when);
     }
 
     /** Le durate dei sei slot nell'ordine di {@link PieceSlot}: elmo, torso, braccia sinistro e destro, gambe. */
@@ -547,24 +518,13 @@ public final class RepairGameTests {
         return look == null ? null : look.condition();
     }
 
-    /** La risposta della stazione con il numero e la chiave dati, senza argomenti. */
-    private static Optional<StationView.Reply> reply(int serial, String key) {
-        return Optional.of(new StationView.Reply(serial, key, List.of()));
-    }
-
     /**
      * La risposta del materiale che manca, con il numero dato: il numero "1" come testo e il nome del lingotto di ferro
      * come chiave che il client traduce.
      */
     private static Optional<StationView.Reply> missing(int serial) {
-        return Optional.of(new StationView.Reply(serial, StationTexts.MISSING, List.of(StationView.ReplyArg.plain("1"),
-                StationView.ReplyArg.translatable("item.minecraft.iron_ingot"))));
-    }
-
-    /** I lingotti di ferro del giocatore che il pagamento vede: l'inventario principale e la seconda mano. */
-    private static int ingotsOf(ServerPlayer player) {
-        ItemStack offhand = player.getOffhandItem();
-        return countInMainInventory(player, Items.IRON_INGOT) + (offhand.is(Items.IRON_INGOT) ? offhand.getCount() : 0);
+        return reply(serial, StationTexts.MISSING, StationView.ReplyArg.plain("1"),
+                StationView.ReplyArg.translatable("item.minecraft.iron_ingot"));
     }
 
     /** Controlla che {@code what} abbia dato l'oggetto atteso. */

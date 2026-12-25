@@ -33,25 +33,28 @@ import java.util.function.ToIntFunction;
  * vista senza dati della riparazione), e quante unita' ne ha il giocatore ({@code materialCount}), contate dal server
  * come le paga, seconda mano compresa (design M4 §19.2, punto 2, e §19.4, scelte 9 e 11); l'ultima risposta di un
  * pulsante della stazione ({@code reply}, design M4 §19.3), che il menu del server tiene e la schermata scrive nella
- * riga dei costi; la corporatura del telaio ({@code build}, design exoframe pesante §2.4), che serve solo al disegno
- * dell'anteprima: modello e grandezza. Con i punti, il materiale e il conto la schermata fa stati, etichette e
- * suggerimenti dei widget della riparazione con le regole di {@link RepairRule}, le stesse del server. Non ci sono il
- * proprietario, i moduli, i toggle, i riporti del danno ne' l'armatura stivata. Le tinte e i preset arrivano con la
- * parte 4b-2, che fa crescere il record e il codec (nessun formato salvato: cambia solo il pacchetto).
+ * riga dei costi; la corporatura del telaio ({@code build}, design exoframe pesante §2.4), che decide il modello e la
+ * grandezza dell'anteprima e quali regioni ha un pezzo ({@link PaintRegions}); i dati della vernice ({@code paint},
+ * design M4 §21.7): le tinte del giocatore, contate come il materiale, quante ne vuole una regione e i suoi tre preset.
+ * Con i punti, il materiale e il conto la schermata fa stati, etichette e suggerimenti dei widget della riparazione con
+ * le regole di {@link RepairRule}, le stesse del server; la corporatura, i colori dei pezzi ({@link #colours}) e la
+ * vernice sono cio' che {@link PaintPlan} vuole per dire che cosa cambia un clic e quanto costa. Non ci sono il
+ * proprietario, i moduli, i toggle, i riporti del danno ne' l'armatura stivata.
  * <p>
  * Il record e' immutabile: il costruttore copia la mappa dei pezzi in una mappa non modificabile, quindi una vista
  * fatta non cambia se cambia lo stato da cui e' nata. Due viste con lo stesso contenuto sono uguali
  * ({@code equals}), e il server rimanda la vista solo quando non e' uguale all'ultima mandata: il numero della risposta
  * rende diversa la vista anche quando la risposta dice la stessa cosa della precedente, che quindi riparte.
  *
- * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale, la risposta
- *                              o la corporatura sono null
+ * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale, la risposta,
+ *                              la corporatura o la vernice sono null
  * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, l'id del materiale non sta in
  *                                  una risposta ({@link #fits}) o il conto e' negativo
  */
 public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> cell, boolean unlocked,
         boolean reinforced, boolean canToggleLock, boolean ownerOnly, int selection, boolean hasStowed,
-        boolean free, String materialId, int materialCount, Optional<Reply> reply, FrameBuild build) {
+        boolean free, String materialId, int materialCount, Optional<Reply> reply, FrameBuild build,
+        PaintInfo paint) {
     /** La scelta della cella, dopo i sei slot. */
     public static final int SELECT_CELL = 6;
     /** La scelta di tutti i pezzi, l'ultima. */
@@ -70,6 +73,7 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
         Objects.requireNonNull(materialId, "materialId must not be null");
         Objects.requireNonNull(reply, "reply must not be null");
         Objects.requireNonNull(build, "build must not be null");
+        Objects.requireNonNull(paint, "paint must not be null");
         Map<PieceSlot, PieceInfo> copy = new EnumMap<>(PieceSlot.class);
         pieces.forEach((slot, info) -> copy.put(Objects.requireNonNull(slot, "piece slot must not be null"),
                 Objects.requireNonNull(info, "piece info must not be null")));
@@ -87,7 +91,23 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     }
 
     /**
-     * La vista di un telaio di oggi ({@link FrameBuild#STANDARD}): la forma delle viste che non dicono la corporatura.
+     * La vista senza dati della vernice ({@link PaintInfo#NONE}): la forma delle viste che non ne portano.
+     *
+     * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale, la
+     *                              risposta o la corporatura sono null
+     * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}, l'id del materiale non sta in
+     *                                  una risposta ({@link #fits}) o il conto e' negativo
+     */
+    public StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> cell, boolean unlocked,
+            boolean reinforced, boolean canToggleLock, boolean ownerOnly, int selection, boolean hasStowed,
+            boolean free, String materialId, int materialCount, Optional<Reply> reply, FrameBuild build) {
+        this(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed, free, materialId,
+                materialCount, reply, build, PaintInfo.NONE);
+    }
+
+    /**
+     * La vista di un telaio di oggi ({@link FrameBuild#STANDARD}) senza dati della vernice: la forma delle viste che
+     * non dicono la corporatura.
      *
      * @throws NullPointerException se la mappa, una sua chiave o un suo valore, la cella, l'id del materiale o la
      *                              risposta sono null
@@ -102,8 +122,8 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     }
 
     /**
-     * La vista di un telaio di oggi senza dati della riparazione (l'id del materiale vuoto e il conto a 0) e senza
-     * risposta: la forma corta delle viste che non ne portano.
+     * La vista di un telaio di oggi senza dati della riparazione (l'id del materiale vuoto e il conto a 0), senza
+     * risposta e senza dati della vernice: la forma corta delle viste che non ne portano.
      *
      * @throws NullPointerException se la mappa, una sua chiave o un suo valore, o la cella sono null
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
@@ -204,8 +224,8 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
             if (durability < 0 || durability > maxDurability) {
                 throw new IllegalArgumentException("durability must be in [0, " + maxDurability + "]: " + durability);
             }
-            checkColor("primary", primary);
-            checkColor("secondary", secondary);
+            Colors.checkColor("primary", primary);
+            Colors.checkColor("secondary", secondary);
             if (unitPoints < 0 || unitPoints > maxDurability) {
                 throw new IllegalArgumentException("unitPoints must be in [0, " + maxDurability + "]: " + unitPoints);
             }
@@ -219,12 +239,6 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
          */
         public PieceInfo(Tier tier, int durability, int maxDurability, int primary, int secondary) {
             this(tier, durability, maxDurability, primary, secondary, 0);
-        }
-
-        private static void checkColor(String name, int color) {
-            if (color != Appearance.UNPAINTED && (color < 0 || color > 0xFFFFFF)) {
-                throw new IllegalArgumentException(name + " color must be UNPAINTED or in [0, 0xFFFFFF]: " + color);
-            }
         }
     }
 
@@ -245,6 +259,49 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     }
 
     /**
+     * I dati della vernice del giocatore che guarda (design M4 §21.7): quante tinte di ogni colore ha ({@code dyes},
+     * una per indice di {@link DyePalette}), contate dal server dove le paga; quante ne vuole una regione che cambia,
+     * dipinta con una tinta ({@code dyesPerRegion}) o con un preset ({@code presetDyesPerRegion}), dalla config del
+     * server; i suoi preset nell'ordine dei loro numeri ({@code presets}), e se sono in sola lettura
+     * ({@code presetsReadOnly}, design M4 §21.5, punto 9). Le due liste sono copie non modificabili, e mai un array: il
+     * server confronta la vista con {@code equals} a ogni tick.
+     *
+     * @throws NullPointerException se una lista o un suo elemento sono null
+     * @throws IllegalArgumentException se i conti non sono sedici, i preset non sono {@link #PRESETS}, o un conto o un
+     *                                  costo e' negativo
+     */
+    public record PaintInfo(List<Integer> dyes, int dyesPerRegion, int presetDyesPerRegion, List<ColorPreset> presets,
+            boolean presetsReadOnly) {
+        /** Quanti preset ha un giocatore (design M4 §5.10). */
+        public static final int PRESETS = 3;
+        /** Nessuna vernice: nessuna tinta, costi a 0 e i preset vuoti, non in sola lettura. */
+        public static final PaintInfo NONE = new PaintInfo(Collections.nCopies(DyePalette.DYES, 0), 0, 0,
+                Collections.nCopies(PRESETS, ColorPreset.EMPTY), false);
+
+        public PaintInfo {
+            dyes = List.copyOf(Objects.requireNonNull(dyes, "dyes must not be null"));
+            presets = List.copyOf(Objects.requireNonNull(presets, "presets must not be null"));
+            if (dyes.size() != DyePalette.DYES) {
+                throw new IllegalArgumentException("dyes must hold " + DyePalette.DYES + " counts: " + dyes.size());
+            }
+            for (int count : dyes) {
+                if (count < 0) {
+                    throw new IllegalArgumentException("dye counts must be >= 0: " + dyes);
+                }
+            }
+            if (dyesPerRegion < 0) {
+                throw new IllegalArgumentException("dyesPerRegion must be >= 0: " + dyesPerRegion);
+            }
+            if (presetDyesPerRegion < 0) {
+                throw new IllegalArgumentException("presetDyesPerRegion must be >= 0: " + presetDyesPerRegion);
+            }
+            if (presets.size() != PRESETS) {
+                throw new IllegalArgumentException("there must be " + PRESETS + " presets: " + presets.size());
+            }
+        }
+    }
+
+    /**
      * La vista dello stato dato senza dati della riparazione (i punti di un'unita' a 0, l'id del materiale vuoto e il
      * conto a 0), con le bandierine e la scelta che decide chi chiama, senza risposta: la forma corta di
      * {@link #of(FrameState, boolean, boolean, int, boolean, boolean, ToIntFunction, String, int)}.
@@ -258,9 +315,10 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
 
     /**
      * La vista dello stato dato, con le bandierine e la scelta che decide chi chiama (il server), senza risposta (la
-     * mette {@link #withReply}), e con i dati della riparazione (design M4 §19.4): per ogni pezzo i punti di un'unita'
-     * di materiale che da' {@code unitPoints} (sul server {@code RepairRule.unitPoints} con la frazione della sua
-     * config), l'id del materiale e quante unita' ne ha il giocatore. La corporatura e' quella dello stato
+     * mette {@link #withReply}) ne' vernice (la mette {@link #withPaint}), e con i dati della riparazione (design M4
+     * §19.4): per ogni pezzo i punti di un'unita' di materiale che da' {@code unitPoints} (sul server
+     * {@code RepairRule.unitPoints} con la frazione della sua config), l'id del materiale e quante unita' ne ha il
+     * giocatore. La corporatura e' quella dello stato
      * ({@link FrameState#build()}). Lo stato si legge adesso: i suoi cambi successivi non toccano la vista.
      *
      * @throws NullPointerException se lo stato, la funzione o l'id sono null
@@ -289,14 +347,14 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
     /**
      * La stessa vista con un'altra scelta: la predizione del client quando sceglie (design §5.6; la chiama
      * {@code StationMenu.select}). La risposta resta, cosi' la predizione non la perde ne' la rimostra (design M4
-     * §19.3), e restano i dati della riparazione e la corporatura, cosi' al clic l'anteprima resta lo stesso telaio
-     * (design exoframe pesante §12.11). Questa vista non cambia.
+     * §19.3), e restano i dati della riparazione, quelli della vernice e la corporatura, cosi' al clic l'anteprima
+     * resta lo stesso telaio (design exoframe pesante §12.11). Questa vista non cambia.
      *
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link #SELECT_ALL}
      */
     public StationView withSelection(int selection) {
         return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
-                free, materialId, materialCount, reply, build);
+                free, materialId, materialCount, reply, build, paint);
     }
 
     /**
@@ -308,7 +366,28 @@ public record StationView(Map<PieceSlot, PieceInfo> pieces, Optional<CellInfo> c
      */
     public StationView withReply(Optional<Reply> reply) {
         return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
-                free, materialId, materialCount, reply, build);
+                free, materialId, materialCount, reply, build, paint);
+    }
+
+    /**
+     * La stessa vista con i dati della vernice dati: li mette il server, per il giocatore del menu, in ogni vista che
+     * manda (design M4 §21.7). Il resto non cambia, e nemmeno questa vista.
+     *
+     * @throws NullPointerException se i dati sono null
+     */
+    public StationView withPaint(PaintInfo paint) {
+        return new StationView(pieces, cell, unlocked, reinforced, canToggleLock, ownerOnly, selection, hasStowed,
+                free, materialId, materialCount, reply, build, paint);
+    }
+
+    /**
+     * I due colori di ogni pezzo montato, nell'ordine di {@link PieceSlot}, in una mappa non modificabile: cio' che la
+     * schermata da' a {@link PaintPlan}, gli stessi che il server legge dal record con {@link PaintPlan#mounted}.
+     */
+    public Map<PieceSlot, Colors> colours() {
+        Map<PieceSlot, Colors> colours = new EnumMap<>(PieceSlot.class);
+        pieces.forEach((slot, piece) -> colours.put(slot, new Colors(piece.primary(), piece.secondary())));
+        return Collections.unmodifiableMap(colours);
     }
 
     /**

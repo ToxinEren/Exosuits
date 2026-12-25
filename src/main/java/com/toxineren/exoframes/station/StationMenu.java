@@ -207,9 +207,10 @@ public final class StationMenu extends AbstractContainerMenu {
      * riparazione (design M4 §19.4, scelte 9, 10 e 11): per ogni pezzo i punti di un'unita' di materiale con la
      * frazione {@code station.repairUnitFraction} della config del server ({@link RepairRule}: 0 per un livello senza
      * materiale), l'id del materiale del Rottame che il server ha risolto ({@link RepairMaterial#scrap}) e quante
-     * unita' ne ha il giocatore, contate come le paga, seconda mano compresa e mai il cursore ({@link Payment#count}).
+     * unita' ne ha il giocatore, contate come le paga, seconda mano compresa e mai il cursore ({@link Payment#count});
+     * infine i dati della vernice (design M4 §21.7), con le tinte contate allo stesso modo ({@link StationPaint#info}).
      * L'apertura la chiede senza risposta, {@link #broadcastChanges} con l'ultima del menu: un cambio dell'inventario
-     * che cambia il conto fa ripartire la vista, come un cambio del telaio.
+     * che cambia un conto fa ripartire la vista, come un cambio del telaio.
      */
     private static StationView viewFor(ServerPlayer player, PlacedFrame frame, int selection,
             Optional<StationView.Reply> reply) {
@@ -220,7 +221,8 @@ public final class StationMenu extends AbstractContainerMenu {
         return StationView.of(state, FramePermissions.canToggleLock(player, state), config.server.ownerOnlyFrames,
                 selection, frame.hasStowed(), player.getAbilities().instabuild,
                 piece -> RepairRule.unitPoints(piece, fraction), BuiltInRegistries.ITEM.getKey(material).toString(),
-                Payment.count(player, stack -> stack.is(material))).withReply(reply);
+                Payment.count(player, stack -> stack.is(material))).withReply(reply)
+                .withPaint(StationPaint.info(player, config.station));
     }
 
     /** La posizione della meta' principale della stazione. */
@@ -387,9 +389,9 @@ public final class StationMenu extends AbstractContainerMenu {
      * §5.13): rifatta dal record per chi ha aperto il menu, con la scelta e l'ultima risposta del menu, va al client
      * con il pacchetto {@code station_view} se e' diversa dall'ultima mandata (l'uguaglianza dei record) e se in questo
      * tick non se n'e' mandata un'altra; altrimenti aspetta il tick dopo. Cosi' ogni cambio del telaio, da qualunque
-     * parte venga (un altro giocatore, un comando, un danno), ogni cambio del materiale che il giocatore ha (il conto
-     * della vista, seconda mano compresa) e ogni risposta nuova arrivano al client entro un tick, senza che nessuno li
-     * annunci, e al piu' una volta per tick per menu. Senza record non manda nulla: il telaio non
+     * parte venga (un altro giocatore, un comando, un danno), ogni cambio del materiale e delle tinte che il giocatore
+     * ha (i conti della vista, seconda mano compresa) e ogni risposta nuova arrivano al client entro un tick, senza che
+     * nessuno li annunci, e al piu' una volta per tick per menu. Senza record non manda nulla: il telaio non
      * c'e' piu' e {@link #stillValid} chiude il menu. Se il contatore dei tick del server torna indietro, il limite
      * riparte. Un'eccezione scrive una riga ERROR alla prima volta per menu, e il menu prosegue.
      */

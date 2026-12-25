@@ -14,6 +14,8 @@ import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +28,9 @@ import org.junit.jupiter.api.Test;
  * dell'ultimo pulsante (design M4 §19.3): il numero, la chiave e al piu' due argomenti, testi ASCII entro il tetto,
  * assente nella vista di {@code of} e copiata dalla predizione della scelta. I dati della riparazione (design M4
  * §19.4): i punti di un'unita' per pezzo, l'id del materiale e il suo conto, e i bisogni della scelta. La corporatura
- * del telaio (design exoframe pesante §2.4), che la scelta e la risposta tengono.
+ * del telaio (design exoframe pesante §2.4), che la scelta e la risposta tengono. I dati della vernice (design M4
+ * §21.7): i colori dei pezzi, le tinte del giocatore, i due costi e i tre preset, copiati e uguali se fatti da dati
+ * uguali.
  */
 class StationViewTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
@@ -57,6 +61,21 @@ class StationViewTest {
         state.setUnlocked(true);
         state.setReinforced(true);
         return state;
+    }
+
+    /**
+     * I dati della vernice di un giocatore, rifatti da capo a ogni chiamata: sedici conti tutti diversi, due costi
+     * diversi, due preset di uno slot solo con in mezzo quello vuoto, e la sola lettura.
+     */
+    private static StationView.PaintInfo paint() {
+        List<Integer> dyes = new ArrayList<>();
+        for (int dye = 0; dye < DyePalette.DYES; dye++) {
+            dyes.add(dye);
+        }
+        return new StationView.PaintInfo(dyes, 1, 2, List.of(
+                new ColorPreset(Map.of(PieceSlot.HELMET, new Colors(0x3A6EA5, Appearance.UNPAINTED))),
+                ColorPreset.EMPTY,
+                new ColorPreset(Map.of(PieceSlot.LEFT_LEG, new Colors(Appearance.UNPAINTED, 0x123456)))), true);
     }
 
     @Test
@@ -100,6 +119,13 @@ class StationViewTest {
         StationView.PieceInfo arm = view.pieces().get(PieceSlot.RIGHT_ARM);
         assertEquals(Appearance.UNPAINTED, arm.primary());
         assertEquals(0x000000, arm.secondary());
+
+        // i colori per slot che la schermata da' alle regole della vernice: gli stessi che il server legge dal record
+        Map<PieceSlot, Colors> colours = view.colours();
+        assertEquals(Map.of(PieceSlot.LEFT_LEG, new Colors(Appearance.UNPAINTED, Appearance.UNPAINTED),
+                PieceSlot.RIGHT_ARM, new Colors(Appearance.UNPAINTED, 0x000000)), colours);
+        assertEquals(PaintPlan.mounted(state), colours);
+        assertThrows(UnsupportedOperationException.class, () -> colours.remove(PieceSlot.LEFT_LEG));
     }
 
     @Test
@@ -152,6 +178,31 @@ class StationViewTest {
                 () -> new StationView(nullInfo, Optional.empty(), false, false, false, false, 0, false, false));
         assertThrows(NullPointerException.class,
                 () -> new StationView.PieceInfo(null, 90, 180, Appearance.UNPAINTED, Appearance.UNPAINTED));
+
+        // la vernice: sedici conti, tre preset, nulla di negativo (design M4 §21.7)
+        List<Integer> dyes = paint().dyes();
+        List<ColorPreset> presets = paint().presets();
+        List<Integer> seventeen = new ArrayList<>(dyes);
+        seventeen.add(0);
+        List<ColorPreset> four = new ArrayList<>(presets);
+        four.add(ColorPreset.EMPTY);
+        List<Integer> negative = new ArrayList<>(dyes);
+        negative.set(DyePalette.DYES - 1, -1);
+        for (List<Integer> counts : List.of(List.<Integer>of(), dyes.subList(0, DyePalette.DYES - 1), seventeen,
+                negative)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new StationView.PaintInfo(counts, 1, 1, presets, false), "the counts " + counts);
+        }
+        for (List<ColorPreset> other : List.of(List.<ColorPreset>of(), presets.subList(0, 2), four)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new StationView.PaintInfo(dyes, 1, 1, other, false), other.size() + " presets");
+        }
+        assertThrows(IllegalArgumentException.class, () -> new StationView.PaintInfo(dyes, -1, 1, presets, false));
+        assertThrows(IllegalArgumentException.class, () -> new StationView.PaintInfo(dyes, 1, -1, presets, false));
+        assertThrows(NullPointerException.class, () -> new StationView.PaintInfo(null, 1, 1, presets, false));
+        assertThrows(NullPointerException.class, () -> new StationView.PaintInfo(dyes, 1, 1, null, false));
+        assertThrows(NullPointerException.class, () -> new StationView(none, Optional.empty(), false, false, false,
+                false, 0, false, false, "", 0, Optional.empty(), FrameBuild.STANDARD, null));
     }
 
     @Test
@@ -356,5 +407,77 @@ class StationViewTest {
         assertNotEquals(standard, heavy, "the same frame in another build is another view");
         assertThrows(NullPointerException.class, () -> new StationView(none, noCell, false, false, false, false, 0,
                 false, false, "", 0, Optional.empty(), null));
+    }
+
+    /**
+     * La vernice (design M4 §21.7): la vista dello stato non ne ha, {@code withPaint} la mette e non cambia altro; la
+     * scelta e la risposta, che rifanno il record, la tengono, da sole e una dopo l'altra nei due ordini, come la
+     * corporatura.
+     */
+    @Test
+    void paintTravelsWithTheSelectionAndTheReply() {
+        assertEquals(new StationView.PaintInfo(Collections.nCopies(DyePalette.DYES, 0), 0, 0,
+                Collections.nCopies(3, ColorPreset.EMPTY), false), StationView.PaintInfo.NONE);
+        Optional<StationView.Reply> reply = Optional.of(new StationView.Reply(1, MISSING, List.of()));
+        for (FrameBuild build : FrameBuild.values()) {
+            StationView plain = StationView.of(new FrameState(cfg, build), true, true, 0, false, false,
+                    piece -> 0, "minecraft:iron_ingot", 6);
+            assertEquals(StationView.PaintInfo.NONE, plain.paint(), "from the state");
+            StationView view = plain.withPaint(paint());
+            assertEquals(paint(), view.paint(), "after the paint");
+            assertEquals(paint(), view.withSelection(3).paint(), "after the selection");
+            assertEquals(paint(), view.withReply(reply).paint(), "after the reply");
+            assertEquals(paint(), view.withSelection(3).withReply(reply).paint(), "after the selection and the reply");
+            assertEquals(paint(), view.withReply(reply).withSelection(3).paint(), "after the reply and the selection");
+            StationView answered = plain.withSelection(3).withReply(reply);
+            assertEquals(answered, answered.withPaint(paint()).withPaint(StationView.PaintInfo.NONE),
+                    "the paint changes nothing else");
+        }
+    }
+
+    /**
+     * Due viste fatte da dati uguali sono uguali, vernice compresa (design M4 §21.7): a ogni tick il server ne fa una e
+     * la manda se non e' uguale all'ultima, quindi con un array fra i dati partirebbe un pacchetto a ogni tick. Un
+     * conto, un costo, un preset o la sola lettura diversi fanno invece un'altra vista.
+     */
+    @Test
+    void equalPaintMakesEqualViews() {
+        StationView first = StationView.of(paintedHelmetAndTorso(), true, true, 0, false, false).withPaint(paint());
+        StationView second = StationView.of(paintedHelmetAndTorso(), true, true, 0, false, false).withPaint(paint());
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
+
+        StationView.PaintInfo p = paint();
+        List<Integer> oneMore = new ArrayList<>(p.dyes());
+        oneMore.set(DyePalette.DYES - 1, DyePalette.DYES);
+        List<ColorPreset> saved = List.of(p.presets().get(0), p.presets().get(0), p.presets().get(2));
+        for (StationView.PaintInfo other : List.of(
+                new StationView.PaintInfo(oneMore, 1, 2, p.presets(), true),
+                new StationView.PaintInfo(p.dyes(), 0, 2, p.presets(), true),
+                new StationView.PaintInfo(p.dyes(), 1, 1, p.presets(), true),
+                new StationView.PaintInfo(p.dyes(), 1, 2, saved, true),
+                new StationView.PaintInfo(p.dyes(), 1, 2, p.presets(), false))) {
+            assertNotEquals(first, first.withPaint(other), "the view with " + other);
+        }
+    }
+
+    /**
+     * I conti e i preset di una vista sono copie (design M4 §21.7): se chi li ha dati li cambia la vista resta com'era,
+     * e quella dopo e' diversa. Con una lista viva un preset appena salvato starebbe gia' nell'ultima vista mandata, e
+     * non partirebbe mai.
+     */
+    @Test
+    void countsAndPresetsAreCopies() {
+        List<Integer> dyes = new ArrayList<>(paint().dyes());
+        List<ColorPreset> presets = new ArrayList<>(paint().presets());
+        StationView empty = new StationView(Map.of(), Optional.empty(), false, false, false, false, 0, false, false);
+        StationView view = empty.withPaint(new StationView.PaintInfo(dyes, 1, 2, presets, true));
+        dyes.set(5, 64);
+        presets.set(1, presets.get(0));
+
+        assertEquals(paint(), view.paint());
+        assertNotEquals(view, empty.withPaint(new StationView.PaintInfo(dyes, 1, 2, presets, true)));
+        assertThrows(UnsupportedOperationException.class, () -> view.paint().dyes().set(5, 64));
+        assertThrows(UnsupportedOperationException.class, () -> view.paint().presets().set(1, ColorPreset.EMPTY));
     }
 }
