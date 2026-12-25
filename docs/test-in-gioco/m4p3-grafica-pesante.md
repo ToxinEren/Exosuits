@@ -46,8 +46,8 @@ Le scritte della mod sono solo in inglese, anche con il gioco in italiano (desig
 
 | Controllo | Che cosa prova |
 |---|---|
-| `fronte` | da davanti la fila è quella dei file: forme, rotazioni, colori, usura e luci (15 pixel diversi su 99 980, sui bordi; ammessi 30) |
-| `retro` | lo stesso da dietro (23 pixel su 96 592) |
+| `fronte` | da davanti la fila è quella dei file: forme, rotazioni, colori, usura e luci (15 o 16 pixel diversi su 99 980, secondo la versione, sui bordi; ammessi 30) |
+| `retro` | lo stesso da dietro (23 o 24 pixel su 96 592) |
 | `luci-fronte` | in una scatola di pietra chiusa, da davanti, sono accese tutte le luci attese e nessun'altra; i due pesanti spenti non brillano |
 | `luci-retro` | lo stesso da dietro, con le due celle |
 | `occhi` | gli occhi da vicino, all'altezza della visiera, sono rossi di giorno e al buio |
