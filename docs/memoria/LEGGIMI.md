@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 09:34 UTC)
+## Dove siamo (25/12, 09:41 UTC)
 
 **La 4p-3 "L'arte del pesante" è finita e sta su `main`** (`ee948df`, 25/12, 04:42 UTC; CI verde, corsa 51726383779, con i jar). L'ultima richiesta di lavoro del proprietario è del 25/12, 09:21 UTC: "Lavora fino al 80% sta settimana" (quella di prima, del 24/12: "Procedi e lavora fino al 70% di uso").
 
@@ -25,7 +25,8 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Il registro dell'esecuzione sta in `.superpowers/sdd/2026-12-25-m4b2-verniciare/progress.md` (fuori dal repo): che cosa è partito, i ruling, i commit.
   - **Task 1 (strumenti) e 2 (core) chiusi**, revisioni pulite, sul ramo come `95681c7`, `be227fd`, `467bc4f`, `db1d0d3` e `45da7ce`: 554 JUnit e 318 test in mondo per variante. Le note minori del Task 1 stanno nel registro, per il Task 10.
   - **Task 7 (file dei preset) e Task 3 (conto delle tinte, vista) chiusi**, revisioni pulite, sul ramo come `144071b` e `08ffc3c`: insieme 573 JUnit e 323 test in mondo per variante, provati sull'unione. Le note minori sono negli incarichi dei Task 4 e 8.
-  - **Task 4 (dipingere sul server) e Task 5 (regole pure della schermata)** partiti insieme alle 09:02 UTC del 25/12 da `08ffc3c`, nei cloni `<scratchpad>/m4b2/cloni/server` e `.../regole`: attesi 573 e 341 per il 4, 584 e 323 per il 5. Il contesto del Task 8 è pronto (`task-8-contesto.md`, accanto al registro).
+  - **Task 5 (regole pure della schermata) chiuso**, revisione pulita, sul ramo come `512d6fb`: 584 JUnit e 323 test in mondo per variante. Le due note minori sono nell'incarico del Task 9.
+  - **Task 4 (dipingere sul server)** partito alle 09:02 UTC del 25/12 da `08ffc3c`, nel clone `<scratchpad>/m4b2/cloni/server`: attesi 573 e 341; unito al 5, 584 e 341 (in comune `StationTexts.java` e `en_us.json`). I contesti dei Task 6 e 8-12 sono pronti (`task-N-contesto.md`, accanto al registro), e così la rilettura a fondo dopo il Task 10 (`onda/finale-codice.js`).
   - **La 4e "Animazioni" si prepara intanto** (09:25 UTC del 25/12): una ricognizione in sola lettura, cinque letture, due verifiche e una proposta, in `.superpowers/sdd/m4e-preparazione/` (fuori dal repo; il contesto è `contesto.md`, il workflow `wf_4805faba-e95`). La sua prova da buttare parte dopo la 4b-2, o quando il posto pesante è libero. Il suo primo task porta con sé i rimedi rimandati della 4p-2 (design del pesante §13, "chi riapre"): l'attimo senza tuta all'ingresso, `Handouts`, `PortalArrival` (Ruling P7).
   - Gli script di lavoro stanno in `modelli/`, accanto al registro; `verifica.sh <checkout> <log> <JUnit> <in mondo>` prova una copia intera sulle quattro varianti, in circa tre minuti. Lo script del server dedicato adesso è nel repo, in `tools/server/`.
   - Due task con le loro revisioni costano circa 0,01 del contatore: si aprono implementatori nuovi fino a circa 0,78 (Ruling P6), e ci si ferma vicino a 0,80.
