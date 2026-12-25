@@ -83,7 +83,7 @@ In `config\redstone_exoframes.json` dell'istanza la sezione `station` ha quattro
 - `RepairGameTests` (14), la riparazione alla stazione: un'unità, "Max: N", tutti i pezzi con poco ferro, le risposte, la creativa, l'ordine del pagamento, due schermate nello stesso istante, un id che non c'è.
 - `RepairKitGameTests` (10), il kit: dentro la tuta, su un telaio piazzato, dalla seconda mano, nulla da riparare e altrove, la creativa, due giocatori, il telaio bloccato di un altro, l'attesa fra due usi.
 
-**Client vero**, sul client di **sviluppo** di ognuna delle quattro varianti (non sui jar di produzione), finestra 960×540, scala dell'interfaccia 2, gioco in inglese. La sequenza `tools/client/m4b_shots.sh` prova in un solo avvio le cose principali dei passi da 4 a 44. Prima la riparazione: il telaio rotto sopra la stazione; "Repair" pagato dalla seconda mano; "Max: 3" dalla barra; il kit su un telaio piazzato e dentro la tuta. Poi la vernice, in sopravvivenza: sei tinte lime; il mouse sulla tinta, via, di nuovo, su "Primary" e su "Secondary"; il clic che dipinge i sei pezzi; il libro della riga 1; il colore del livello; il pennello senza tinte, e con le tinte; il telaio dipinto nel mondo, e addosso. Uno script guarda gli scatti, e tutti i controlli sono passati sulle quattro varianti:
+**Client vero**, sul client di **sviluppo** di ognuna delle quattro varianti (non sui jar di produzione), finestra 960×540, scala dell'interfaccia 2, gioco in inglese. La sequenza `tools/client/m4b_shots.sh` prova in un solo avvio le cose principali dei passi da 4 a 44. Prima la riparazione: il telaio rotto sopra la stazione; "Repair" pagato dalla seconda mano; "Max: 3" dalla barra; il kit su un telaio piazzato e dentro la tuta. Poi la vernice, in sopravvivenza: sei tinte lime; il mouse sulla tinta, via, di nuovo, su "Primary" e su "Secondary"; il clic che dipinge i sei pezzi; il libro della riga 1; il colore del livello; il pennello senza tinte, e con le tinte; il telaio dipinto nel mondo, e addosso. Ventidue controlli, fatti da uno script sugli scatti e sul file dei preset, sono passati tutti sulle quattro varianti:
 
 | Controllo | Che cosa prova |
 |---|---|
@@ -97,20 +97,21 @@ In `config\redstone_exoframes.json` dell'istanza la sezione `station` ha quattro
 | `kit-messaggio` | un messaggio solo, "Torso: +45" |
 | `kit-tuta` | il kit dentro la tuta ripara l'elmo, l'HUD torna intero, e la seconda mano non fa nulla |
 | `tavolozza` | la lime è accesa con sei tinte, e ha il velo quando sono finite |
-| `prova-colore` | con il mouse sulla lime la tuta è lime; via il mouse, la schermata è identica a prima |
-| `regioni` | con "Secondary" diventano lime solo le parti piccole |
+| `prova-colore` | con il mouse sulla lime diventano lime tutti e sei i pezzi; via il mouse, la schermata è identica a prima |
+| `regioni` | con "Secondary" diventano lime solo le parti piccole, su tutti e quattro i pezzi che le hanno |
 | `costo` | la riga dei costi ha due righe, il nome e il conto, e non è rossa quando le tinte bastano |
 | `vernice` | la tuta dipinta è identica, pixel per pixel, a quella in prova |
 | `predefinito` | senza tinte il colore del livello riporta la tuta com'era |
 | `tinte-mancanti` | quando mancano tinte la riga dei costi è rossa, e il suggerimento non la copre |
 | `preset-salva` | il libro mette i colori nella sua riga, e solo in quella |
 | `preset-prova`, `preset-applica` | la tuta in prova e quella pagata con il pennello sono identiche a quella salvata |
-| `mondo` | anche il telaio nel mondo è lime |
+| `mondo` | anche il telaio nel mondo è lime, in tutti e sei i pezzi |
+| `addosso` | il telaio dipinto alla stazione resta lime quando lo si indossa |
 | `preset-file` | il server legge il file dei preset all'inizio, e lo riscrive alla fine con i colori salvati |
 
-La sequenza della parte 4a, `tools/client/m4a_shots.sh`, guarda le due risposte della stazione nella riga dei costi e, 4 secondi dopo, nessuna delle due; quella del pesante, `tools/client/m4p2_shots.sh`, guarda anche il colore in prova su un pesante. Il **server dedicato** (ambiente di sviluppo) legge i file di config della parte 4b-1 e della 4p-3 senza una riga nel log e non li riscrive, e dopo un riavvio ritrova due telai dipinti con i loro colori (provato sulle quattro varianti).
+Passano sulle quattro varianti anche la sequenza della parte 4a, `tools/client/m4a_shots.sh` (nove controlli), che guarda le due risposte della stazione nella riga dei costi e, 4 secondi dopo, nessuna delle due, e quella del pesante, `tools/client/m4p2_shots.sh` (sette controlli), che guarda anche il colore in prova su un pesante, in tutti e sei i pezzi. Il **server dedicato** (ambiente di sviluppo, `tools/server/quattro.sh`: 34 controlli sulla prima variante provata, che parte anche senza un file di config, e 28 sulle altre) legge i file di config della parte 4b-1 e della 4p-3 senza una riga nel log e non li riscrive, e dopo un riavvio ritrova due telai dipinti, uno di oggi e uno pesante, con i loro colori: provato sulle quattro varianti.
 
-Gli scatti di riferimento sono in `m4b-screenshot/`, per `1.20.1-forge` e `1.21.1-neoforge`. Il nome è la variante, un trattino e la parola qui sotto, per esempio `m4b-screenshot/1.20.1-forge-rotto.png`:
+Gli scatti di riferimento sono in `m4b-screenshot/`, per `1.20.1-forge` e `1.21.1-neoforge`, e valgono anche per le due varianti Fabric: fra i due loader della stessa versione del gioco la schermata della stazione è uguale pixel per pixel. Il nome è la variante, un trattino e la parola qui sotto, per esempio `m4b-screenshot/1.20.1-forge-rotto.png`:
 
 - `rotto`: la schermata sull'elmo rotto, con un lingotto di ferro nella seconda mano (passo 6);
 - `riparato`: dopo il clic su "Repair" (passi 5 e 6);
@@ -451,7 +452,7 @@ Per ognuna delle quattro varianti:
 
 ## 14. Per il proprietario
 
-Su questa parte non ci sono domande aperte: a quelle della checklist di prima (la riparazione del Rottame, la ricetta del kit, dove la stazione risponde) il proprietario ha risposto il 18/12, e la mod fa così. Queste sono scelte prese costruendo: falle vedere mentre provi, e riporta se qualcuna non va bene. Stanno nel design della milestone 4 (`docs/superpowers/specs/2026-11-19-m4-stazione-design.md`, §19.4, §20 e §21).
+Questa checklist non fa domande: a quelle della checklist di prima (la riparazione del Rottame, la ricetta del kit, dove la stazione risponde) il proprietario ha risposto il 18/12, e la mod fa così. Queste sono scelte prese costruendo: falle vedere mentre provi, e riporta se qualcuna non va bene. Stanno nel design della milestone 4 (`docs/superpowers/specs/2026-11-19-m4-stazione-design.md`, §19.4, §20 e §21).
 
 Riparare:
 

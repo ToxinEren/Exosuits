@@ -93,7 +93,7 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 > - **Passo 11.** Sulle tinte non compare nessun suggerimento: il nome e il costo stanno in basso a destra.
 > - **Passo 12.** Mentre la giri, la tuta non cambia colore, anche se il mouse passa sulla tavolozza. Se lasci il tasto sopra una tinta, la prova del colore ricomincia: porta il mouse fuori dalla tavolozza.
 > - **Passo 21.** La riga dell'armatura è scritta "Holds armor"; con i jar di prima "Holds armour".
-> - **Gli scatti di riferimento** di `m4a-screenshot/` con la schermata aperta hanno gli stessi nomi e sono rifatti con questi jar: mostrano la tavolozza senza velo, perché sono in creativa, e le tre righe "empty". Quelli di `m4a1-screenshot/` (passi 11 e 12) restano quelli di prima: guarda solo ciò che il passo dice.
+> - **Gli scatti di riferimento** di `m4a-screenshot/` con la schermata aperta hanno gli stessi nomi e sono rifatti con la parte 4b-2: mostrano la tavolozza senza velo, perché sono in creativa, e le tre righe "empty". Quelli di `m4a1-screenshot/` (passi 11 e 12) restano quelli di prima: guarda solo ciò che il passo dice.
 > - **"Già verificato".** `m4a_shots.sh` ha sempre nove controlli; il primo, `anteprima`, guarda anche che la casella della tinta lime sia accesa.
 > - **La domanda in fondo, "Dove la stazione scrive i suoi messaggi", è chiusa.** Il 18 dicembre 2026 il proprietario ha scelto il fondo della schermata, dove le risposte stanno ora: non si fa più.
 
