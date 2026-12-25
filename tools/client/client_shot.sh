@@ -47,8 +47,8 @@
 # Per provare i passi senza avviare nulla: EXO_SHOT_STEPS_ONLY=true controlla variante, cartella, passi e coordinate,
 # stampa "OK passi: <N>" (N passi) ed esce con 0, prima di guardare sistema, programmi ed EULA e senza creare la
 # cartella; bash tools/client/client_shot.sh --selftest lo fa su una lista di passi giusti e sbagliati, prova che un
-# file di EXO_SHOT_PRESET_FILE che lo script toglierebbe si rifiuta, e stampa "OK passi" (uscita 0) o una riga "FAIL:"
-# per caso (uscita 1).
+# file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di EXO_SHOT_PRESET_FILE che lo script toglierebbe si
+# rifiuta, e stampa "OK passi" (uscita 0) o una riga "FAIL:" per caso (uscita 1).
 #
 # Lavora sul checkout in cui si trova, in cartelle di esecuzione proprie (versions/<variante>/run-shot-client e
 # run-shot-server, ignorate da git), senza toccare run/ e run-gametest/. Il mondo del server si ricrea ogni volta: con
@@ -79,12 +79,15 @@
 #   EXO_SHOT_SETTLE   secondi di attesa dopo i comandi, prima degli scatti, default 8
 #   EXO_SHOT_SERVER_CONFIG
 #                     file di config della mod per il solo server (copiato in run-shot-server/config/); senza, i
-#                     predefiniti. Un file che non c'e' o non si legge ferma lo script prima di avviare qualunque cosa
+#                     predefiniti. Un file che non c'e' o non si legge, o che lo script toglierebbe prima di copiarlo
+#                     (quello di una corsa di prima, in run-shot-server/config/ o in run-shot-client/config/), ferma lo
+#                     script prima di avviare qualunque cosa
 #   EXO_SHOT_CLIENT_PREFS
 #                     file delle preferenze del client (copiato in run-shot-client/config/
 #                     redstone_exoframes-client.json); senza, HUD visibile e vignetta accesa. Un file che non c'e' o
-#                     non si legge, o che e' quello che lo script scrive nella cartella, ferma lo script prima di
-#                     avviare qualunque cosa
+#                     non si legge, o che lo script toglierebbe prima di copiarlo (quello che scrive nella cartella, o
+#                     quello di una corsa di prima, in run-shot-client/config/), ferma lo script prima di avviare
+#                     qualunque cosa
 #   EXO_SHOT_PRESET_FILE
 #                     file dei preset di colori (copiato nel mondo nuovo del server, in
 #                     data/redstone_exoframes_presets.dat, prima dell'avvio); senza, il mondo nasce senza preset. Lo
@@ -130,9 +133,9 @@
 # dopo gli scatti non si salva, file di EXO_SHOT_PRESET_FILE che il mondo non ha piu', avvisi del mod fuori elenco in
 # log-check.txt, controllo dei log non riuscito); 2 uso o ambiente sbagliati (variante, passo sconosciuto o scritto
 # male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di
-# EXO_SHOT_PRESET_FILE che manca, uno degli ultimi due che lo script toglierebbe, EXO_SHOT_MAIN_HAND che non e' left ne'
-# right, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb
-# che non parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
+# EXO_SHOT_PRESET_FILE che manca o che lo script toglierebbe, EXO_SHOT_MAIN_HAND che non e' left ne' right,
+# EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non
+# parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
 # "ERRORE: ..." che dice cosa non e' andato.
 # Istruzioni complete in tools/client/README.md.
 set -u
@@ -145,8 +148,9 @@ variants=(1.20.1-forge 1.20.1-fabric 1.21.1-fabric 1.21.1-neoforge)
 # Lo script richiama se stesso con EXO_SHOT_STEPS_ONLY=true, un caso alla volta, su passi giusti (uscita 0 e
 # "OK passi: 1") e sbagliati (uscita 2 e una riga ERRORE: che nomina il passo), con la finestra di 960x540 e senza
 # EXO_ACCEPT_EULA, quindi senza avviare nulla anche se il controllo dei soli passi mancasse. Poi prova che un file di
-# EXO_SHOT_PRESET_FILE che lo script toglierebbe prima di copiarlo si rifiuta (uscita 2 e una riga ERRORE:) e resta
-# dov'e'. Stampa "OK passi" (uscita 0) oppure una riga "FAIL:" per caso (uscita 1).
+# EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di EXO_SHOT_PRESET_FILE che lo script toglierebbe prima di copiarlo
+# si rifiuta (uscita 2 e una riga ERRORE:) e resta dov'e'. Stampa "OK passi" (uscita 0) oppure una riga "FAIL:" per caso
+# (uscita 1).
 if [ "${1:-}" = --selftest ]; then
     if [ "$#" -ne 1 ]; then
         echo "ERRORE: --selftest non vuole altri argomenti" >&2
@@ -184,10 +188,11 @@ if [ "${1:-}" = --selftest ]; then
         echo "FAIL: il controllo dei soli passi ha creato la cartella degli scatti" >&2
         failed=1
     fi
-    # I due posti che lo script svuota: la cartella degli scatti e il mondo della corsa di prima. Lo script gira in una
-    # radice finta, che non ha gradlew: non parte nulla nemmeno se il rifiuto manca. Al posto dei programmi ci sono
-    # comandi vuoti, perche' il rifiuto viene prima di usarli; la porta non e' quella delle corse vere, che possono
-    # essere in corso.
+    # I file che lo script toglie: la copia dei preset nella cartella degli scatti, il mondo della corsa di prima, e il
+    # file di config della mod e quello delle preferenze nelle due cartelle di esecuzione. Lo script gira in una radice
+    # finta, che non ha gradlew: non parte nulla nemmeno se il rifiuto manca. Al posto dei programmi ci sono comandi
+    # vuoti, perche' il rifiuto viene prima di usarli; la porta non e' quella delle corse vere, che possono essere in
+    # corso.
     mkdir -p "$tmp/programmi" "$tmp/radice/tools/client"
     for s in Xvfb xdotool import identify convert glxinfo java flock; do
         echo '#!/bin/sh' >"$tmp/programmi/$s"
@@ -195,18 +200,23 @@ if [ "${1:-}" = --selftest ]; then
     printf '#!/bin/sh\necho Linux\n' >"$tmp/programmi/uname"
     chmod +x "$tmp/programmi"/*
     cp "$0" "$tmp/radice/tools/client/client_shot.sh"
-    for s in "$tmp/scatti" "$tmp/radice/versions/1.21.1-neoforge/run-shot-server/world/data"; do
-        mkdir -p "$s"
-        echo preset >"$s/redstone_exoframes_presets.dat"
-        got=$(env PATH="$tmp/programmi:$PATH" EXO_ACCEPT_EULA=true EXO_SHOT_PORT=28601 \
-            EXO_SHOT_PRESET_FILE="$s/redstone_exoframes_presets.dat" \
+    runs=radice/versions/1.21.1-neoforge
+    for s in EXO_SHOT_PRESET_FILE=scatti/redstone_exoframes_presets.dat \
+        "EXO_SHOT_PRESET_FILE=$runs/run-shot-server/world/data/redstone_exoframes_presets.dat" \
+        "EXO_SHOT_SERVER_CONFIG=$runs/run-shot-server/config/redstone_exoframes.json" \
+        "EXO_SHOT_SERVER_CONFIG=$runs/run-shot-client/config/redstone_exoframes.json" \
+        "EXO_SHOT_CLIENT_PREFS=$runs/run-shot-client/config/redstone_exoframes-client.json"; do
+        name=${s%%=*} # la variabile
+        file=$tmp/${s#*=}
+        mkdir -p "$(dirname "$file")"
+        echo contenuto >"$file"
+        got=$(env PATH="$tmp/programmi:$PATH" EXO_ACCEPT_EULA=true EXO_SHOT_PORT=28601 "$name=$file" \
             bash "$tmp/radice/tools/client/client_shot.sh" 1.21.1-neoforge "$tmp/scatti" 2>&1)
         code=$?
-        [ "$code" -eq 2 ] && grep -F "ERRORE: EXO_SHOT_PRESET_FILE: $s/" <<<"$got" | grep -qF "copialo altrove" \
-            && [ -f "$s/redstone_exoframes_presets.dat" ] && continue
-        echo "FAIL: EXO_SHOT_PRESET_FILE in ${s#"$tmp/"}: atteso uscita 2, una riga ERRORE: che dice di copiarlo" \
-            "altrove e il file ancora li', avuto uscita $code: $(head -n 1 <<<"$got")," \
-            "file $([ -f "$s/redstone_exoframes_presets.dat" ] && echo "ancora li'" || echo sparito)" >&2
+        [ "$code" -eq 2 ] && grep -F "ERRORE: $name: $file " <<<"$got" | grep -qF "copialo altrove" \
+            && [ -f "$file" ] && continue
+        echo "FAIL: $s: atteso uscita 2, una riga ERRORE: che dice di copiarlo altrove e il file ancora li', avuto" \
+            "uscita $code: $(head -n 1 <<<"$got"), file $([ -f "$file" ] && echo "ancora li'" || echo sparito)" >&2
         failed=1
     done
     [ "$failed" -eq 0 ] || exit 1
@@ -431,6 +441,16 @@ if [ -n "$preset_file" ]; then
                   "rifa' da capo: copialo altrove" ;;
     esac
 fi
+# Lo stesso per i file che una corsa di prima lascia nelle due cartelle di esecuzione, la config della mod e le
+# preferenze del client: piu' sotto lo script li toglie prima di copiare quello indicato.
+for f in "$sdir/config/redstone_exoframes.json" "$cdir/config/redstone_exoframes.json"; do
+    [ "$server_config" -ef "$f" ] \
+        && fatal "EXO_SHOT_SERVER_CONFIG: $server_config e' il file di una corsa di prima, che lo script toglie:" \
+                 "copialo altrove"
+done
+[ "$client_prefs" -ef "$cdir/config/redstone_exoframes-client.json" ] \
+    && fatal "EXO_SHOT_CLIENT_PREFS: $client_prefs e' il file di una corsa di prima, che lo script toglie: copialo" \
+             "altrove"
 
 exec 9>"$sdir/.lock"
 flock -n 9 || fatal "un'altra esecuzione di client_shot.sh usa gia' la variante $variant"
