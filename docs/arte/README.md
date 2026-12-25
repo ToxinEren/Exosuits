@@ -4,7 +4,7 @@ La grafica (modelli, texture, animazioni) è generata da script nella sessione c
 
 ## Direzione
 
-Esoscheletro industriale pesante: sagoma massiccia, piastre rivettate, pistoni e tubi a vista, una fonte di energia sulla schiena. L'ispirazione generale indicata dal proprietario sono le armature potenziate di Fallout 4 e Iron Monger (Iron Man, 2008). Si prende l'idea, non le forme: nessun elmo, piastra, simbolo o scritta riconoscibile di design esistenti. Unica eccezione, per decisione esplicita del proprietario: la parte bassa delle gambe, dal ginocchio in giù, riproduce quella del suo riferimento (sesta passata, più sotto, e design della milestone 3, §4.7).
+Esoscheletro industriale pesante: sagoma massiccia, piastre rivettate, pistoni e tubi a vista, una fonte di energia sulla schiena. L'ispirazione generale indicata dal proprietario sono le armature potenziate di Fallout 4 e Iron Monger (Iron Man, 2008). Si prende l'idea, non le forme: nessun elmo, piastra, simbolo o scritta riconoscibile di design esistenti. Due eccezioni, per decisione esplicita del proprietario: la parte bassa delle gambe del telaio di oggi, dal ginocchio in giù, riproduce quella del suo riferimento (sesta passata, più sotto, e design della milestone 3, §4.7); e il telaio pesante tiene la sagoma del suo modello, accettata il 27 novembre 2026 sapendo il rischio, cioè che un'armatura riconoscibile può far togliere la mod dalle piattaforme (design del pesante, §1.4).
 
 Stile Minecraft: scatole allineate agli assi, texture a pixel senza sfumature morbide.
 
