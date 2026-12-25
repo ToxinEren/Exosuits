@@ -114,6 +114,23 @@ class PieceTagsTest {
         assertEquals(0xFFFFFF, read.appearance().secondary());
     }
 
+    /**
+     * Le chiavi dei due colori scritte per esteso, come stanno nei dati degli oggetti e dei telai salvati: un nome
+     * cambiato toglierebbe la vernice a tutti, in silenzio (design M4 §21.9).
+     */
+    @Test
+    void literalColourKeys() {
+        Appearance painted = new Appearance(0x3A6EA5, 0xD9D9D9, List.of());
+        CompoundTag saved = piece(10, 100);
+        saved.putInt("color_primary", 0x3A6EA5);
+        saved.putInt("color_secondary", 0xD9D9D9);
+        assertEquals(painted, PieceTags.readPiece(saved).orElseThrow().appearance());
+
+        CompoundTag written = piece(10, 100);
+        PieceTags.writeAppearance(written, painted);
+        assertEquals(saved, written);
+    }
+
     private static CompoundTag decal(String pattern, String color) {
         CompoundTag tag = new CompoundTag();
         tag.putString(NbtKeys.PATTERN, pattern);

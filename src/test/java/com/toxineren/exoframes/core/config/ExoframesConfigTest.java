@@ -65,6 +65,8 @@ class ExoframesConfigTest {
         assertEquals(2.0, cfg.station.reachBlocks, 1e-9);
         assertEquals("minecraft:iron_ingot", cfg.station.repairMaterialScrap);
         assertEquals(0.25, cfg.station.repairUnitFraction, 1e-9);
+        assertEquals(1, cfg.station.paintDyesPerRegion);
+        assertEquals(1, cfg.station.presetDyesPerRegion);
         assertEquals(3.0, cfg.heavy.protectionMultiplier, 1e-9);
         assertEquals(3.0, cfg.heavy.consumptionMultiplier, 1e-9);
         assertEquals(3.0, cfg.heavy.speedPenaltyMultiplier, 1e-9);
@@ -177,6 +179,63 @@ class ExoframesConfigTest {
         assertEquals(0.25, result.normalized().station.repairUnitFraction, 1e-12);
         assertEquals(List.of("station.repairUnitFraction: 1.0001 is invalid (must be <= 1.0), using default 0.25"),
                 result.problems());
+    }
+
+    /** Le due chiavi con le tinte per una regione che cambia (design M4 §21.6). */
+    private static final Bounded PAINT_DYES = intField("station.paintDyesPerRegion",
+            (cfg, value) -> cfg.station.paintDyesPerRegion = value, cfg -> cfg.station.paintDyesPerRegion, 64);
+    private static final Bounded PRESET_DYES = intField("station.presetDyesPerRegion",
+            (cfg, value) -> cfg.station.presetDyesPerRegion = value, cfg -> cfg.station.presetDyesPerRegion, 64);
+
+    /** L'esito della convalida di una config predefinita con questa sola chiave cambiata. */
+    private static ConfigValidation.ValidationResult validated(Bounded key, double value) {
+        ExoframesConfig cfg = ExoframesConfig.defaults();
+        key.set().accept(cfg, value);
+        return ConfigValidation.validate(cfg);
+    }
+
+    /**
+     * Da 0, gratis per tutti, a 64. Ogni limite si prova su ognuna delle due chiavi: la convalida costruisce una config
+     * nuova, e una chiave che non copia varrebbe sempre 1, in silenzio.
+     */
+    @Test
+    void dyesPerRegionStayBetweenZeroAndSixtyFour() {
+        assertEquals(64, ConfigValidation.MAX_DYES_PER_REGION);
+        for (Bounded key : List.of(PAINT_DYES, PRESET_DYES)) {
+            Bounded other = key == PAINT_DYES ? PRESET_DYES : PAINT_DYES;
+            for (double kept : new double[] {0, 64}) {
+                ConfigValidation.ValidationResult result = validated(key, kept);
+                assertEquals(List.of(), result.problems(), key.field() + " " + kept);
+                assertEquals(kept, key.get().apply(result.normalized()), key.field());
+                assertEquals(1, other.get().apply(result.normalized()), other.field() + ", not written");
+            }
+
+            ConfigValidation.ValidationResult below = validated(key, -1);
+            assertEquals(1, key.get().apply(below.normalized()), key.field() + " -1");
+            assertEquals(List.of(key.field() + ": -1 is invalid (must be >= 0), using default 1"), below.problems());
+
+            ConfigValidation.ValidationResult above = validated(key, 65);
+            assertEquals(1, key.get().apply(above.normalized()), key.field() + " 65");
+            assertEquals(List.of(key.field() + ": 65 is invalid (must be <= 64), using default 1"), above.problems());
+        }
+    }
+
+    @Test
+    void aWrongKeyLeavesTheOther() {
+        for (Bounded wrong : List.of(PAINT_DYES, PRESET_DYES)) {
+            Bounded good = wrong == PAINT_DYES ? PRESET_DYES : PAINT_DYES;
+            ExoframesConfig cfg = ExoframesConfig.defaults();
+            cfg.station.repairUnitFraction = 0.5;
+            wrong.set().accept(cfg, 65.0);
+            good.set().accept(cfg, 7.0);
+
+            ConfigValidation.ValidationResult result = ConfigValidation.validate(cfg);
+            assertEquals(1, wrong.get().apply(result.normalized()), wrong.field());
+            assertEquals(7, good.get().apply(result.normalized()), good.field());
+            assertEquals(0.5, result.normalized().station.repairUnitFraction, 1e-12);
+            assertEquals(List.of(wrong.field() + ": 65 is invalid (must be <= 64), using default 1"),
+                    result.problems());
+        }
     }
 
     @Test

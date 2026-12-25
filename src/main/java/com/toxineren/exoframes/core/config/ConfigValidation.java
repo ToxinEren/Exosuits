@@ -43,6 +43,9 @@ import java.util.regex.Pattern;
  *   <li>parte della durata massima che un'unita' di materiale ripara alla stazione (station.repairUnitFraction):
  *       sopra 0 e al piu' 1; a differenza delle frazioni in [0, 1] qui sopra non si porta al limite: 0, un valore
  *       negativo o oltre 1, NaN o infinito torna al default.</li>
+ *   <li>tinte per ogni regione che cambia, nella verniciatura e nei preset (station.paintDyesPerRegion,
+ *       station.presetDyesPerRegion): fra 0, gratis per tutti, e {@link #MAX_DYES_PER_REGION}, estremi compresi; fuori
+ *       tornano al default (design M4 §21.6).</li>
  * </ul>
  *
  * <p>I limiti superiori tengono i conti della parte 3c lontani dal trabocco: con questi tetti i prodotti che il
@@ -76,6 +79,8 @@ public final class ConfigValidation {
     public static final double MIN_REACH_BLOCKS = 0.5;
     /** Distanza massima, in blocchi, a cui la stazione trova un telaio. */
     public static final double MAX_REACH_BLOCKS = 8.0;
+    /** Tinte massime per una regione che cambia, nella verniciatura e nei preset della stazione. */
+    public static final int MAX_DYES_PER_REGION = 64;
     /**
      * Caratteri massimi dell'id di un oggetto nella config ({@code station.repairMaterialScrap}): la chiave di
      * traduzione che il gioco ne fa ({@code item.} o {@code block.} davanti, un punto al posto dei due punti) ne ha al
@@ -211,6 +216,10 @@ public final class ConfigValidation {
                     d.repairMaterialScrap);
             o.repairUnitFraction =
                     c.positive("station.repairUnitFraction", in.repairUnitFraction, d.repairUnitFraction, 1.0);
+            o.paintDyesPerRegion = c.nonNegative("station.paintDyesPerRegion", in.paintDyesPerRegion,
+                    d.paintDyesPerRegion, MAX_DYES_PER_REGION);
+            o.presetDyesPerRegion = c.nonNegative("station.presetDyesPerRegion", in.presetDyesPerRegion,
+                    d.presetDyesPerRegion, MAX_DYES_PER_REGION);
         }
 
         if (present(input.heavy, "heavy", c)) {

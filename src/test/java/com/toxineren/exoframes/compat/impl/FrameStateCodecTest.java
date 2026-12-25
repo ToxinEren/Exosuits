@@ -178,6 +178,28 @@ class FrameStateCodecTest {
     }
 
     /**
+     * I colori dei pezzi come stanno sul disco, con le due chiavi scritte qui per esteso: con un altro nome la vernice
+     * di ogni telaio salvato, che si paga, sparirebbe senza una riga (design M4 §21.9). Un elmo a due colori, un torso
+     * con il solo primario e una gamba mai dipinta, scritti a mano, si leggono con {@code read} e con
+     * {@code readTrusted} e si riscrivono identici.
+     */
+    @Test
+    void paintedRecordWithLiteralKeys() {
+        CompoundTag onDisk = populatedTagBeforeTheHeavy();
+        CompoundTag pieces = onDisk.getCompound("pieces");
+        pieces.getCompound("helmet").putInt("color_primary", 0x3A6EA5);
+        pieces.getCompound("helmet").putInt("color_secondary", 0xD9D9D9);
+        pieces.getCompound("torso").putInt("color_primary", 0x112233);
+
+        FrameState painted = populated();
+        painted.setAppearance(PieceSlot.HELMET, new Appearance(0x3A6EA5, 0xD9D9D9, List.of()));
+        painted.setAppearance(PieceSlot.TORSO, new Appearance(0x112233, Appearance.UNPAINTED, List.of()));
+        assertSameState(painted, FrameStateCodec.read(onDisk, cfg));
+        assertSameState(painted, FrameStateCodec.readTrusted(onDisk, cfg));
+        assertEquals(onDisk, FrameStateCodec.write(painted));
+    }
+
+    /**
      * Il telaio di oggi scrive il tag di prima del pesante, chiave per chiave e senza {@code build} (design exoframe
      * pesante §2.6); il pesante con lo stesso contenuto scrive in piu' solo {@code build: "heavy"}, e va e torna con la
      * sua corporatura (§2.3), con {@code read} e con {@code readTrusted}, anche nel record del registro con l'armatura

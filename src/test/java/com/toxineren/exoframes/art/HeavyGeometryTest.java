@@ -13,6 +13,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.toxineren.exoframes.core.frame.FrameBuild;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,7 +41,7 @@ import org.junit.jupiter.api.Test;
  * vede dalla finestra finche' il torso non la chiude, e la cella e' accesa dietro le sue lamelle. I messaggi nominano
  * un cubo con il suo osso e la sua posizione nell'osso, da zero.
  */
-class HeavyGeometryTest {
+public class HeavyGeometryTest {
 
     private static final String GEO = "/assets/redstone_exoframes/geo/exoframe_heavy.geo.json";
     private static final String MOD_GEO = "/assets/redstone_exoframes/geo/exoframe.geo.json";
@@ -683,6 +684,21 @@ class HeavyGeometryTest {
             assertNull(byBone.put(name, Collections.unmodifiableList(cubes)), "duplicate bone " + name);
         }
         return Collections.unmodifiableMap(byBone);
+    }
+
+    /**
+     * Quanti cubi ha ogni osso nella geometria di una corporatura, per nome dell'osso, in una mappa che non si
+     * modifica. E' pubblico, con la classe, per la prova delle regioni che si dipingono, {@code PaintRegionsTest}: sta
+     * con le regole della stazione, in un altro package, e conta le zone con questo lettore.
+     */
+    public static Map<String, Integer> cubeCounts(FrameBuild build) {
+        Map<String, List<Cube>> cubes = switch (build) {
+            case STANDARD -> cubesByBone(MOD_BONES);
+            case HEAVY -> CUBES;
+        };
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        cubes.forEach((bone, itsCubes) -> counts.put(bone, itsCubes.size()));
+        return Collections.unmodifiableMap(counts);
     }
 
     private static BufferedImage image(String path) throws IOException {

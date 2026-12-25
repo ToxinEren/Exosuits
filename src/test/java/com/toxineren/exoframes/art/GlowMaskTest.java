@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -29,9 +30,9 @@ import org.junit.jupiter.api.Test;
  * stessa profondita': dove la maschera e' accesa ridisegna sopra la tuta i colori dell'atlante, altrove non disegna
  * nulla (design M4 §16). Regge solo se la maschera ha la grandezza dell'atlante, una trasparenza 0 o 255 e, nei texel
  * accesi, i colori dell'atlante: queste prove tengono ferme le tre proprieta' per le due coppie, ciascuna nominata nei
- * messaggi dal percorso della sua maschera. L'ultima guarda i texel che la maschera lascia spenti: quelli dell'elmo non
- * devono sembrare accesi. Il percorso della maschera e' un contratto fra il generatore e il renderer, provato nel
- * client vero.
+ * messaggi dal percorso della sua maschera. Altre due guardano i texel che la maschera lascia spenti: quelli delle zone
+ * che si dipingono, che nel telaio di oggi devono esserlo tutti, e quelli dell'elmo, che non devono sembrare accesi.
+ * Il percorso della maschera e' un contratto fra il generatore e il renderer, provato nel client vero.
  */
 class GlowMaskTest {
 
@@ -104,6 +105,28 @@ class GlowMaskTest {
     }
 
     /**
+     * Sul telaio di oggi nessuna luce sta su una zona che si dipinge, la primaria e la secondaria di ogni pezzo in ogni
+     * stato (design M4 §5.9): li' la maschera ridisegnerebbe sopra la vernice il grigio dell'atlante. Per il pesante lo
+     * dice {@link HeavyGeometryTest}.
+     */
+    @Test
+    void noLitTexelOnPaintedZonesOfTodaysFrame() throws IOException {
+        Pair today = PAIRS.get(0);
+        Set<String> lit = new LinkedHashSet<>();
+        for (int[] patch : patches(GEOMETRIES + "exoframe.geo.json", "python3 tools/art/build.py",
+                bone -> bone.matches("piece.*_p[12]"))) {
+            for (int v = patch[1]; v < patch[3]; v++) {
+                for (int u = patch[0]; u < patch[2]; u++) {
+                    if (today.mask().getRGB(u, v) >>> 24 != 0) {
+                        lit.add("(" + u + ", " + v + ")");
+                    }
+                }
+            }
+        }
+        assertEquals(Set.of(), lit, "texels (u, v) of a painted zone that " + today.path() + " lights");
+    }
+
+    /**
      * Un occhio rotto non sembra acceso (design exoframe pesante §14.4). Non sta nella maschera, quindi con la cella
      * vuota non si spegne insieme agli altri: di un rosso vivo brillerebbe piu' di quelli sani. Nessun texel dell'elmo
      * fuori dalla maschera e' rosso per la regola della misura {@code luci} (tools/client/arm_measure.sh).
@@ -150,11 +173,11 @@ class GlowMaskTest {
     private static Pair pair(String name, String regenerate) throws IOException {
         String mask = ENTITY_TEXTURES + name + "_glowmask.png";
         return new Pair(mask, read(ENTITY_TEXTURES + name + ".png", regenerate), read(mask, regenerate),
-                helmetPatches(GEOMETRIES + name + ".geo.json", regenerate));
+                patches(GEOMETRIES + name + ".geo.json", regenerate, bone -> bone.startsWith("pieceHelmet_")));
     }
 
-    /** Le toppe delle facce dell'elmo, in ogni stato e zona, ciascuna come {u0, v0, u1, v1} in texel. */
-    private static List<int[]> helmetPatches(String path, String regenerate) throws IOException {
+    /** Le toppe delle facce delle ossa scelte per nome, ciascuna come {u0, v0, u1, v1} in texel. */
+    private static List<int[]> patches(String path, String regenerate, Predicate<String> bones) throws IOException {
         List<int[]> patches = new ArrayList<>();
         try (InputStream in = GlowMaskTest.class.getResourceAsStream(path)) {
             assertNotNull(in, "missing resource: " + path + " (regenerate with " + regenerate + ")");
@@ -162,7 +185,7 @@ class GlowMaskTest {
                     .getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
             for (JsonElement element : geometry.getAsJsonArray("bones")) {
                 JsonObject bone = element.getAsJsonObject();
-                if (!bone.get("name").getAsString().startsWith("pieceHelmet_") || !bone.has("cubes")) {
+                if (!bones.test(bone.get("name").getAsString()) || !bone.has("cubes")) {
                     continue;
                 }
                 for (JsonElement cube : bone.getAsJsonArray("cubes")) {
@@ -177,7 +200,7 @@ class GlowMaskTest {
                 }
             }
         }
-        assertFalse(patches.isEmpty(), "no face of the helmet in " + path);
+        assertFalse(patches.isEmpty(), "no face of the chosen bones in " + path);
         return patches;
     }
 

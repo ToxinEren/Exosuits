@@ -135,13 +135,18 @@ public final class ExoframesConfig {
      *       {@code spazio:percorso}; che l'oggetto esista lo controlla il server al suo avvio, e un id che non si puo'
      *       usare vale il lingotto di ferro ({@code station/RepairMaterial}, design M4 §19.4, scelta 10);</li>
      *   <li>{@code repairUnitFraction}: la parte della durata massima di un pezzo che un'unita' di materiale ripara
-     *       alla stazione (design M4 §5.8).</li>
+     *       alla stazione (design M4 §5.8);</li>
+     *   <li>{@code paintDyesPerRegion}: quante tinte costa dipingere una regione di un pezzo, se cambia colore; 0 vuol
+     *       dire gratis per tutti (design M4 §21.6);</li>
+     *   <li>{@code presetDyesPerRegion}: lo stesso, per ogni regione che un preset cambia.</li>
      * </ul>
      */
     public static final class Station {
         public double reachBlocks = 2.0;
         public String repairMaterialScrap = "minecraft:iron_ingot";
         public double repairUnitFraction = 0.25;
+        public int paintDyesPerRegion = 1;
+        public int presetDyesPerRegion = 1;
     }
 
     /**

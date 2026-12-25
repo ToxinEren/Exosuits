@@ -129,6 +129,14 @@ class ConfigFileTest {
         assertWholeFileRefused(loadText(BEYOND_INT), "4294977296");
     }
 
+    @Test
+    void halfADyeRefusesTheWholeFile() throws IOException {
+        // la portata scritta accanto torna anche lei al predefinito (design M4 §21.6)
+        for (String key : List.of("paintDyesPerRegion", "presetDyesPerRegion")) {
+            assertWholeFileRefused(loadText("{\"station\": {\"reachBlocks\": 3.5, \"" + key + "\": 0.5}}"), "0.5");
+        }
+    }
+
     /** Un numero che un campo intero non puo' tenere e' un tipo sbagliato: un problema, tutto ai predefiniti. */
     private static void assertWholeFileRefused(ConfigFile.Result r, String written) {
         assertEquals(1, r.problems().size(), r.problems().toString());
@@ -162,6 +170,8 @@ class ConfigFileTest {
         assertEquals(2.0, r.config().station.reachBlocks, 1e-12);
         assertEquals("minecraft:iron_ingot", r.config().station.repairMaterialScrap);
         assertEquals(0.25, r.config().station.repairUnitFraction, 1e-12);
+        assertEquals(1, r.config().station.paintDyesPerRegion);
+        assertEquals(1, r.config().station.presetDyesPerRegion);
         assertDefaults(r.config());
         assertFalse(r.wroteDefaults());
         assertArrayEquals(before, Files.readAllBytes(file()));
@@ -177,7 +187,10 @@ class ConfigFileTest {
         station.addProperty("reachBlocks", 2.0);
         tree.add("station", station);
         String text = gson.toJson(tree);
-        assertFalse(text.contains("repairMaterialScrap") || text.contains("repairUnitFraction"), text);
+        for (String newKey : List.of("repairMaterialScrap", "repairUnitFraction", "paintDyesPerRegion",
+                "presetDyesPerRegion")) {
+            assertFalse(text.contains(newKey), newKey + " in " + text);
+        }
         Files.writeString(file(), text, UTF_8);
         byte[] before = Files.readAllBytes(file());
 
@@ -186,7 +199,68 @@ class ConfigFileTest {
         assertEquals(2.0, r.config().station.reachBlocks, 1e-12);
         assertEquals("minecraft:iron_ingot", r.config().station.repairMaterialScrap);
         assertEquals(0.25, r.config().station.repairUnitFraction, 1e-12);
+        assertEquals(1, r.config().station.paintDyesPerRegion);
+        assertEquals(1, r.config().station.presetDyesPerRegion);
         assertDefaults(r.config());
+        assertFalse(r.wroteDefaults());
+        assertArrayEquals(before, Files.readAllBytes(file()));
+    }
+
+    @Test
+    void fileWrittenByPart4b1TakesTheNewKeysSilently() throws IOException {
+        // Il file scritto dalla parte 4b-1, prima del pesante: senza la sezione heavy.
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        ExoframesConfig written = withTheStationChangedByHand();
+        JsonObject tree = gson.toJsonTree(written).getAsJsonObject();
+        assertNotNull(tree.remove("heavy"), "the defaults have no heavy section");
+        assertTakesTheDyeKeysSilently(tree, written);
+    }
+
+    @Test
+    void fileWrittenByPart4pTakesTheNewKeysSilently() throws IOException {
+        // Il file scritto con i moltiplicatori del pesante, anche loro cambiati a mano.
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        ExoframesConfig written = withTheStationChangedByHand();
+        written.heavy.protectionMultiplier = 2.5;
+        written.heavy.consumptionMultiplier = 2.0;
+        written.heavy.speedPenaltyMultiplier = 1.5;
+        assertTakesTheDyeKeysSilently(gson.toJsonTree(written).getAsJsonObject(), written);
+    }
+
+    /** I predefiniti con le tre chiavi che station aveva gia' cambiate a mano: cosi' si vede se restano. */
+    private static ExoframesConfig withTheStationChangedByHand() {
+        ExoframesConfig config = ExoframesConfig.defaults();
+        config.station.reachBlocks = 3.5;
+        config.station.repairMaterialScrap = "minecraft:copper_ingot";
+        config.station.repairUnitFraction = 0.5;
+        return config;
+    }
+
+    /**
+     * Toglie dal file le tinte per regione, le due chiavi di station che le parti prima della vernice non scrivevano
+     * (design M4 §21.6).
+     */
+    private static void removeTheDyeKeys(JsonObject tree) {
+        JsonObject station = tree.getAsJsonObject("station");
+        assertNotNull(station.remove("paintDyesPerRegion"), "the defaults have no station.paintDyesPerRegion");
+        assertNotNull(station.remove("presetDyesPerRegion"), "the defaults have no station.presetDyesPerRegion");
+    }
+
+    /**
+     * Il file senza le tinte per regione si legge senza una riga: le due chiavi a 1, ogni altra com'e' scritta. E non
+     * si riscrive.
+     */
+    private void assertTakesTheDyeKeysSilently(JsonObject tree, ExoframesConfig written) throws IOException {
+        removeTheDyeKeys(tree);
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        Files.writeString(file(), gson.toJson(tree), UTF_8);
+        byte[] before = Files.readAllBytes(file());
+
+        ConfigFile.Result r = ConfigFile.load(file());
+        assertEquals(List.of(), r.problems());
+        assertEquals(1, r.config().station.paintDyesPerRegion);
+        assertEquals(1, r.config().station.presetDyesPerRegion);
+        assertEquals(gson.toJson(written), gson.toJson(r.config()));
         assertFalse(r.wroteDefaults());
         assertArrayEquals(before, Files.readAllBytes(file()));
     }
@@ -204,15 +278,22 @@ class ConfigFileTest {
                 nullId.problems());
         assertEquals("minecraft:iron_ingot", nullId.config().station.repairMaterialScrap);
         assertDefaults(nullId.config());
+
+        // Una chiave intera scritta null: un int non lo puo' tenere e resta il predefinito, senza una riga (§21.6).
+        ConfigFile.Result nullDyes =
+                loadText("{\"station\": {\"paintDyesPerRegion\": null, \"presetDyesPerRegion\": null}}");
+        assertEquals(List.of(), nullDyes.problems());
+        assertDefaults(nullDyes.config());
     }
 
     @Test
     void fileWithoutTheHeavySectionTakesItsDefaultsSilently() throws IOException {
-        // Il file scritto prima dei moltiplicatori del pesante (design exoframe pesante §12.4): i predefiniti di oggi
-        // senza la sezione heavy, indentati come li scrive ConfigFile.
+        // Il file scritto prima dei moltiplicatori del pesante (design exoframe pesante §12.4) e della vernice: i
+        // predefiniti di oggi senza la sezione heavy e senza le tinte per regione, indentati come li scrive ConfigFile.
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         JsonObject tree = gson.toJsonTree(ExoframesConfig.defaults()).getAsJsonObject();
         assertNotNull(tree.remove("heavy"), "the defaults have no heavy section");
+        removeTheDyeKeys(tree);
         Files.writeString(file(), gson.toJson(tree), UTF_8);
         byte[] before = Files.readAllBytes(file());
 
@@ -221,6 +302,8 @@ class ConfigFileTest {
         assertEquals(3.0, r.config().heavy.protectionMultiplier, 1e-12);
         assertEquals(3.0, r.config().heavy.consumptionMultiplier, 1e-12);
         assertEquals(3.0, r.config().heavy.speedPenaltyMultiplier, 1e-12);
+        assertEquals(1, r.config().station.paintDyesPerRegion);
+        assertEquals(1, r.config().station.presetDyesPerRegion);
         assertDefaults(r.config());
         assertFalse(r.wroteDefaults());
         assertArrayEquals(before, Files.readAllBytes(file()));
