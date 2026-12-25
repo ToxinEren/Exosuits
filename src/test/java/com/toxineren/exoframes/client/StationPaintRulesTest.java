@@ -113,6 +113,7 @@ class StationPaintRulesTest {
             nothingToPaint.put("\"All\" without pieces", view(HEAVY, Map.of(), ALL, free, 1, PLENTY));
             nothingToPaint.forEach((selected, view) -> {
                 String what = selected + ", free " + free;
+                assertFalse(StationPaintRules.paintable(view), "something to paint with " + what);
                 for (PaintRegion region : PaintRegion.values()) {
                     assertFalse(StationPaintRules.regionOn(view, region), region + " is on with " + what);
                     assertEquals(List.of(), StationPaintRules.tooltip(view, region, region(region)), what);
@@ -135,6 +136,9 @@ class StationPaintRulesTest {
         // con un pezzo scelto il livello e' il suo, con "All" quello del primo montato (design M4 §21.4, punto 3)
         Map<PieceSlot, PieceInfo> mixed = Map.of(PieceSlot.TORSO, industrial, PieceSlot.LEFT_LEG,
                 new PieceInfo(Tier.PROTOTYPE, 240, 240, NO_DYE, NO_DYE));
+        for (int selection : new int[] {LEFT_LEG, ALL}) {
+            assertTrue(StationPaintRules.paintable(view(STANDARD, mixed, selection)), "selection " + selection);
+        }
         assertEquals(Tier.PROTOTYPE, StationPaintRules.shownTier(view(STANDARD, mixed, LEFT_LEG)));
         assertEquals(Tier.INDUSTRIAL, StationPaintRules.shownTier(view(STANDARD, mixed, ALL)));
 
@@ -328,6 +332,10 @@ class StationPaintRulesTest {
                 view(STANDARD, six, ALL, false, 1, have(RED_DYE, 3)), dye(RED_DYE));
         assertCost("Red Dye", "Cost: 1, you have 1", false,
                 view(STANDARD, helmet, HELMET, false, 1, have(RED_DYE, 1)), dye(RED_DYE));
+        // il conto e' quello della regione scelta: i secondari di "All" sul telaio di oggi sono quattro, i primari sei
+        StationView fourBlue = view(STANDARD, six, ALL, false, 1, have(BLUE_DYE, 4));
+        assertCost("Blue Dye", "Cost: 4, you have 4", false, fourBlue, SECONDARY, dye(BLUE_DYE));
+        assertCost("Blue Dye", "Cost: 6, you have 4", true, fourBlue, PRIMARY, dye(BLUE_DYE));
         // gia' su tutte le regioni scelte: vince su tutto il resto
         Map<PieceSlot, PieceInfo> painted = Map.of(PieceSlot.HELMET, piece(red, UNPAINTED));
         assertCost("Red Dye", "Nothing to change", false,
@@ -522,9 +530,15 @@ class StationPaintRulesTest {
         return view(view.build(), pieces, view.selection());
     }
 
-    /** Il bersaglio ha due righe con quei testi, la seconda in rosso o no. */
+    /** Con Primary scelta il bersaglio ha due righe con quei testi, la seconda in rosso o no. */
     private static void assertCost(String name, String cost, boolean red, StationView view, StationTarget target) {
-        List<Line> lines = StationPaintRules.costLines(view, PRIMARY, target);
+        assertCost(name, cost, red, view, PRIMARY, target);
+    }
+
+    /** Con quella regione scelta il bersaglio ha due righe con quei testi, la seconda in rosso o no. */
+    private static void assertCost(String name, String cost, boolean red, StationView view, PaintRegion chosen,
+            StationTarget target) {
+        List<Line> lines = StationPaintRules.costLines(view, chosen, target);
         assertEquals(List.of(name, cost), lines.stream().map(StationPaintRulesTest::english).toList());
         assertEquals(List.of(false, red), lines.stream().map(Line::missing).toList(), "red lines of " + lines);
     }

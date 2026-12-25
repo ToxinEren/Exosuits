@@ -51,6 +51,15 @@ final class StationPaintRules {
     }
 
     /**
+     * Vero se la scelta del telaio ha almeno un pezzo da dipingere: non con la cella, uno slot vuoto o "All" senza
+     * pezzi. Senza, nessuna tinta e nemmeno il predefinito si accendono sotto il mouse, perche' il loro clic non fa
+     * nulla (design M4 §21.4, punto 4, e §21.11).
+     */
+    static boolean paintable(StationView view) {
+        return !selected(view).isEmpty();
+    }
+
+    /**
      * La regione che si mostra e si dipinge: quella scelta, o il primario se la scelta del telaio non ha il secondario
      * (una gamba del telaio di oggi). La regione scelta non cambia: torna a usarsi con il primo pezzo che ce l'ha
      * (design M4 §21.4, punto 1).
@@ -102,7 +111,7 @@ final class StationPaintRules {
      * le regioni scelte resta accesa (design M4 §21.4, punto 2).
      */
     static boolean veiled(StationView view, PaintRegion chosen, int dye) {
-        return nothingToPaint(view)
+        return !paintable(view)
                 || check(view, plan(view, chosen, new StationTarget(Widget.DYE, dye))) == PaintPlan.Check.MISSING;
     }
 
@@ -130,7 +139,7 @@ final class StationPaintRules {
      * ogni altro widget; quella di "Ripara" e di "Tutto" e' {@link #repairCost}.
      */
     static List<Line> costLines(StationView view, PaintRegion chosen, StationTarget target) {
-        if (nothingToPaint(view)) {
+        if (!paintable(view)) {
             return List.of();
         }
         return switch (target.widget()) {
@@ -161,7 +170,7 @@ final class StationPaintRules {
      * scelti. Le righe dei widget di prima le fanno i loro pannelli.
      */
     static List<Line> tooltip(StationView view, PaintRegion chosen, StationTarget target) {
-        boolean off = target.widget() == Widget.REGION && !nothingToPaint(view)
+        boolean off = target.widget() == Widget.REGION && paintable(view)
                 && !regionOn(view, PaintRegion.values()[target.index()]);
         return off ? List.of(line(StationTexts.NO_SECONDARY)) : List.of();
     }
@@ -184,17 +193,9 @@ final class StationPaintRules {
         return selected(view).stream().findFirst().map(slot -> view.pieces().get(slot).tier()).orElse(Tier.SCRAP);
     }
 
-    /** Gli slot della scelta con un pezzo, nell'ordine di {@link PieceSlot}: quelli che un clic puo' dipingere. */
+    /** Gli slot della scelta con un pezzo, nell'ordine di {@link PieceSlot}: quelli che una tinta puo' dipingere. */
     private static List<PieceSlot> selected(StationView view) {
-        int selection = view.selection();
-        return view.pieces().keySet().stream()
-                .filter(slot -> selection == StationView.SELECT_ALL || selection == StationView.selectionOf(slot))
-                .toList();
-    }
-
-    /** Vero se la scelta non ha pezzi: la cella, uno slot vuoto, "All" su un telaio nudo. */
-    private static boolean nothingToPaint(StationView view) {
-        return selected(view).isEmpty();
+        return PaintPlan.covered(view.pieces().keySet(), view.selection());
     }
 
     /** Il piano di quel colore nella regione che si usa, con i dati della vista. */

@@ -39,7 +39,7 @@ import net.minecraft.world.item.ItemStack;
  * <li>il pannello del telaio, con i sei posti dei pezzi, la cella e "Tutti" ({@link StationFramePanel});</li>
  * <li>l'intestazione della scelta e la freccia che la smonta ({@link StationHeader});</li>
  * <li>sotto l'intestazione i widget della riparazione (design M4 §19.4): il riquadro del materiale, con l'icona del
- * materiale e quante unita' ne ha il giocatore, "Ripara" e "Tutto: N", accesi solo quando il clic puo' fare qualcosa
+ * materiale e quante unita' ne ha il giocatore, "Ripara" e "Max: N", accesi solo quando il clic puo' fare qualcosa
  * ({@link StationRepairPanel});</li>
  * <li>sotto di loro i widget della vernice (design M4 §21.4): le due regioni, le sedici tinte e il predefinito
  * ({@link StationPaintPanel}); la regione scelta vive nella schermata e parte da Primary a ogni apertura, e al server

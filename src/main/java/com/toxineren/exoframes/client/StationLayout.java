@@ -6,6 +6,7 @@ import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.station.DyePalette;
+import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationAction.Kind;
@@ -78,7 +79,7 @@ final class StationLayout {
     /** Il pulsante "Ripara", accanto al riquadro: un'unita' di materiale alla scelta (design §5.3 e §5.8). */
     static final Rect REPAIR = new Rect(102, 53, 146, 69);
     /**
-     * Il pulsante "Tutto: N", accanto a "Ripara": ripara la scelta fin dove si arriva, e N sono le unita' che costa
+     * Il pulsante "Max: N", accanto a "Ripara": ripara la scelta fin dove si arriva, e N sono le unita' che costa
      * (design §5.3 e §5.8).
      */
     static final Rect REPAIR_ALL = new Rect(148, 53, 207, 69);
@@ -241,13 +242,13 @@ final class StationLayout {
     static final Sprite RIPARA_PREMUTO = new Sprite(350, 34, 44, 16);
     /** Il pulsante "Ripara" (102,53-146,69), spento. */
     static final Sprite RIPARA_SPENTO = new Sprite(350, 50, 44, 16);
-    /** Il pulsante "Tutto: N" (148,53-207,69), normale. */
+    /** Il pulsante "Max: N" (148,53-207,69), normale. */
     static final Sprite RIPARA_TUTTO_NORMALE = new Sprite(396, 2, 59, 16);
-    /** Il pulsante "Tutto: N" (148,53-207,69), sotto il mouse. */
+    /** Il pulsante "Max: N" (148,53-207,69), sotto il mouse. */
     static final Sprite RIPARA_TUTTO_SOPRA = new Sprite(396, 18, 59, 16);
-    /** Il pulsante "Tutto: N" (148,53-207,69), premuto. */
+    /** Il pulsante "Max: N" (148,53-207,69), premuto. */
     static final Sprite RIPARA_TUTTO_PREMUTO = new Sprite(396, 34, 59, 16);
-    /** Il pulsante "Tutto: N" (148,53-207,69), spento. */
+    /** Il pulsante "Max: N" (148,53-207,69), spento. */
     static final Sprite RIPARA_TUTTO_SPENTO = new Sprite(396, 50, 59, 16);
     /** Il pulsante "applica" di un preset, con il pennello, normale. */
     static final Sprite APPLICA_NORMALE = new Sprite(457, 2, 18, 16);
@@ -444,6 +445,21 @@ final class StationLayout {
         return dye(dye).grow(1);
     }
 
+    /**
+     * La finestra del predefinito ({@link #TIER_COLOUR}) che mostra il colore del livello di quella regione (design M4
+     * §21.4, punto 3): dentro la cornice {@link #PREDEFINITO}, il primario sopra la riga che la divide e il secondario
+     * sotto.
+     */
+    static Rect tierColourWindow(PaintRegion region) {
+        Rect inside = TIER_COLOUR.grow(-1);
+        // la riga opaca della cornice fra le due finestre
+        int bar = TIER_COLOUR.y0() + 11;
+        return switch (Objects.requireNonNull(region, "region must not be null")) {
+            case PRIMARY -> new Rect(inside.x0(), inside.y0(), inside.x1(), bar);
+            case SECONDARY -> new Rect(inside.x0(), bar + 1, inside.x1(), inside.y1());
+        };
+    }
+
     /** Il numero di un preset (0-2), all'inizio della sua riga (design M4 §21.4). */
     static Rect presetNumber(int preset) {
         int y = presetTop(preset) + 4;
@@ -614,6 +630,19 @@ final class StationLayout {
         };
     }
 
+    /**
+     * Il disegno di un pulsante delle regioni ({@link #REGION_PRIMARY}, {@link #REGION_SECONDARY}) nello stato dato;
+     * l'etichetta la scrive il codice.
+     */
+    static Sprite regionSprite(ButtonState state) {
+        return switch (Objects.requireNonNull(state, "state must not be null")) {
+            case NORMAL -> REGIONE_NORMALE;
+            case HOVER -> REGIONE_SOPRA;
+            case PRESSED -> REGIONE_PREMUTO;
+            case OFF -> REGIONE_SPENTO;
+        };
+    }
+
     /** Il disegno di "Ripara" ({@link #REPAIR}) nello stato dato; l'etichetta la scrive il codice. */
     static Sprite repairSprite(ButtonState state) {
         return switch (Objects.requireNonNull(state, "state must not be null")) {
@@ -624,7 +653,7 @@ final class StationLayout {
         };
     }
 
-    /** Il disegno di "Tutto: N" ({@link #REPAIR_ALL}) nello stato dato; l'etichetta la scrive il codice. */
+    /** Il disegno di "Max: N" ({@link #REPAIR_ALL}) nello stato dato; l'etichetta la scrive il codice. */
     static Sprite repairAllSprite(ButtonState state) {
         return switch (Objects.requireNonNull(state, "state must not be null")) {
             case NORMAL -> RIPARA_TUTTO_NORMALE;
@@ -820,14 +849,14 @@ final class StationLayout {
     /**
      * Il piano di "Tutto" per la vista ({@link RepairRule#all}): le unita' che portano ogni bisogno riparabile della
      * scelta al massimo, finche' basta il materiale del giocatore (tutto quello che serve se non paga); le sue unita'
-     * sono la N di "Tutto: N".
+     * sono la N di "Max: N".
      */
     static RepairRule.Plan repairAllPlan(StationView view) {
         return RepairRule.all(view.repairNeeds(), available(view));
     }
 
     /**
-     * L'etichetta delle unita' di "Tutto: N": il numero, oltre {@value #MAX_UNITS_LABEL} "999+", cosi' resta nel
+     * L'etichetta delle unita' di "Max: N": il numero, oltre {@value #MAX_UNITS_LABEL} "999+", cosi' resta nel
      * pulsante con qualunque config (centinaia di lingotti con una frazione piccola o una durata enorme); il numero
      * esatto e' nel suggerimento.
      */

@@ -16,6 +16,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.station.DyePalette;
+import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.station.StationMenu;
 import com.toxineren.exoframes.station.StationTexts;
@@ -229,6 +230,8 @@ class StationLayoutTest {
                     "the centre of dye " + dye);
         }
         assertEquals("28x44+550+214", onScreen(StationLayout.TIER_COLOUR));
+        assertEquals("24x20+552+216", onScreen(StationLayout.tierColourWindow(PaintRegion.PRIMARY)));
+        assertEquals("24x18+552+238", onScreen(StationLayout.tierColourWindow(PaintRegion.SECONDARY)));
         assertEquals("256x48+324+212", onScreen(new Rect(StationLayout.dyeZone(0).x0(), StationLayout.dyeZone(0).y0(),
                 StationLayout.TIER_COLOUR_ZONE.x1(), StationLayout.TIER_COLOUR_ZONE.y1())), "the palette's tray");
 
@@ -412,6 +415,20 @@ class StationLayoutTest {
         }
         sheet.assertAll("DURATA_CELLA", StationLayout.DURATA_CELLA, 0, 1, bar.width(), bar.height() - 1, CELL_RED);
 
+        // il predefinito: i due colori del livello si vedono dove la sua cornice non e' opaca, cioe' nelle due finestre
+        Rect frame = StationLayout.TIER_COLOUR;
+        Rect primary = StationLayout.tierColourWindow(PaintRegion.PRIMARY);
+        Rect secondary = StationLayout.tierColourWindow(PaintRegion.SECONDARY);
+        for (int y = 0; y < frame.height(); y++) {
+            for (int x = 0; x < frame.width(); x++) {
+                int px = frame.x0() + x;
+                int py = frame.y0() + y;
+                assertEquals(primary.contains(px, py) || secondary.contains(px, py),
+                        SpriteSheet.alpha(sheet.argb(StationLayout.PREDEFINITO, x, y)) < 0xFF,
+                        "the tier colour shows through texel " + x + "," + y + " of PREDEFINITO");
+            }
+        }
+
         // le frecce dell'anteprima
         for (Sprite arrow : List.of(StationLayout.FRECCIA_SINISTRA, StationLayout.FRECCIA_DESTRA,
                 StationLayout.FRECCIA_SINISTRA_SOPRA, StationLayout.FRECCIA_DESTRA_SOPRA)) {
@@ -494,6 +511,10 @@ class StationLayoutTest {
                 StationLayout.SMONTA_SPENTO), List.of(StationLayout.unmountSprite(ButtonState.NORMAL),
                 StationLayout.unmountSprite(ButtonState.HOVER), StationLayout.unmountSprite(ButtonState.PRESSED),
                 StationLayout.unmountSprite(ButtonState.OFF)));
+        assertEquals(List.of(StationLayout.REGIONE_NORMALE, StationLayout.REGIONE_SOPRA, StationLayout.REGIONE_PREMUTO,
+                StationLayout.REGIONE_SPENTO), List.of(StationLayout.regionSprite(ButtonState.NORMAL),
+                StationLayout.regionSprite(ButtonState.HOVER), StationLayout.regionSprite(ButtonState.PRESSED),
+                StationLayout.regionSprite(ButtonState.OFF)));
         // ogni widget ha la misura dei suoi disegni
         assertEquals(30, StationLayout.ALL_BUTTON.width());
         assertEquals(16, StationLayout.ALL_BUTTON.height());
@@ -502,6 +523,9 @@ class StationLayoutTest {
         for (ButtonState state : ButtonState.values()) {
             assertSize("allSprite(" + state + ")", StationLayout.allSprite(state), StationLayout.ALL_BUTTON);
             assertSize("unmountSprite(" + state + ")", StationLayout.unmountSprite(state), StationLayout.UNMOUNT);
+            for (Rect region : List.of(StationLayout.REGION_PRIMARY, StationLayout.REGION_SECONDARY)) {
+                assertSize("regionSprite(" + state + ")", StationLayout.regionSprite(state), region);
+            }
         }
 
         // i fantasmi dei posti vuoti, grandi come l'icona dentro un posto
@@ -519,11 +543,8 @@ class StationLayoutTest {
             assertSize("ghostSprite(" + ghost + ")", StationLayout.ghostSprite(ghost), icon);
         }
 
-        // la vernice e i preset (design M4 §21.4): i pulsanti, la cornice e il velo di una tinta, le cornici con i loro
-        // anelli, che riempiono la zona del mouse, e la striscia di un preset pieno o vuoto
-        for (Rect region : List.of(StationLayout.REGION_PRIMARY, StationLayout.REGION_SECONDARY)) {
-            assertSize("REGIONE_NORMALE", StationLayout.REGIONE_NORMALE, region);
-        }
+        // la vernice e i preset (design M4 §21.4): la cornice e il velo di una tinta, le cornici con i loro anelli, che
+        // riempiono la zona del mouse, e la striscia di un preset pieno o vuoto
         for (int dye = 0; dye < 16; dye++) {
             assertSize("TINTA", StationLayout.TINTA, StationLayout.dye(dye));
             assertSize("TINTA_SPENTA", StationLayout.TINTA_SPENTA, StationLayout.dye(dye));
@@ -782,7 +803,7 @@ class StationLayoutTest {
         assertEquals(16, icon.height());
         assertSize("MATERIALE_VELO", StationLayout.MATERIALE_VELO, icon);
 
-        // le etichette con il tetto, che tengono "Tutto: N" e il numero del riquadro nei loro widget; il numero esatto
+        // le etichette con il tetto, che tengono "Max: N" e il numero del riquadro nei loro widget; il numero esatto
         // e' nel suggerimento
         assertEquals("3", StationLayout.unitsLabel(3));
         assertEquals("999", StationLayout.unitsLabel(999));

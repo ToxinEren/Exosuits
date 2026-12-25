@@ -326,9 +326,9 @@ public final class StationMenu extends AbstractContainerMenu {
 
     /**
      * Un pulsante della schermata. Sul server lo esegue {@link StationActions#press}, nell'ordine dei controlli di
-     * design §5.6, e da' vero per ogni scelta (anche se la scelta e' gia' quella) e per un telaio cambiato (il gioco
-     * base manda allora al client il cursore); ogni altro esito da' falso. Sul client, dove la schermata lo chiama
-     * prima di mandare il numero, come i menu del gioco base: vero per ogni numero della tabella
+     * design §5.6, e da' vero per ogni scelta (anche se la scelta e' gia' quella), per un telaio cambiato e per un
+     * preset salvato (il gioco base manda allora al client il cursore); ogni altro esito da' falso. Sul client, dove la
+     * schermata lo chiama prima di mandare il numero, come i menu del gioco base: vero per ogni numero della tabella
      * ({@link StationAction}), e per le tre scelte prima la predizione ({@link #select}).
      */
     @Override

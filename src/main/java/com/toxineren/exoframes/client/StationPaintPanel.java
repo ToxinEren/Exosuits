@@ -31,8 +31,6 @@ import net.minecraft.network.chat.Component;
  * fusione alla fine.
  */
 final class StationPaintPanel {
-    /** La riga di {@link StationLayout#PREDEFINITO}, dalla cima, che divide la finestra del primario dall'altra. */
-    private static final int TIER_COLOUR_BAR = 11;
     /** L'alfa di un colore pieno: {@code GuiGraphics.fill} la vuole, e i colori della vernice sono senza. */
     private static final int OPAQUE = 0xFF000000;
 
@@ -57,8 +55,8 @@ final class StationPaintPanel {
                     region == used || button.equals(pressed), button.equals(hover));
             drawRegion(graphics, left, top, region, state);
         }
-        // ogni pezzo ha il primario: spento vuol dire che la scelta non ha pezzi, e nessun clic dipinge
-        StationTarget ring = StationPaintRules.regionOn(view, PaintRegion.PRIMARY) ? hover : null;
+        // l'anello sta sotto il mouse solo se la scelta ha qualcosa da dipingere
+        StationTarget ring = StationPaintRules.paintable(view) ? hover : null;
         for (int dye = 0; dye < DyePalette.DYES; dye++) {
             drawDye(graphics, left, top, dye, StationPaintRules.veiled(view, chosen, dye),
                     new StationTarget(Widget.DYE, dye).equals(ring));
@@ -82,14 +80,9 @@ final class StationPaintPanel {
     /** Il pulsante di una regione nel suo stato, con l'etichetta come quella di "Ripara". */
     private void drawRegion(GuiGraphics graphics, int left, int top, PaintRegion region, ButtonState state) {
         boolean primary = region == PaintRegion.PRIMARY;
-        Sprite sprite = switch (state) {
-            case NORMAL -> StationLayout.REGIONE_NORMALE;
-            case HOVER -> StationLayout.REGIONE_SOPRA;
-            case PRESSED -> StationLayout.REGIONE_PREMUTO;
-            case OFF -> StationLayout.REGIONE_SPENTO;
-        };
         StationRepairPanel.drawButton(graphics, font, left, top,
-                primary ? StationLayout.REGION_PRIMARY : StationLayout.REGION_SECONDARY, sprite,
+                primary ? StationLayout.REGION_PRIMARY : StationLayout.REGION_SECONDARY,
+                StationLayout.regionSprite(state),
                 Component.translatable(primary ? StationTexts.PRIMARY : StationTexts.SECONDARY),
                 state != ButtonState.OFF);
     }
@@ -109,14 +102,11 @@ final class StationPaintPanel {
 
     /** Il predefinito: il primario del livello nella finestra in alto, il secondario sotto, la cornice e l'anello. */
     private static void drawTierColour(GuiGraphics graphics, int left, int top, StationView view, boolean ring) {
-        Rect r = StationLayout.TIER_COLOUR;
-        Rect inside = r.grow(-1);
-        int bar = r.y0() + TIER_COLOUR_BAR;
-        fill(graphics, left, top, new Rect(inside.x0(), inside.y0(), inside.x1(), bar),
-                StationPaintRules.tierColour(view, PaintRegion.PRIMARY));
-        fill(graphics, left, top, new Rect(inside.x0(), bar + 1, inside.x1(), inside.y1()),
-                StationPaintRules.tierColour(view, PaintRegion.SECONDARY));
-        blit(graphics, left, top, StationLayout.PREDEFINITO, r);
+        for (PaintRegion region : PaintRegion.values()) {
+            fill(graphics, left, top, StationLayout.tierColourWindow(region),
+                    StationPaintRules.tierColour(view, region));
+        }
+        blit(graphics, left, top, StationLayout.PREDEFINITO, StationLayout.TIER_COLOUR);
         if (ring) {
             blit(graphics, left, top, StationLayout.PREDEFINITO_SOPRA, StationLayout.TIER_COLOUR_ZONE);
         }

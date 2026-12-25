@@ -27,7 +27,7 @@ import net.minecraft.world.item.Items;
  * spento; in creativa l'icona senza numero; spento e senza icona se la scelta non ha nulla da riparare (la cella, uno
  * slot vuoto, un pezzo che la stazione non ripara). Il suggerimento: il nome del materiale e, in grigio, quante unita'
  * ne ha il giocatore, o che in creativa e' gratis;</li>
- * <li>"Ripara" e "Tutto: N", accesi solo quando il clic puo' fare qualcosa ({@link StationLayout#repairButton}), con
+ * <li>"Ripara" e "Max: N", accesi solo quando il clic puo' fare qualcosa ({@link StationLayout#repairButton}), con
  * l'etichetta nel colore del testo, spenta se il pulsante e' spento; N sono le unita' del piano di "Tutto", con il
  * tetto ({@link StationLayout#unitsLabel}). Il suggerimento di un pulsante acceso dice che cosa fa il suo piano: con
  * un pezzo scelto i punti che il pezzo riceve davvero e il costo; con tutti i pezzi quanti ne raggiunge su quelli da

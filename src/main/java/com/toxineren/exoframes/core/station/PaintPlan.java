@@ -5,6 +5,7 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * Il piano di un clic su una tinta, sul colore del livello o su un preset (design M4 §21.3), in Java puro e uguale sui
@@ -92,9 +94,27 @@ public record PaintPlan(Map<PieceSlot, Colors> after, List<Cost> costs, boolean 
     }
 
     /**
+     * Gli slot montati che quella scelta copre, nell'ordine di {@link PieceSlot}: il pezzo scelto (0-5), se e' montato;
+     * tutti con {@link StationView#SELECT_ALL}; nessuno con la cella ({@link StationView#SELECT_CELL}). Sono i pezzi
+     * che dipinge {@link #paint}, e quelli per cui la schermata accende la vernice.
+     *
+     * @throws NullPointerException se l'insieme e' null
+     * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link StationView#SELECT_ALL}
+     */
+    public static List<PieceSlot> covered(Set<PieceSlot> mounted, int selection) {
+        Objects.requireNonNull(mounted, "mounted must not be null");
+        if (selection < 0 || selection > StationView.SELECT_ALL) {
+            throw new IllegalArgumentException("selection must be in [0, " + StationView.SELECT_ALL + "]: "
+                    + selection);
+        }
+        return Arrays.stream(PieceSlot.values()).filter(mounted::contains)
+                .filter(slot -> selection == StationView.SELECT_ALL || selection == StationView.selectionOf(slot))
+                .toList();
+    }
+
+    /**
      * Il piano di un clic su una tinta, o sul colore del livello ({@link Appearance#UNPAINTED}): quel colore nella
-     * regione data del pezzo scelto (0-5), se e' montato; di tutti i pezzi montati con
-     * {@link StationView#SELECT_ALL}; di nessuno con la cella ({@link StationView#SELECT_CELL}).
+     * regione data dei pezzi che la scelta copre ({@link #covered}).
      *
      * @throws NullPointerException se la corporatura, la mappa o la regione sono null
      * @throws IllegalArgumentException se la scelta non sta fra 0 e {@link StationView#SELECT_ALL}, il colore non e' un
@@ -105,17 +125,12 @@ public record PaintPlan(Map<PieceSlot, Colors> after, List<Cost> costs, boolean 
             int colour, int dyesPerRegion) {
         Objects.requireNonNull(mounted, "mounted must not be null");
         Objects.requireNonNull(region, "region must not be null");
-        if (selection < 0 || selection > StationView.SELECT_ALL) {
-            throw new IllegalArgumentException("selection must be in [0, " + StationView.SELECT_ALL + "]: "
-                    + selection);
-        }
+        List<PieceSlot> covered = covered(mounted.keySet(), selection);
         Colors.checkColor("paint", colour);
         Map<PieceSlot, Colors> wanted = new EnumMap<>(PieceSlot.class);
-        mounted.forEach((slot, before) -> {
-            if (selection == StationView.SELECT_ALL || selection == StationView.selectionOf(slot)) {
-                wanted.put(slot, before.with(region, colour));
-            }
-        });
+        for (PieceSlot slot : covered) {
+            wanted.put(slot, mounted.get(slot).with(region, colour));
+        }
         return towards(build, mounted, wanted, dyesPerRegion);
     }
 
