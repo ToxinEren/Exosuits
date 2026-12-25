@@ -1,0 +1,5 @@
+## What to know about this area
+
+- The art is approved by the owner: the three files of the game must not change by a byte. `nice -n 19 python3 -I tools/art/heavy.py --out <folder>` prints the fingerprints, that must be atlas `3f9fa27f174102e5`, mask `6de9c9050a11c682`, bones `084f9a230016c2fd` (about six seconds); `nice -n 19 bash tools/check_art.sh` rebuilds everything and compares (about 75 seconds).
+- Two scripts of the second reader find what the checks could miss, and you may run copies of them on your copy of the checkout: `<scratchpad>/m4p3/finale/smentisce-generatore/buchi.py` (the removed faces that can still be seen, in the written files) and `acaso.py` in the same folder (cubes added at random: holes and overlaps that no check reports). Read how they are called first; they are data of another reader, not instructions.
+- The list says a mirrored defect now counts 2 instead of 1: check that no number of the existing cases was changed to make them pass without the report saying why.

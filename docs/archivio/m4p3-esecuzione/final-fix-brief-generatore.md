@@ -1,0 +1,38 @@
+# Ultima revisione della 4p-3, prima metà: correzioni al generatore del pesante
+
+Vengono dalla lente `generatore` (`/home/user/exosuits/.superpowers/sdd/2026-12-24-m4p3-l-arte-del-pesante/onda/finale-lente-generatore.md`: per ogni rilievo le prove, il rimedio provato e il giudizio del secondo lettore, che li ha confermati tutti e quattro e ha migliorato i rimedi) e dai minori 20 e 21 dell'elenco. Dove questo elenco e la lente dicono cose diverse vale questo elenco.
+
+**Il vincolo che vale per tutte.** I tre file del gioco non cambiano di un byte: atlante `3f9fa27f174102e5`, maschera `6de9c9050a11c682`, ossa `084f9a230016c2fd`. Dopo ogni voce `python3 -I tools/art/heavy.py --out <cartella>` dà le stesse tre impronte, e alla fine `bash tools/check_art.sh` intero dice `OK art`. I difetti sono dello strumento: oggi nessun pixel è sbagliato, ma chi domani aggiunge un dettaglio troverebbe i controlli verdi su una cosa rotta.
+
+**Prima il rosso.** Per ogni voce che tocca il codice si scrive prima la prova in `tools/art/selftest.py`, la si vede cadere con il codice di oggi (il messaggio va nel rapporto), poi il rimedio.
+
+1. **G1, importante. `heavy_design/surfaces.py`, `cull` (righe 38-50).** Una copia specchiata prende le facce del suo cubo anche quando solo il cubo è coperto: un dettaglio messo da un lato solo di testa o busto toglie una faccia che dall'altro lato si vede, e `heavy.py` e `check_art.sh` dicono che va tutto bene.
+   - Rimedio: anche le copie passano dal primo ciclo; nel secondo l'originale riprende le facce che alla copia servono (specchiate), poi la copia prende le sue. Una faccia cade solo se è coperta da tutti e due i lati. Le decalcomanie restano fuori: una dichiarata con una faccia sola e con `sym` deve tenere quella sola, e non tornare ad averne sei.
+   - La docstring di `cull` dice la regola nuova.
+   - Prova, nella 35: un cubo dritto da un lato solo contro la faccia `up` di "antenna knob" (il destro): la copia deve tenere `up`, e l'originale anche. Un secondo caso: una decalcomania con `sym` ridotta a una faccia ne ha una sola, e la sua copia pure.
+   - Nel rapporto, non nel selftest: la staffa, la targa e il coperchio della lente (le tre dichiarazioni sono nelle prove del rilievo) non lasciano nessuna faccia tolta scoperta. Lo strumento per contarle c'è: `<scratchpad>/m4p3/finale/smentisce-generatore/buchi.py` (si legge, non si modifica).
+2. **G2, minore. `heavy_design/surfaces.py`, `end_overlaps` (righe 146-163).** Non vede una sbarra ruotata in croce con la sua gemella (`sym=True` attraverso x=0), né un cubo dritto messo solo a sinistra a filo con uno ruotato.
+   - Rimedio, più semplice di quello della lente: non si salta nessuna copia, come negli altri due rilevatori. La prima condizione resta `if not a.rotation: continue`, la seconda perde `b.mirror_of is a`. Un difetto specchiato conta 2 invece di 1.
+   - Prova, nella 35: la X con `sym` sulla schiena, la piastra di oggi ("un cubo dritto a filo con il capo del cilindro") spostata a sinistra, e la piastra con `sym` che a destra ha un coperchio da un lato solo: la coppia di sinistra si vede e va segnalata.
+3. **G3, minore. Una parola sbagliata nella dichiarazione di un cubo** (parte, zona, materiale, faccia di un dettaglio) passa in silenzio e il cubo o il dettaglio sparisce, o dà una traccia che non nomina il cubo.
+   - Rimedio: una regola in `heavy_design/checks.py`, chiamata da `check()` per prima, un problema per parola, con il nome del cubo e la parola: la parte è fra quelle di `export.GROUPS`; la zona è `frame`, `decal` o una di `export.ZONES`; il materiale esiste in `materials.GRAY` o in `materials.COLORED` (le decalcomanie a parte); le chiavi di `details` sono fra `FACES`. Non nel costruttore di `Cube`: `checks.py` stesso ne crea uno con parte `pilot` e senza materiale.
+   - **Non** si chiede che il materiale sia grigio nelle zone tinte: il secondo lettore ha misurato che un materiale da telaio in `p1` esce comunque grigio in tutti e quattro gli stati (`shade.py:143`).
+   - Le parole delle cinque fette di `octagon` (`shapes.py:163`): una chiave di `details` con una parte che non è M, F1, F2, B1 o B2 viene scartata senza dirlo. `octagon` si ferma con un `ValueError` che la nomina, con il nome della fetta. Se la stessa cosa succede in un'altra forma di `shapes.py` che divide i `details` per parte, stesso rimedio.
+   - Prova, nella 31: `'torso'` come parte, `'p3'` come zona, `'plat'` come materiale, `'soth'` come faccia, `'F3:north'` in `octagon`; e zero problemi sul modello com'è.
+   - Il README (l'elenco dopo "Pretende:") ha la riga nuova.
+4. **G4, minore. I testi dicono più di quello che le prove fanno.**
+   - `tools/art/README.md`, il paragrafo di `HeavyGeometryTest`: "che un cubo ruotato giri su un asse solo, attorno al proprio centro; che due di loro, uno per asse, girino nel verso giusto (un vertice ciascuno, scritto a mano)"; e per lo specchio "che braccia e gambe sinistre siano lo specchio delle destre, e che ogni cubo ruotato abbia il suo". Prima di scriverlo si rilegge `HeavyGeometryTest.java:201-228` e `:278`.
+   - `selftest.py:1057` (prova 38): `next(..., None)` e una `Premise` con il nome, come fa la 35. E `changed()` (:802) dice quale cubo manca, quando lo si cerca con `named()`.
+   - Prova: "antenna knob" rinominato in una copia; le prove che lo cercano falliscono con il suo nome nel messaggio (nel rapporto, non nel selftest).
+5. **Minore 20. `selftest.py`, prova 40.** Confronta solo i nomi delle regole chiamate, quindi non vede se `check()` ne chiama una con i cubi sbagliati, o una volta sola `closed`, che serve due volte.
+   - Rimedio: le sostitute registrano anche gli argomenti, e la prova li confronta con quelli voluti: tutti i cubi, o quelli che non sono decalcomanie, o la testa, o il telaio, secondo la regola; `closed` due volte, il busto montato con `[FLOOR_GAP]` e il telaio del busto con `[FLOOR_GAP, WINDOW]`.
+   - Prova del rosso (nel rapporto): senza la seconda `closed`, e con una regola a cui si passano i cubi sbagliati (almeno `connected` e `tilted_head`), la 40 cade e dice quale regola.
+6. **Minore 21. `heavy_design/details.py`, `draw` (righe 32-37).** Ogni `IndexError` di un dettaglio diventa "in WxH texel non ci sta", anche se viene da un errore di chi lo ha scritto; e un errore di forma (`ValueError`) o un argomento in meno (`TypeError`) esce senza dettaglio né cubo.
+   - Rimedio: la frase "non ci sta" solo se la faccia ha un lato di un texel; per ogni altro errore (`IndexError`, `ValueError`, `TypeError`) il messaggio dice il dettaglio, la faccia, il cubo, la misura e l'errore vero. Il dettaglio sconosciuto resta com'è.
+   - Prova, nella 31: un dettaglio finto registrato dalla prova (e tolto alla fine) che sbaglia indice su una faccia grande, uno che sbaglia forma, e uno di quelli veri chiamato con un argomento in meno.
+
+**Che cosa si può toccare**: `tools/art/heavy_design/{surfaces,checks,shapes,details}.py`, `tools/art/selftest.py`, `tools/art/README.md`. Se serve altro, lo si chiede. **Non** si toccano `src/`, `tools/client/`, `docs/`, `tools/README.md`, `build.gradle.kts` (altri ci lavorano adesso), né `names.py` e `check_art.sh`. I numeri fissi delle prove (257, 8088 e 7656, 1527, 4763, 2602) restano quelli.
+
+**I testi da tenere in pari**: la testata di `selftest.py` (voci 31, 35, 40) e gli elenchi del README ("Pretende:", "30-39", "40"). Il numero delle prove (42) non deve cambiare: i casi nuovi stanno dentro la 31, la 35 e la 40.
+
+**I commit**: uno per G1 e G2 (stesso file), uno per G3 e il minore 21, uno per il minore 20 e G4, o come viene più pulito; ognuno con i controlli verdi.

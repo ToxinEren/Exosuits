@@ -1,0 +1,12 @@
+## Notes for this review
+
+- **What this task is, and which half you review.** `tools/client/m4p3_shots.sh` photographs four heavies in a row in the real client, from the front and from behind, by day and in the dark, and compares them pixel by pixel with the image that `suit_reference.py` computes from the files of the art. The first half wrote the script and tried it on a grey placeholder. This diff is the second half: the runs with the real art in the game, `REF_MAX`, the reds of Steps 3 and 4 of the brief, the second variant, the texts.
+- The design is §14.9 of the heavy design; the study is RP (`prove.md`) §2.4 (the table of what each broken reference must bring down) and §9 (when `REF_MAX` may go up), in the folder of studies of this checkout. The first half's report is task-11-report.md, next to your brief.
+- **Focused runs you may make** (seconds each, `nice -n 19`, in a throwaway folder under <scratchpad>/m4p3/rev11b/): the checks alone on a COPY of the saved shots (`M4P3_SOLO_CONTROLLI=1`: that mode writes in the folder it checks), `suit_reference.py` on them, the self-tests. No Gradle, no real client, no server.
+- Look in particular at:
+  1. the five checks pass on both variants, and each measured number (pixels of the row, wrong pixels, lights expected and seen) is next to the one computed before, with a reason when it differs;
+  2. the pixels that differ: where they are, isolated on slanted edges or in a group; `REF_MAX` stays 20 unless the report shows that they are scattered, and `m4p1_shots.sh` keeps its own 20;
+  3. every row of the table of broken references was seen to bring down the checks it names, and the run of the real client with broken art too (`fronte`, `retro`, `luci-fronte`, `occhi` fall, `luci-retro` stays): the numbers are in the report, and the right files are back: `git diff --stat <BASE> <HEAD> -- src` is empty;
+  4. the header and the README: nothing left of the placeholder about this sequence, the values and the times are those measured with the real art, the new entry "Da guardare, non misurati:" is where the other sequences have it, z, y and yaw of the row are said once and used in the three places;
+  5. if `suit_reference.py` was opened: a UV outside the atlas is a `Failure` with its case in the self-test, and nothing else changed;
+  6. other branches are changing the same README and the other two sequences: extra reflowing or renumbering is a finding.

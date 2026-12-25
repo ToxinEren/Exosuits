@@ -1,0 +1,14 @@
+## Notes for this review
+
+- **What this task is.** The real art of the heavy frame enters the game in place of a grey placeholder: three files written by the generator `tools/art/heavy.py`, a new JUnit of thirteen tests that guards their geometry, three more tests in existing classes, `check_art.sh` that rebuilds the files and compares them with the committed ones, and the texts that spoke of a placeholder. The owner approved this art in all four states on 24 December; nobody but them may change how it looks.
+- The design is §14.4, §14.5, §14.7 and §14.14 of the heavy design; the study is RJ (`codice.md`) §2 and §3 and RV (`controlli.md`) §2.6, in the folder of studies of this checkout.
+- **Focused runs you may make** (`nice -n 19`): `bash tools/check_art.sh` (about half a minute) in a throwaway clone under <scratchpad>/m4p3/rev7/, and `python3 -I tools/art/heavy.py --out <throwaway folder>` compared with the committed files. No Gradle, no real client, no server: the report has the builds, the JUnit, the jars, the game tests and the client runs.
+- The diff of the JSON and of the two PNGs says nothing to the eye: what vouches for them is that `heavy.py` writes them again byte for byte (JSON) and pixel for pixel (PNG), and that the three fingerprints are those of gate step 6 in the brief's table.
+- Look in particular at:
+  1. `HeavyGeometryTest`: every one of the thirteen tests is there, with the numbers of the brief, and each was seen red for the reason the brief gives (eight on the placeholder's files, five with a planted defect); a test that can only pass (an empty loop, a tolerance wider than the thing it measures, a filter on a bone name that matches nothing) is the most serious finding here;
+  2. the two hand-written vertices of `rotationSignMatchesTwoHandWrittenVertices`: computed from the rule in the file's coordinates, not copied from the code under test;
+  3. `brokenEyesAreNotRed`, `heavyMatchesTheArtGenerator` and the new line in `heavyGripFallsInsideTheHeavyHand`: they read what they say they read;
+  4. `check_art.sh`: the fingerprints are printed also when everything is right; the numbers expected in the earlier step are gone, because the comparison is now with the committed files; a changed texel makes it fail; the message says how to write the files again;
+  5. nothing of today's frame changed: `exo.py`, `exoframe.geo.json`, `exoframe*.png` untouched; `SuitRendererImpl` only in a Javadoc; `SuitDraw`, `SuitBoneRules` and `GlowLayer` untouched (`git diff --stat` says it);
+  6. nothing left of the placeholder: script, test, sentences in READMEs, in `docs/compat.md` and in the Java comments (the two client sequences and their README belong to the next task);
+  7. the client runs in the report: which checks fell in `m4p1` (the brief lists the only ones allowed), with their numbers, and what the implementer saw in each shot.
