@@ -155,7 +155,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 - **Scatti di riferimento**: nel repo solo questi, in `docs/test-in-gioco/<parte>-screenshot/<variante>-<scatto>.png`. Gli altri restano nel blocco appunti.
   - Senza metadati: `convert <sorgente>.png -strip -define png:exclude-chunks=date,time <destinazione>.png`, poi il controllo Python dei chunk del piano della 3d (Task 3, Step 2). Nessuno strumento in `tools/` lo fa.
   - Quando cambia una grafica che le parti vecchie mostrano, si rifanno i loro scatti di riferimento e si mette una nota in testa alle loro checklist.
-- **Server dedicato** sulle quattro varianti: i comandi esatti sono nel piano 4d, Task 3 Step 3 (`eula.txt`, `rm -rf versions/<v>/run/world`, `runServer` fino a "Done (", `stop`, `check_log.py`).
+- **Server dedicato** sulle quattro varianti: `EXO_ACCEPT_EULA=true bash tools/server/quattro.sh <cartella delle prove>`, 2-4 minuti per variante, dietro il posto pesante; una sola con `tools/server/server.sh`. `bash tools/server/prova.sh <cartella che non esiste>` prova lo script contro un server finto. Quando la config guadagna una chiave si aggiunge un passo a `VERSIONI` in `config_vecchia.py` e il file della versione di prima.
 - **CI** (`.github/workflows/build.yml`): gira a ogni push, anche dei commit di sola memoria. JUnit, build e `collectJar`, GameTest, i controlli, e l'artefatto `redstone-exoframes-jars`.
   - Si legge con `gh run list -L 3` dalla cartella del repo, o `gh run list --branch <ramo>`, poi `gh run view <id> --json status,conclusion` a intervalli.
   - Su `main` si unisce solo con la CI verde.

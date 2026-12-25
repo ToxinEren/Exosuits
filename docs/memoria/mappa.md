@@ -142,5 +142,5 @@ Il solo posto che dura è la cartella `exosuits` del Drive del proprietario, per
 ## Rinvii già scritti
 
 - Design M4 §17: le facce della giuntura della stazione senza cullface (`tools/art/bench.py`, a M5 o alla prima parte che cambia quel generatore), `findInRepository` doppio fra `GuiMapTest` e `SuitScaleTest`.
-- Solo nell'archivio (`m4d-grafica-esecuzione/anteprime-report.md`, "Concerns" punto 2): quando la 4b disegnerà la tavolozza, il magenta `C74EBD` e il viola `8932B8` conteranno come magenta per `arm_measure.sh`. Il controllo `anteprima` di `m4a_shots.sh` andrà ristretto, o lo scatto dovrà evitarli.
+- Solo nell'archivio (`m4d-grafica-esecuzione/anteprime-report.md`, "Concerns" punto 2): con la soglia di prima (0,45) il magenta `C74EBD` e il viola `8932B8` della tavolozza contavano come magenta per `arm_measure.sh`. Fatto nella 4b-2 (`be227fd`): la soglia è 0,30, le sedici tinte ne sono fuori, e i controlli sulle corse archiviate della 4p-3 restano verdi.
 - Per la 4b: l'icona del kit la scrive `gui.py --kit`, e `check_art.sh` la confronta dalla 4b-1. Nello sfondo sono cotti solo i cinque riquadri di `GuiMapTest.BACKGROUND_ONLY`; il riquadro del materiale, "Repair", "All" e la riga dei costi li disegna il codice.
