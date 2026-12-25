@@ -106,6 +106,8 @@ caso senza-done 1.20.1-forge 1 'nuova, avvio: "Done \(" non e.* arrivato in 4 s&
 caso esce-prima 1.20.1-fabric 1 'nuova, avvio: il server e.* uscito prima&& nuova, arresto: Gradle e.* uscito con 1&& nuova, (latest.log|console.txt): .*esattamente 1 volte'
 caso sordo 1.21.1-fabric 1 'nuova, arresto: il server non si e.* fermato in 3 s dopo "stop": fermato con la forza'
 caso uscita-1 1.21.1-neoforge 1 'nuova, arresto: Gradle e.* uscito con 1'
+# un'eccezione subito dopo "Done (", in una traccia che non nomina il mod: il gioco si ferma da solo ed esce con 0
+caso crolla 1.21.1-neoforge 1 'nuova, arresto: il server si e.* fermato da solo: uscita 0'
 # i telai
 caso telaio-mai 1.20.1-forge 1 'telai, nato dal registro heavy_exoframe: Test failed&& telai, etichetta heavy_exoframe: No entity was found'
 caso telaio-perso 1.20.1-forge 1 "riletti, riletto dal disco heavy_exoframe: Test failed&& riletti, ancora li' dopo heavy_exoframe: Test failed"

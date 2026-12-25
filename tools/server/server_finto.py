@@ -165,6 +165,18 @@ def scegli(selettore):
 
 
 scrivi("Done (1.234s)! For help, type \"help\"", chi="Minecraft" if fabric else "minecraft/DedicatedServer")
+if difetto == "crolla" and avvio == "vecchio":
+    # come il gioco: l'eccezione di un tick, il rapporto, il salvataggio, e l'uscita e' 0
+    scrivi("Encountered an unexpected exception", "ERROR")
+    for riga in ("net.minecraft.ReportedException: Exception ticking world",
+                 "\tat net.minecraft.server.MinecraftServer.tickChildren",
+                 "Caused by: java.lang.OutOfMemoryError: Java heap space"):
+        print(riga, flush=True)
+        latest.write(riga + "\n")
+    scrivi("This crash report has been saved to: crash-reports/crash-server.txt", "ERROR")
+    scrivi("Stopping server")
+    scrivi("ThreadedAnvilChunkStorage: All dimensions are saved")
+    sys.exit(0)
 if difetto == "sordo":
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
 for riga in sys.stdin:

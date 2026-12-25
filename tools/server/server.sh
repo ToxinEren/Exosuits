@@ -28,11 +28,13 @@
 # giocatore, e un'entita' di "summon" senza il suo record si elimina al primo tick); vedi telai.py.
 #
 # Per ogni avvio e' KO, da solo: "Done (" che non arriva in EXO_SERVER_ATTESA_AVVIO secondi (900), o un server che esce
-# prima; un'uscita di Gradle diversa da 0, o un server che non si ferma in EXO_SERVER_ATTESA_FINE secondi (300) dopo
-# "stop"; una riga "Config file" (qualunque livello) in latest.log o nella console; il file di config cambiato, anche di
-# un byte, o un altro file del mod accanto; una riga che tools/check_log.py non ammette, in latest.log o nella console
-# (su Forge e NeoForge le due hanno forme diverse). Sono KO anche un telaio che non nasce, che manca dopo il riavvio,
-# che e' stato rifatto o che c'e' due volte, e un registro che il server, riscrivendolo, ha cambiato.
+# prima; un'uscita di Gradle diversa da 0, un server che non si ferma in EXO_SERVER_ATTESA_FINE secondi (300) dopo
+# "stop", o che si ferma da solo: anche dopo un crollo il gioco esce con 0, ma nella console manca "Stopping the
+# server", la sua risposta a "stop"; una riga "Config file" (qualunque livello) in latest.log o nella console; il file
+# di config cambiato, anche di un byte, o un altro file del mod accanto; una riga che tools/check_log.py non ammette, in
+# latest.log o nella console (su Forge e NeoForge le due hanno forme diverse). Sono KO anche un telaio che non nasce,
+# che manca dopo il riavvio, che e' stato rifatto o che c'e' due volte, e un registro che il server, riscrivendolo, ha
+# cambiato.
 #
 # Righe "ok"/"KO", l'ultima "OK <variante>: ..." (uscita 0) o "FAIL <variante>: ..." (uscita 1). Uscita 2: uso
 # sbagliato, EULA non accettata, EXO_SERVER_PROVE che manca, prove di questa variante gia' presenti, o assenti se si
@@ -229,10 +231,12 @@ ferma() {
     rm -f "$A/in"
     if [ -n "$forzato" ]; then
         ko arresto "il server non si e' fermato in $1 s dopo \"stop\": fermato con la forza"
-    elif [ "$codice" -eq 0 ]; then
-        ok arresto "Gradle e' uscito con 0, $((SECONDS - t0)) s dopo \"stop\""
-    else
+    elif [ "$codice" -ne 0 ]; then
         ko arresto "Gradle e' uscito con $codice"
+    elif ! grep -q 'Stopping the server$' "$A/console.txt"; then
+        ko arresto "il server si e' fermato da solo: uscita 0, ma nella console manca \"Stopping the server\""
+    else
+        ok arresto "Gradle e' uscito con 0, $((SECONDS - t0)) s dopo \"stop\""
     fi
 }
 
