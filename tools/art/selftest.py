@@ -72,7 +72,8 @@ servono, senza dipingere, che costa secondi:
      sua fascia, uno stato dei pezzi in piu';
  39. l'usura: una zona sola che nello stato 2 torna chiara come nello stato 0, su un atlante finto;
  40. heavy.py si ferma su una forma o su una pittura che non passa i controlli: esce con 1, non scrive nessun file, dice
-     ogni problema e non dipinge una forma sbagliata; e nessuna regola resta senza chi la chiama.
+     ogni problema e non dipinge una forma sbagliata; e ogni regola la chiama check() o check_paint(), con i cubi che
+     deve guardare.
 
 Le prove che dipendono dal disegno del mod (1a, 1b, 1c, 11, 12, 14, 15-29) verificano prima la loro premessa (che
 cosa copre la parte iniettata; per la stazione e per le texture dell'interfaccia, che senza il difetto passino il
@@ -792,8 +793,12 @@ def heavy_model():
 
 
 def named(name):
-    """Sceglie i cubi con quel nome. Le copie specchiate ne hanno un altro, con un asterisco in fondo."""
-    return lambda cube: cube.name == name
+    """Sceglie i cubi con quel nome, che resta scritto in `wanted`: se non ce n'e' nessuno, changed() dice quale. Le
+    copie specchiate ne hanno un altro, con un asterisco in fondo."""
+    def which(cube):
+        return cube.name == name
+    which.wanted = f'il cubo "{name}"'
+    return which
 
 
 def find(cubes, name):
@@ -811,7 +816,7 @@ def changed(cubes, which, change):
     out = [copy.copy(c) if which(c) else c for c in cubes]
     copies = [new for new, old in zip(out, cubes) if new is not old]
     if not copies:
-        raise Premise('nel pesante non c\'e\' piu\' il cubo da cambiare')
+        raise Premise(f'nel pesante non c\'e\' piu\' {getattr(which, "wanted", "nessun cubo da cambiare")}')
     for cube in copies:
         change(cube)
     return out
@@ -1142,7 +1147,7 @@ def heavy_atlas():
         return refusal(pack, m)
 
     cubes = heavy_model().cubes
-    knob = next(filter(named('antenna knob'), cubes))
+    knob = find(cubes, 'antenna knob')
 
     def rects(place):
         def change(cube):
@@ -1212,12 +1217,73 @@ def run_heavy(**broken):
     return code, err.getvalue().splitlines(), written
 
 
+def rule_calls():
+    """Quante sono le regole di heavy_design/checks.py, e quelle che check() e check_paint() non chiamano con i loro
+    cubi, un messaggio per regola. Al posto di ogni regola ne lavora una finta, che si segna gli argomenti."""
+    import inspect
+    from heavy_design import checks
+    from heavy_design.export import bones
+    model, atlas = heavy_model(), object()
+    suit = [c for c in model.cubes if c.zone != 'decal']
+    frame = [c for c in suit if c.zone == 'frame']
+    head, torso, bare_torso = ([c for c in cubes if c.group == group]
+                               for cubes, group in ((suit, 'head'), (suit, 'body'), (frame, 'body')))
+    # regola -> gli argomenti di ogni sua chiamata
+    wanted = {
+        'known_words': [(model.cubes,)],
+        'bone_layout': [(bones(model),)],
+        'turned_cubes': [(model.cubes,)],
+        'quarter_grid': [(model.cubes,)],
+        'pilot_clear': [(suit,)],
+        'tilted_head': [(head,)],
+        'overlaps': [(model,)],
+        'closed': [(torso, [checks.FLOOR_GAP]), (bare_torso, [checks.FLOOR_GAP, checks.WINDOW])],
+        'connected': [(frame,)],
+        'atlas_rects': [(model.cubes,)],
+        'worn_states': [(model.cubes, atlas)],
+    }
+    rules = {name for name, fn in inspect.getmembers(checks, inspect.isfunction)
+             if fn.__module__ == checks.__name__ and not name.startswith('_')} - {'check', 'check_paint'} | {'overlaps'}
+    if rules != wanted.keys():
+        return len(rules), [f'{name}: ' + ('questa prova non sa con che cubi va chiamata' if name in rules
+                                           else 'non e\' piu\' una regola') for name in sorted(rules ^ wanted.keys())]
+    calls, saved = {name: [] for name in rules}, {name: getattr(checks, name) for name in rules}
+
+    def stand_in(name):
+        def rule(*args):
+            calls[name].append(args)
+            # closed() e connected() rendono anche un numero
+            return ([name], 0) if name in ('closed', 'connected') else [name]
+        return rule
+
+    try:
+        for name in rules:
+            setattr(checks, name, stand_in(name))
+        problems = checks.check(model) + checks.check_paint(model, atlas)
+    finally:
+        for name, fn in saved.items():
+            setattr(checks, name, fn)
+    wrong = []
+    for name, right in wanted.items():
+        if len(calls[name]) != len(right):
+            wrong.append(f'{name}: chiamata {len(calls[name])} volte invece di {len(right)}')
+        elif any(args not in calls[name] for args in right):
+            wrong.append(f'{name}: chiamata con altri argomenti')
+        elif problems.count(name) != len(right):
+            wrong.append(f'{name}: chiamata, ma i suoi problemi si perdono')
+    return len(rules), wrong
+
+
 @case('40. heavy.py si ferma su una forma o su una pittura che non passa i controlli')
 def heavy_stops():
-    import inspect
     import numpy as np
     from heavy_design.atlas import ATLAS_SIZE, pack
     from heavy_design.surfaces import cull
+    # le prove 30-39 chiamano le regole da sole: di una che check() o check_paint() dimentica, o chiama con i cubi
+    # sbagliati, non si accorgerebbero
+    rules, wrong = rule_calls()
+    if wrong:
+        return False, f'check() e check_paint(): {"; ".join(wrong)}'
     painted = []
 
     def intruder():
@@ -1250,24 +1316,7 @@ def heavy_stops():
     ok, detail = verdict(*found)
     if not ok:
         return False, detail
-
-    # le prove 30-39 chiamano le regole da sole: di una che check() o check_paint() dimentica non si accorgerebbero
-    from heavy_design import checks
-    rules = {name for name, fn in inspect.getmembers(checks, inspect.isfunction)
-             if fn.__module__ == checks.__name__ and not name.startswith('_')} - {'check', 'check_paint'} | {'overlaps'}
-    saved = {name: getattr(checks, name) for name in rules}
-    try:
-        for name in rules:
-            # closed() e connected() rendono anche un numero
-            answer = ([name], 0) if name in ('closed', 'connected') else [name]
-            setattr(checks, name, lambda *args, answer=answer: answer)
-        called = set(checks.check(heavy_model()) + checks.check_paint(heavy_model(), None))
-    finally:
-        for name, fn in saved.items():
-            setattr(checks, name, fn)
-    if called != rules:
-        return False, f'regole che nessuno chiama: {", ".join(sorted(rules - called))}'
-    return True, f'uscita 1, nessun file scritto; {detail}; chiamate tutte e {len(rules)} le regole'
+    return True, f'uscita 1, nessun file scritto; {detail}; tutte e {rules} le regole chiamate con i loro cubi'
 
 
 def main():

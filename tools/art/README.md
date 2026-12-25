@@ -184,8 +184,9 @@ inietta un difetto alla volta in una copia del modello costruita in memoria e pr
     dell'atlante piena, un rettangolo sopra un altro o fuori dalla sua fascia, uno stato in piu' (38); una zona sola che
     a uno stato torna chiara, su un atlante finto (39);
 40. `heavy.py` si ferma su una forma sbagliata, senza dipingerla, e su una pittura sbagliata: esce con 1 senza scrivere
-    nessun file, con un messaggio per problema. E tutte le regole le chiama `check()` o `check_paint()`: le prove prima
-    le chiamano da sole, e di una dimenticata non si accorgerebbero.
+    nessun file, con un messaggio per problema. E tutte le regole le chiama `check()` o `check_paint()`, ognuna con i
+    cubi che deve guardare: le prove prima le chiamano da sole, e di una dimenticata, o chiamata con altri cubi, non si
+    accorgerebbero.
 
 Le prove 1a, 1b, 1c, 11, 12, 14 e 15-29 verificano prima la loro premessa sul disegno del mod (che cosa copre la parte
 iniettata; per la stazione e per le texture dell'interfaccia, che senza il difetto passino il controllo) e falliscono
@@ -219,12 +220,13 @@ destre (scatole e rettangoli), che le decalcomanie siano piatte e trasparenti, d
 `SuitScaleTest.matchesTheArtGenerator` confronta `exo.SUIT_SCALE` con la scala del gioco.
 
 `HeavyGeometryTest` (JUnit) legge i file del pesante (design exoframe pesante §14.7). Controlla che le ossa siano quelle
-del telaio di oggi e gli ingombri quelli del design, con le rotazioni; che un cubo ruotato giri su un asse solo, attorno
-al proprio centro e nel verso giusto; che i quattro stati di un pezzo abbiano gli stessi cubi e la sinistra sia lo
-specchio della destra; che ogni toppa stia nella sua fascia dell'atlante, senza coprirne un'altra; che la cella sia
-accesa dietro le sue lamelle e nessun altro cubo le stia davanti; che non ci sia luce su un cubo ruotato o su una zona
-dipinta; che la mano lasci libera l'impugnatura; che il pilota non tocchi nulla e si veda dalla finestra, finche' il
-torso non la chiude. `SuitScaleTest.heavyMatchesTheArtGenerator` confronta `SUIT_SCALE` e `PILOT_LIFT_PX` di
+del telaio di oggi e gli ingombri quelli del design, con le rotazioni; che un cubo ruotato giri su un asse solo,
+attorno al proprio centro; che due di loro, uno per asse, girino nel verso giusto (un vertice ciascuno, scritto a mano);
+che i quattro stati di un pezzo abbiano gli stessi cubi; che braccia e gambe sinistre siano lo specchio delle destre, e
+che ogni cubo ruotato abbia il suo; che ogni toppa stia nella sua fascia dell'atlante, senza coprirne un'altra; che la
+cella sia accesa dietro le sue lamelle e nessun altro cubo le stia davanti; che non ci sia luce su un cubo ruotato o su
+una zona dipinta; che la mano lasci libera l'impugnatura; che il pilota non tocchi nulla e si veda dalla finestra,
+finche' il torso non la chiude. `SuitScaleTest.heavyMatchesTheArtGenerator` confronta `SUIT_SCALE` e `PILOT_LIFT_PX` di
 `heavy_design/checks.py` con la scala e il sollevamento del gioco.
 
 Misure in blocchi: il giocatore e' reso a 15/16, quindi un blocco vale 16 / 0.9375 = 17.07 px di modello non
