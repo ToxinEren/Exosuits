@@ -118,9 +118,9 @@
 #                     qualunque cosa
 #
 # Uscite: 0 scatti e mondo salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando
-# rifiutato, passo non riuscito, server o client fermo prima di un passo o di uno scatto, scatto, mondo che dopo gli
-# scatti non si salva, avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o ambiente
-# sbagliati (variante, passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di
+# rifiutato, passo non riuscito, server o client fermo prima di un passo o di uno scatto, scatto, mondo o giocatore che
+# dopo gli scatti non si salva, avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o
+# ambiente sbagliati (variante, passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, EULA, file di
 # EXO_SHOT_SERVER_CONFIG o di EXO_SHOT_CLIENT_PREFS che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right,
 # EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non
 # parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
@@ -785,8 +785,16 @@ fi
 # Il mondo si salva qui, con il giocatore ancora dentro, e non solo alla chiusura, che viene dopo il controllo dei log:
 # cosi' lo guarda qualcuno. Il gioco risponde di si' anche quando il mod non riesce a scrivere il suo registro: lo dice
 # solo una riga ERROR, che arriva nel log di Gradle 60-110 ms dopo la risposta, e il secondo d'attesa serve a lei.
-checked "save-all flush" || fail "dopo gli scatti il server non risponde o non riesce a salvare il mondo"
+checked "save-all flush" \
+    || fail "dopo gli scatti il server non risponde o non riesce a salvare il mondo (risposta in $out/rcon.log, log" \
+        "del server in $out/gradle-server.log)"
 sleep 1
+# E risponde di si' anche quando non si salva il file del giocatore: lo dice solo un WARN, che check_log.py non prende
+# perche' non nomina il mod, nemmeno quando l'errore e' suo (PlayerDataStorage.save prende ogni eccezione, e scrive solo
+# di quale giocatore).
+if grep -q "Failed to save player data for" "$out/gradle-server.log"; then
+    fail "il file del giocatore non si e' salvato: \"Failed to save player data for\" in $out/gradle-server.log"
+fi
 
 # Log del client e del server: le righe WARN/ERROR che nominano il mod o la sua entita' (anche quelle di vanilla, come
 # "UUID of added entity already exists: ExoframeEntity[...]"), gli errori di applicazione dei mixin e le tracce che
