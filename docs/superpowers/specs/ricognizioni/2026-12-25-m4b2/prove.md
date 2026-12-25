@@ -460,7 +460,7 @@ Se sulla tavolozza resta un suggerimento, copre la parte bassa del clip: si misu
 
 | Controllo | Misura | Atteso | Falso | s |
 |---|---|---|---|---|
-| `tavolozza` | `colore 80C71F` in `24x20+466+214` | 240 in `tinta-prima` (soglia 120), 0 in `dipinto`: accesa con le tinte, velata senza | `tinta-prima` ← `dipinto` | 4,1 |
+| `tavolozza` | `colore 80C71F` in `24x20+466+214` | 240 in `tinta-prima` (soglia 120), 0 in `colore-livello`: accesa con le tinte, velata senza. [Corretto dopo le corse vere: in `dipinto` la tinta resta accesa, 240, perché le regioni scelte ce l'hanno già (design §21.4, punto 2)] | `tinta-prima` ← `colore-livello` | 4,1 |
 | `prova-colore` | differenza `tinta-prova` / `tinta-prima` nel clip; `colore 538214` nel clip; `tinta-via` / `tinta-prima` nella schermata | 14689 (8751), metà; 6044-6143 (3560), metà; **0** | `tinta-prova` ← `tinta-prima` | 2,5 |
 | `regioni` | differenza `prova-secondario` / `tinta-prima` nel clip | 3903 (1839): almeno metà, e **meno di metà del primario** | `prova-secondario` ← `tinta-prova` | 0,2 |
 | `costo` | differenza `tinta-prova` / `tinta-prima` nella riga dei costi | almeno la soglia, alta almeno 30: due righe | `tinta-prova` ← `tinta-via` | 0,2 |
