@@ -88,9 +88,11 @@ dei blocchi (solo IHDR, IDAT, IEND), IHDR e i pixel decompressi (`tools/art/comp
 compressi cambiano con la build di zlib (per esempio zlib-ng) anche a pixel identici.
 
 I tre file di `heavy.py` li confronta allo stesso modo, e delle sue tre impronte mostra sempre le righe, anche quando
-tutto torna: cosi' il registro della CI dice ogni volta che cosa e' uscito li'. La grafica del pesante e' quella
-approvata dal proprietario: se un file non torna si cerca la causa, non lo si rigenera per far tornare il controllo
-(design exoframe pesante §14.3 e §14.6).
+tutto torna: cosi' il registro della CI dice ogni volta che cosa e' uscito li'. Devono essere quelle scritte nello
+script, della grafica approvata dal proprietario: i tre file rigenerati con uno sbaglio nel generatore gli sono uguali,
+e senza le impronte passerebbero. Se un file o un'impronta non torna si cerca la causa, non li si riscrive per far
+tornare il controllo (design exoframe pesante §14.3 e §14.6); chi cambia la grafica di proposito, dopo il suo si',
+aggiorna le impronte insieme ai file.
 
 `build.py` si ferma (uscita 1, senza scrivere nulla) se il modello non passa i controlli di `exo.Model.check()` o
 quello della pittura degli stati (`paint.check_wear`, sotto):
@@ -133,7 +135,7 @@ sei). Pretende:
   del telaio nudo (`WINDOW`) e la fessura davanti al pavimento dell'abitacolo (`FLOOR_GAP`);
 - il telaio tutto collegato, un gruppo solo di cubi che si toccano: e' la sola regola che si accorge se le rotazioni
   hanno il segno sbagliato, tutte insieme. Di un cubo solo non sempre, perche' girato al contrario puo' toccare gli
-  altri lo stesso, e di quelli dei pezzi mai;
+  altri lo stesso, e di quelli dei pezzi mai: li' lo ferma l'impronta delle ossa in `check_art.sh`;
 - il rettangolo di ogni faccia nella fascia dell'atlante della sua zona, senza coprirne un altro;
 - ogni zona di colore di ogni pezzo in media piu' scura a ogni stato, da integro a rotto.
 

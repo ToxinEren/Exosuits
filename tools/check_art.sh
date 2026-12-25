@@ -7,7 +7,7 @@
 # src/main/resources/assets/redstone_exoframes: byte per byte i JSON; per le PNG (atlante e maschera) blocchi, IHDR e
 # pixel decompressi (tools/art/compare_png.py), perche' i byte compressi dipendono dalla build di zlib. Poi rigenera
 # allo stesso modo la grafica del telaio pesante (tools/art/heavy.py: geometria, atlante e maschera luminosa), ne
-# mostra sempre le impronte e la confronta come i file di build.py (design exoframe pesante §14.6). Poi rigenera allo
+# vuole le impronte approvate e la confronta come i file di build.py (design exoframe pesante §14.6). Poi rigenera allo
 # stesso modo la stazione di manutenzione nella direzione scelta dal proprietario (tools/art/station.py
 # --direction officina: i modelli delle due meta', le texture e l'icona) e la confronta con i file committati, JSON
 # byte per byte e PNG con compare_png.py; ogni modello o texture della stazione committato deve essere uno di quelli
@@ -71,13 +71,24 @@ done
 # grafica del telaio pesante: tools/art/heavy.py scrive gli stessi percorsi relativi agli asset del mod, in una
 # sottocartella sua, e i tre file si confrontano come quelli di build.py. Le tre righe che stampa, le impronte dei
 # pixel e delle ossa, si vedono sempre, non solo quando qualcosa non torna: cosi' il registro della CI dice ogni volta
-# che cosa e' uscito li' (design exoframe pesante §14.6). La grafica e' quella approvata: se un file e' diverso si
-# cerca la causa, prima di rigenerarlo (§14.3)
+# che cosa e' uscito li' (design exoframe pesante §14.6). E devono essere quelle della grafica approvata: i tre file
+# rigenerati con uno sbaglio nel generatore gli sono uguali, e un cubo solo girato dalla parte sbagliata di solito non
+# lo ferma nessun altro controllo. Se un file o un'impronta non torna si cerca la causa, prima di toccarli (§14.3);
+# chi cambia la grafica di proposito, dopo il si' del proprietario, aggiorna qui le impronte insieme ai file
 heavy_files=(geo/exoframe_heavy.geo.json textures/entity/exoframe_heavy.png textures/entity/exoframe_heavy_glowmask.png)
 heavy_regen="python3 -I tools/art/heavy.py --out $assets"
-if ! python3 -I tools/art/heavy.py --out "$tmp/heavy"; then
+heavy_prints='atlante 3f9fa27f174102e5
+maschera 6de9c9050a11c682
+ossa 084f9a230016c2fd'
+if ! printed=$(python3 -I tools/art/heavy.py --out "$tmp/heavy"); then
     echo "FAIL: tools/art/heavy.py non e' riuscito" >&2
     exit 1
+fi
+echo "$printed"
+if [ "$printed" != "$heavy_prints" ]; then
+    echo "FAIL: tools/art/heavy.py non da' la grafica approvata: le impronte sono quelle sopra, invece di" >&2
+    echo "$heavy_prints" >&2
+    fail=1
 fi
 for f in "${heavy_files[@]}"; do
     if [ ! -f "$assets/$f" ]; then
