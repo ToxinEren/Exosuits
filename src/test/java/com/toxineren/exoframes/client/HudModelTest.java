@@ -191,7 +191,7 @@ class HudModelTest {
 
     @Test
     void noHudColourIsMagentaForTheChecks() {
-        assertTrue(magenta(0xFFFF00FF), "control: FF00FF is magenta for arm_measure.sh");
+        assertTrue(SpriteSheet.magenta(0xFFFF00FF), "control: FF00FF is magenta for arm_measure.sh");
         // i colori dei testi: la percentuale nel colore dell'energia, "xN" bianco o grigio, il testo senza cella
         // grigio; tutto il resto viene dalla texture, e i suoi texel li controlla HudLayoutTest
         List<Integer> drawn = new ArrayList<>();
@@ -208,7 +208,7 @@ class HudModelTest {
         // con la mano destra l'HUD sta nella meta' sinistra degli scatti, dove il controllo "dipinto" di
         // m3d_shots.sh vuole zero magenta; con la sinistra nella meta' destra ("mancino")
         for (int colour : HudModel.ALL_COLOURS) {
-            assertFalse(magenta(colour), Integer.toHexString(colour) + " is magenta for arm_measure.sh");
+            assertFalse(SpriteSheet.magenta(colour), Integer.toHexString(colour) + " is magenta for arm_measure.sh");
         }
     }
 
@@ -233,13 +233,5 @@ class HudModelTest {
         FrameState state = new FrameState(ExoframesConfig.defaults());
         state.insertCell(new EnergyCell(capacity, stored));
         return state;
-    }
-
-    /** La regola del magenta di tools/client/arm_measure.sh, con i canali fra 0 e 1 e l'alfa ignorato. */
-    private static boolean magenta(int argb) {
-        double r = ((argb >> 16) & 0xFF) / 255.0;
-        double g = ((argb >> 8) & 0xFF) / 255.0;
-        double b = (argb & 0xFF) / 255.0;
-        return r > 0.2 && b > 0.2 && g < 0.45 * r && g < 0.45 * b;
     }
 }

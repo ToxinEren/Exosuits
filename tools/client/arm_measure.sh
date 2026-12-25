@@ -39,7 +39,7 @@
 #       Dei pixel in cui a differisce da senza (la sagoma di a), quanti sono uguali in a e in b.
 #   bash tools/client/arm_measure.sh --selftest
 #       OK arm_measure
-#       Costruisce cinque immagini di prova e un file vuoto, e controlla ventidue uscite note.
+#       Costruisce sei immagini di prova e un file vuoto, e controlla ventisette uscite note.
 #
 # Senza pixel il riquadro e' 0x0+0+0. I rettangoli si scrivono LxA+X+Y (larghezza, altezza, angolo in alto a sinistra)
 # e devono stare dentro lo scatto.
@@ -48,10 +48,13 @@
 # canali della differenza, non il grigio, che non vedrebbe una differenza nel solo blu; una differenza di 1/255 non
 # conta. "Uguali" e' il contrario, con la stessa soglia. Un pixel e' "del colore" dato se ciascuno dei tre canali ne
 # dista al piu' il 4 % del fondo scala: lo stesso margine, che assorbe gli arrotondamenti del disegno.
-# Un pixel e' "magenta" se, con i canali fra 0 e 1, r > 0,2, b > 0,2, g < 0,45 r e g < 0,45 b: il colore FF00FF dato ai
+# Un pixel e' "magenta" se, con i canali fra 0 e 1, r > 0,2, b > 0,2, g < 0,30 r e g < 0,30 b: il colore FF00FF dato ai
 # pezzi resta di quella tinta sotto ogni luce, e cielo, erba, barra degli oggetti, HUD, acciaio e ottone del telaio
-# non lo sono. Nell'interfaccia sono magenta anche il titolo dell'avviso delle ricette, i nomi degli oggetti di
-# rarita' epica e il viola scuro dei testi: gli scatti da misurare si fanno senza avvisi sullo schermo.
+# non lo sono. Il limite e' 0,30 perche' ne restino fuori le sedici tinte del gioco, che la stazione mostra nella
+# tavolozza e che si danno ai pezzi (design M4 par. 21.9): la piu' vicina, la viola, non scende sotto 0,349 nemmeno
+# sulla tuta dipinta. Nell'interfaccia sono magenta anche il titolo dell'avviso delle ricette (500050) e il viola scuro
+# dei testi (AA00AA), non i nomi degli oggetti di rarita' epica (FF55FF, 0,333): gli scatti da misurare si fanno senza
+# avvisi sullo schermo.
 # Un pixel e' "rosso lampada" se, con i canali fra 0 e 1, r > 0,2, g < 0,45 r e b < 0,45 r: il rosso della cella e
 # delle spie della tuta, anche scuro; il magenta dei pezzi dipinti (FF00FF) non lo e', e nemmeno cielo, erba e pietra.
 # Di giorno lo e' anche qualche colore del telaio: la tuta integra vista da dietro ne conta quanti al buio con le luci
@@ -134,7 +137,7 @@ diff_mask() { # a b maschera
 
 # Maschera dei pixel color magenta di uno scatto.
 magenta_mask() { # scatto maschera
-    convert "$1" -alpha off -fx '(r>0.2 && b>0.2 && g<0.45*r && g<0.45*b) ? 1 : 0' -colorspace Gray -threshold 50% \
+    convert "$1" -alpha off -fx '(r>0.2 && b>0.2 && g<0.30*r && g<0.30*b) ? 1 : 0' -colorspace Gray -threshold 50% \
         "$2" 2>"$tmp/convert.err" || fail "ricerca del magenta in '$1' non riuscita: $(why)"
 }
 
@@ -304,6 +307,11 @@ selftest() {
             -fill 'rgb(200,120,30)' -draw 'rectangle 100,200 119,209' \
             -fill 'rgb(45,5,5)' -draw 'rectangle 200,200 229,209' \
             -fill 'rgb(30,50,60)' -draw 'rectangle 300,200 319,209' "$d/buio.png" \
+        && convert -size "${W}x${H}" 'xc:rgb(10,10,12)' -fill '#C74EBD' -draw 'rectangle 100,100 139,119' \
+            -fill '#8932B8' -draw 'rectangle 200,100 239,119' \
+            -fill '#B02E26' -draw 'rectangle 300,100 339,119' \
+            -fill '#FF00FF' -draw 'rectangle 100,200 139,219' \
+            -fill '#400040' -draw 'rectangle 200,200 239,219' "$d/tinte.png" \
         && : >"$d/vuoto.png" \
         || fail "selftest: immagini di prova non costruite"
     expect() { # atteso argomenti... (un'uscita diversa da 0 e' in fondo alla riga trovata, "(uscita N)")
@@ -331,6 +339,13 @@ selftest() {
     expect "magenta=28000 riquadro=200x140+700+400" magenta "$d/con.png"
     expect "magenta=0 riquadro=0x0+0+0" magenta "$d/con.png" 480x540+0+0
     expect "magenta=5000 riquadro=100x50+750+420" magenta "$d/con.png" 100x50+750+420
+    # le tinte del gioco piu' vicine al magenta non lo sono (la magenta, la viola e la rossa: design M4 par. 21.9), il
+    # colore dato ai pezzi si', anche quasi al buio
+    expect "magenta=0 riquadro=0x0+0+0" magenta "$d/tinte.png" 40x20+100+100
+    expect "magenta=0 riquadro=0x0+0+0" magenta "$d/tinte.png" 40x20+200+100
+    expect "magenta=0 riquadro=0x0+0+0" magenta "$d/tinte.png" 40x20+300+100
+    expect "magenta=800 riquadro=40x20+100+200" magenta "$d/tinte.png" 40x20+100+200
+    expect "magenta=800 riquadro=40x20+200+200" magenta "$d/tinte.png" 40x20+200+200
     # rosso lampada anche il rosso scuro (luminosita' 33,9 su 255), non l'azzurro chiaro, non l'arancio (il verde passa
     # 0,45 r) e non il rosso quasi nero (r sotto 0,2); in con il magenta (il blu passa 0,45 r) e il grigio non lo sono
     expect "luci=1100 riquadro=130x20+100+100" luci "$d/buio.png"

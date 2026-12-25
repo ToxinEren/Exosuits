@@ -56,9 +56,9 @@ def build():
 
 # --- controlli --------------------------------------------------------------------------------------------------------
 def magenta(img):
-    """I texel visibili "magenta" per arm_measure.sh: r > 0,2, b > 0,2, g < 0,45 r e g < 0,45 b."""
+    """I texel visibili "magenta" per arm_measure.sh: r > 0,2, b > 0,2, g < 0,30 r e g < 0,30 b."""
     r, g, b, a = (img[..., i].astype(int) for i in range(4))
-    return (a > 0) & (r > 51) & (b > 51) & (g * 100 < 45 * r) & (g * 100 < 45 * b)
+    return (a > 0) & (r > 51) & (b > 51) & (g * 100 < 30 * r) & (g * 100 < 30 * b)
 
 
 def check_atlas(name, img, atlas, size, problems):

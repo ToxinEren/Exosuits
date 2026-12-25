@@ -297,7 +297,7 @@ class StationLayoutTest {
 
     @Test
     void noScreenColourIsMagentaForTheChecks() {
-        assertTrue(magenta(0xFFFF00FF), "control: FF00FF is magenta for arm_measure.sh");
+        assertTrue(SpriteSheet.magenta(0xFFFF00FF), "control: FF00FF is magenta for arm_measure.sh");
         for (PieceCondition condition : PieceCondition.values()) {
             assertTrue(StationLayout.ALL_COLOURS.contains(StationLayout.conditionColor(condition)),
                     "ALL_COLOURS lacks the colour of " + condition);
@@ -305,7 +305,7 @@ class StationLayoutTest {
         for (int colour : StationLayout.ALL_COLOURS) {
             String hex = Integer.toHexString(colour);
             assertEquals(0xFF, colour >>> 24, hex + " is not opaque");
-            assertFalse(magenta(colour), hex + " is magenta for arm_measure.sh");
+            assertFalse(SpriteSheet.magenta(colour), hex + " is magenta for arm_measure.sh");
         }
     }
 
@@ -864,13 +864,5 @@ class StationLayoutTest {
     private static boolean hits(Rect r, int x, int y) {
         return r.contains(x / (double) SCALE - StationLayout.leftPos(GUI_WIDTH),
                 y / (double) SCALE - StationLayout.topPos(GUI_HEIGHT));
-    }
-
-    /** La regola del magenta di tools/client/arm_measure.sh, con i canali fra 0 e 1. */
-    private static boolean magenta(int argb) {
-        double r = ((argb >> 16) & 0xFF) / 255.0;
-        double g = ((argb >> 8) & 0xFF) / 255.0;
-        double b = (argb & 0xFF) / 255.0;
-        return r > 0.2 && b > 0.2 && g < 0.45 * r && g < 0.45 * b;
     }
 }

@@ -153,12 +153,13 @@ final class SpriteSheet {
         double r = ((argb >> 16) & 0xFF) / 255.0;
         double g = ((argb >> 8) & 0xFF) / 255.0;
         double b = (argb & 0xFF) / 255.0;
-        return r > 0.2 && b > 0.2 && g < 0.45 * r && g < 0.45 * b;
+        return r > 0.2 && b > 0.2 && g < 0.30 * r && g < 0.30 * b;
     }
 
-    /** Il controllo stesso: FF00FF e' magenta, la legenda no. */
+    /** Il controllo stesso: FF00FF e' magenta, la legenda e il colore dei nomi epici (FF55FF) no. */
     static void assertMagentaRuleWorks() {
         assertTrue(magenta(0xFFFF00FF), "control: FF00FF is magenta for arm_measure.sh");
         assertFalse(magenta(HudModel.RED), "control: the legend red is not magenta");
+        assertFalse(magenta(0xFFFF55FF), "control: the colour of an epic item name is not magenta");
     }
 }
