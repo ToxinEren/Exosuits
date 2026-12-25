@@ -15,7 +15,6 @@ lavoro=${1:?la cartella di lavoro}
 [ ! -e "$lavoro" ] || { echo "$lavoro c'e' gia'" >&2; exit 2; }
 mkdir -p "$lavoro"
 lavoro=$(cd "$lavoro" && pwd -P)
-nuova=$qui/config-4p3.json # il file che un server vero ha scritto da se', con la sezione "heavy"
 export EXO_ACCEPT_EULA=true EXO_SERVER_PASSO=0.2 EXO_SERVER_ATTESA_AVVIO=4 EXO_SERVER_ATTESA_FINE=3
 export EXO_SERVER_ATTESA_TELAI=3 EXO_SERVER_ATTESA_LETTURA=2
 casi=0
@@ -33,7 +32,9 @@ finto() {
         echo 'server-port=25998' >"$c/versions/$v/run/server.properties"
     done
     cp "$qui/../check_log.py" "$qui/../log_allowlist.txt" "$c/tools/"
-    cp "$nuova" "$c/config-nuova.json"
+    # il file di config che il gioco di oggi scrive da se': quello della parte del pesante con le due tinte per regione
+    sed 's/"repairUnitFraction": 0.25$/&,\n    "paintDyesPerRegion": 1,\n    "presetDyesPerRegion": 1/' \
+        "$qui/config-4p3.json" >"$c/config-nuova.json"
     printf '#!/usr/bin/env bash\nexec python3 %q "$@"\n' "$qui/server_finto.py" >"$c/gradlew"
     chmod +x "$c/gradlew"
 }
@@ -78,7 +79,13 @@ caso() { # <difetto> <variante> <uscita attesa> <KO attesi>
 
 for v in 1.20.1-forge 1.20.1-fabric 1.21.1-fabric 1.21.1-neoforge; do caso "" "$v" 0 ""; done
 # la config
-caso senza-heavy 1.20.1-forge 1 'nuova, config-heavy: KO: il file nuovo non ha la sezione'
+caso senza-heavy 1.20.1-forge 1 'nuova, config-vecchie: KO: il file nuovo non ha heavy'
+caso senza-tinte 1.20.1-fabric 1 'nuova, config-vecchie: KO: il file nuovo non ha station.paintDyesPerRegion'
+caso una-tinta 1.21.1-neoforge 1 'nuova, config-vecchie: KO: il file nuovo non ha station.presetDyesPerRegion'
+# un predefinito di prima che cambia: si vede in tutti e due i file; nella sezione "heavy", solo in quello che ce l'ha
+caso predefinito-cambiato 1.21.1-fabric 1 \
+    "nuova, config-vecchie: KO: .* non e' config-4p3.json; .* non e' config-4b1.json"
+caso pesante-cambiato 1.20.1-forge 1 "nuova, config-vecchie: KO: [^;]* non e' config-4p3.json$"
 caso config-avviso 1.20.1-forge 1 'vecchia, config-log: && vecchia, latest.log: check_log.py esce con 1&& vecchia, console.txt: check_log.py esce con 1&& telai, (config-log|latest.log|console.txt):'
 caso config-informa 1.21.1-fabric 1 'vecchia, config-log:&& telai, config-log:'
 caso config-riscritta 1.21.1-neoforge 1 'vecchia, config-file:&& telai, config-file:'

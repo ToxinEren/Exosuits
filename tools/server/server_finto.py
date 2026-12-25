@@ -56,6 +56,14 @@ if not os.path.exists(CONFIG):
         testo = f.read()
     if difetto == "senza-heavy":
         testo = testo[:testo.index(",\n  \"heavy\"")] + "\n}"
+    if difetto == "senza-tinte":
+        testo = re.sub(r',\n    "\w+DyesPerRegion": 1', "", testo)
+    if difetto == "una-tinta":
+        testo = testo.replace(',\n    "presetDyesPerRegion": 1', "")
+    if difetto == "predefinito-cambiato":
+        testo = testo.replace('"exitHoldSeconds": 1', '"exitHoldSeconds": 2')
+    if difetto == "pesante-cambiato":
+        testo = testo.replace('"consumptionMultiplier": 3.0', '"consumptionMultiplier": 2.0')
     with open(CONFIG, "w", encoding="utf-8") as f:
         f.write(testo)
 else:

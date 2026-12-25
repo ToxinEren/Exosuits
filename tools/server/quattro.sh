@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# server.sh sulle quattro varianti, una alla volta (design M4 §21.9): il server dedicato con il file di config di una
-# versione prima, e due telai dipinti ritrovati dopo un riavvio.
+# server.sh sulle quattro varianti, una alla volta (design M4 §21.9): il server dedicato con i file di config delle
+# versioni prima, e due telai dipinti ritrovati dopo un riavvio.
 #
 #   EXO_ACCEPT_EULA=true bash tools/server/quattro.sh <cartella delle prove> [variante...]
 #

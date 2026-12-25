@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Un server dedicato vero, su una variante: parte con il file di config di una versione prima e non se ne lamenta
-# (design exoframe pesante §12.4); poi ritrova dopo un riavvio due telai piazzati, uno di oggi e uno pesante, con i
-# pezzi, i loro colori e la cella (design M4 §21.9).
+# Un server dedicato vero, su una variante: parte con i file di config delle versioni prima e non se ne lamenta (design
+# exoframe pesante §12.4, design M4 §21.6), e ritrova dopo un riavvio due telai piazzati, uno di oggi e uno pesante, con
+# i pezzi, i loro colori e la cella (design M4 §21.9).
 #
 #   EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante>
 #   EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante> riletti
@@ -11,15 +11,14 @@
 #
 # Gli avvii, ciascuno "./gradlew :<variante>:runServer" fino a "Done (" e poi "stop" dalla console:
 #   nuova     solo se fra le prove non c'e' ancora config-nuova.json, cioe' sulla prima variante che si prova: senza
-#             mondo e senza file di config. Il file che il server scrive ha la sezione "heavy"; config_vecchia.py la
-#             toglie, e cio' che resta deve essere config-4b1.json, byte per byte: il file che il codice prima del
-#             telaio pesante ha scritto da se'. E' il file vecchio di tutte le varianti (config-vecchia.json, fra le
-#             prove)
-#   vecchia   il file vecchio al suo posto e il mondo tolto: nessuna riga sulla sezione che manca, e il file resta
-#             com'e'
-#   telai     lo stesso mondo, con i due telai nel registro (telai.py, a server fermo): le loro entita' le crea il
-#             riallineamento, alla seconda verifica (200 tick, dieci secondi); la console da' alle due l'etichetta
-#             "riletto", "save-all flush" le scrive nei chunk, e il server si ferma
+#             mondo e senza file di config. Al file che il server scrive config_vecchia.py toglie cio' che ogni
+#             versione ha aggiunto, e ogni volta deve restare, byte per byte, quello che il codice di prima ha scritto
+#             da se': senza le due tinte per regione config-4p3.json, senza anche la sezione "heavy" config-4b1.json
+#   vecchia   config-4b1.json al suo posto e il mondo tolto: nessuna riga su cio' che manca, e il file resta com'e'
+#   telai     config-4p3.json al suo posto, con le stesse pretese, anche per l'avvio dopo; lo stesso mondo, con i due
+#             telai nel registro (telai.py, a server fermo): le loro entita' le crea il riallineamento, alla seconda
+#             verifica (200 tick, dieci secondi); la console da' alle due l'etichetta "riletto", "save-all flush" le
+#             scrive nei chunk, e il server si ferma
 #   riletti   ancora lo stesso mondo: le due entita' si rileggono dal disco, e il mod guarda il registro gia' mentre
 #             il chunk le carica. Devono esserci tutte e due appena il server e' pronto, con l'etichetta, che
 #             un'entita' rifatta dal riallineamento non ha, e ancora dopo altre due verifiche, una sola per tipo. Il
@@ -30,10 +29,10 @@
 #
 # Per ogni avvio e' KO, da solo: "Done (" che non arriva in EXO_SERVER_ATTESA_AVVIO secondi (900), o un server che esce
 # prima; un'uscita di Gradle diversa da 0, o un server che non si ferma in EXO_SERVER_ATTESA_FINE secondi (300) dopo
-# "stop"; una riga "Config file" (qualunque livello) in latest.log o nella console; il file di config cambiato (sha256)
-# o un altro file del mod accanto; una riga che tools/check_log.py non ammette, in latest.log o nella console (su Forge
-# e NeoForge le due hanno forme diverse). Sono KO anche un telaio che non nasce, che manca dopo il riavvio, che e'
-# stato rifatto o che c'e' due volte, e un registro che il server, riscrivendolo, ha cambiato.
+# "stop"; una riga "Config file" (qualunque livello) in latest.log o nella console; il file di config cambiato, anche di
+# un byte, o un altro file del mod accanto; una riga che tools/check_log.py non ammette, in latest.log o nella console
+# (su Forge e NeoForge le due hanno forme diverse). Sono KO anche un telaio che non nasce, che manca dopo il riavvio,
+# che e' stato rifatto o che c'e' due volte, e un registro che il server, riscrivendolo, ha cambiato.
 #
 # Righe "ok"/"KO", l'ultima "OK <variante>: ..." (uscita 0) o "FAIL <variante>: ..." (uscita 1). Uscita 2: uso
 # sbagliato, EULA non accettata, EXO_SERVER_PROVE che manca, prove di questa variante gia' presenti, o assenti se si
@@ -237,7 +236,8 @@ ferma() {
     fi
 }
 
-# I controlli di ogni avvio, a server fermo: i log e, se c'e' un file atteso (<sha256>), la config.
+# controlla [config-4b1.json|config-4p3.json]: i controlli di ogni avvio, a server fermo: i log e, se il server e'
+# partito con un file di config di prima, che quel file sia ancora quello
 controlla() {
     local f n righe altri
     if [ -s "$run/logs/latest.log" ]; then
@@ -263,13 +263,13 @@ controlla() {
     fi
     if [ -z "$righe" ]; then ok config-log "nessuna riga \"Config file\""; else ko config-log "$righe"; fi
     [ -n "${1:-}" ] || return 0
-    n=$(sha256sum <"$conf" 2>/dev/null | cut -d' ' -f1)
     altri=$(find "$run/config" -maxdepth 1 -name 'redstone_exoframes*' ! -name redstone_exoframes.json -printf '%f ')
-    if [ "$n" = "$1" ] && [ -z "$altri" ]; then
-        ok config-file "sha256 ${n:0:16}, lo stesso di prima dell'avvio, e nessun altro file del mod accanto"
+    if cmp -s "$conf" "$qui/$1" && [ -z "$altri" ]; then
+        ok config-file "e' ancora $1, byte per byte, e nessun altro file del mod accanto"
     else
         cp "$conf" "$A/config-dopo.json" 2>/dev/null
-        ko config-file "sha256 ${n:-(il file non c'e')}, prima dell'avvio $1; altri file del mod: ${altri:-nessuno}"
+        n=$(cmp "$conf" "$qui/$1" 2>&1) && n="e' ancora $1"
+        ko config-file "$n; altri file del mod accanto: ${altri:-nessuno}"
     fi
 }
 fine() {
@@ -345,14 +345,14 @@ rileggi() {
     nota "== $nome: aggiunta al registro, a server fermo, una voce dello schema 1, la $quante^a"
     if ! avvia "$nome"; then
         ferma 30
-        controlla "$vecchia"
+        controlla config-4p3.json
         fine
     fi
     for riga in "${telaio[@]}"; do c_e "riletto dal disco" "$riga" riletto "$attesa_lettura"; done
     due_verifiche
     for riga in "${telaio[@]}"; do c_e "ancora li' dopo" "$riga" riletto 0; done
     ferma "$attesa_fine"
-    controlla "$vecchia"
+    controlla config-4p3.json
     registro "$quante"
     fine
 }
@@ -362,7 +362,6 @@ nota "$v, $(date -u '+%Y-%m-%d %H:%M:%S') UTC, codice $(git -C "$root" rev-parse
     "con $(git -C "$root" status --porcelain -- src build.gradle.kts 2>/dev/null | wc -l) file cambiati in src/"
 
 if [ -n "${2:-}" ]; then
-    vecchia=$(sha256sum <"$prove/config-vecchia.json" | cut -d' ' -f1)
     mapfile -t telaio <"$D/telai.txt"
     rileggi "riletti-$n"
 fi
@@ -378,29 +377,25 @@ if [ ! -e "$prove/config-nuova.json" ]; then
     ferma "$attesa_fine"
     controlla
     cp "$conf" "$A/config.json" 2>/dev/null
-    if ! detto=$(python3 -I "$qui/config_vecchia.py" "$A/config.json" "$A/config-vecchia.json" 2>&1); then
-        ko config-heavy "$detto"
-    elif ! cmp -s "$A/config-vecchia.json" "$qui/config-4b1.json"; then
-        ko config-heavy "senza la sezione \"heavy\" il file non e' config-4b1.json"
+    if detto=$(python3 -I "$qui/config_vecchia.py" "$A/config.json" "$A" 2>&1); then
+        ok config-vecchie "$detto"
     else
-        ok config-heavy "il file nuovo ha la sezione \"heavy\"; senza, e' config-4b1.json, byte per byte"
+        ko config-vecchie "$detto"
     fi
     [ "${#falliti[@]}" -eq 0 ] || fine
-    cp "$A/config-vecchia.json" "$prove/config-vecchia.json"
     cp "$A/config.json" "$prove/config-nuova.json"
 fi
 
-vecchia=$(sha256sum <"$prove/config-vecchia.json" | cut -d' ' -f1)
 rm -rf "$run/world"
-cp "$prove/config-vecchia.json" "$conf"
+cp "$qui/config-4b1.json" "$conf"
 if ! avvia vecchia; then
     ferma 30
-    controlla "$vecchia"
+    controlla config-4b1.json
     fine
 fi
 sleep "$passo"
 ferma "$attesa_fine"
-controlla "$vecchia"
+controlla config-4b1.json
 
 nome=telai
 if ! python3 -I "$qui/telai.py" scrivi "$run/world" >"$D/telai.txt" 2>&1; then
@@ -409,9 +404,10 @@ if ! python3 -I "$qui/telai.py" scrivi "$run/world" >"$D/telai.txt" 2>&1; then
 fi
 mapfile -t telaio <"$D/telai.txt"
 nota "== telai scritti nel registro, a server fermo: ${telaio[0]}; ${telaio[1]}"
+cp "$qui/config-4p3.json" "$conf"
 if ! avvia telai; then
     ferma 30
-    controlla "$vecchia"
+    controlla config-4p3.json
     fine
 fi
 for riga in "${telaio[@]}"; do
@@ -426,7 +422,7 @@ else
     ko salvataggio "$risposta"
 fi
 ferma "$attesa_fine"
-controlla "$vecchia"
+controlla config-4p3.json
 registro 1
 [ "${#falliti[@]}" -eq 0 ] || fine
 
