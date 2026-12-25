@@ -180,6 +180,16 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // I file del repository, fuori da src, che le prove leggono risalendo dalla cartella di lavoro: SuitScaleTest i
+    // primi due, per le scale delle due tute e il sollevamento del pilota; GuiMapTest la mappa dell'interfaccia;
+    // TierPaletteTest le note d'arte, per i colori del Rottame. Gradle non li vede da se': con la cache accesa, un
+    // commit che cambia solo uno di loro riuserebbe il risultato di prima. Un file in piu' va aggiunto qui.
+    inputs.files(
+        rootProject.file("tools/art/exo.py"),
+        rootProject.file("tools/art/heavy_design/checks.py"),
+        rootProject.file("tools/art/gui_map.json"),
+        rootProject.file("docs/arte/README.md"),
+    ).withPropertyName("repositoryFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
