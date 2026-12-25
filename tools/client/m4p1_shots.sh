@@ -401,6 +401,8 @@ set -u
 unset EXO_SHOT_SERVER_CONFIG
 # E con le preferenze del client predefinite: un EXO_SHOT_CLIENT_PREFS ereditato cambierebbe l'HUD e la vignetta.
 unset EXO_SHOT_CLIENT_PREFS
+# E con un mondo senza preset di colori: un EXO_SHOT_PRESET_FILE ereditato ce li metterebbe.
+unset EXO_SHOT_PRESET_FILE
 
 here=$(cd "$(dirname "$0")" && pwd)
 measure="$here/arm_measure.sh"

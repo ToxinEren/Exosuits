@@ -41,11 +41,14 @@
 #                   verde (integri), l'elmo, la scelta dell'apertura, con il secondo bordo bianco, e la cella con il
 #                   bordo rosso; al centro "Scrap Helmet", "Intact" in verde, "180 / 180" e la barra piena, e sotto
 #                   la barra il riquadro del materiale con il lingotto di ferro, acceso e senza numero (in creativa
-#                   non si paga), e "Repair" e "All: 0" spenti, con le etichette scure (il pezzo scelto e' al massimo:
+#                   non si paga), e "Repair" e "Max: 0" spenti, con le etichette scure (il pezzo scelto e' al massimo:
 #                   design M4 §19.4); la riga della riparazione resta cosi' in tutti gli scatti della schermata, dove
-#                   il pezzo scelto e' sempre integro; a destra la tuta dipinta di magenta, di fronte, in piedi,
-#                   tagliata dal ritaglio se ne esce; sotto l'inventario (la schermata e' opaca: il telaio dipinto
-#                   dietro, nel mondo, si vede solo attorno)
+#                   il pezzo scelto e' sempre integro; sotto di lei la vernice (design M4 §21.4): "Primary" premuto e
+#                   "Secondary", le sedici tinte senza velo (in creativa non si paga) e il colore del livello; a destra
+#                   la tuta dipinta di magenta, di fronte, in piedi, tagliata dal ritaglio se ne esce, e sotto di lei
+#                   le tre righe dei preset di colori, "empty" perche' il mondo e' nuovo, con "apply" spento e "save"
+#                   acceso; sotto l'inventario (la schermata e' opaca: il telaio dipinto dietro, nel mondo, si vede
+#                   solo attorno)
 #   7. rotazione    trascinando con il tasto sinistro nel ritaglio dell'anteprima da 620,250 a 740,250 (60 pixel
 #                   dell'interfaccia, 1,5 gradi per pixel) la tuta gira di 90 gradi; l'angolo segue la distanza dal
 #                   punto premuto, quindi non conta il salto del puntatore da 10,10 a 620,250 che su 1.21.1, a pochi
@@ -111,7 +114,9 @@
 #   anteprima       magenta di stazione-aperta nel ritaglio dell'anteprima (184x232+596+74) almeno MAGENTA_MIN, e
 #                   uguale al magenta di tutta la schermata: la schermata si e' aperta, l'anteprima disegna con SuitDraw
 #                   la tuta della vista del telaio (sei pezzi magenta) e nella schermata il magenta sta solo nel
-#                   ritaglio (nessun colore della schermata e' magenta: lo controlla StationLayoutTest)
+#                   ritaglio (nessun colore della schermata e' magenta: lo controlla StationLayoutTest); e nella casella
+#                   della tinta lime (24x20+466+214) almeno LIME_MIN pixel del suo colore: in creativa la tavolozza e'
+#                   accesa
 #   rotazione       sagoma fra girata e stazione-aperta: almeno ROT_MIN pixel diversi, tutti dentro il ritaglio; il
 #                   magenta di girata in tutta la schermata uguale a quello del ritaglio, non zero e in un riquadro piu'
 #                   stretto di quello di stazione-aperta: il trascinamento ha girato la tuta di fianco (di fronte e di
@@ -167,15 +172,16 @@
 # che non deve tornare cambiando la finestra (le guarda la checklist della parte 4b-1, design M4 §19.5); la raccolta
 # del telaio e la sua posa di nuovo (test in mondo); i colori e i testi del pannello del telaio e dei suggerimenti, che
 # si guardano negli scatti e non si misurano, e i suggerimenti del lucchetto e dello scudo; pezzi danneggiati, critici
-# o rotti (il comando di debug monta sei pezzi intatti); la riparazione, con "Repair" e "All: N" accesi e il riquadro
-# del materiale con il conto, e il kit di riparazione (li prova m4b_shots.sh, design M4 §19.5); lo spostamento rapido
-# nell'altro verso e con la barra piena (li prova il test in mondo quickMoveSwapsInventoryAndHotbar); la schermata con
-# altre scale dell'interfaccia e altre misure della finestra; una ricarica delle risorse (F3+T) fra due aperture della
-# schermata (con una schermata aperta il gioco non prende F3+T); un'esplosione vera; i suoni (il client non ha audio);
-# un secondo giocatore; il rilascio di una pressione sopra uno slot, con una pila sul cursore; la morte e l'uscita dal
-# server con la schermata aperta e una pila sul cursore. Sono nella checklist per il PC.
+# o rotti (il comando di debug monta sei pezzi intatti); la riparazione, con "Repair" e "Max: N" accesi e il riquadro
+# del materiale con il conto, il kit di riparazione, la vernice e i preset di colori (li prova m4b_shots.sh, design M4
+# §19.5 e §21.9); lo spostamento rapido nell'altro verso e con la barra piena (li prova il test in mondo
+# quickMoveSwapsInventoryAndHotbar); la schermata con altre scale dell'interfaccia e altre misure della finestra; una
+# ricarica delle risorse (F3+T) fra due aperture della schermata (con una schermata aperta il gioco non prende F3+T);
+# un'esplosione vera; i suoni (il client non ha audio); un secondo giocatore; il rilascio di una pressione sopra uno
+# slot, con una pila sul cursore; la morte e l'uscita dal server con la schermata aperta e una pila sul cursore. Sono
+# nella checklist per il PC.
 #
-# Dura circa tre minuti: misurati 173-196 s sulle quattro varianti, di cui 158-177 s l'esecuzione di client_shot.sh.
+# Dura circa tre minuti: misurati 173-199 s sulle quattro varianti, di cui 157-184 s l'esecuzione di client_shot.sh.
 # Dentro la schermata gli scatti delle quattro varianti sono uguali al pixel, anteprima di fronte compresa: la scala
 # della tuta nell'interfaccia passa da GuiEntityScale, che la applica come il gioco base di ogni versione (senza, su
 # 1.20.1 la tuta usciva piu' scura). Di fianco, da girata a rinforzato, le due varianti di una versione restano uguali
@@ -203,6 +209,8 @@ set -u
 unset EXO_SHOT_SERVER_CONFIG
 # E con le preferenze del client predefinite: un EXO_SHOT_CLIENT_PREFS ereditato potrebbe nascondere l'HUD degli scatti.
 unset EXO_SHOT_CLIENT_PREFS
+# E con un mondo senza preset di colori: un EXO_SHOT_PRESET_FILE ereditato ce li metterebbe.
+unset EXO_SHOT_PRESET_FILE
 # E con la mano principale predefinita, la destra: un EXO_SHOT_MAIN_HAND ereditato cambierebbe gli scatti misurati.
 unset EXO_SHOT_MAIN_HAND
 # Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
@@ -234,6 +242,10 @@ u=${EXO_SHOT_USER:-Exo}
 # Il magenta della tuta del telaio nel ritaglio dell'anteprima: la meta', arrotondata per difetto alla decina, del
 # magenta di stazione-aperta (misurato 18582, nel riquadro 167x198+604+96: i sei pezzi dipinti, di fronte).
 MAGENTA_MIN=9290
+# I pixel 80C71F della tinta lime nella sua casella della tavolozza, in creativa, dove ogni tinta e' accesa: la meta'
+# del valore di stazione-aperta (misurato 240, nel riquadro 20x12+468+218); sotto il velo di una tinta che non basta
+# sono 0 (li misura m4b_shots.sh).
+LIME_MIN=120
 # I pixel dell'anteprima che cambiano girando la tuta di 90 gradi: la meta', arrotondata per difetto alla decina, della
 # sagoma fra girata e lo scatto prima della rotazione (misurati 24332 sulle due varianti 1.21.1 e 24587 sulle due
 # 1.20.1, nel riquadro 167x198+604+96, sul fondo piatto di prima; sul fondo dell'anteprima della parte 4d 24245 e 24503:
@@ -268,7 +280,8 @@ REPLY_MIN=520
 # y 458, al piu' 16: senza la seconda riga il controllo fallisce.
 REPLY_HEIGHT_MIN=30
 # Riquadri negli scatti: la schermata, il ritaglio dell'anteprima, il pannello del telaio e il pannello centrale
-# insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto, lo scudo e la riga dei costi.
+# insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto, lo scudo, la riga dei costi e la
+# casella della tinta lime nella tavolozza, con il suo colore.
 SCREEN_RECT=632x464+164+38
 CLIP_RECT=184x232+596+74
 PANELS_RECT=408x236+178+72
@@ -277,6 +290,8 @@ HOTBAR_SLOT1_RECT=36x36+214+452
 LOCK_RECT=32x24+748+44
 SHIELD_RECT=28x24+716+44
 COST_RECT=260x38+518+448
+LIME_RECT=24x20+466+214
+LIME=80C71F
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
@@ -370,12 +385,15 @@ checks() {
 
     m1=$(take_measure magenta "$open" "$CLIP_RECT")
     m2=$(take_measure magenta "$open" "$SCREEN_RECT")
+    m3=$(take_measure colore "$open" "$LIME" "$LIME_RECT")
     box "$m1"
     front_width=$BL
     good=1
-    [ "$(val "$m1" magenta)" -ge "$MAGENTA_MIN" ] && [ "$(val "$m2" magenta)" -eq "$(val "$m1" magenta)" ] && good=0
-    verdict anteprima "$good" "ritaglio $m1; schermata $m2" \
-        "magenta >= $MAGENTA_MIN nel ritaglio, e lo stesso in tutta la schermata: la tuta solo nel ritaglio"
+    [ "$(val "$m1" magenta)" -ge "$MAGENTA_MIN" ] && [ "$(val "$m2" magenta)" -eq "$(val "$m1" magenta)" ] \
+        && [ "$(val "$m3" colore)" -ge "$LIME_MIN" ] && good=0
+    want="magenta >= $MAGENTA_MIN nel ritaglio, e lo stesso in tutta la schermata: la tuta solo nel ritaglio; lime"
+    want+=" $LIME >= $LIME_MIN in $LIME_RECT: in creativa la tavolozza e' accesa"
+    verdict anteprima "$good" "ritaglio $m1; schermata $m2; tinta lime $m3" "$want"
 
     m2=$(take_measure magenta "$turned" "$SCREEN_RECT")
     m3=$(take_measure magenta "$turned" "$CLIP_RECT")

@@ -3,8 +3,8 @@
 # m4a_shots.sh, m4b_shots.sh, m4c_shots.sh, m4d_shots.sh, m4p1_shots.sh, m4p2_shots.sh, m4p3_shots.sh; design exoframe
 # pesante §12.12): le esecuzioni di client_shot.sh, le ragioni di un FAIL, gli scatti che mancano e l'ultima riga; e gli
 # aiuti che trasformano le righe delle misure in controlli "ok" o "KO". Si carica con source dalla sequenza, prima di
-# avviare qualunque cosa; eseguito fa solo la prova dello scheletro e degli aiuti, senza client, e stampa
-# "OK measure_lib":
+# avviare qualunque cosa; eseguito fa solo la prova dello scheletro, degli aiuti e di cio' che le sequenze passano a
+# client_shot.sh, senza client, e stampa "OK measure_lib":
 #
 #   bash tools/client/measure_lib.sh --selftest
 #
@@ -256,9 +256,9 @@ fi
 
 # --- prova dello scheletro (--selftest) -----------------------------------------------------------------------------
 # Ogni caso e' una sequenza finta, in una shell sua: carica questo file come le vere, poi al posto di client_shot.sh
-# prende uno script finto (CLIENT_SHOT), e tutto cio' che scrive e il codice con cui esce sono quelli attesi. Nessun
-# client parte. Stampa "OK measure_lib" (uscita 0) oppure, per ogni caso che fallisce, una riga "FAIL:" con l'atteso e
-# il trovato (uscita 1).
+# prende uno script finto (CLIENT_SHOT), e tutto cio' che scrive e il codice con cui esce sono quelli attesi. In fondo
+# le sequenze vere, anche loro con un client finto. Nessun client parte. Stampa "OK measure_lib" (uscita 0) oppure, per
+# ogni caso che fallisce, una riga "FAIL:" con l'atteso e il trovato (uscita 1).
 set -u
 if [ "$#" -ne 1 ] || [ "$1" != --selftest ]; then
     echo "ERRORE: si carica con source da una sequenza; eseguito vuole --selftest e nessun altro argomento" >&2
@@ -418,6 +418,26 @@ try "criteria_bc e not_base_arm" "" 'COVER_MIN=300 COVER_MAX=1400 SAME_FACTOR=4
     done
     if criteria_bc misura-non-riuscita || not_base_arm misura-non-riuscita; then echo guasta; fi' 0 \
     "0 0 0 3.00" "0 0 0 14.00" "100 25"
+
+# Le sequenze vere, tutte, in una copia della loro cartella con un client_shot.sh finto, che scrive con quale
+# EXO_SHOT_PRESET_FILE parte: mai quello di chi chiama la sequenza, che metterebbe nel suo mondo dei preset che lei non
+# si aspetta. Una sequenza che non arriva a chiamarlo fallisce, con cio' che ha detto: m4p1_shots.sh e m4p3_shots.sh
+# vogliono numpy.
+mkdir -p "$tmp/tools/client"
+cp "$here"/*.sh "$here"/*.py "$tmp/tools/client/"
+cp "$here/../nbt.py" "$tmp/tools/"
+echo 'echo "${EXO_SHOT_PRESET_FILE:-nessuno}" >>"$(dirname "$0")/preset.txt"' >"$tmp/tools/client/client_shot.sh"
+for sequence in "$tmp"/tools/client/m*_shots.sh; do
+    rm -rf "$tmp/caso" "$tmp/tools/client/preset.txt"
+    EXO_SHOT_PRESET_FILE=/di/chi/chiama.dat bash "$sequence" 1.21.1-neoforge "$tmp/caso" >"$tmp/stdout" 2>"$tmp/stderr"
+    if [ ! -s "$tmp/tools/client/preset.txt" ]; then
+        echo "FAIL: $(basename "$sequence") non chiama client_shot.sh: $(head -n 1 "$tmp/stderr")" >&2
+        wrong=1
+    elif grep -qxF /di/chi/chiama.dat "$tmp/tools/client/preset.txt"; then
+        echo "FAIL: $(basename "$sequence") da' a client_shot.sh l'EXO_SHOT_PRESET_FILE di chi la chiama" >&2
+        wrong=1
+    fi
+done
 
 [ "$wrong" -eq 0 ] || exit 1
 echo "OK measure_lib"

@@ -3,10 +3,10 @@
 # passi qui sotto, e poi i controlli che lo script fa da se' sugli scatti con arm_measure.sh. Guarda cio' che nessun
 # test in mondo vede, perche' li' il clic si chiama senza la portata e non si disegna nulla (design exoframe pesante
 # §6.2): l'anteprima del pesante alla stazione, a 22 pixel dell'interfaccia per blocco (design exoframe pesante
-# §12.11); la sua icona (design exoframe pesante §12.10); le luci di un pesante piazzato, spente senza cella e accese
-# con una cella carica (design exoframe pesante §12.8); il pesante posato dall'oggetto, a terra e, da accovacciati,
-# sulla stazione; in sopravvivenza e da terra, tutti i pezzi di un pesante smontati a mano, elmo compreso (design
-# exoframe pesante §12.6).
+# §12.11), anche con un colore in prova (design M4 §21.4); la sua icona (design exoframe pesante §12.10); le luci di un
+# pesante piazzato, spente senza cella e accese con una cella carica (design exoframe pesante §12.8); il pesante posato
+# dall'oggetto, a terra e, da accovacciati, sulla stazione; in sopravvivenza e da terra, tutti i pezzi di un pesante
+# smontati a mano, elmo compreso (design exoframe pesante §12.6).
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4p2_shots.sh <variante> <cartella>
 #
@@ -52,10 +52,11 @@
 #                  scrap 0 FF00FF FF00FF": sei pezzi e una cella carica) e ne esce tenendo V: il telaio resta piazzato
 #                  li'. Il mirino sul fianco nord della principale, un clic destro la apre; il puntatore nel punto
 #                  neutro 10,10, fuori dalla schermata: anteprima-0. Un clic sul posto del torso nel pannello del
-#                  telaio: anteprima-scelta. Tre trascinamenti nel ritaglio, da 620,250 a 648, 712 e 740 (0,75 gradi
-#                  per pixel): anteprima-21, dove il pesante e' piu' largo, anteprima-90 e anteprima-180. Esc chiude la
-#                  schermata; "exoframe remove", con lo sguardo sul telaio, lo toglie, e "kill" i pezzi e la cella che
-#                  lascia a terra
+#                  telaio: anteprima-scelta. Un clic su "All" e il puntatore sulla tinta lime, senza cliccare:
+#                  prova-pesante, il primario dei sei pezzi in lime e il resto com'era. Tre trascinamenti nel ritaglio,
+#                  da 620,250 a 648, 712 e 740 (0,75 gradi per pixel): anteprima-21, dove il pesante e' piu' largo,
+#                  anteprima-90 e anteprima-180. Esc chiude la schermata; "exoframe remove", con lo sguardo sul telaio,
+#                  lo toglie, e "kill" i pezzi e la cella che lascia a terra
 #   8. da terra    in sopravvivenza, in P, un pesante armato rivolto a nord, senza armatura stivata. Il giocatore gli
 #                  sta davanti a mano vuota: ogni "@click destro maiuscole" lo fa accovacciare (gli occhi a 1,27, la
 #                  portata a 3,0) e smonta, e un secondo dopo si legge sul server, nell'inventario, che cosa e'
@@ -108,30 +109,34 @@
 #                 (PANELS_RECT), almeno SEL_MIN pixel: il clic e' arrivato (il bordo della scelta e l'intestazione); e
 #                 nessuno nel ritaglio: dopo il clic la tuta e' ancora il pesante, nello stesso posto. Rifiuta un clic
 #                 che non arriva e una vista che dopo il clic ha perso la corporatura (design exoframe pesante §12.11)
+#   prova-pesante la differenza fra prova-pesante e anteprima-0 nel ritaglio, almeno TRIAL_MIN pixel, tutti dentro
+#                 PREVIEW_RECT, dove stava il magenta; e il lime della tuta in prova (LIME_ON_SUIT), almeno
+#                 TRIAL_LIME_MIN pixel. Rifiuta un colore che non si prova; e una prova che perde la corporatura e
+#                 mostra il telaio di oggi, che cambierebbe anche pixel fuori da quel riquadro
 # Da guardare, non misurato: pesante-sulla-stazione (il pesante senza pezzi, di spalle, in piedi sulla meta' principale,
 # con il posto della cella scuro).
 # Le regole degli scatti misurati (tools/client/README.md): il primo piu' di 12 s dopo il primo passo; nessun "gamemode"
 # prima dell'ultimo; 3 s dopo che cambia un oggetto della barra; di giorno, 20 s dopo la scatola buia; il puntatore nel
-# punto neutro con la schermata aperta.
+# punto neutro con la schermata aperta, salvo in prova-pesante, che lo ha sulla tinta e si guarda solo nel ritaglio.
 #
 # Non prova: il jar di produzione (il client gira nell'ambiente di sviluppo); il rifiuto con quattro blocchi liberi, il
 # libro delle ricette vero e la fabbricazione (test in mondo e checklist); gli occhi dell'elmo e le spie, spenti o
 # accesi, che stanno davanti (m4p3_shots.sh); l'ordine dei pezzi cliccando oltre 0,25 dal centro e l'armatura
-# stivata, che torna per prima (test in mondo); un pezzo montato, smontato o riparato alla stazione su un pesante (test
-# in mondo); la portata di chi il pesante lo indossa (m4p1_shots.sh); un secondo giocatore.
+# stivata, che torna per prima (test in mondo); un pezzo montato, smontato, riparato o dipinto alla stazione su un
+# pesante (test in mondo); la portata di chi il pesante lo indossa (m4p1_shots.sh); un secondo giocatore.
 #
-# Dura circa quattro minuti a cache calde (misurati 237-261 s sulle quattro varianti: 216-234 s l'esecuzione di
-# client_shot.sh, 21-27 s i controlli).
+# Dura circa quattro minuti a cache calde (misurati 221-261 s sulle quattro varianti: 200-234 s l'esecuzione di
+# client_shot.sh, 16-27 s i controlli).
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, sei controlli tutti
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, sette controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
-# solo se ci sono tutti e tredici gli scatti. Con M4P2_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i controlli
-# sugli scatti che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non
-# vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata in fondo al controllo
-# dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2:
-# uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con
-# M4P2_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
+# solo se ci sono tutti e quattordici gli scatti. Con M4P2_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i
+# controlli sugli scatti che la cartella ha gia' (per fissare soglie e riquadri senza riavviare il client): un
+# log-check.txt non vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata in
+# fondo al controllo dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i
+# controlli)". Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche
+# con M4P2_SOLO_CONTROLLI=1). Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
 # EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script,
 # qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
@@ -139,6 +144,8 @@ set -u
 unset EXO_SHOT_SERVER_CONFIG
 # E con le preferenze del client predefinite: un EXO_SHOT_CLIENT_PREFS ereditato cambierebbe l'HUD e la vignetta.
 unset EXO_SHOT_CLIENT_PREFS
+# E con un mondo senza preset di colori: un EXO_SHOT_PRESET_FILE ereditato ce li metterebbe.
+unset EXO_SHOT_PRESET_FILE
 
 here=$(cd "$(dirname "$0")" && pwd)
 measure="$here/arm_measure.sh"
@@ -194,6 +201,12 @@ PREVIEW_RECT=147x217+614+77
 # I pixel dei due pannelli che cambiano scegliendo il torso (misurati 972, nel riquadro 232x88+222+78, gli stessi di
 # m4a_shots.sh: il bordo della scelta che passa dall'elmo al torso e il nome nell'intestazione).
 SEL_MIN=480
+# I pixel del ritaglio che cambiano con il colore in prova sul pesante (misurati 9168, nel riquadro 132x207+622+77: le
+# parti del primario dei sei pezzi), e quelli che prendono il colore piu' frequente delle piastre in lime, RRGGBB
+# (misurati 2519; 0 prima della prova).
+TRIAL_MIN=4580
+LIME_ON_SUIT=619717
+TRIAL_LIME_MIN=1250
 # Pixel di scarto ammessi per un lato di PREVIEW_RECT.
 ROW_TOL=2
 # La texture della schermata della stazione, da cui i controlli fanno il fondo dell'anteprima senza tuta.
@@ -253,11 +266,13 @@ steps=(
     "tp $u 0.5 -59 3.5 180 0" "@attendi 1" "${UNMOUNT[@]}" "$(heavy_at unless 0.5 -59 1.5)"
     "$(count heavy_exoframe)" "$(counted 1)" "clear $u"
     # 7. anteprima: il pesante dipinto, indossato sopra la principale e lasciato li' con V; la schermata, la scelta del
-    # torso e i tre trascinamenti; poi via la schermata, il pesante e cio' che lascia a terra
+    # torso, poi "All" con il puntatore sulla tinta lime, senza cliccare, e i tre trascinamenti; poi via la schermata,
+    # il pesante e cio' che lascia a terra
     "tp $u 0.5 -59 1.5 0 15" "execute as $u run exoframe debug wear heavy scrap 0 FF00FF FF00FF" "@attendi 2"
     "@tieni v 2" "@attendi 1" "$(heavy_at if 0.5 -59 1.5)"
     "tp $u 0.5 -60 0.5 0 60" "@attendi 1" "@click destro" "@attendi 2" "$NEUTRAL" "@attendi 1" "@scatto anteprima-0"
     "@clic 244 144" "$NEUTRAL" "@attendi 1" "@scatto anteprima-scelta"
+    "@clic 276 260" "@punta 478 224" "@attendi 1" "@scatto prova-pesante" "$NEUTRAL"
     "@trascina 620 250 648 250" "@attendi 0.5" "$NEUTRAL" "@attendi 1" "@scatto anteprima-21"
     "@trascina 620 250 712 250" "@attendi 0.5" "$NEUTRAL" "@attendi 1" "@scatto anteprima-90"
     "@trascina 620 250 740 250" "@attendi 0.5" "$NEUTRAL" "@attendi 1" "@scatto anteprima-180"
@@ -285,7 +300,7 @@ steps=(
 )
 angles=(anteprima-0 anteprima-21 anteprima-90 anteprima-180)
 shots=(icona-pesante icona-oggi icona-vuota spento-giorno spento-buio acceso-buio acceso-giorno pesante-sulla-stazione
-    "${angles[@]}" anteprima-scelta)
+    "${angles[@]}" anteprima-scelta prova-pesante)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 if [ "$SOLO" != 1 ]; then
@@ -392,8 +407,19 @@ checks() {
     [ "$(val "$m1" pixel)" -ge "$SEL_MIN" ] && [ "$(val "$m2" pixel)" -eq 0 ] && good=0
     verdict scelta "$good" "pannelli $m1; ritaglio $m2" \
         "pixel >= $SEL_MIN in $PANELS_RECT (il bordo della scelta e l'intestazione), 0 nel ritaglio"
+
+    # prova-pesante: il colore in prova si vede sulla tuta, che resta il pesante
+    m1=$(take_measure differenza "$out/prova-pesante.png" "$out/anteprima-0.png" "$CLIP_RECT")
+    m2=$(take_measure colore "$out/prova-pesante.png" "$LIME_ON_SUIT" "$CLIP_RECT")
+    box "$m1"
+    good=1
+    [ "$(val "$m1" pixel)" -ge "$TRIAL_MIN" ] && inside "$PREVIEW_RECT" \
+        && [ "$(val "$m2" colore)" -ge "$TRIAL_LIME_MIN" ] && good=0
+    want="nel ritaglio pixel >= $TRIAL_MIN contro anteprima-0, tutti dentro $PREVIEW_RECT, il posto del pesante, e"
+    want+=" $LIME_ON_SUIT >= $TRIAL_LIME_MIN"
+    verdict prova-pesante "$good" "contro anteprima-0 $m1; lime $m2" "$want"
 }
 
 want_shots "$out" "" "${shots[@]}"
-run_checks checks 6
+run_checks checks 7
 finish "$out"

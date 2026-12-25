@@ -145,6 +145,8 @@
 set -u
 # La config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente cambierebbe le regole del server.
 unset EXO_SHOT_SERVER_CONFIG
+# Un mondo senza preset di colori: un EXO_SHOT_PRESET_FILE ereditato ce li metterebbe.
+unset EXO_SHOT_PRESET_FILE
 # Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
 unset EXO_SHOT_PLAIN_VIEW
 # E il server e il client di prima: un EXO_SHOT_SPAWN_ANIMALS ereditato farebbe nascere animali nel mondo, e un

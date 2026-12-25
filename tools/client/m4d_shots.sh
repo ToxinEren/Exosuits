@@ -133,6 +133,8 @@ unset EXO_SHOT_SERVER_CONFIG
 # E con le preferenze del client predefinite: un EXO_SHOT_CLIENT_PREFS ereditato cambierebbe l'HUD e la vignetta degli
 # scatti.
 unset EXO_SHOT_CLIENT_PREFS
+# E con un mondo senza preset di colori: un EXO_SHOT_PRESET_FILE ereditato ce li metterebbe.
+unset EXO_SHOT_PRESET_FILE
 # E con la mano principale predefinita, la destra: con la sinistra l'HUD della tuta sta nell'altro angolo, e il
 # controllo "prima" darebbe un KO senza un errore vero.
 unset EXO_SHOT_MAIN_HAND

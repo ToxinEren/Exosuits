@@ -75,6 +75,8 @@ echo "=== $variant regole"
 rm -f "$out/log-check.txt"
 # Le opzioni di prima: un EXO_SHOT_PLAIN_VIEW ereditato cambierebbe gli scatti.
 unset EXO_SHOT_PLAIN_VIEW
+# E con un mondo senza preset di colori: un EXO_SHOT_PRESET_FILE ereditato ce li metterebbe.
+unset EXO_SHOT_PRESET_FILE
 # E il server e il client di prima: un EXO_SHOT_SPAWN_ANIMALS ereditato farebbe nascere animali nel mondo, e un
 # EXO_SHOT_AIM_LOG la riga della mira nel log del client; con un EXO_SHOT_STEPS_ONLY direbbe OK senza avviare nulla.
 unset EXO_SHOT_SPAWN_ANIMALS EXO_SHOT_AIM_LOG EXO_SHOT_STEPS_ONLY
