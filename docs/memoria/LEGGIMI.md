@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 04:49 UTC)
+## Dove siamo (25/12, 06:12 UTC)
 
 **La 4p-3 "L'arte del pesante" è finita e sta su `main`** (`ee948df`, 25/12, 04:42 UTC; CI verde, corsa 51726383779, con i jar). L'ultima richiesta di lavoro del proprietario è del 24/12, 16:17 UTC: "Procedi e lavora fino al 70% di uso".
 
@@ -19,8 +19,9 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **I rami**: `m4p3-arte` va avanti di qualche commit di memoria e di grafo dopo l'unione; da lì nasce il ramo della parte dopo.
 - **Aspetta il proprietario, senza fermare niente** (25/12): con quale piano del servizio esterno è nato il modello da cui vengono l'elmo e altri dettagli del pesante (`mappa.md`, "Exoframe pesante"). Se era gratuito si cita la fonte nei crediti.
 - **Il passo dopo, già cominciato**: la 4b-2 "Verniciare" (design M4 §19.1 e §20), poi la 4e.
-  - La ricognizione gira dalle 04:05 UTC del 25/12 (cinque lettori, poi due verifiche: i fatti e il design), da un clone fermo a `a8d3322` (`<scratchpad>/m4b2/lettura`): regole, script e rapporti in `.superpowers/sdd/m4b2-preparazione/` (fuori da git).
-  - Poi: le decisioni in una sezione nuova del design M4, i rapporti ripuliti in `docs/superpowers/specs/ricognizioni/`, il piano in `docs/superpowers/plans/`, il ramo della parte da `m4p3-arte`. Gli script di lavoro si copiano da `<scratchpad>/registro-4p3-copia/modelli/`.
+  - La ricognizione è finita (25/12, 06:09 UTC: cinque letture e due verifiche, i fatti e il design), letta tutta da chi coordina: rapporti in `.superpowers/sdd/m4b2-preparazione/` (fuori da git), con le decisioni proposte V1-V48 e le righe del design da riscrivere in `design.md` §1 e §6. Si accettano tutte.
+  - In corso: le decisioni nel §21 nuovo del design M4 (e le righe vecchie corrette), i rapporti ripuliti in `docs/superpowers/specs/ricognizioni/2026-12-25-m4b2/`, un'anteprima sola per il proprietario (due disegni già approvati usati in un posto nuovo vogliono il suo sì: il velo sul predefinito spento e il tratteggio nella casella di uno slot che il preset non tocca), il piano in `docs/superpowers/plans/`, il ramo della parte da `m4p3-arte`. Gli script di lavoro si copiano da `<scratchpad>/registro-4p3-copia/modelli/`.
+  - Lo script del server dedicato sta solo nel blocco appunti (`registro-4p3-copia/modelli/`, e le sue prove in `registro-4p2-copia/task-9-prove/finti/`): il primo task della parte lo porta in `tools/server/`.
   - Nessun implementatore nuovo sopra circa 0,65 del contatore; ci si ferma vicino a 0,70.
 
 **La 4p-2 "Fabbricarlo, e la stazione" è finita e sta su `main`** (`465d185`, 24/12, 20:39 UTC; CI verde alle 20:45, corsa 51663288651, con i jar).
@@ -40,7 +41,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li hanno chiusi la 4p-2 e la 4p-3, salvo quelli per le parti dopo, che stanno in design del pesante §13 e §15.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md` e `m4p3-grafica-pesante.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04 e 0,60 alle 04:38 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
+- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38 e 0,62 alle 06:10 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
 
 ## I file
 
