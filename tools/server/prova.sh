@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prova ogni ramo di server.sh con un server finto (server_finto.py), senza Gradle e senza il gioco.
+# Prova ogni ramo di server.sh, e le uscite 1 e 2 di quattro.sh, con un server finto (server_finto.py), senza Gradle e
+# senza il gioco.
 #
 #   bash tools/server/prova.sh <cartella di lavoro, che non esiste>
 #
@@ -88,8 +89,13 @@ caso predefinito-cambiato 1.21.1-fabric 1 \
 caso pesante-cambiato 1.20.1-forge 1 "nuova, config-vecchie: KO: [^;]* non e' config-4p3.json$"
 caso config-avviso 1.20.1-forge 1 'vecchia, config-log: && vecchia, latest.log: check_log.py esce con 1&& vecchia, console.txt: check_log.py esce con 1&& telai, (config-log|latest.log|console.txt):'
 caso config-informa 1.21.1-fabric 1 'vecchia, config-log:&& telai, config-log:'
-caso config-riscritta 1.21.1-neoforge 1 'vecchia, config-file:&& telai, config-file:'
-caso config-temporaneo 1.21.1-neoforge 1 'vecchia, config-file: .*redstone_exoframes.json-123.tmp&& telai, config-file:'
+# il file di config cambiato, anche di un byte solo: il KO dice da quale. config-4b1.json e' di 1955 byte e
+# config-4p3.json di 2074, e il numero che il server finto cambia sta in tutti e due al byte 1658
+caso config-cambiata 1.20.1-forge 1 "vecchia, config-file: non e' piu' config-4b1.json: cambia dal byte 1658 \(1955 byte, prima 1955\);&& telai, config-file: non e' piu' config-4p3.json: cambia dal byte 1658 \(2074 byte, prima 2074\);"
+caso config-riscritta 1.21.1-neoforge 1 "vecchia, config-file: non e' piu' config-4b1.json: cambia dal byte 1956 \(1956 byte, prima 1955\);&& telai, config-file: non e' piu' config-4p3.json: cambia dal byte 2075 \(2075 byte, prima 2074\);"
+caso config-tronca 1.20.1-fabric 1 "vecchia, config-file: non e' piu' config-4b1.json: cambia dal byte 1955 \(1954 byte, prima 1955\);&& telai, config-file: non e' piu' config-4p3.json: cambia dal byte 2074 \(2073 byte, prima 2074\);"
+caso config-tolta 1.21.1-fabric 1 "vecchia, config-file: non c'e' piu';&& telai, config-file: non c'e' piu';"
+caso config-temporaneo 1.21.1-neoforge 1 "vecchia, config-file: e' ancora config-4b1.json; .*redstone_exoframes.json-123.tmp&& telai, config-file: e' ancora config-4p3.json;"
 # i log
 caso avviso-log 1.20.1-forge 1 'nuova, latest.log: check_log.py esce con 1'
 caso avviso-console 1.21.1-neoforge 1 'nuova, console.txt: check_log.py esce con 1'
@@ -132,6 +138,24 @@ if [[ -z "${SOLO:-}" || " $SOLO " == *" ancora "* ]]; then
     ancora "ancora, con un pezzo perso" pezzo-perso-dopo 1 "riletti-4, registro: KO: il record piazzato .*0001 e' cambiato" riletti-4
     rm "$c/versions/1.21.1-fabric/run/world/data/redstone_exoframes_frames.dat"
     ancora "ancora, su un mondo cambiato" "" 2 "non e' quello che lo script ha lasciato" ""
+fi
+
+# quattro.sh: una variante che fallisce non ferma quella dopo, e l'uscita e' 1 anche se l'ultima va bene; senza la
+# cartella delle prove, o con una che non si crea, 2
+if [[ -z "${SOLO:-}" || " $SOLO " == *" quattro "* ]]; then
+    finto quattro
+    quattro() { EXO_SERVER_ROOT=$c bash "$qui/quattro.sh" "$@" >"$c/uscita.txt" 2>&1; }
+    quattro "$c/prove" 1.19.2-forge 1.21.1-fabric
+    e=$?
+    grep -q ' server 1.19.2-forge esce 2 in ' "$c/prove/server.txt" || e="$e, e la prima variante non esce con 2"
+    grep -q ' server 1.21.1-fabric esce 0 in .*: OK 1.21.1-fabric: ' "$c/prove/server.txt" \
+        || e="$e, e quella dopo non va bene"
+    giudica "quattro.sh, una variante che fallisce e poi una buona" "$e" 1 ""
+    quattro
+    giudica "quattro.sh senza la cartella delle prove" "$?" 2 "bash tools/server/quattro.sh"
+    touch "$c/file"
+    quattro "$c/file/prove" 1.21.1-fabric
+    giudica "quattro.sh, la cartella delle prove che non si crea" "$?" 2 "non riesco a creare $c/file/prove"
 fi
 
 if [ -n "${SOLO:-}" ]; then

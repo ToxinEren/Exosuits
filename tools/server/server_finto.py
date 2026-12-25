@@ -74,6 +74,15 @@ else:
     if difetto == "config-riscritta":
         with open(CONFIG, "a", encoding="utf-8") as f:
             f.write("\n")
+    if difetto == "config-cambiata":
+        with open(CONFIG, encoding="utf-8") as f:
+            testo = f.read()
+        with open(CONFIG, "w", encoding="utf-8") as f:
+            f.write(testo.replace('"exitHoldSeconds": 1', '"exitHoldSeconds": 2'))
+    if difetto == "config-tronca":
+        os.truncate(CONFIG, os.path.getsize(CONFIG) - 1)
+    if difetto == "config-tolta":
+        os.remove(CONFIG)
     if difetto == "config-temporaneo":
         open("config/redstone_exoframes.json-123.tmp", "w").close()
 

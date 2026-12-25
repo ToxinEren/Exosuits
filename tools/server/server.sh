@@ -236,6 +236,16 @@ ferma() {
     fi
 }
 
+# stato_config <file di config di prima>: che ne e' stato di quel file, e da quale byte cambia. Se uno dei due file e'
+# solo l'inizio dell'altro cmp -l non elenca nulla, e il primo byte diverso e' quello dopo la fine del piu' corto.
+stato_config() {
+    local byte ora prima
+    if cmp -s "$conf" "$qui/$1"; then echo "e' ancora $1"; return; fi
+    if [ ! -e "$conf" ]; then echo "non c'e' piu'"; return; fi
+    ora=$(stat -c %s "$conf") prima=$(stat -c %s "$qui/$1")
+    byte=$(cmp -l "$conf" "$qui/$1" 2>/dev/null | awk '{ print $1; exit }')
+    echo "non e' piu' $1: cambia dal byte ${byte:-$(((ora < prima ? ora : prima) + 1))} ($ora byte, prima $prima)"
+}
 # controlla [config-4b1.json|config-4p3.json]: i controlli di ogni avvio, a server fermo: i log e, se il server e'
 # partito con un file di config di prima, che quel file sia ancora quello
 controlla() {
@@ -268,8 +278,7 @@ controlla() {
         ok config-file "e' ancora $1, byte per byte, e nessun altro file del mod accanto"
     else
         cp "$conf" "$A/config-dopo.json" 2>/dev/null
-        n=$(cmp "$conf" "$qui/$1" 2>&1) && n="e' ancora $1"
-        ko config-file "$n; altri file del mod accanto: ${altri:-nessuno}"
+        ko config-file "$(stato_config "$1"); altri file del mod accanto: ${altri:-nessuno}"
     fi
 }
 fine() {
