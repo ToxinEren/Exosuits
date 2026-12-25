@@ -67,14 +67,15 @@ final class StationPaintPanel {
     /**
      * Le righe del suggerimento del bersaglio sotto il mouse ({@code hover}, null se non c'e'): quella di "Secondary"
      * spento per le gambe. La tavolozza e il predefinito non ne hanno: coprirebbe la tuta che sta cambiando colore, e
-     * il nome e il costo stanno nella riga dei costi (design M4 §21.4, punto 9).
+     * il nome e il costo stanno nella riga dei costi (design M4 §21.4, punto 9). Quelle dei preset le fa
+     * {@link StationPresetPanel#tooltip}.
      */
     List<Component> tooltip(StationView view, PaintRegion chosen, StationTarget hover) {
-        if (hover == null) {
+        if (hover == null || hover.widget() != Widget.REGION) {
             return List.of();
         }
         return StationPaintRules.tooltip(view, chosen, hover).stream()
-                .map(line -> StationScreen.text(line.key(), line.args())).toList();
+                .<Component>map(line -> StationScreen.text(line.key(), line.args())).toList();
     }
 
     /** Il pulsante di una regione nel suo stato, con l'etichetta come quella di "Ripara". */
@@ -114,13 +115,15 @@ final class StationPaintPanel {
 
     /**
      * Il rettangolo riempito di quel colore, RGB senza alfa. Il riempimento va subito allo schermo, quindi i disegni
-     * che vengono dopo gli stanno sopra; spegne la fusione, e il disegno dopo la riaccende da se'.
+     * che vengono dopo gli stanno sopra; spegne la fusione, e il disegno dopo la riaccende da se'. Lo usano anche le
+     * caselle dei preset ({@link StationPresetPanel}).
      */
-    private static void fill(GuiGraphics graphics, int left, int top, Rect r, int rgb) {
+    static void fill(GuiGraphics graphics, int left, int top, Rect r, int rgb) {
         graphics.fill(left + r.x0(), top + r.y0(), left + r.x1(), top + r.y1(), OPAQUE | rgb);
     }
 
-    private static void blit(GuiGraphics graphics, int left, int top, Sprite sprite, Rect r) {
+    /** Un disegno della texture con l'angolo in quello del riquadro. */
+    static void blit(GuiGraphics graphics, int left, int top, Sprite sprite, Rect r) {
         StationScreen.TEXTURE.blit(graphics, sprite, left + r.x0(), top + r.y0());
     }
 }

@@ -34,11 +34,10 @@ class GuiMapTest {
     private static final String MAP = "tools/art/gui_map.json";
 
     /**
-     * Cio' che lo sfondo cuoce e la schermata non disegna ancora: il pannello dei preset e le prime due righe dei
-     * preset (con la scanalatura sotto). Chi disegna uno di questi lo sposta in {@link #matched()}, come la tavolozza e
-     * il predefinito, che lo sfondo chiude insieme in una vaschetta (design M4 §21.4).
+     * Cio' che lo sfondo cuoce e la schermata non disegna ancora: nulla. Un rettangolo nuovo della mappa sta qui
+     * finche' la schermata non lo disegna, poi passa in {@link #matched()}.
      */
-    private static final List<String> BACKGROUND_ONLY = List.of("pannello.preset", "preset.0", "preset.1");
+    private static final List<String> BACKGROUND_ONLY = List.of();
 
     @Test
     void spriteNamesAndPlacesMatchTheArtGenerator() throws IOException {
@@ -101,8 +100,18 @@ class GuiMapTest {
         matched.put("anteprima.ritaglio", StationLayout.PREVIEW_CLIP);
         matched.put("inventario", StationLayout.INVENTORY);
         matched.put("barra", StationLayout.HOTBAR);
+        matched.put("pannello.preset", StationLayout.PRESETS_PANEL);
+        // le prime due righe dei preset, con la scanalatura sotto; la terza non ne ha, e lo sfondo non la cuoce
+        matched.put("preset.0", presetRow(0));
+        matched.put("preset.1", presetRow(1));
         matched.put("riga.costi", StationLayout.COST_ROW);
         return matched;
+    }
+
+    /** La riga di un preset: dal suo numero alla fine di "salva", alta quanto i pulsanti. */
+    private static StationLayout.Rect presetRow(int preset) {
+        StationLayout.Rect save = StationLayout.presetSave(preset);
+        return new StationLayout.Rect(StationLayout.presetNumber(preset).x0(), save.y0(), save.x1(), save.y1());
     }
 
     /**

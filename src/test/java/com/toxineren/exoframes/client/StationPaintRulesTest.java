@@ -14,11 +14,15 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.station.ColorPreset;
+import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.PaintPlan;
 import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.StationView;
+import com.toxineren.exoframes.core.station.StationView.PaintInfo;
 import com.toxineren.exoframes.core.station.StationView.PieceInfo;
+import com.toxineren.exoframes.station.StationTexts;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -38,7 +42,8 @@ import org.junit.jupiter.api.Test;
  * Le regole della vernice nella schermata della stazione (design M4 §21.4), senza il gioco: i numeri dei clic e quando
  * un clic non manda nulla, la regione che torna a Primary dove il secondario non c'e', il velo delle tinte, la tuta con
  * il colore in prova, che resta quella vera con altri colori, le righe dei costi, con i loro testi inglesi, e quanto
- * sono larghe. Le tinte delle prove sono il lime sul primario e il blu sul secondario.
+ * sono larghe; dei tre preset i numeri di "applica" e di "salva", la tuta in prova, i colori della striscia, le righe
+ * dei costi e i suggerimenti. Le tinte delle prove sono il lime sul primario e il blu sul secondario.
  */
 class StationPaintRulesTest {
     private static final PaintRegion PRIMARY = PaintRegion.PRIMARY;
@@ -69,6 +74,9 @@ class StationPaintRulesTest {
     private static final StationTarget TIER_COLOUR = new StationTarget(Widget.TIER_COLOUR, 0);
     private static final StationTarget REPAIR = new StationTarget(Widget.REPAIR, 0);
     private static final StationTarget REPAIR_ALL = new StationTarget(Widget.REPAIR_ALL, 0);
+
+    /** Un preset con il lime e il blu in tutti e sei gli slot. */
+    private static final ColorPreset LIME_AND_BLUE = preset(LIME, BLUE);
 
     /** Una pila di ogni tinta. */
     private static final List<Integer> PLENTY = Collections.nCopies(16, 64);
@@ -157,7 +165,7 @@ class StationPaintRulesTest {
         // le regioni cambiano solo la schermata; i numeri dei widget di prima non li dicono queste regole
         StationView view = view(STANDARD, six(piece(NO_DYE, NO_DYE)), HELMET);
         for (Widget widget : Widget.values()) {
-            if (widget != Widget.DYE && widget != Widget.TIER_COLOUR) {
+            if (!List.of(Widget.DYE, Widget.TIER_COLOUR, Widget.APPLY, Widget.SAVE).contains(widget)) {
                 StationTarget target = new StationTarget(widget, 0);
                 assertEquals(OptionalInt.empty(), StationPaintRules.button(view, PRIMARY, target), target.toString());
                 assertEquals(Map.of(), StationPaintRules.plan(view, PRIMARY, target).after(), target.toString());
@@ -318,7 +326,7 @@ class StationPaintRulesTest {
         }
     }
 
-    /** La tabella di design M4 §21.4, punto 8, senza i preset, con i testi inglesi. */
+    /** La tabella di design M4 §21.4, punto 8, con i testi inglesi; "applica" ha la sua prova, piu' sotto. */
     @Test
     void costLinesFollowTheTable() {
         Map<PieceSlot, PieceInfo> helmet = Map.of(PieceSlot.HELMET, piece(UNPAINTED, UNPAINTED));
@@ -408,10 +416,15 @@ class StationPaintRulesTest {
         // sei pezzi da 64 punti, uno per unita': anche "Max" costa 384
         PieceInfo slow = new PieceInfo(Tier.SCRAP, 0, 64, UNPAINTED, UNPAINTED, 1);
         lines.add(StationPaintRules.repairCost(repairView(six(slow), ALL, false, 2368), REPAIR_ALL).orElseThrow());
+        // un preset sul pesante, dodici regioni da 64 tinte
+        for (int count : new int[] {768, 0}) {
+            lines.addAll(StationPaintRules.costLines(presetView(HEAVY, six, ALL, false, 64, have(LIME_DYE, count),
+                    preset(LIME, LIME)), PRIMARY, apply(0)));
+        }
         List<String> texts = lines.stream().map(StationPaintRulesTest::english).toList();
         assertTrue(texts.containsAll(List.of("Light Gray Dye", "Light Blue Dye", "Cost: 384, you have 2368",
-                "Cost: 384, you have 383", "Free in creative", "Free", "Tier color", "Nothing to change")),
-                texts.toString());
+                "Cost: 384, you have 383", "Free in creative", "Free", "Tier color", "Nothing to change", "Preset 1",
+                "Dyes: 768", "Dyes: 768, you lack 768")), texts.toString());
         for (String text : texts) {
             assertTrue(width(text) <= 126, text + " is " + width(text) + " pixels wide");
             assertEquals(text, StationLayout.fitLine(text, StationLayout.COST_WIDTH, StationPaintRulesTest::width));
@@ -437,6 +450,255 @@ class StationPaintRulesTest {
         assertEquals(215, StationLayout.COST_TOP_COST);
     }
 
+    /**
+     * "Applica" manda 96 + il preset e "salva" 100 + il preset, qualunque sia la scelta del telaio; spenti non mandano
+     * nulla (design M4 §21.4, punti 4 e 6).
+     */
+    @Test
+    void presetClicksFollowTheTable() {
+        Map<PieceSlot, PieceInfo> six = six(piece(UNPAINTED, UNPAINTED));
+        for (FrameBuild build : FrameBuild.values()) {
+            for (int selection = 0; selection <= ALL; selection++) {
+                StationView view = presetView(build, six, selection, false, 1, PLENTY, LIME_AND_BLUE, LIME_AND_BLUE,
+                        LIME_AND_BLUE);
+                for (int preset = 0; preset < 3; preset++) {
+                    for (PaintRegion chosen : PaintRegion.values()) {
+                        String what = "preset " + preset + ", " + chosen + ", selection " + selection + " on " + build;
+                        assertEquals(OptionalInt.of(96 + preset),
+                                StationPaintRules.button(view, chosen, apply(preset)), "apply " + what);
+                        assertEquals(OptionalInt.of(100 + preset),
+                                StationPaintRules.button(view, chosen, save(preset)), "save " + what);
+                    }
+                }
+            }
+        }
+        // ogni "applica" guarda il suo preset; "salva" non guarda che cosa c'e' gia'
+        StationView onlySecond = presetView(STANDARD, six, HELMET, false, 1, PLENTY, ColorPreset.EMPTY, LIME_AND_BLUE);
+        assertEquals(List.of(OptionalInt.empty(), OptionalInt.of(97), OptionalInt.empty()), List.of(
+                StationPaintRules.button(onlySecond, PRIMARY, apply(0)),
+                StationPaintRules.button(onlySecond, PRIMARY, apply(1)),
+                StationPaintRules.button(onlySecond, PRIMARY, apply(2))));
+        assertEquals(OptionalInt.of(102), StationPaintRules.button(onlySecond, PRIMARY, save(2)));
+
+        // le tinte: sul telaio di oggi il preset ne vuole sei lime e quattro blu, tutte o niente
+        List<Integer> enough = have(LIME_DYE, 6, BLUE_DYE, 4);
+        List<Integer> oneShort = have(LIME_DYE, 6, BLUE_DYE, 3);
+        assertPresetClicks(true, true, "enough dyes", presetView(STANDARD, six, CELL, false, 1, enough,
+                LIME_AND_BLUE));
+        assertPresetClicks(false, true, "a dye short", presetView(STANDARD, six, CELL, false, 1, oneShort,
+                LIME_AND_BLUE));
+        assertPresetClicks(true, true, "a dye short in creative", presetView(STANDARD, six, CELL, true, 1, oneShort,
+                LIME_AND_BLUE));
+        assertPresetClicks(true, true, "no dyes at cost 0", presetView(STANDARD, six, CELL, false, 0, have(),
+                LIME_AND_BLUE));
+        // un colore che nessuna tinta fa: solo in creativa, qualunque sia il costo
+        for (int cost : new int[] {0, 1}) {
+            ColorPreset noDye = preset(LIME, NO_DYE);
+            assertPresetClicks(false, true, "a color no dye makes at cost " + cost,
+                    presetView(STANDARD, six, ALL, false, cost, PLENTY, noDye));
+            assertPresetClicks(true, true, "a color no dye makes in creative at cost " + cost,
+                    presetView(STANDARD, six, ALL, true, cost, PLENTY, noDye));
+        }
+        // spenti anche in creativa: il preset vuoto, i colori che ci sono gia', un telaio senza pezzi, la sola lettura
+        for (boolean free : new boolean[] {false, true}) {
+            assertPresetClicks(false, true, "an empty preset, free " + free,
+                    presetView(STANDARD, six, ALL, free, 1, PLENTY));
+            assertPresetClicks(false, true, "the colours of the frame, free " + free,
+                    presetView(STANDARD, six(piece(LIME, BLUE)), ALL, free, 1, PLENTY, LIME_AND_BLUE));
+            assertPresetClicks(false, false, "a frame without pieces, free " + free,
+                    presetView(STANDARD, Map.of(), HELMET, free, 1, PLENTY, LIME_AND_BLUE));
+            assertPresetClicks(false, false, "read-only presets, free " + free,
+                    readOnly(presetView(STANDARD, six, ALL, free, 1, PLENTY, LIME_AND_BLUE)));
+        }
+    }
+
+    /** "Applica" e "salva" del preset 1 mandano 96 e 100, o sono spenti e non mandano nulla. */
+    private static void assertPresetClicks(boolean applyOn, boolean saveOn, String what, StationView view) {
+        assertEquals(applyOn ? OptionalInt.of(96) : OptionalInt.empty(),
+                StationPaintRules.button(view, PRIMARY, apply(0)), "apply with " + what);
+        assertEquals(saveOn ? OptionalInt.of(100) : OptionalInt.empty(),
+                StationPaintRules.button(view, PRIMARY, save(0)), "save with " + what);
+    }
+
+    /**
+     * Con il mouse su "applica" la tuta ha i colori del preset nei soli pezzi montati, qualunque sia la scelta e anche
+     * se non si puo' pagare: i pezzi che mancano non compaiono, uno slot che il preset non ha resta com'e', e il
+     * secondario di una gamba cambia solo sul pesante (design M4 §21.4, punto 7). La striscia mostra invece cio' che e'
+     * salvato, uguale sui due telai (punto 5).
+     */
+    @Test
+    void trialOfAPresetSkipsAbsentPieces() {
+        Map<PieceSlot, Colors> saved = new EnumMap<>(PieceSlot.class);
+        saved.put(PieceSlot.HELMET, new Colors(LIME, BLUE));
+        saved.put(PieceSlot.TORSO, new Colors(UNPAINTED, BLUE));
+        saved.put(PieceSlot.LEFT_LEG, new Colors(LIME, BLUE));
+        saved.put(PieceSlot.RIGHT_LEG, new Colors(NO_DYE, UNPAINTED));
+        Map<PieceSlot, PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
+        pieces.put(PieceSlot.HELMET, new PieceInfo(Tier.SCRAP, 60, 180, UNPAINTED, UNPAINTED));
+        pieces.put(PieceSlot.TORSO, new PieceInfo(Tier.INDUSTRIAL, 240, 240, LIME, LIME));
+        pieces.put(PieceSlot.LEFT_ARM, new PieceInfo(Tier.SCRAP, 0, 180, LIME, LIME));
+        pieces.put(PieceSlot.LEFT_LEG, piece(NO_DYE, NO_DYE));
+
+        OptionalInt none = OptionalInt.empty();
+        List<OptionalInt> strip = List.of(OptionalInt.of(LIME), OptionalInt.of(BLUE), OptionalInt.of(SCRAP_PRIMARY),
+                OptionalInt.of(BLUE), none, none, none, none, OptionalInt.of(LIME), OptionalInt.of(BLUE),
+                OptionalInt.of(NO_DYE), OptionalInt.of(SCRAP_SECONDARY));
+        for (FrameBuild build : FrameBuild.values()) {
+            Map<PieceSlot, SuitView.PieceView> trial = Map.of(
+                    PieceSlot.HELMET, new SuitView.PieceView(1, LIME, BLUE),
+                    PieceSlot.TORSO, new SuitView.PieceView(0, SCRAP_PRIMARY, BLUE),
+                    PieceSlot.LEFT_LEG, new SuitView.PieceView(0, LIME, build == HEAVY ? BLUE : NO_DYE));
+            for (int selection = 0; selection <= ALL; selection++) {
+                StationView view = presetView(build, pieces, selection, false, 1, have(), new ColorPreset(saved));
+                String what = "selection " + selection + " on " + build;
+                assertEquals(trial, changed(view, PRIMARY, apply(0)), what);
+                PaintPlan plan = StationPaintRules.plan(view, PRIMARY, apply(0));
+                assertEquals(StationLayout.suitView(paid(view, plan)),
+                        StationPaintRules.trial(StationLayout.suitView(view), view, plan), "after paying, " + what);
+                assertEquals(strip, StationPaintRules.presetBoxes(view, 0), "the strip, " + what);
+                // un preset vuoto non ha caselle, e ne' lui ne' "salva" mettono un colore in prova
+                assertEquals(List.of(), StationPaintRules.presetBoxes(view, 1), what);
+                assertEquals(Map.of(), changed(view, PRIMARY, apply(1)), what);
+                assertEquals(Map.of(), changed(view, PRIMARY, save(0)), what);
+                assertEquals(Map.of(), changed(readOnly(view), PRIMARY, apply(0)), "read-only, " + what);
+            }
+        }
+        // anche un colore che nessuna tinta fa, che il clic rifiuta
+        StationView refused = presetView(STANDARD, Map.of(PieceSlot.HELMET, piece(LIME, LIME)), ALL, false, 1, PLENTY,
+                preset(NO_DYE, NO_DYE));
+        assertEquals(Map.of(PieceSlot.HELMET, new SuitView.PieceView(0, NO_DYE, NO_DYE)),
+                changed(refused, PRIMARY, apply(0)));
+        // un colore del livello nella striscia: del pezzo montato in quello slot, o del Rottame se e' vuoto
+        StationView view = view(STANDARD, pieces, ALL);
+        assertEquals(Tier.INDUSTRIAL, StationPaintRules.presetTier(view, PieceSlot.TORSO));
+        assertEquals(Tier.SCRAP, StationPaintRules.presetTier(view, PieceSlot.RIGHT_LEG));
+    }
+
+    /**
+     * Le righe dei costi e i suggerimenti di "applica" e di "salva" (design M4 §21.4, punti 6 e 8), con i testi
+     * inglesi: vale la prima riga della tabella che fa al caso.
+     */
+    @Test
+    void presetLinesAndTooltipsFollowTheTable() {
+        Map<PieceSlot, PieceInfo> six = six(piece(UNPAINTED, UNPAINTED));
+        List<String> nothing = List.of();
+        List<String> noChange = List.of("Preset 1", "Nothing to change");
+        List<String> title = List.of("Apply preset 1");
+
+        // le tinte che vuole, una riga per tinta nell'ordine della tavolozza; quelle che mancano in rosso, e quante
+        assertApply(List.of("Preset 1", "Dyes: 10"), List.of("Apply preset 1", "6 × Lime Dye", "4 × Blue Dye"),
+                presetView(STANDARD, six, HELMET, false, 1, have(LIME_DYE, 6, BLUE_DYE, 4), LIME_AND_BLUE));
+        assertApply(List.of("Preset 1", "Dyes: 10, you lack 2 (red)"),
+                List.of("Apply preset 1", "6 × Lime Dye", "4 × Blue Dye (red)"),
+                presetView(STANDARD, six, HELMET, false, 1, have(LIME_DYE, 64, BLUE_DYE, 2), LIME_AND_BLUE));
+        assertApply(List.of("Preset 1", "Dyes: 24, you lack 15 (red)"),
+                List.of("Apply preset 1", "12 × Lime Dye (red)", "12 × Blue Dye (red)"),
+                presetView(HEAVY, six, HELMET, false, 2, have(LIME_DYE, 2, BLUE_DYE, 7), LIME_AND_BLUE));
+        // dodici tinte diverse, una per regione del pesante: dodici righe sotto il titolo
+        Map<PieceSlot, Colors> twelve = new EnumMap<>(PieceSlot.class);
+        List<String> rows = new ArrayList<>(title);
+        for (PieceSlot slot : PieceSlot.values()) {
+            twelve.put(slot, new Colors(DyePalette.rgb(2 * slot.ordinal()), DyePalette.rgb(2 * slot.ordinal() + 1)));
+            rows.add("1 × " + text(DyePalette.nameKey(2 * slot.ordinal())));
+            rows.add("1 × " + text(DyePalette.nameKey(2 * slot.ordinal() + 1)));
+        }
+        assertEquals(13, rows.size());
+        assertApply(List.of("Preset 1", "Dyes: 12"), rows,
+                presetView(HEAVY, six, ALL, false, 1, PLENTY, new ColorPreset(twelve)));
+
+        // nessuna tinta da pagare: solo colori del livello, o il costo a 0, che vince sulla creativa; poi la creativa
+        for (boolean free : new boolean[] {false, true}) {
+            assertApply(List.of("Preset 1", "Free"), title, presetView(STANDARD, six(piece(LIME, BLUE)), ALL, free, 1,
+                    have(), preset(UNPAINTED, UNPAINTED)));
+            assertApply(List.of("Preset 1", "Free"), title, presetView(STANDARD, six, ALL, free, 0, have(),
+                    LIME_AND_BLUE));
+        }
+        assertApply(List.of("Preset 1", "Free in creative"), title, presetView(STANDARD, six, ALL, true, 1, have(),
+                LIME_AND_BLUE));
+
+        // un colore che nessuna tinta fa, anche se altre tinte mancano; in creativa si applica, e non e' un colore del
+        // livello: "Free" solo con il costo a 0
+        ColorPreset noDye = preset(NO_DYE, NO_DYE);
+        for (ColorPreset refused : List.of(noDye, preset(LIME, NO_DYE))) {
+            for (int cost : new int[] {0, 1}) {
+                assertApply(nothing, List.of("The preset has a color no dye makes"),
+                        presetView(STANDARD, six, ALL, false, cost, have(), refused));
+            }
+        }
+        assertApply(List.of("Preset 1", "Free in creative"), title, presetView(STANDARD, six, ALL, true, 1, have(),
+                noDye));
+        assertApply(List.of("Preset 1", "Free"), title, presetView(STANDARD, six, ALL, true, 0, have(), noDye));
+
+        for (boolean free : new boolean[] {false, true}) {
+            for (int cost : new int[] {0, 1}) {
+                // i colori che ci sono gia', anche uno che nessuna tinta fa
+                assertApply(noChange, List.of("Nothing to change"), presetView(STANDARD, six(piece(LIME, BLUE)), ALL,
+                        free, cost, have(), LIME_AND_BLUE));
+                assertApply(noChange, List.of("Nothing to change"), presetView(STANDARD, six(piece(NO_DYE, NO_DYE)),
+                        ALL, free, cost, have(), noDye));
+                // un telaio senza pezzi, che si apre con l'elmo vuoto scelto
+                StationView bare = presetView(HEAVY, Map.of(), HELMET, free, cost, PLENTY, LIME_AND_BLUE);
+                assertApply(noChange, List.of("Nothing to change"), bare);
+                assertSave(List.of("No pieces to save"), bare, 0);
+                // un preset vuoto, con il suo numero, vince su un telaio senza pezzi
+                assertEquals(List.of("Preset 3 is empty"), shown(StationPaintRules.tooltip(bare, PRIMARY, apply(2))));
+                assertEquals(nothing, shown(StationPaintRules.costLines(bare, PRIMARY, apply(2))));
+                assertApply(nothing, List.of("Preset 1 is empty"), presetView(STANDARD, six, ALL, free, cost, PLENTY));
+                // la sola lettura vince su tutto; il server manda allora tre preset vuoti
+                for (StationView view : List.of(bare, presetView(STANDARD, six, ALL, free, cost, PLENTY),
+                        presetView(STANDARD, six, ALL, free, cost, PLENTY, LIME_AND_BLUE))) {
+                    assertApply(nothing, List.of("Presets are read-only on this server"), readOnly(view));
+                    assertSave(List.of("Presets are read-only on this server"), readOnly(view), 0);
+                }
+            }
+            // "salva" acceso, con o senza tinte: su un preset vuoto e su uno pieno, anche con gli stessi colori
+            StationView view = presetView(STANDARD, six(piece(LIME, BLUE)), CELL, free, 1, have(), LIME_AND_BLUE);
+            assertSave(List.of("Save the frame's colors to preset 1", "Replaces its colors"), view, 0);
+            assertSave(List.of("Save the frame's colors to preset 2"), view, 1);
+        }
+
+        // la scelta non conta: con la cella le stesse righe, mentre per una tinta non ce n'e' nessuna
+        StationView helmet = presetView(STANDARD, six, HELMET, false, 1, have(LIME_DYE, 5), LIME_AND_BLUE);
+        StationView cell = helmet.withSelection(CELL);
+        assertEquals(StationPaintRules.costLines(helmet, PRIMARY, apply(0)),
+                StationPaintRules.costLines(cell, SECONDARY, apply(0)));
+        assertEquals(StationPaintRules.tooltip(helmet, PRIMARY, apply(0)),
+                StationPaintRules.tooltip(cell, SECONDARY, apply(0)));
+        assertApply(List.of("Preset 1", "Dyes: 10, you lack 5 (red)"),
+                List.of("Apply preset 1", "6 × Lime Dye (red)", "4 × Blue Dye (red)"), cell);
+        assertEquals(nothing, shown(StationPaintRules.costLines(cell, PRIMARY, dye(LIME_DYE))));
+
+        // le scritte delle righe stanno nel loro posto
+        assertEquals("Presets", text(StationTexts.PRESETS));
+        assertTrue(width("Presets") <= StationLayout.PRESETS_LABEL.width(), "Presets is " + width("Presets"));
+        assertEquals("empty", text(StationTexts.PRESET_EMPTY));
+        assertTrue(width("empty") <= StationLayout.presetEmptyLabel(2).width(), "empty is " + width("empty"));
+        assertTrue(width("3") <= StationLayout.presetNumber(2).width(), "3 is " + width("3"));
+    }
+
+    /** "Applica" sul preset 1 ha quelle righe dei costi e quel suggerimento; " (red)" chiude una riga in rosso. */
+    private static void assertApply(List<String> cost, List<String> tooltip, StationView view) {
+        assertEquals(cost, shown(StationPaintRules.costLines(view, PRIMARY, apply(0))), "cost lines " + brief(view));
+        assertEquals(tooltip, shown(StationPaintRules.tooltip(view, PRIMARY, apply(0))), "tooltip " + brief(view));
+    }
+
+    /** "Salva" su quel preset ha quel suggerimento e nessuna riga dei costi. */
+    private static void assertSave(List<String> tooltip, StationView view, int preset) {
+        assertEquals(tooltip, shown(StationPaintRules.tooltip(view, PRIMARY, save(preset))), "tooltip " + brief(view));
+        assertEquals(List.of(), shown(StationPaintRules.costLines(view, PRIMARY, save(preset))), "cost " + brief(view));
+    }
+
+    /** Di quale vista parla un messaggio, in breve. */
+    private static String brief(StationView view) {
+        return "with " + view.pieces().size() + " pieces on " + view.build() + ", selection " + view.selection()
+                + ", free " + view.free() + ", " + view.paint().presetDyesPerRegion() + " dyes per region";
+    }
+
+    /** Le righe in inglese, con " (red)" in fondo a quelle in rosso. */
+    private static List<String> shown(List<Line> lines) {
+        return lines.stream().map(line -> english(line) + (line.missing() ? " (red)" : "")).toList();
+    }
+
     /** I sedici numeri della tavolozza e il predefinito: tutto cio' che dipinge. */
     private static List<StationTarget> paintTargets() {
         List<StationTarget> targets = new ArrayList<>();
@@ -453,6 +715,23 @@ class StationPaintRulesTest {
 
     private static StationTarget region(PaintRegion region) {
         return new StationTarget(Widget.REGION, region.ordinal());
+    }
+
+    private static StationTarget apply(int preset) {
+        return new StationTarget(Widget.APPLY, preset);
+    }
+
+    private static StationTarget save(int preset) {
+        return new StationTarget(Widget.SAVE, preset);
+    }
+
+    /** Un preset con quei due colori in tutti e sei gli slot. */
+    private static ColorPreset preset(int primary, int secondary) {
+        Map<PieceSlot, Colors> slots = new EnumMap<>(PieceSlot.class);
+        for (PieceSlot slot : PieceSlot.values()) {
+            slots.put(slot, new Colors(primary, secondary));
+        }
+        return new ColorPreset(slots);
     }
 
     /** Un pezzo Rottame intero con quei due colori. */
@@ -484,8 +763,8 @@ class StationPaintRulesTest {
     }
 
     /** I dati della vernice: il costo di un preset, 9, non e' mai quello di una tinta. */
-    private static StationView.PaintInfo paint(int dyesPerRegion, List<Integer> dyes) {
-        return new StationView.PaintInfo(dyes, dyesPerRegion, 9, StationView.PaintInfo.NONE.presets(), false);
+    private static PaintInfo paint(int dyesPerRegion, List<Integer> dyes) {
+        return new PaintInfo(dyes, dyesPerRegion, 9, PaintInfo.NONE.presets(), false);
     }
 
     /** La vista di chi ha una pila di ogni tinta e ne paga una per regione. */
@@ -498,6 +777,27 @@ class StationPaintRulesTest {
             int dyesPerRegion, List<Integer> dyes) {
         return new StationView(pieces, Optional.empty(), false, false, false, false, selection, false, free, "", 0,
                 Optional.empty(), build).withPaint(paint(dyesPerRegion, dyes));
+    }
+
+    /**
+     * La vista di chi ha quei preset, vuoti quelli non dati, dove una loro regione che cambia vuole
+     * {@code dyesPerRegion} tinte; il costo di una tinta della tavolozza, 9, non e' mai quello.
+     */
+    private static StationView presetView(FrameBuild build, Map<PieceSlot, PieceInfo> pieces, int selection,
+            boolean free, int dyesPerRegion, List<Integer> dyes, ColorPreset... presets) {
+        List<ColorPreset> three = new ArrayList<>(PaintInfo.NONE.presets());
+        for (int preset = 0; preset < presets.length; preset++) {
+            three.set(preset, presets[preset]);
+        }
+        return view(build, pieces, selection, free, 9, dyes)
+                .withPaint(new PaintInfo(dyes, 9, dyesPerRegion, three, false));
+    }
+
+    /** La stessa vista con i preset in sola lettura. */
+    private static StationView readOnly(StationView view) {
+        PaintInfo paint = view.paint();
+        return view.withPaint(new PaintInfo(paint.dyes(), paint.dyesPerRegion(), paint.presetDyesPerRegion(),
+                paint.presets(), true));
     }
 
     /** Una vista con i dati della riparazione: il lingotto di ferro, e quanti ne ha il giocatore. */

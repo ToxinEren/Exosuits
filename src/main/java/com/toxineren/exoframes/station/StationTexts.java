@@ -61,7 +61,7 @@ public final class StationTexts {
     public static final String REPAIR_REACH = GUI + "station.repair_reach";
     /**
      * Un numero davanti a un nome, con il segno per in mezzo, che sta solo nel file di lingua (design M4 §21.8): il
-     * costo nel suggerimento di "Ripara" e di "Tutto" con un pezzo scelto.
+     * costo nel suggerimento di "Ripara" e di "Tutto" con un pezzo scelto, e una tinta in quello di "applica".
      */
     public static final String AMOUNT = GUI + "station.amount";
     /** La seconda riga del suggerimento con tutti i pezzi scelti: le unita' e il nome del materiale. */
@@ -89,6 +89,28 @@ public final class StationTexts {
     public static final String NO_COST = GUI + "station.no_cost";
     /** Al posto del costo, quando il clic non cambierebbe nulla. */
     public static final String NO_CHANGE = GUI + "station.no_change";
+    /** Che cosa costa un preset, nella riga dei costi: le tinte che vuole, sommate (design M4 §21.4, punto 8). */
+    public static final String DYES = GUI + "station.dyes";
+    /** Lo stesso, quando le tinte non bastano: quante ne vuole e quante ne mancano in tutto. */
+    public static final String DYES_LACK = GUI + "station.dyes_lack";
+    /** Il nome di un preset, con il suo numero da 1 a 3, nella riga dei costi. */
+    public static final String PRESET = GUI + "station.preset";
+    /** L'etichetta sopra le tre righe dei preset (design M4 §21.4, punto 5). */
+    public static final String PRESETS = GUI + "station.presets";
+    /** Al posto dei colori, nella riga di un preset vuoto. */
+    public static final String PRESET_EMPTY = GUI + "station.preset_empty";
+    /** Il titolo del suggerimento di "applica", con il numero del preset (design M4 §21.4, punto 6). */
+    public static final String PRESET_APPLY = GUI + "station.preset_apply";
+    /** Il suggerimento di "applica" spento perche' quel preset e' vuoto. */
+    public static final String PRESET_NONE = GUI + "station.preset_none";
+    /** Il suggerimento di "salva", con il numero del preset. */
+    public static final String PRESET_SAVE = GUI + "station.preset_save";
+    /** La seconda riga del suggerimento di "salva" su un preset pieno: i colori di prima si perdono. */
+    public static final String PRESET_REPLACES = GUI + "station.preset_replaces";
+    /** Il suggerimento di "salva" spento perche' il telaio non ha pezzi. */
+    public static final String NOTHING_TO_SAVE = GUI + "station.nothing_to_save";
+    /** Il suggerimento di "applica" e di "salva" quando i preset del server sono in sola lettura. */
+    public static final String PRESETS_READ_ONLY = GUI + "station.presets_read_only";
     /** Il nome di una condizione: la chiave continua con il nome della condizione in minuscolo. */
     public static final String CONDITION_PREFIX = GUI + "condition.";
     /**
@@ -122,7 +144,8 @@ public final class StationTexts {
     public static final String MISSING = "message." + RedstoneExoframes.MOD_ID + ".station.missing";
     /**
      * La risposta di "applica" quando il preset porterebbe una regione a un colore che nessuna tinta fa (design M4
-     * §21.8), per esempio quello di un telaio dipinto con un comando: nulla e' cambiato e nulla si e' pagato.
+     * §21.8), per esempio quello di un telaio dipinto con un comando: nulla e' cambiato e nulla si e' pagato. E' anche
+     * il suggerimento di "applica" spento per la stessa ragione (design M4 §21.4, punto 6).
      */
     public static final String NOT_A_DYE = "message." + RedstoneExoframes.MOD_ID + ".station.not_a_dye";
 
@@ -130,9 +153,10 @@ public final class StationTexts {
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
             UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED, REPAIR,
             REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, PRIMARY, SECONDARY, NO_SECONDARY,
-            TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, AMOUNT, CONDITION_PREFIX + "intact",
-            CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical", CONDITION_PREFIX + "broken", FAILED,
-            UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING, NOT_A_DYE);
+            TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, AMOUNT, DYES, DYES_LACK, PRESET, PRESETS, PRESET_EMPTY,
+            PRESET_APPLY, PRESET_NONE, PRESET_SAVE, PRESET_REPLACES, NOTHING_TO_SAVE, PRESETS_READ_ONLY,
+            CONDITION_PREFIX + "intact", CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical",
+            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING, NOT_A_DYE);
 
     private StationTexts() {
     }

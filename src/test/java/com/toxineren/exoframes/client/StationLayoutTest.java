@@ -64,13 +64,10 @@ class StationLayoutTest {
     private static final int CELL_RED = 0xFFC81E1E;
 
     /**
-     * I riquadri dei widget di tools/art/gui_layout.py che la schermata non disegna ancora: i moduli e, del pannello
-     * dei preset, l'etichetta e le tre righe (la riga dei costi, nello stesso pannello, e' gia' della schermata: la
-     * risposta della stazione, design M4 §19.3, e i costi, §21.4). Nessun riquadro di questa schermata li tocca, salvo
-     * il pannello centrale che contiene i moduli.
+     * I riquadri dei widget di tools/art/gui_layout.py che la schermata non disegna ancora: i moduli. Nessun riquadro
+     * di questa schermata li tocca, salvo il pannello centrale che li contiene.
      */
-    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 113, 171, 131), new Rect(177, 140, 240, 149),
-            new Rect(177, 150, 301, 166), new Rect(177, 168, 301, 184), new Rect(177, 186, 301, 202));
+    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 113, 171, 131));
 
     /** Una larghezza finta dei testi: 6 pixel per carattere, come le lettere larghe del font del gioco. */
     private static final ToIntFunction<String> SIX_PER_CHARACTER = text -> 6 * text.length();
@@ -112,6 +109,12 @@ class StationLayoutTest {
         for (Map.Entry<String, Rect> entry : header.entrySet()) {
             assertInside(entry.getKey(), entry.getValue(), "PIECE_PANEL", StationLayout.PIECE_PANEL);
         }
+        // nel pannello dei preset l'etichetta, le tre righe e, in fondo, la riga dei costi
+        Map<String, Rect> presets = presetWidgets();
+        presets.put("COST_ROW", StationLayout.COST_ROW);
+        for (Map.Entry<String, Rect> entry : presets.entrySet()) {
+            assertInside(entry.getKey(), entry.getValue(), "PRESETS_PANEL", StationLayout.PRESETS_PANEL);
+        }
         assertInside("PREVIEW_CLIP", StationLayout.PREVIEW_CLIP, "PREVIEW_PANEL", StationLayout.PREVIEW_PANEL);
         assertInside("ARROW_LEFT", StationLayout.ARROW_LEFT, "PREVIEW_CLIP", StationLayout.PREVIEW_CLIP);
         assertInside("ARROW_RIGHT", StationLayout.ARROW_RIGHT, "PREVIEW_CLIP", StationLayout.PREVIEW_CLIP);
@@ -134,10 +137,11 @@ class StationLayoutTest {
         blocks.put("STOWED", StationLayout.STOWED);
         blocks.put("SHIELD", StationLayout.SHIELD);
         blocks.put("LOCK", StationLayout.LOCK);
-        blocks.put("COST_ROW", StationLayout.COST_ROW);
+        blocks.put("PRESETS_PANEL", StationLayout.PRESETS_PANEL);
         assertNoOverlap(blocks);
         assertNoOverlap(framePanel);
         assertNoOverlap(header);
+        assertNoOverlap(presets);
 
         // i widget ancora da fare hanno i loro riquadri, che nessun altro tocca: il pannello centrale contiene i moduli
         for (Map.Entry<String, Rect> entry : table().entrySet()) {
@@ -170,6 +174,9 @@ class StationLayoutTest {
                         StationLayout.presetBox(preset, box), "box " + box + " of preset " + preset);
             }
             assertInside("the last box", StationLayout.presetBox(preset, 11), "its strip", strip.grow(-1));
+            // "empty", in un preset vuoto: quattro pixel dopo la prima casella, fino al bordo della striscia
+            assertEquals(new Rect(189, row.y0() + 4, 257, row.y0() + 12), StationLayout.presetEmptyLabel(preset),
+                    "\"empty\" in preset " + preset);
         }
 
         // le cornici dei 36 slot del menu, dagli angoli di StationMenu, riempiono inventario e barra
@@ -234,6 +241,13 @@ class StationLayoutTest {
         assertEquals("24x18+552+238", onScreen(StationLayout.tierColourWindow(PaintRegion.SECONDARY)));
         assertEquals("256x48+324+212", onScreen(new Rect(StationLayout.dyeZone(0).x0(), StationLayout.dyeZone(0).y0(),
                 StationLayout.TIER_COLOUR_ZONE.x1(), StationLayout.TIER_COLOUR_ZONE.y1())), "the palette's tray");
+        // i preset: i dodici colori della prima riga, e il centro di "applica" e di "salva" in tutte e tre
+        assertEquals("144x16+534+346", onScreen(StationLayout.presetStrip(0).grow(-1)), "the colours of preset 0");
+        for (int preset = 0; preset < 3; preset++) {
+            int middle = 354 + 36 * preset;
+            assertEquals("704," + middle, centreOnScreen(StationLayout.presetApply(preset)), "apply " + preset);
+            assertEquals("748," + middle, centreOnScreen(StationLayout.presetSave(preset)), "save " + preset);
+        }
 
         assertEquals("276,260", centreOnScreen(StationLayout.ALL_BUTTON));
         assertEquals("566,90", centreOnScreen(StationLayout.UNMOUNT));
@@ -515,6 +529,14 @@ class StationLayoutTest {
                 StationLayout.REGIONE_SPENTO), List.of(StationLayout.regionSprite(ButtonState.NORMAL),
                 StationLayout.regionSprite(ButtonState.HOVER), StationLayout.regionSprite(ButtonState.PRESSED),
                 StationLayout.regionSprite(ButtonState.OFF)));
+        assertEquals(List.of(StationLayout.APPLICA_NORMALE, StationLayout.APPLICA_SOPRA, StationLayout.APPLICA_PREMUTO,
+                StationLayout.APPLICA_SPENTO), List.of(StationLayout.applySprite(ButtonState.NORMAL),
+                StationLayout.applySprite(ButtonState.HOVER), StationLayout.applySprite(ButtonState.PRESSED),
+                StationLayout.applySprite(ButtonState.OFF)));
+        assertEquals(List.of(StationLayout.SALVA_NORMALE, StationLayout.SALVA_SOPRA, StationLayout.SALVA_PREMUTO,
+                StationLayout.SALVA_SPENTO), List.of(StationLayout.saveSprite(ButtonState.NORMAL),
+                StationLayout.saveSprite(ButtonState.HOVER), StationLayout.saveSprite(ButtonState.PRESSED),
+                StationLayout.saveSprite(ButtonState.OFF)));
         // ogni widget ha la misura dei suoi disegni
         assertEquals(30, StationLayout.ALL_BUTTON.width());
         assertEquals(16, StationLayout.ALL_BUTTON.height());
@@ -525,6 +547,12 @@ class StationLayoutTest {
             assertSize("unmountSprite(" + state + ")", StationLayout.unmountSprite(state), StationLayout.UNMOUNT);
             for (Rect region : List.of(StationLayout.REGION_PRIMARY, StationLayout.REGION_SECONDARY)) {
                 assertSize("regionSprite(" + state + ")", StationLayout.regionSprite(state), region);
+            }
+            for (int preset = 0; preset < 3; preset++) {
+                assertSize("applySprite(" + state + ")", StationLayout.applySprite(state),
+                        StationLayout.presetApply(preset));
+                assertSize("saveSprite(" + state + ")", StationLayout.saveSprite(state),
+                        StationLayout.presetSave(preset));
             }
         }
 
@@ -555,8 +583,6 @@ class StationLayoutTest {
         for (int preset = 0; preset < 3; preset++) {
             assertSize("PRESET_COLORI", StationLayout.PRESET_COLORI, StationLayout.presetStrip(preset));
             assertSize("PRESET_VUOTO", StationLayout.PRESET_VUOTO, StationLayout.presetStrip(preset));
-            assertSize("APPLICA_NORMALE", StationLayout.APPLICA_NORMALE, StationLayout.presetApply(preset));
-            assertSize("SALVA_NORMALE", StationLayout.SALVA_NORMALE, StationLayout.presetSave(preset));
         }
     }
 
@@ -833,6 +859,8 @@ class StationLayoutTest {
         table.put("UNMOUNT", StationLayout.UNMOUNT);
         table.put("SHIELD", StationLayout.SHIELD);
         table.put("LOCK", StationLayout.LOCK);
+        table.put("PRESETS_PANEL", StationLayout.PRESETS_PANEL);
+        table.putAll(presetWidgets());
         table.put("COST_ROW", StationLayout.COST_ROW);
         return table;
     }
@@ -873,6 +901,19 @@ class StationLayoutTest {
             widgets.put("dye " + dye, StationLayout.dye(dye));
         }
         widgets.put("TIER_COLOUR", StationLayout.TIER_COLOUR);
+        return widgets;
+    }
+
+    /** L'etichetta e le tre righe dei preset nel loro pannello, sopra la riga dei costi (design M4 §21.4, punto 5). */
+    private static Map<String, Rect> presetWidgets() {
+        Map<String, Rect> widgets = new LinkedHashMap<>();
+        widgets.put("PRESETS_LABEL", StationLayout.PRESETS_LABEL);
+        for (int preset = 0; preset < 3; preset++) {
+            widgets.put("presetNumber " + preset, StationLayout.presetNumber(preset));
+            widgets.put("presetStrip " + preset, StationLayout.presetStrip(preset));
+            widgets.put("presetApply " + preset, StationLayout.presetApply(preset));
+            widgets.put("presetSave " + preset, StationLayout.presetSave(preset));
+        }
         return widgets;
     }
 

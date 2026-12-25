@@ -2,6 +2,7 @@ package com.toxineren.exoframes.client;
 
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.PaintRegion;
+import com.toxineren.exoframes.core.station.StationView.PaintInfo;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -13,7 +14,8 @@ import java.util.OptionalInt;
  *
  * @param index per {@link Widget#PLACE} il posto (0-5 i pezzi nell'ordine di {@code PieceSlot},
  *              {@link StationLayout#CELL_PLACE} la cella), per {@link Widget#REGION} il posto in {@link PaintRegion},
- *              per {@link Widget#DYE} la tinta di {@link DyePalette}; 0 per i widget che sono uno solo
+ *              per {@link Widget#DYE} la tinta di {@link DyePalette}, per {@link Widget#APPLY} e {@link Widget#SAVE}
+ *              il preset, da 0; 0 per i widget che sono uno solo
  * @throws NullPointerException se il widget e' null
  */
 record StationTarget(Widget widget, int index) {
@@ -36,7 +38,11 @@ record StationTarget(Widget widget, int index) {
         /** Una tinta della tavolozza, che dipinge la scelta. */
         DYE,
         /** Il predefinito, che riporta la scelta al colore del livello. */
-        TIER_COLOUR
+        TIER_COLOUR,
+        /** "Applica" di un preset, che da' i suoi colori ai pezzi del telaio. */
+        APPLY,
+        /** "Salva" di un preset, che ci mette i colori del telaio. */
+        SAVE
     }
 
     StationTarget {
@@ -80,7 +86,17 @@ record StationTarget(Widget widget, int index) {
                 return Optional.of(new StationTarget(Widget.DYE, dye));
             }
         }
-        return StationLayout.TIER_COLOUR_ZONE.contains(x, y)
-                ? Optional.of(new StationTarget(Widget.TIER_COLOUR, 0)) : Optional.empty();
+        if (StationLayout.TIER_COLOUR_ZONE.contains(x, y)) {
+            return Optional.of(new StationTarget(Widget.TIER_COLOUR, 0));
+        }
+        for (int preset = 0; preset < PaintInfo.PRESETS; preset++) {
+            if (StationLayout.presetApply(preset).contains(x, y)) {
+                return Optional.of(new StationTarget(Widget.APPLY, preset));
+            }
+            if (StationLayout.presetSave(preset).contains(x, y)) {
+                return Optional.of(new StationTarget(Widget.SAVE, preset));
+            }
+        }
+        return Optional.empty();
     }
 }

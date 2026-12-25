@@ -104,6 +104,8 @@ final class StationLayout {
     static final Rect INVENTORY = new Rect(7, 149, 169, 203);
     /** La barra degli oggetti del giocatore, cornici degli slot comprese. */
     static final Rect HOTBAR = new Rect(7, 207, 169, 225);
+    /** Il pannello dei preset, sotto l'anteprima: le loro tre righe e, in fondo, la riga dei costi. */
+    static final Rect PRESETS_PANEL = new Rect(175, 138, 309, 225);
     /** L'etichetta dei preset, sopra le loro tre righe ({@link #presetNumber} e gli altri; design M4 §21.4). */
     static final Rect PRESETS_LABEL = new Rect(177, 140, 240, 149);
     /**
@@ -350,7 +352,7 @@ final class StationLayout {
     static final Sprite PREDEFINITO_SOPRA = new Sprite(362, 140, 16, 24);
     /** Il fondo dei dodici colori di un preset (colori.x0 - 1, colori.y0 - 1): poi i colori 5x8 sopra. */
     static final Sprite PRESET_COLORI = new Sprite(380, 140, 74, 10);
-    /** Il fondo di un preset vuoto, su cui si scrive "vuoto". */
+    /** Il fondo di un preset vuoto, su cui si scrive "empty" ({@link #presetEmptyLabel}). */
     static final Sprite PRESET_VUOTO = new Sprite(380, 152, 74, 10);
     /** Il fondo della barra della durata (81,44-207,49). */
     static final Sprite DURATA_FONDO = new Sprite(2, 234, 126, 5);
@@ -479,13 +481,19 @@ final class StationLayout {
         return new Rect(x, y, x + 5, y + 8);
     }
 
-    /** Il pulsante che applica un preset, con il pennello ({@link #APPLICA_NORMALE}). */
+    /** Il posto di "empty" nella striscia di un preset vuoto, sopra il suo tratteggio ({@link #PRESET_VUOTO}). */
+    static Rect presetEmptyLabel(int preset) {
+        Rect inside = presetStrip(preset).grow(-1);
+        return new Rect(inside.x0() + 4, inside.y0(), inside.x1(), inside.y1());
+    }
+
+    /** Il pulsante che applica un preset, con il pennello ({@link #applySprite}). */
     static Rect presetApply(int preset) {
         int y = presetTop(preset);
         return new Rect(261, y, 279, y + 16);
     }
 
-    /** Il pulsante che salva un preset, con il libro ({@link #SALVA_NORMALE}). */
+    /** Il pulsante che salva un preset, con il libro ({@link #saveSprite}). */
     static Rect presetSave(int preset) {
         int y = presetTop(preset);
         return new Rect(283, y, 301, y + 16);
@@ -537,9 +545,9 @@ final class StationLayout {
 
     /**
      * Il colore che si vede di una regione dipinta {@code painted}, RGB senza alfa: quello, o con
-     * {@link Appearance#UNPAINTED} quello del livello, che {@code tierDefault} prende da {@link TierPalette}. Lo usa
-     * anche la tuta con il colore in prova ({@link StationPaintRules#trial}), cosi' le due tute non dicono mai colori
-     * diversi.
+     * {@link Appearance#UNPAINTED} quello del livello, che {@code tierDefault} prende da {@link TierPalette}. Lo usano
+     * anche la tuta con il colore in prova ({@link StationPaintRules#trial}) e le strisce dei preset
+     * ({@link StationPaintRules#presetBoxes}), cosi' non dicono mai colori diversi.
      */
     static int colour(int painted, Tier tier, ToIntFunction<Tier> tierDefault) {
         return painted == Appearance.UNPAINTED ? tierDefault.applyAsInt(tier) : painted;
@@ -640,6 +648,26 @@ final class StationLayout {
             case HOVER -> REGIONE_SOPRA;
             case PRESSED -> REGIONE_PREMUTO;
             case OFF -> REGIONE_SPENTO;
+        };
+    }
+
+    /** Il disegno di "applica" ({@link #presetApply}) nello stato dato. */
+    static Sprite applySprite(ButtonState state) {
+        return switch (Objects.requireNonNull(state, "state must not be null")) {
+            case NORMAL -> APPLICA_NORMALE;
+            case HOVER -> APPLICA_SOPRA;
+            case PRESSED -> APPLICA_PREMUTO;
+            case OFF -> APPLICA_SPENTO;
+        };
+    }
+
+    /** Il disegno di "salva" ({@link #presetSave}) nello stato dato. */
+    static Sprite saveSprite(ButtonState state) {
+        return switch (Objects.requireNonNull(state, "state must not be null")) {
+            case NORMAL -> SALVA_NORMALE;
+            case HOVER -> SALVA_SOPRA;
+            case PRESSED -> SALVA_PREMUTO;
+            case OFF -> SALVA_SPENTO;
         };
     }
 

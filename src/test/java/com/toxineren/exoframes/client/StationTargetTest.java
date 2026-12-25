@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Che cosa c'e' sotto il puntatore nella schermata della stazione (design M4 §21.7): i widget di prima della vernice
  * dove li trovava la schermata, e in nessun altro punto; poi le due regioni e, nella vaschetta della tavolozza, le zone
- * delle sedici tinte e del predefinito, che si toccano (design M4 §21.4, punti 2 e 3).
+ * delle sedici tinte e del predefinito, che si toccano (design M4 §21.4, punti 2 e 3); "applica" e "salva" nelle tre
+ * righe dei preset (punto 5).
  */
 class StationTargetTest {
     /** Il passo dei punti provati, in pixel dell'interfaccia: a scala 2 il puntatore sta anche a meta' pixel. */
@@ -92,6 +93,39 @@ class StationTargetTest {
         for (Rect silent : List.of(StationLayout.MATERIAL, StationLayout.SHIELD, StationLayout.STOWED)) {
             assertEquals(Optional.empty(), StationTarget.at(silent.x0(), silent.y0()), "the corner of " + silent);
         }
+    }
+
+    /**
+     * In ogni riga dei preset prendono il clic "applica" e "salva", ognuno con il suo preset; nel resto del pannello,
+     * la striscia dei colori e la riga dei costi comprese, non c'e' nulla.
+     */
+    @Test
+    void presetRowsAreFoundUnderThePointer() {
+        for (int preset = 0; preset < 3; preset++) {
+            int top = 150 + 18 * preset;
+            assertFound(new StationTarget(Widget.APPLY, preset), new Rect(261, top, 279, top + 16));
+            assertFound(new StationTarget(Widget.SAVE, preset), new Rect(283, top, 301, top + 16));
+            Rect strip = StationLayout.presetStrip(preset);
+            assertEquals(Optional.empty(), StationTarget.at(strip.x0() + 3, strip.y0() + 3), "the strip of " + preset);
+        }
+        Rect panel = StationLayout.PRESETS_PANEL;
+        for (double y = panel.y0(); y < panel.y1(); y += STEP) {
+            for (double x = panel.x0(); x < panel.x1(); x += STEP) {
+                assertEquals(inThePresets(x, y), StationTarget.at(x, y), "at " + x + "," + y);
+            }
+        }
+    }
+
+    /** Il pannello dei preset contato a mano: tre righe alte 16 ogni 18 pixel, e due colonne larghe 18. */
+    private static Optional<StationTarget> inThePresets(double x, double y) {
+        int preset = (int) Math.floor((y - 150) / 18);
+        if (preset < 0 || preset > 2 || y - 150 - 18 * preset >= 16) {
+            return Optional.empty();
+        }
+        if (x >= 261 && x < 279) {
+            return Optional.of(new StationTarget(Widget.APPLY, preset));
+        }
+        return x >= 283 && x < 301 ? Optional.of(new StationTarget(Widget.SAVE, preset)) : Optional.empty();
     }
 
     /** La vaschetta contata a mano: due file di otto zone da 14x12, e il predefinito dalla colonna 192 in poi. */

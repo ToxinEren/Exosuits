@@ -5,6 +5,7 @@ import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.PaintPlan;
 import com.toxineren.exoframes.core.station.PaintRegion;
@@ -13,8 +14,10 @@ import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationAction.Kind;
 import com.toxineren.exoframes.core.station.StationView;
+import com.toxineren.exoframes.core.station.StationView.PieceInfo;
 import com.toxineren.exoframes.core.station.StationView.ReplyArg;
 import com.toxineren.exoframes.station.StationTexts;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -22,10 +25,10 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * Le regole della vernice nella schermata della stazione (design M4 §21.4), in Java puro e senza disegno: dalla vista
- * del telaio, dalla regione scelta e dal bersaglio sotto il puntatore dicono quale regione si usa, che numero manda il
- * clic, quali tinte hanno il velo, com'e' la tuta con il colore in prova, che cosa scrivono le righe dei costi e i
- * suggerimenti.
+ * Le regole della vernice e dei preset nella schermata della stazione (design M4 §21.4), in Java puro e senza disegno:
+ * dalla vista del telaio, dalla regione scelta e dal bersaglio sotto il puntatore dicono quale regione si usa, che
+ * numero manda il clic, quali tinte hanno il velo, quali colori ha la striscia di un preset, com'e' la tuta con il
+ * colore in prova, che cosa scrivono le righe dei costi e i suggerimenti.
  * <p>
  * Che cosa cambia un clic, quanto costa e se si puo' non si decide qui: lo dice {@link PaintPlan} sui dati della vista,
  * con la stessa regola del server, e da quel piano solo escono il numero, il velo, i costi e la prova ({@link #plan}).
@@ -35,6 +38,7 @@ import java.util.OptionalInt;
  * La regione scelta ({@code chosen}) e' quella dell'ultimo clic sui due pulsanti, che la schermata tiene; quella che si
  * usa e' {@link #region}. Con la cella, uno slot vuoto o "All" senza pezzi non c'e' nulla da dipingere: regioni,
  * tavolozza e predefinito sono spenti anche in creativa, senza prova, costo o suggerimento (design M4 §21.4, punto 4).
+ * "Applica" e "salva" non guardano ne' la scelta ne' la regione: riguardano tutti i pezzi montati.
  */
 final class StationPaintRules {
     /** Il piano di un widget che non dipinge: non cambia nulla e non costa nulla. */
@@ -75,23 +79,32 @@ final class StationPaintRules {
     }
 
     /**
-     * Il piano del clic su quel bersaglio, nella regione che si usa: per una tinta il suo colore, per il predefinito il
-     * colore del livello. Per ogni altro widget un piano che non cambia nulla.
+     * Il piano del clic su quel bersaglio: per una tinta il suo colore e per il predefinito il colore del livello, sui
+     * pezzi scelti e nella regione che si usa; per "applica" i colori del suo preset, qualunque sia la scelta. Per ogni
+     * altro widget, e per "applica" con i preset in sola lettura, un piano che non cambia nulla.
      */
     static PaintPlan plan(StationView view, PaintRegion chosen, StationTarget target) {
         return switch (target.widget()) {
             case DYE -> paint(view, chosen, DyePalette.rgb(target.index()));
             case TIER_COLOUR -> paint(view, chosen, Appearance.UNPAINTED);
+            case APPLY -> view.paint().presetsReadOnly() ? NO_PLAN : PaintPlan.preset(view.build(), view.colours(),
+                    view.paint().presets().get(target.index()), view.paint().presetDyesPerRegion());
             default -> NO_PLAN;
         };
     }
 
     /**
-     * Il numero che manda il clic su una tinta (32 + tinta, o 64 + tinta sul secondario) o sul predefinito (48, o 80),
-     * se il piano si puo' fare; vuoto se non cambia nulla e se le tinte non bastano: il clic non manda nulla. Vuoto per
-     * ogni altro widget: una regione cambia solo la schermata, e i numeri degli altri li dice {@link StationLayout}.
+     * Il numero che manda il clic su una tinta (32 + tinta, o 64 + tinta sul secondario), sul predefinito (48, o 80) o
+     * su "applica" (96 + preset), se il piano si puo' fare; vuoto se non cambia nulla, se le tinte non bastano o se un
+     * colore non lo fa nessuna tinta: il clic non manda nulla. "Salva" non ha un piano: manda 100 + preset se c'e'
+     * qualcosa da salvare e i preset non sono in sola lettura. Vuoto per ogni altro widget: una regione cambia solo la
+     * schermata, e i numeri degli altri li dice {@link StationLayout}.
      */
     static OptionalInt button(StationView view, PaintRegion chosen, StationTarget target) {
+        if (target.widget() == Widget.SAVE) {
+            return saveOffReason(view).isPresent() ? OptionalInt.empty()
+                    : OptionalInt.of(StationAction.button(Kind.SAVE_PRESET, target.index()));
+        }
         if (check(view, plan(view, chosen, target)) != PaintPlan.Check.READY) {
             return OptionalInt.empty();
         }
@@ -101,6 +114,7 @@ final class StationPaintRules {
                     target.index()));
             case TIER_COLOUR -> OptionalInt.of(StationAction.button(primary ? Kind.PRIMARY_TIER_COLOUR
                     : Kind.SECONDARY_TIER_COLOUR, 0));
+            case APPLY -> OptionalInt.of(StationAction.button(Kind.APPLY_PRESET, target.index()));
             default -> OptionalInt.empty();
         };
     }
@@ -133,12 +147,17 @@ final class StationPaintRules {
     }
 
     /**
-     * Le due righe dei costi per una tinta o per il predefinito (design M4 §21.4, punto 8): il nome e, sotto, che cosa
-     * costa il clic. Vale la prima che fa al caso: nulla da cambiare; nessuna tinta da pagare; gratis in creativa;
-     * quante ne vuole e quante ne ha il giocatore, in rosso se non bastano. Nessuna riga senza nulla da dipingere e per
-     * ogni altro widget; quella di "Ripara" e di "Tutto" e' {@link #repairCost}.
+     * Le due righe dei costi per una tinta, per il predefinito o per "applica" (design M4 §21.4, punto 8): il nome e,
+     * sotto, che cosa costa il clic. Vale la prima che fa al caso: nulla da cambiare; nessuna tinta da pagare; gratis
+     * in creativa; il conto, in rosso se le tinte non bastano: di una tinta quante ne vuole e quante ne ha il
+     * giocatore, di un preset quante ne vuole e quante ne mancano in tutto. Nessuna riga per una tinta e per il
+     * predefinito senza nulla da dipingere, per "applica" dove la ragione sta solo nel suggerimento, e per ogni altro
+     * widget; quella di "Ripara" e di "Tutto" e' {@link #repairCost}.
      */
     static List<Line> costLines(StationView view, PaintRegion chosen, StationTarget target) {
+        if (target.widget() == Widget.APPLY) {
+            return applyCost(view, target.index(), plan(view, chosen, target));
+        }
         if (!paintable(view)) {
             return List.of();
         }
@@ -164,15 +183,26 @@ final class StationPaintRules {
     }
 
     /**
-     * Le righe del suggerimento: per "Secondary" spento, che le gambe di quel telaio non hanno il secondario. Nessuna
-     * per le regioni accese o senza nulla da dipingere, ne' per la tavolozza e il predefinito: coprirebbe la tuta che
-     * cambia colore (design M4 §21.4, punti 1, 4 e 9). La regione scelta non conta: un pulsante e' spento per i pezzi
-     * scelti. Le righe dei widget di prima le fanno i loro pannelli.
+     * Le righe del suggerimento (design M4 §21.4, punti 1, 4, 6 e 9):
+     * <ul>
+     * <li>di "Secondary" spento, che le gambe di quel telaio non hanno il secondario; nessuna per le regioni accese o
+     * senza nulla da dipingere. La regione scelta non conta: un pulsante e' spento per i pezzi scelti;</li>
+     * <li>di "applica", spento per una ragione diversa dalle tinte, la prima ragione che fa al caso; altrimenti il
+     * titolo e, se si paga, una riga per ogni tinta che il preset vuole, con quante, in rosso quelle che non
+     * bastano;</li>
+     * <li>di "salva" che cosa fa, e che i colori di prima si perdono se il preset e' pieno; spento, perche'.</li>
+     * </ul>
+     * Nessuna per la tavolozza e il predefinito: coprirebbe la tuta che cambia colore. Le righe degli altri widget le
+     * fanno i loro pannelli.
      */
     static List<Line> tooltip(StationView view, PaintRegion chosen, StationTarget target) {
-        boolean off = target.widget() == Widget.REGION && paintable(view)
-                && !regionOn(view, PaintRegion.values()[target.index()]);
-        return off ? List.of(line(StationTexts.NO_SECONDARY)) : List.of();
+        return switch (target.widget()) {
+            case REGION -> paintable(view) && !regionOn(view, PaintRegion.values()[target.index()])
+                    ? List.of(line(StationTexts.NO_SECONDARY)) : List.of();
+            case APPLY -> applyTooltip(view, target.index(), plan(view, chosen, target));
+            case SAVE -> saveTooltip(view, target.index());
+            default -> List.of();
+        };
     }
 
     /** Il colore che il predefinito mostra per quella regione, RGB senza alfa: quello di {@link #shownTier}. */
@@ -193,6 +223,100 @@ final class StationPaintRules {
         return selected(view).stream().findFirst().map(slot -> view.pieces().get(slot).tier()).orElse(Tier.SCRAP);
     }
 
+    /**
+     * I colori delle dodici caselle di un preset, RGB senza alfa, nell'ordine di {@link StationLayout#presetBox}
+     * (design M4 §21.4, punto 5): il primario e il secondario di ogni slot come sono salvati, anche il secondario di
+     * una gamba, che il telaio di oggi non ha; un colore del livello e' quello di {@link #presetTier}. Vuote le due
+     * caselle di uno slot che il preset non ha: applicandolo quel pezzo non si tocca. Nessuna casella per un preset
+     * vuoto.
+     */
+    static List<OptionalInt> presetBoxes(StationView view, int preset) {
+        Map<PieceSlot, Colors> saved = saved(view, preset);
+        if (saved.isEmpty()) {
+            return List.of();
+        }
+        List<OptionalInt> boxes = new ArrayList<>();
+        for (PieceSlot slot : PieceSlot.values()) {
+            Colors pair = saved.get(slot);
+            Tier tier = presetTier(view, slot);
+            boxes.add(pair == null ? OptionalInt.empty()
+                    : OptionalInt.of(StationLayout.colour(pair.primary(), tier, TierPalette::primary)));
+            boxes.add(pair == null ? OptionalInt.empty()
+                    : OptionalInt.of(StationLayout.colour(pair.secondary(), tier, TierPalette::secondary)));
+        }
+        return boxes;
+    }
+
+    /**
+     * Il livello che da' il colore a una casella salvata con il colore del livello: quello del pezzo montato in quello
+     * slot, o il Rottame se e' vuoto. E' una regola a se' per la stessa ragione di {@link #shownTier}.
+     */
+    static Tier presetTier(StationView view, PieceSlot slot) {
+        PieceInfo piece = view.pieces().get(slot);
+        return piece == null ? Tier.SCRAP : piece.tier();
+    }
+
+    /** I colori salvati in quel preset, nessuno se e' vuoto. */
+    private static Map<PieceSlot, Colors> saved(StationView view, int preset) {
+        return view.paint().presets().get(preset).slots();
+    }
+
+    /**
+     * Le righe dei costi di "applica" su quel preset, con il suo piano (design M4 §21.4, punto 8): nessuna su un preset
+     * vuoto, in sola lettura o con un colore che nessuna tinta fa e che si dovrebbe pagare.
+     */
+    private static List<Line> applyCost(StationView view, int preset, PaintPlan plan) {
+        if (view.paint().presetsReadOnly() || saved(view, preset).isEmpty()
+                || check(view, plan) == PaintPlan.Check.NOT_A_DYE) {
+            return List.of();
+        }
+        return List.of(presetLine(StationTexts.PRESET, preset), presetCost(view, plan));
+    }
+
+    /** Il suggerimento di "applica" su quel preset, con il suo piano (design M4 §21.4, punto 6). */
+    private static List<Line> applyTooltip(StationView view, int preset, PaintPlan plan) {
+        if (view.paint().presetsReadOnly()) {
+            return List.of(line(StationTexts.PRESETS_READ_ONLY));
+        }
+        if (saved(view, preset).isEmpty()) {
+            return List.of(presetLine(StationTexts.PRESET_NONE, preset));
+        }
+        return switch (check(view, plan)) {
+            case NOTHING -> List.of(line(StationTexts.NO_CHANGE));
+            case NOT_A_DYE -> List.of(line(StationTexts.NOT_A_DYE));
+            case MISSING, READY -> {
+                List<Line> lines = new ArrayList<>();
+                lines.add(presetLine(StationTexts.PRESET_APPLY, preset));
+                if (!view.free()) {
+                    plan.costs().forEach(cost -> lines.add(new Line(StationTexts.AMOUNT, List.of(number(cost.units()),
+                            ReplyArg.translatable(DyePalette.nameKey(cost.dye()))), lack(view, cost) > 0)));
+                }
+                yield lines;
+            }
+        };
+    }
+
+    /** Il suggerimento di "salva" su quel preset (design M4 §21.4, punto 6). */
+    private static List<Line> saveTooltip(StationView view, int preset) {
+        Optional<String> off = saveOffReason(view);
+        if (off.isPresent()) {
+            return List.of(line(off.get()));
+        }
+        Line title = presetLine(StationTexts.PRESET_SAVE, preset);
+        return saved(view, preset).isEmpty() ? List.of(title) : List.of(title, line(StationTexts.PRESET_REPLACES));
+    }
+
+    /**
+     * Perche' "salva" e' spento, la prima ragione che fa al caso: i preset in sola lettura; un telaio senza pezzi, che
+     * non ha colori da salvare. Vuoto se e' acceso, anche se il preset ha gia' quei colori.
+     */
+    private static Optional<String> saveOffReason(StationView view) {
+        if (view.paint().presetsReadOnly()) {
+            return Optional.of(StationTexts.PRESETS_READ_ONLY);
+        }
+        return view.pieces().isEmpty() ? Optional.of(StationTexts.NOTHING_TO_SAVE) : Optional.empty();
+    }
+
     /** Gli slot della scelta con un pezzo, nell'ordine di {@link PieceSlot}: quelli che una tinta puo' dipingere. */
     private static List<PieceSlot> selected(StationView view) {
         return PaintPlan.covered(view.pieces().keySet(), view.selection());
@@ -211,18 +335,39 @@ final class StationPaintRules {
 
     /** Che cosa costa il piano di un solo colore, che ha al piu' una voce. */
     private static Line paintCost(StationView view, PaintPlan plan) {
-        PaintPlan.Check check = check(view, plan);
-        if (check == PaintPlan.Check.NOTHING) {
-            return line(StationTexts.NO_CHANGE);
+        return noBill(view, plan, view.paint().dyesPerRegion()).orElseGet(() -> {
+            PaintPlan.Cost cost = plan.costs().get(0);
+            return costHave(cost.units(), view.paint().dyes().get(cost.dye()), lack(view, cost) > 0);
+        });
+    }
+
+    /** Che cosa costa il piano di un preset: le tinte che vuole, sommate, e se non bastano quante ne mancano. */
+    private static Line presetCost(StationView view, PaintPlan plan) {
+        return noBill(view, plan, view.paint().presetDyesPerRegion()).orElseGet(() -> {
+            long units = plan.costs().stream().mapToLong(PaintPlan.Cost::units).sum();
+            long lack = plan.costs().stream().mapToLong(cost -> lack(view, cost)).sum();
+            return lack == 0 ? new Line(StationTexts.DYES, List.of(number(units)), false)
+                    : new Line(StationTexts.DYES_LACK, List.of(number(units), number(lack)), true);
+        });
+    }
+
+    /**
+     * La riga di un piano senza un conto da fare, la prima che fa al caso: nulla da cambiare; nessuna tinta da pagare,
+     * perche' costano 0 o perche' il piano porta solo a colori del livello; gratis in creativa. Vuota se si paga.
+     */
+    private static Optional<Line> noBill(StationView view, PaintPlan plan, int dyesPerRegion) {
+        if (plan.after().isEmpty()) {
+            return Optional.of(line(StationTexts.NO_CHANGE));
         }
-        if (plan.costs().isEmpty()) {
-            return line(StationTexts.NO_COST);
+        if (dyesPerRegion == 0 || plan.costs().isEmpty() && !plan.notADye()) {
+            return Optional.of(line(StationTexts.NO_COST));
         }
-        if (view.free()) {
-            return line(StationTexts.FREE);
-        }
-        PaintPlan.Cost cost = plan.costs().get(0);
-        return costHave(cost.units(), view.paint().dyes().get(cost.dye()), check == PaintPlan.Check.MISSING);
+        return view.free() ? Optional.of(line(StationTexts.FREE)) : Optional.empty();
+    }
+
+    /** Quante tinte di quel colore mancano al giocatore per tutto il clic, 0 se bastano. */
+    private static int lack(StationView view, PaintPlan.Cost cost) {
+        return Math.max(0, cost.units() - view.paint().dyes().get(cost.dye()));
     }
 
     private static Optional<Line> repairCost(StationView view, RepairRule.Plan plan) {
@@ -239,8 +384,16 @@ final class StationPaintRules {
 
     /** "Cost: 6, you have 3". */
     private static Line costHave(long units, int have, boolean missing) {
-        return new Line(StationTexts.COST_HAVE, List.of(ReplyArg.plain(Long.toString(units)),
-                ReplyArg.plain(Integer.toString(have))), missing);
+        return new Line(StationTexts.COST_HAVE, List.of(number(units), number(have)), missing);
+    }
+
+    /** Una riga con il numero di quel preset, che nei testi parte da 1. */
+    private static Line presetLine(String key, int preset) {
+        return new Line(key, List.of(number(preset + 1)), false);
+    }
+
+    private static ReplyArg number(long number) {
+        return ReplyArg.plain(Long.toString(number));
     }
 
     private static Line line(String key) {

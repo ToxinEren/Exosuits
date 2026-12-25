@@ -25,6 +25,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -44,6 +45,8 @@ import net.minecraft.world.item.ItemStack;
  * <li>sotto di loro i widget della vernice (design M4 §21.4): le due regioni, le sedici tinte e il predefinito
  * ({@link StationPaintPanel}); la regione scelta vive nella schermata e parte da Primary a ogni apertura, e al server
  * non va nulla;</li>
+ * <li>sotto l'anteprima le tre righe dei preset di colori, con cio' che e' salvato, "applica" e "salva" (design M4
+ * §21.4, punti 5 e 6; {@link StationPresetPanel});</li>
  * <li>nella riga del titolo, se il telaio custodisce un'armatura, la riga che lo dice (come si ritira lo dice il suo
  * suggerimento: dalla stazione non si ritira);</li>
  * <li>nella riga del titolo, a destra, lo scudo, se il telaio e' rinforzato, e il lucchetto, chiuso o aperto come il
@@ -51,33 +54,34 @@ import net.minecraft.world.item.ItemStack;
  * <li>l'anteprima 3D della tuta del telaio ({@link SuitPreview}, con la vista di {@link StationLayout#suitView}), che
  * trascinando con il tasto sinistro nel ritaglio gira di {@link StationLayout#DEGREES_PER_PIXEL} gradi per pixel, con
  * le due frecce in basso; l'angolo vive nella schermata e parte da 0, di fronte, a ogni apertura, e al server non va
- * nulla. Con il mouse su una tinta o sul predefinito la tuta ha i colori che avrebbe dopo il clic, anche se il
- * giocatore non puo' pagarlo, ma non mentre la si gira (design M4 §21.4, punto 7);</li>
+ * nulla. Con il mouse su una tinta, sul predefinito o su "applica" la tuta ha i colori che avrebbe dopo il clic,
+ * anche se il giocatore non puo' pagarlo, ma non mentre la si gira (design M4 §21.4, punto 7);</li>
  * <li>l'inventario del giocatore, gli slot del menu, che funzionano come nel gioco base;</li>
  * <li>nella vaschetta della riga dei costi ({@link StationLayout#COST_ROW}) la risposta dell'ultimo pulsante, che
  * arriva con la vista (design M4 §19.3): resta {@link StationLayout#REPLY_TICKS} tick del client da una vista con un
  * numero nuovo, o fino al clic che manda un numero al server. L'orologio ({@link StationLayout.ReplyClock}) nasce con
  * la schermata, dal numero della vista dell'apertura, e {@code init()}, che il gioco richiama a ogni cambio della
  * finestra, non lo tocca: una risposta vecchia non torna. Quando non c'e' una risposta, che cosa costa il clic sotto
- * il mouse, su una tinta, sul predefinito, su "Ripara" o su "Tutto": il nome sopra e il costo sotto (design M4 §21.4,
- * punto 8).</li>
+ * il mouse, su una tinta, sul predefinito, su "applica", su "Ripara" o su "Tutto": il nome sopra e il costo sotto
+ * (design M4 §21.4, punto 8).</li>
  * </ul>
  * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia, su "Ripara", su "Tutto", sul
- * lucchetto, sulle tinte e sul predefinito il tasto sinistro manda al server il numero che dicono
- * {@link StationLayout#placeButton} (dal posto, dall'oggetto sul cursore e dalle maiuscole),
+ * lucchetto, sulle tinte, sul predefinito, su "applica" e su "salva" il tasto sinistro manda al server il numero che
+ * dicono {@link StationLayout#placeButton} (dal posto, dall'oggetto sul cursore e dalle maiuscole),
  * {@link StationLayout#unmountButton}, {@link StationLayout#repairButton} e {@link StationLayout#repairAllButton} (24 e
  * 25 solo quando possono fare qualcosa: spenti non mandano nulla, design M4 §19.4, scelta 4),
  * {@link StationLayout#lockButton} (26 solo con {@code canToggleLock}) e {@link StationPaintRules#button} (32-48 per il
- * primario e 64-80 per il secondario, solo se cambiano qualcosa e le tinte bastano), come i menu del gioco base: prima
- * il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il server ricontrolla tutto, e ogni cambio
- * che si vede, salvo la scelta, arriva con la vista: anche il lucchetto, la riparazione e la vernice, che il client non
- * predice. Il clic su una regione accesa cambia solo la schermata. Un tasto premuto su un widget non va al gioco base,
- * e nemmeno il suo trascinamento e il suo rilascio: il gioco base, al rilascio, getterebbe la pila del cursore (fuori
- * dalla schermata) o la poserebbe in uno slot, e in creativa il pezzo appena montato e' ancora sul cursore. Passando il
- * mouse su un posto, sulla freccia, sul riquadro del materiale, su "Ripara", su "Tutto", su "Secondary" spento per le
- * gambe, sulla riga dell'armatura, sul lucchetto, sullo scudo o sull'anteprima compare il suggerimento; come per gli
- * slot del gioco base, non con un oggetto sul cursore. Le tinte e il predefinito non ne hanno: coprirebbe la tuta che
- * cambia colore.
+ * primario, 64-80 per il secondario e 96-98 per applicare un preset, solo se cambiano qualcosa e le tinte bastano;
+ * 100-102 per salvarlo, solo se il telaio ha un pezzo e i preset si possono scrivere), come i menu del gioco base:
+ * prima il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il server ricontrolla tutto, e ogni
+ * cambio che si vede, salvo la scelta, arriva con la vista: anche il lucchetto, la riparazione, la vernice e i preset,
+ * che il client non predice. Il clic su una regione accesa cambia solo la schermata. Un tasto premuto su un widget non
+ * va al gioco base, e nemmeno il suo trascinamento e il suo rilascio: il gioco base, al rilascio, getterebbe la pila
+ * del cursore (fuori dalla schermata) o la poserebbe in uno slot, e in creativa il pezzo appena montato e' ancora sul
+ * cursore. Passando il mouse su un posto, sulla freccia, sul riquadro del materiale, su "Ripara", su "Tutto", su
+ * "Secondary" spento per le gambe, su "applica", su "salva", sulla riga dell'armatura, sul lucchetto, sullo scudo o
+ * sull'anteprima compare il suggerimento; come per gli slot del gioco base, non con un oggetto sul cursore. Le tinte e
+ * il predefinito non ne hanno: coprirebbe la tuta che cambia colore.
  */
 public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /** La texture della schermata, scritta da tools/art/gui.py: i posti dei disegni sono in {@link StationLayout}. */
@@ -103,8 +107,8 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     private StationTarget leftPressed;
     /**
      * Il bersaglio sotto il mouse, uno per fotogramma ({@link #renderBg}): il widget che si accende, il colore in
-     * prova, la riga dei costi e il suggerimento della vernice guardano lui. Null fuori dai widget e mentre si gira la
-     * tuta: il mouse puo' passare sulla tavolozza, e la tuta cambierebbe colore a ogni tinta.
+     * prova, la riga dei costi e il suggerimento della vernice e dei preset guardano lui. Null fuori dai widget e
+     * mentre si gira la tuta: il mouse puo' passare sulla tavolozza, e la tuta cambierebbe colore a ogni tinta.
      */
     private StationTarget hover;
     /**
@@ -127,6 +131,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     private StationHeader header;
     private StationRepairPanel repairPanel;
     private StationPaintPanel paintPanel;
+    private StationPresetPanel presetPanel;
 
     public StationScreen(StationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -149,6 +154,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         header = new StationHeader(font, framePanel);
         repairPanel = new StationRepairPanel(font);
         paintPanel = new StationPaintPanel(font);
+        presetPanel = new StationPresetPanel(font);
         shown = null;
         // l'orologio della risposta e la regione scelta restano come sono: init() torna a ogni cambio della finestra
         // (design M4 §19.3 e §21.4, punto 1)
@@ -168,9 +174,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /**
      * Lo sfondo della texture (la schermata con i pannelli, le cornici degli slot dell'inventario e il fondo
      * dell'anteprima), poi il pannello del telaio, l'intestazione della scelta con la freccia, i widget della
-     * riparazione e quelli della vernice, nella riga del titolo lo scudo e il lucchetto, e l'anteprima con le frecce.
-     * E' il primo disegno di ogni fotogramma, quindi qui si prende il bersaglio sotto il mouse ({@link #hover}). La
-     * fusione accesa per i disegni si spegne in un {@code finally}.
+     * riparazione, quelli della vernice e le righe dei preset, nella riga del titolo lo scudo e il lucchetto, e
+     * l'anteprima con le frecce. E' il primo disegno di ogni fotogramma, quindi qui si prende il bersaglio sotto il
+     * mouse ({@link #hover}). La fusione accesa per i disegni si spegne in un {@code finally}.
      */
     @Override
     protected void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY) {
@@ -183,6 +189,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
             repairPanel.draw(graphics, leftPos, topPos, view, pressed(Widget.REPAIR), hovered(Widget.REPAIR),
                     pressed(Widget.REPAIR_ALL), hovered(Widget.REPAIR_ALL));
             paintPanel.draw(graphics, leftPos, topPos, view, chosenRegion, leftPressed, hover);
+            presetPanel.draw(graphics, leftPos, topPos, view, chosenRegion, leftPressed, hover);
             drawShieldAndLock(graphics, view);
             drawPreview(graphics, previewSuit(view));
         } finally {
@@ -244,9 +251,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * La riga dei costi del bersaglio sotto il mouse (design M4 §21.4, punto 8), nella stessa vaschetta: sopra il nome
-     * di cio' che si usa, sotto che cosa costa il clic. Per una tinta e per il predefinito le dice
+     * di cio' che si usa, sotto che cosa costa il clic. Per una tinta, per il predefinito e per "applica" le dice
      * {@link StationPaintRules#costLines}; per "Ripara" e "Tutto" il nome e' quello del materiale e il costo quello di
-     * {@link StationPaintRules#repairCost}. Nulla per gli altri widget e quando il clic non riguarda nessun pezzo. C'e'
+     * {@link StationPaintRules#repairCost}. Nulla per gli altri widget e quando quelle regole non danno righe. C'e'
      * anche con un oggetto sul cursore.
      */
     private void drawCostRow(GuiGraphics graphics, StationView view, StationTarget target) {
@@ -276,9 +283,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * Il testo di una chiave con i suoi argomenti, uno da tradurre con la sua traduzione e uno semplice com'e': di una
-     * risposta della stazione, di una riga dei costi o di un suggerimento della vernice.
+     * risposta della stazione, di una riga dei costi o di un suggerimento della vernice o dei preset.
      */
-    static Component text(String key, List<StationView.ReplyArg> args) {
+    static MutableComponent text(String key, List<StationView.ReplyArg> args) {
         return Component.translatable(key, args.stream()
                 .map(arg -> arg.translatable() ? Component.translatable(arg.text()) : Component.literal(arg.text()))
                 .toArray());
@@ -400,9 +407,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
      * smonta la scelta, se ha qualcosa da smontare; "Ripara" e "Tutto" riparano la scelta se possono fare qualcosa, e
      * spenti non mandano nulla (design M4 §19.4, scelta 4); il lucchetto blocca o sblocca il telaio se la vista dice
      * che il giocatore puo' ({@code canToggleLock}); una tinta e il predefinito dipingono la scelta nella regione che
-     * si usa, se cambiano qualcosa e le tinte bastano ({@link StationPaintRules#button}). Il clic su una regione accesa
-     * cambia solo la schermata, e al server non va nulla (design M4 §21.4, punto 1). Il client non cambia ne' il
-     * lucchetto ne' i pezzi ne' i loro colori: li cambia la vista che manda il server.
+     * si usa e "applica" da' ai pezzi i colori del suo preset, se cambiano qualcosa e le tinte bastano; "salva" mette
+     * nel suo preset i colori dei pezzi, se ce ne sono ({@link StationPaintRules#button}). Il clic su una regione
+     * accesa cambia solo la schermata, e al server non va nulla (design M4 §21.4, punto 1). Il client non cambia ne' il
+     * lucchetto ne' i pezzi ne' i loro colori ne' i preset: li cambia la vista che manda il server.
      */
     private void act(StationTarget target) {
         StationView view = menu.view();
@@ -422,7 +430,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
                 }
                 yield OptionalInt.empty();
             }
-            case DYE, TIER_COLOUR -> StationPaintRules.button(view, chosenRegion, target);
+            case DYE, TIER_COLOUR, APPLY, SAVE -> StationPaintRules.button(view, chosenRegion, target);
         };
         number.ifPresent(this::send);
     }
@@ -471,10 +479,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * La tuta dell'anteprima: quella del telaio, o con il mouse su una tinta o sul predefinito la stessa con i colori
-     * che avrebbe dopo il clic (design M4 §21.4, punto 7), se ne cambia qualcuno. Si rifa' a ogni fotogramma sulla
-     * vista mostrata, quindi non c'e' nulla da disfare; c'e' anche se il giocatore non puo' pagare e con un oggetto sul
-     * cursore.
+     * La tuta dell'anteprima: quella del telaio, o con il mouse su una tinta, sul predefinito o su "applica" la stessa
+     * con i colori che avrebbe dopo il clic (design M4 §21.4, punto 7), se ne cambia qualcuno. Si rifa' a ogni
+     * fotogramma sulla vista mostrata, quindi non c'e' nulla da disfare; c'e' anche se il giocatore non puo' pagare e
+     * con un oggetto sul cursore.
      */
     private SuitView previewSuit(StationView view) {
         if (hover == null) {
@@ -502,14 +510,16 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /**
      * Le righe del suggerimento nel punto (x, y), relativo all'angolo della schermata; vuote fuori dai widget. I
      * widget della riparazione hanno le righe di {@link StationRepairPanel#tooltip}, quelli della vernice quelle di
-     * {@link StationPaintPanel#tooltip}; il lucchetto quelle di {@link StationLayout#lockTooltipKeys}, la prima nel
-     * colore del testo e le altre in grigio; lo scudo, se c'e', dice che il telaio e' rinforzato.
+     * {@link StationPaintPanel#tooltip} e i preset quelle di {@link StationPresetPanel#tooltip}; il lucchetto quelle di
+     * {@link StationLayout#lockTooltipKeys}, la prima nel colore del testo e le altre in grigio; lo scudo, se c'e',
+     * dice che il telaio e' rinforzato.
      */
     private List<Component> tooltip(StationView view, double x, double y) {
         List<Component> lines = new ArrayList<>(framePanel.tooltip(view, x, y));
         lines.addAll(header.tooltip(x, y));
         lines.addAll(repairPanel.tooltip(view, x, y));
         lines.addAll(paintPanel.tooltip(view, chosenRegion, hover));
+        lines.addAll(presetPanel.tooltip(view, chosenRegion, hover));
         if (view.hasStowed() && StationLayout.STOWED.contains(x, y)) {
             lines.add(Component.translatable(StationTexts.HOLDS_ARMOR_HOW));
         }

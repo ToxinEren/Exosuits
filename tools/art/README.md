@@ -671,12 +671,11 @@ attorno a cui lo sfondo della schermata cuoce qualcosa (`gui_layout.BACKGROUND`:
 della barra, vaschetta della tavolozza, fondo dell'anteprima, slot, scanalature dei preset, riga dei costi) e quelli
 dei pezzi nelle figure della sagoma (`SIL_PIECES`); `check_art.sh` lo rigenera e lo confronta byte per byte, e
 `GuiMapTest` lo confronta con le costanti `Sprite` (nomi e posti, nelle due direzioni) e con i rettangoli di
-`client/StationLayout` e `client/HudLayout`. Un rettangolo che lo sfondo cuoce e la schermata non disegna ancora (i
-preset, design M4 §21.4) il test lo elenca per nome fra quelli del solo sfondo: chi lo
-disegna lo sposta fra quelli confrontati. I colori che il
-codice mette da se' restano al codice: le sedici tinte e i colori del livello si riempiono prima, sotto le cornici
-`tinta` e `predefinito` (con le finestre trasparenti), i dodici colori di un preset sopra il suo fondo; i testi li
-scrive il codice con il carattere del gioco.
+`client/StationLayout` e `client/HudLayout`. Un rettangolo che lo sfondo cuoce e la schermata non disegna ancora (oggi
+nessuno) il test lo elenca per nome fra quelli del solo sfondo: chi lo disegna lo sposta fra quelli confrontati. I
+colori che il codice mette da se' restano al codice: le sedici tinte e i colori del livello si riempiono prima, sotto
+le cornici `tinta` e `predefinito` (con le finestre trasparenti), i dodici colori di un preset sopra il suo fondo; i
+testi li scrive il codice con il carattere del gioco.
 
 Stesse regole degli altri generatori: stesso input, stessi byte (semi dai nomi delle tele, `paint.HashRng`, solo
 interi), PNG con `exo.write_png` (solo IHDR, IDAT, IEND, zlib 9), numpy di `requirements.txt`. Esce con 1, senza
