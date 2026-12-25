@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -163,17 +162,15 @@ class GlowMaskTest {
                     .getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
             for (JsonElement element : geometry.getAsJsonArray("bones")) {
                 JsonObject bone = element.getAsJsonObject();
-                if (!bone.get("name").getAsString().startsWith("pieceHelmet_")) {
+                if (!bone.get("name").getAsString().startsWith("pieceHelmet_") || !bone.has("cubes")) {
                     continue;
                 }
                 for (JsonElement cube : bone.getAsJsonArray("cubes")) {
                     for (JsonElement face : cube.getAsJsonObject().getAsJsonObject("uv").asMap().values()) {
-                        JsonArray start = face.getAsJsonObject().getAsJsonArray("uv");
-                        JsonArray size = face.getAsJsonObject().getAsJsonArray("uv_size");
-                        int u = start.get(0).getAsInt();
-                        int v = start.get(1).getAsInt();
-                        int width = size.get(0).getAsInt();
-                        int height = size.get(1).getAsInt();
+                        int u = texels(face.getAsJsonObject(), "uv", 0);
+                        int v = texels(face.getAsJsonObject(), "uv", 1);
+                        int width = texels(face.getAsJsonObject(), "uv_size", 0);
+                        int height = texels(face.getAsJsonObject(), "uv_size", 1);
                         patches.add(new int[] {Math.min(u, u + width), Math.min(v, v + height),
                             Math.max(u, u + width), Math.max(v, v + height)});
                     }
@@ -182,6 +179,11 @@ class GlowMaskTest {
         }
         assertFalse(patches.isEmpty(), "no face of the helmet in " + path);
         return patches;
+    }
+
+    /** Una misura della UV di una faccia, che deve essere un numero intero di texel. */
+    private static int texels(JsonObject face, String key, int index) {
+        return face.getAsJsonArray(key).get(index).getAsBigDecimal().intValueExact();
     }
 
     private static BufferedImage read(String path, String regenerate) throws IOException {
