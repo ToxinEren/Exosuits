@@ -9,19 +9,25 @@ che il server parta, e alla fine lo riporta fra gli scatti (EXO_SHOT_PRESET_FILE
     python3 -I tools/client/preset_file.py read <file> <giocatore>
         tre righe, una per preset: "1 helmet=80C71F/- torso=80C71F/- ...", con gli slot che il preset ha, oppure
         "1 empty", anche se il file non ha quel giocatore
+    python3 -I tools/client/preset_file.py --selftest
+        OK preset_file: N casi
+        scrive e rilegge un file in una cartella temporanea, ne confronta la forma con quella che il gioco scrive, e
+        vuole il rifiuto di un file guasto, di un colore sbagliato e di ogni altro uso sbagliato
 
 Il giocatore e' il suo nome: la chiave nel file e' l'UUID che gli da' un server che non autentica, come quello di
 client_shot.sh. La variante dice la versione dei dati del gioco, che il file porta con se'. Le chiavi sono scritte qui
 per esteso, e la lettura rifiuta cio' che quel formato non ha (un'altra voce, un altro schema, un colore oltre 24 bit):
 un nome cambiato nel mod farebbe perdere i preset gia' salvati, e qui si vedrebbe.
 
-Uscite: 0; 1 se il file non si scrive, non si legge o non ha quella forma; 2 per un uso sbagliato. Ogni errore stampa su
-stderr una riga "ERRORE: ...". Solo libreria standard di Python 3.
+Uscite: 0; 1 se il file non si scrive, non si legge o non ha quella forma, o se una prova del selftest non riesce; 2 per
+un uso sbagliato. Ogni errore stampa su stderr una riga "ERRORE: ...". Solo libreria standard di Python 3.
 """
 import hashlib
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +43,7 @@ COLOURS = ("color_primary", "color_secondary")
 TIER = "-"  # il colore del livello: nel file la chiave non c'e'
 NOTHING = (nbt.COMPOUND, {})
 USAGE = ("uso: python3 -I tools/client/preset_file.py write <file> <variante> <giocatore> "
-         "<preset>:<primario>/<secondario>...  oppure  read <file> <giocatore>")
+         "<preset>:<primario>/<secondario>...  oppure  read <file> <giocatore>  oppure  --selftest")
 
 
 def fail(message, code):
@@ -114,7 +120,104 @@ def read(path, player):
     print("\n".join(lines))
 
 
+def selftest():
+    """Le prove: lo script lanciato come lo lancia una sequenza. La riga di OK, o l'uscita 1 con cio' che non torna."""
+    cases, failed = 0, 0
+
+    def expect(name, want, got):
+        nonlocal cases, failed
+        cases += 1
+        if got != want:
+            failed += 1
+            print(f"selftest: {name}\n  atteso:  {want}\n  trovato: {got}", file=sys.stderr)
+
+    with tempfile.TemporaryDirectory(prefix="preset_file.") as folder:
+        path = os.path.join(folder, "presets.dat")
+
+        def run(*args):
+            done = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), *args], capture_output=True,
+                                  text=True, check=False)
+            return done.returncode, done.stdout, done.stderr
+
+        def refuse(name, code, piece, *args):
+            """Il rifiuto e' una riga sola su stderr, che dice che cosa non va: un traceback non conta."""
+            got = run(*args)
+            good = got[0] == code and not got[1] and re.fullmatch(r"ERRORE: [^\n]+\n", got[2]) and piece in got[2]
+            expect(name, "", "" if good else f"uscita {got[0]} e non {code}, o senza \"{piece}\": {got[1]}{got[2]}")
+
+        # scritto e riletto
+        six = "helmet={0} torso={0} left_arm={0} right_arm={0} left_leg={0} right_leg={0}"
+        expect("write", (0, "", ""), run("write", path, "1.21.1-neoforge", "Exo", "3:3c44aa/B02E26", "1:80C71F/-"))
+        expect("read", (0, f"1 {six.format('80C71F/-')}\n2 empty\n3 {six.format('3C44AA/B02E26')}\n", ""),
+               run("read", path, "Exo"))
+        expect("read, un altro giocatore", (0, "1 empty\n2 empty\n3 empty\n", ""), run("read", path, "Exo2"))
+        # la forma del file: i nomi e l'UUID di Exo sono quelli di un file che ha scritto un server vero, uno per
+        # versione del gioco, e non le costanti qui sopra, che un errore cambierebbe in chi scrive e in chi legge
+        for variant, version in (("1.20.1-forge", 3465), ("1.20.1-fabric", 3465), ("1.21.1-fabric", 3955),
+                                 ("1.21.1-neoforge", 3955)):
+            run("write", path, variant, "Exo", "2:80C71F/-")
+            pair = (10, {"color_primary": (3, 8439583)})
+            slots = {name: pair for name in ("helmet", "torso", "left_arm", "right_arm", "left_leg", "right_leg")}
+            player = {"9b029d65-623c-3bc8-af9d-a4748a27262e": (10, {"p2": (10, slots)})}
+            expect(f"la forma del file, {variant}",
+                   {"data": (10, {"schema": (3, 1), "players": (10, player)}), "DataVersion": (3, version)},
+                   nbt.read(path))
+
+        # un file guasto
+        with open(path, "rb") as f:
+            whole = f.read()
+        for name, data in (("vuoto", b""), ("tronco", whole[:len(whole) // 2]), ("che non e' NBT", b"schema: 1\n")):
+            with open(path, "wb") as f:
+                f.write(data)
+            refuse(f"un file {name}", 1, "non si legge come NBT", "read", path, "Exo")
+        os.remove(path)
+        refuse("un file che manca", 1, "presets.dat", "read", path, "Exo")
+        # un file che si legge, con una voce che il formato non ha: dove, che cosa
+        for name, piece, where, entry in (
+                ("un altro schema", "data.schema", (), {"schema": (nbt.INT, 2)}),
+                ("una voce in piu' accanto ai giocatori", "worn", (), {"worn": NOTHING}),
+                ("i giocatori che non sono un compound", "data.players", (), {"players": (nbt.INT, 0)}),
+                ("un quarto preset", "p4", ("players", "*"), {"p4": NOTHING}),
+                ("uno slot sconosciuto", "head", ("players", "*", "p2"), {"head": NOTHING}),
+                ("un terzo colore", "color_third", ("players", "*", "p2", "torso"), {"color_third": (nbt.INT, 0)}),
+                ("un colore oltre 24 bit", "torso.color_primary", ("players", "*", "p2", "torso"),
+                 {"color_primary": (nbt.INT, 0x1000000)}),
+                ("un colore negativo", "torso.color_secondary", ("players", "*", "p2", "torso"),
+                 {"color_secondary": (nbt.INT, -1)}),
+                ("un colore scritto a parole", "torso.color_primary", ("players", "*", "p2", "torso"),
+                 {"color_primary": (nbt.STRING, "lime")})):
+            with open(path, "wb") as f:
+                f.write(whole)
+            root = nbt.read(path)
+            tag = root["data"][1]
+            for key in where:
+                tag = tag[key if key != "*" else next(iter(tag))][1]
+            tag.update(entry)
+            nbt.write(path, root)
+            refuse(name, 1, piece, "read", path, "Exo")
+
+        # un uso sbagliato non scrive nulla
+        os.remove(path)
+        good = ("write", path, "1.21.1-neoforge", "Exo")
+        for spec in ("3:3C44A/-", "3:3C44AG/-", "3:FF3C44AA/-", "3:3C44AA", "3:3C44AA/", "4:3C44AA/-", "3C44AA/-"):
+            refuse(f"il preset {spec}", 2, f"'{spec}'", *good, spec)
+        refuse("un preset dato due volte", 2, "preset 3 e' dato due volte", *good, "3:3C44AA/-", "3:80C71F/-")
+        refuse("una variante sconosciuta", 2, "'1.19.2-forge'", "write", path, "1.19.2-forge", "Exo", "3:3C44AA/-")
+        refuse("write senza preset", 2, "uso: ", *good)
+        refuse("read senza giocatore", 2, "uso: ", "read", path)
+        refuse("un'azione sconosciuta", 2, "uso: ", "copy", path, "Exo")
+        expect("nessuno di loro ha scritto il file", False, os.path.exists(path))
+        refuse("una cartella che manca", 1, "manca", "write", os.path.join(folder, "manca", "presets.dat"), *good[2:],
+               "3:3C44AA/-")
+    if failed:
+        fail(f"{failed} prove su {cases} non tornano", 1)
+    print(f"OK preset_file: {cases} casi")
+
+
 def main(args):
+    if args == ["--selftest"]:
+        selftest()
+        return
     if len(args) >= 5 and args[0] == "write":
         action = write
     elif len(args) == 3 and args[0] == "read":

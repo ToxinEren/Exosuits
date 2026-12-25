@@ -46,8 +46,9 @@
 #
 # Per provare i passi senza avviare nulla: EXO_SHOT_STEPS_ONLY=true controlla variante, cartella, passi e coordinate,
 # stampa "OK passi: <N>" (N passi) ed esce con 0, prima di guardare sistema, programmi ed EULA e senza creare la
-# cartella; bash tools/client/client_shot.sh --selftest lo fa su una lista di passi giusti e sbagliati e stampa
-# "OK passi" (uscita 0) o una riga "FAIL:" per caso (uscita 1).
+# cartella; bash tools/client/client_shot.sh --selftest lo fa su una lista di passi giusti e sbagliati, prova che un
+# file di EXO_SHOT_PRESET_FILE che lo script toglierebbe si rifiuta, e stampa "OK passi" (uscita 0) o una riga "FAIL:"
+# per caso (uscita 1).
 #
 # Lavora sul checkout in cui si trova, in cartelle di esecuzione proprie (versions/<variante>/run-shot-client e
 # run-shot-server, ignorate da git), senza toccare run/ e run-gametest/. Il mondo del server si ricrea ogni volta: con
@@ -87,8 +88,9 @@
 #   EXO_SHOT_PRESET_FILE
 #                     file dei preset di colori (copiato nel mondo nuovo del server, in
 #                     data/redstone_exoframes_presets.dat, prima dell'avvio); senza, il mondo nasce senza preset. Lo
-#                     prepara preset_file.py (design M4 §21.9). Un file che non c'e' o non si legge, o che e' quello che
-#                     lo script scrive nella cartella, ferma lo script prima di avviare qualunque cosa
+#                     prepara preset_file.py (design M4 §21.9). Un file che non c'e' o non si legge, o che lo script
+#                     toglierebbe prima di copiarlo (quello che scrive nella cartella, o uno del mondo della corsa di
+#                     prima), ferma lo script prima di avviare qualunque cosa
 #   EXO_SHOT_MAIN_HAND
 #                     left o right, default right: la mano principale del giocatore (mainHand in options.txt del
 #                     client); con left il gioco disegna a sinistra il braccio della prima persona. Un altro valore
@@ -128,10 +130,10 @@
 # dopo gli scatti non si salva, file di EXO_SHOT_PRESET_FILE che il mondo non ha piu', avvisi del mod fuori elenco in
 # log-check.txt, controllo dei log non riuscito); 2 uso o ambiente sbagliati (variante, passo sconosciuto o scritto
 # male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di
-# EXO_SHOT_PRESET_FILE che manca, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW,
-# EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte o non
-# risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice
-# cosa non e' andato.
+# EXO_SHOT_PRESET_FILE che manca, uno degli ultimi due che lo script toglierebbe, EXO_SHOT_MAIN_HAND che non e' left ne'
+# right, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb
+# che non parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
+# "ERRORE: ..." che dice cosa non e' andato.
 # Istruzioni complete in tools/client/README.md.
 set -u
 
@@ -142,8 +144,9 @@ variants=(1.20.1-forge 1.20.1-fabric 1.21.1-fabric 1.21.1-neoforge)
 # --- prova dei passi (--selftest) -----------------------------------------------------------------------------------
 # Lo script richiama se stesso con EXO_SHOT_STEPS_ONLY=true, un caso alla volta, su passi giusti (uscita 0 e
 # "OK passi: 1") e sbagliati (uscita 2 e una riga ERRORE: che nomina il passo), con la finestra di 960x540 e senza
-# EXO_ACCEPT_EULA, quindi senza avviare nulla anche se il controllo dei soli passi mancasse. Stampa "OK passi" (uscita
-# 0) oppure una riga "FAIL:" per caso (uscita 1).
+# EXO_ACCEPT_EULA, quindi senza avviare nulla anche se il controllo dei soli passi mancasse. Poi prova che un file di
+# EXO_SHOT_PRESET_FILE che lo script toglierebbe prima di copiarlo si rifiuta (uscita 2 e una riga ERRORE:) e resta
+# dov'e'. Stampa "OK passi" (uscita 0) oppure una riga "FAIL:" per caso (uscita 1).
 if [ "${1:-}" = --selftest ]; then
     if [ "$#" -ne 1 ]; then
         echo "ERRORE: --selftest non vuole altri argomenti" >&2
@@ -181,6 +184,31 @@ if [ "${1:-}" = --selftest ]; then
         echo "FAIL: il controllo dei soli passi ha creato la cartella degli scatti" >&2
         failed=1
     fi
+    # I due posti che lo script svuota: la cartella degli scatti e il mondo della corsa di prima. Lo script gira in una
+    # radice finta, che non ha gradlew: non parte nulla nemmeno se il rifiuto manca. Al posto dei programmi ci sono
+    # comandi vuoti, perche' il rifiuto viene prima di usarli; la porta non e' quella delle corse vere, che possono
+    # essere in corso.
+    mkdir -p "$tmp/programmi" "$tmp/radice/tools/client"
+    for s in Xvfb xdotool import identify convert glxinfo java flock; do
+        echo '#!/bin/sh' >"$tmp/programmi/$s"
+    done
+    printf '#!/bin/sh\necho Linux\n' >"$tmp/programmi/uname"
+    chmod +x "$tmp/programmi"/*
+    cp "$0" "$tmp/radice/tools/client/client_shot.sh"
+    for s in "$tmp/scatti" "$tmp/radice/versions/1.21.1-neoforge/run-shot-server/world/data"; do
+        mkdir -p "$s"
+        echo preset >"$s/redstone_exoframes_presets.dat"
+        got=$(env PATH="$tmp/programmi:$PATH" EXO_ACCEPT_EULA=true EXO_SHOT_PORT=28601 \
+            EXO_SHOT_PRESET_FILE="$s/redstone_exoframes_presets.dat" \
+            bash "$tmp/radice/tools/client/client_shot.sh" 1.21.1-neoforge "$tmp/scatti" 2>&1)
+        code=$?
+        [ "$code" -eq 2 ] && grep -F "ERRORE: EXO_SHOT_PRESET_FILE: $s/" <<<"$got" | grep -qF "copialo altrove" \
+            && [ -f "$s/redstone_exoframes_presets.dat" ] && continue
+        echo "FAIL: EXO_SHOT_PRESET_FILE in ${s#"$tmp/"}: atteso uscita 2, una riga ERRORE: che dice di copiarlo" \
+            "altrove e il file ancora li', avuto uscita $code: $(head -n 1 <<<"$got")," \
+            "file $([ -f "$s/redstone_exoframes_presets.dat" ] && echo "ancora li'" || echo sparito)" >&2
+        failed=1
+    done
     [ "$failed" -eq 0 ] || exit 1
     echo "OK passi"
     exit 0
@@ -391,10 +419,17 @@ if [ -n "$client_prefs" ] && [ "$client_prefs" -ef "$out/redstone_exoframes-clie
     fatal "EXO_SHOT_CLIENT_PREFS: $client_prefs e' il file che lo script toglie e riscrive nella cartella degli" \
           "scatti: copialo altrove"
 fi
-# E nemmeno quello di EXO_SHOT_PRESET_FILE.
-if [ -n "$preset_file" ] && [ "$preset_file" -ef "$out/redstone_exoframes_presets.dat" ]; then
-    fatal "EXO_SHOT_PRESET_FILE: $preset_file e' il file che lo script toglie e riscrive nella cartella degli" \
-          "scatti: copialo altrove"
+# E nemmeno quello di EXO_SHOT_PRESET_FILE, che non puo' stare neanche nel mondo della corsa di prima: piu' sotto lo
+# script lo toglie, per rifarlo da capo, e il file sparirebbe prima di essere copiato.
+if [ -n "$preset_file" ]; then
+    [ "$preset_file" -ef "$out/redstone_exoframes_presets.dat" ] \
+        && fatal "EXO_SHOT_PRESET_FILE: $preset_file e' il file che lo script toglie e riscrive nella cartella degli" \
+                 "scatti: copialo altrove"
+    case "$(realpath "$preset_file")" in
+        "$(realpath -m "$sdir/world")"/*)
+            fatal "EXO_SHOT_PRESET_FILE: $preset_file sta nel mondo della corsa di prima, che lo script toglie e" \
+                  "rifa' da capo: copialo altrove" ;;
+    esac
 fi
 
 exec 9>"$sdir/.lock"
