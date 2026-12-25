@@ -296,6 +296,18 @@ public final class GameTestsImpl implements GameTests {
     public Refusal refusePlacedUpdates(MinecraftServer server) {
         FrameStateSavedData data = FrameStateSavedData.get(server);
         data.placedUpdateRefusals++;
+        return refusal(() -> data.placedUpdateRefusals--);
+    }
+
+    @Override
+    public Refusal refusePresets(MinecraftServer server) {
+        PresetSavedData data = PresetSavedData.get(server);
+        data.refusals++;
+        return refusal(() -> data.refusals--);
+    }
+
+    /** Un rifiuto aperto: la prima chiusura esegue {@code undo}, le altre non fanno nulla. */
+    private static Refusal refusal(Runnable undo) {
         return new Refusal() {
             private boolean closed;
 
@@ -303,7 +315,7 @@ public final class GameTestsImpl implements GameTests {
             public void close() {
                 if (!closed) {
                     closed = true;
-                    data.placedUpdateRefusals--;
+                    undo.run();
                 }
             }
         };

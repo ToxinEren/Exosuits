@@ -120,6 +120,11 @@ public final class StationTexts {
      * tutto il clic e il nome della prima che manca ({@link DyeStacks#nameArg}).
      */
     public static final String MISSING = "message." + RedstoneExoframes.MOD_ID + ".station.missing";
+    /**
+     * La risposta di "applica" quando il preset porterebbe una regione a un colore che nessuna tinta fa (design M4
+     * §21.8), per esempio quello di un telaio dipinto con un comando: nulla e' cambiato e nulla si e' pagato.
+     */
+    public static final String NOT_A_DYE = "message." + RedstoneExoframes.MOD_ID + ".station.not_a_dye";
 
     /** Tutte le chiavi qui sopra, con i quattro nomi delle condizioni al posto del loro prefisso. */
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
@@ -127,7 +132,7 @@ public final class StationTexts {
             REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, PRIMARY, SECONDARY, NO_SECONDARY,
             TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, AMOUNT, CONDITION_PREFIX + "intact",
             CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical", CONDITION_PREFIX + "broken", FAILED,
-            UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING);
+            UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING, NOT_A_DYE);
 
     private StationTexts() {
     }

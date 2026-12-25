@@ -31,10 +31,9 @@ import java.util.Optional;
  * <tr><td>96-98</td><td>applica il preset 1-3</td></tr>
  * <tr><td>100-102</td><td>salva nel preset 1-3</td></tr>
  * </table>
- * I numeri dei preset si decodificano gia': chi li riceve prima che abbiano un gestore li ignora. Un numero che non
- * c'e' (un buco della tabella, un negativo, uno oltre {@link #HIGHEST}) non e' nessuna azione: {@link #decode} da'
- * vuoto. Il numero piu' alto, {@link #HIGHEST}, sta nel byte con cui il pacchetto dei pulsanti di 1.20.1 scrive il
- * numero.
+ * Un numero che non c'e' (un buco della tabella, un negativo, uno oltre {@link #HIGHEST}) non e' nessuna azione:
+ * {@link #decode} da' vuoto. Il numero piu' alto, {@link #HIGHEST}, sta nel byte con cui il pacchetto dei pulsanti di
+ * 1.20.1 scrive il numero.
  *
  * @param kind il tipo dell'azione
  * @param arg  l'argomento, fra 0 e {@code kind.count()} escluso
@@ -119,8 +118,8 @@ public record StationAction(Kind kind, int arg) {
     }
 
     /**
-     * Vero se l'azione cambia il telaio, e sul server ha quindi il limite di una per tick per menu; falso solo per le
-     * tre scelte, che restano libere.
+     * Vero se l'azione cambia il telaio o un preset di colori, e sul server ha quindi il limite di una per tick per
+     * menu; falso solo per le tre scelte, che restano libere.
      */
     public boolean writes() {
         return kind != Kind.SELECT_PIECE && kind != Kind.SELECT_CELL && kind != Kind.SELECT_ALL;

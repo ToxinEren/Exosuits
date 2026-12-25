@@ -26,6 +26,7 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.station.ColorPreset;
 import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.PaintPlan;
@@ -106,24 +107,25 @@ import net.minecraft.world.phys.Vec3;
  * e {@code StationBlockGameTests} il suo blocco di due meta' (parte 4a-1), {@code StationActionGameTests} i suoi
  * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2),
  * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
- * (parte 4b-1), {@code PaintGameTests} la vernice alla stazione e {@code PresetGameTests} il file dei preset di colori
- * (parte 4b-2), e {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe pesante §6.1). Il banco dei
- * test della stazione, {@link Bench}, e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord},
- * {@link #assertPress}, {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti
+ * (parte 4b-1), {@code PaintGameTests} la vernice alla stazione e {@code PresetGameTests} i preset di colori, i loro
+ * pulsanti e il loro file (parte 4b-2), e {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe
+ * pesante §6.1). Il banco dei test della stazione, {@link Bench}, e gli aiuti che vanno con lui ({@link #withPieces},
+ * {@link #placedRecord}, {@link #assertPress}, {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti
  * {@code StationActionGameTests}; il banco, {@link #withPieces} e {@link #assertPress} {@code RepairGameTests}, e con
- * {@link #placedRecord} {@code PaintGameTests}; {@link #withPieces}, {@link #placedRecord} e, per la vista di un
- * pesante, il banco e {@link #assertPress} {@code StationMenuGameTests}, che conta i messaggi della mod con un suo
- * {@code modMessages}, che da' la lista; {@link #modMessages} {@code RepairKitGameTests}, e attraverso
- * {@link #assertAfter} {@code RepairGameTests} e {@code PaintGameTests}. Gli aiuti di un pulsante che si paga
- * ({@link #scrapAt}, {@link #countPayable}, {@link #reply}, {@link #assertAfter}, {@link #assertDurabilities}) ci
- * stanno per la riparazione e la vernice, {@link #paintButton} e {@link #assertColours} per la sola vernice. Ogni
- * classe ha un costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator},
- * {@code import static GameTestKit.*} e una riga {@code Compat.gameTests().register(Classe.class)} in
- * {@code RedstoneExoframes.init()}. Un test e' un metodo {@code private static void temaCaso(GameTestHelper helper)}
- * che chiude con {@code helper.succeed()}, piu' una riga {@code add(tests, "temaCaso", Classe::temaCaso);} nel
- * generatore della sua classe ({@link #add}); i nomi sono unici fra tutte le classi. tools/run_gametests.sh conta
- * quelle righe in tutti i file di {@code gametest/} per sapere quanti test aspettarsi; la lista e' la stessa sulle
- * quattro varianti (il corpo di un test puo' dipendere dalla versione, la lista no).
+ * {@link #placedRecord} {@code PaintGameTests} e {@code PresetGameTests}; {@link #withPieces}, {@link #placedRecord} e,
+ * per la vista di un pesante, il banco e {@link #assertPress} {@code StationMenuGameTests}, che conta i messaggi della
+ * mod con un suo {@code modMessages}, che da' la lista; {@link #modMessages} {@code RepairKitGameTests}, e attraverso
+ * {@link #assertAfter} {@code RepairGameTests}, {@code PaintGameTests} e {@code PresetGameTests}. Gli aiuti di un
+ * pulsante che si paga ({@link #scrapAt}, {@link #countPayable}, {@link #reply}, {@link #assertAfter},
+ * {@link #assertDurabilities}) ci stanno per la riparazione, la vernice e i preset, {@link #assertColours} per la
+ * vernice e i preset, {@link #paintButton} per la sola vernice. Ogni classe ha un costruttore pubblico senza argomenti,
+ * un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e una riga
+ * {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
+ * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga
+ * {@code add(tests, "temaCaso", Classe::temaCaso);} nel generatore della sua classe ({@link #add}); i nomi sono unici
+ * fra tutte le classi. tools/run_gametests.sh conta quelle righe in tutti i file di {@code gametest/} per sapere quanti
+ * test aspettarsi; la lista e' la stessa sulle quattro varianti (il corpo di un test puo' dipendere dalla versione, la
+ * lista no).
  *
  * <p>Tutti i test girano sullo stesso server, con lo stesso dato salvato e lo stesso livello, e cominciano insieme,
  * ciascuno appena i chunk della sua struttura hanno le entita' caricate (di solito nello stesso tick; vedi
@@ -1059,6 +1061,13 @@ final class GameTestKit {
                 + Compat.gameTests().messagesTo(player));
     }
 
+    /** Svuota i tre preset di colori del giocatore: nel dato del mondo, comune a tutti i test, non resta nulla. */
+    static void forgetPresets(MinecraftServer server, UUID player) {
+        for (int preset = 0; preset < StationView.PaintInfo.PRESETS; preset++) {
+            Compat.presets().save(server, player, preset, ColorPreset.EMPTY);
+        }
+    }
+
     /** Il record ha i pezzi degli slot dati, con quelle durate, e nessun altro. */
     static void assertDurabilities(GameTestHelper helper, ExoframeEntity frame, Map<PieceSlot, Integer> expected,
             String when) {
@@ -1219,15 +1228,16 @@ final class GameTestKit {
     /**
      * Il banco di un test della stazione (design M4 §19.4, scelta 15), per i test dei pulsanti
      * ({@code StationActionGameTests}), della riparazione ({@code RepairGameTests}), della vernice
-     * ({@code PaintGameTests}) e della vista di un pesante ({@code StationMenuGameTests}): la stazione dei test posata
-     * con il fronte a nord, con la meta' principale in {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud
-     * ({@link #STAND}), rivolto a nord; i suoni di {@link FrameSounds} registrati nel riquadro della struttura; e cio'
-     * che il test aggiunge (altri giocatori, di solito in {@link #OTHER_STAND}, e telai). {@link #run} esegue il corpo
-     * del test: se il corpo non ha messo un ultimo passo ({@link #last}) pulisce e chiude il test con successo subito;
-     * un passo intermedio ({@link #then}) o il corpo che fallisce puliscono, e l'ultimo passo pulisce sempre. Pulire
-     * chiude i menu con il cursore vuoto (cio' che resta sul cursore tornerebbe in un inventario che puo' essere pieno,
-     * o cadrebbe), svuota il cursore del menu dell'inventario e gli inventari dei giocatori, toglie i telai, i loro
-     * record, gli oggetti a terra nella struttura e le due meta' della stazione.
+     * ({@code PaintGameTests}), dei preset di colori ({@code PresetGameTests}) e della vista di un pesante
+     * ({@code StationMenuGameTests}): la stazione dei test posata con il fronte a nord, con la meta' principale in
+     * {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud ({@link #STAND}), rivolto a nord; i suoni di
+     * {@link FrameSounds} registrati nel riquadro della struttura; e cio' che il test aggiunge (altri giocatori, di
+     * solito in {@link #OTHER_STAND}, e telai). {@link #run} esegue il corpo del test: se il corpo non ha messo un
+     * ultimo passo ({@link #last}) pulisce e chiude il test con successo subito; un passo intermedio ({@link #then}) o
+     * il corpo che fallisce puliscono, e l'ultimo passo pulisce sempre. Pulire chiude i menu con il cursore vuoto (cio'
+     * che resta sul cursore tornerebbe in un inventario che puo' essere pieno, o cadrebbe), svuota il cursore del menu
+     * dell'inventario, gli inventari e i preset di colori dei giocatori ({@link #forgetPresets}), toglie i telai, i
+     * loro record, gli oggetti a terra nella struttura e le due meta' della stazione.
      */
     static final class Bench {
         /** Dove sta la meta' principale della stazione dei test, relativa alla struttura. */
@@ -1379,6 +1389,7 @@ final class GameTestKit {
             for (ServerPlayer player : players) {
                 player.inventoryMenu.setCarried(ItemStack.EMPTY);
                 player.getInventory().clearContent();
+                forgetPresets(helper.getLevel().getServer(), player.getUUID());
             }
             for (ItemEntity drop : itemsIn(helper)) {
                 drop.discard();

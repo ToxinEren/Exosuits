@@ -63,11 +63,17 @@ final class PresetSavedData extends SavedData {
     /** Cio' che nel file non era la voce di un giocatore, sotto la sua chiave: si riscrive identico. */
     private final Map<String, Tag> unread = new HashMap<>();
     /**
-     * Il tag che {@link #write} da' quando il dato e' in sola lettura, altrimenti null: quello letto, se viene da una
-     * versione piu' recente della mod; il solo marcatore {@link FrameStateSavedData#UNREADABLE_SCHEMA} se il file non
-     * si e' potuto leggere, cosi' chi rilegge quel tag ha di nuovo un dato in sola lettura.
+     * Il tag che {@link #write} da' quando il dato e' in sola lettura per il suo file, altrimenti null: quello letto,
+     * se viene da una versione piu' recente della mod; il solo marcatore {@link FrameStateSavedData#UNREADABLE_SCHEMA}
+     * se il file non si e' potuto leggere, cosi' chi rilegge quel tag ha di nuovo un dato in sola lettura.
      */
     private CompoundTag readOnlyTag;
+    /**
+     * Quanti rifiuti dei preset sono aperti ({@code GameTests.refusePresets}, solo per i test): finche' e' sopra zero
+     * il dato e' in sola lettura ({@link #readOnly}), senza log. I preset restano in memoria, e {@link #write} da'
+     * quelli: non c'e' un tag da tenere.
+     */
+    int refusals;
     /**
      * Vero se il dato non viene da un file di preset, e i file non sono ancora stati guardati: e' nato vuoto dalla
      * factory, o da un tag che non e' di preset ({@link #orRecovered}).
@@ -277,10 +283,11 @@ final class PresetSavedData extends SavedData {
 
     /**
      * Vero se questa versione della mod non deve cambiare ne' riscrivere il dato: il file viene da una versione piu'
-     * recente, o e' rovinato e riscriverlo perderebbe cio' che ne resta ({@link #start}).
+     * recente, o e' rovinato e riscriverlo perderebbe cio' che ne resta ({@link #start}). Vero anche finche' un test
+     * tiene aperto un rifiuto ({@link #refusals}).
      */
     boolean readOnly() {
-        return readOnlyTag != null;
+        return readOnlyTag != null || refusals > 0;
     }
 
     /** In sola lettura il dato non risulta mai da salvare: questa versione non riscrive il file. */
@@ -353,9 +360,12 @@ final class PresetSavedData extends SavedData {
         return true;
     }
 
-    /** Scrive lo schema e i preset ({@link PresetTags#write}); in sola lettura il tag da tenere, senza lanciare. */
+    /**
+     * Scrive lo schema e i preset ({@link PresetTags#write}), o il tag da tenere se c'e' ({@link #readOnlyTag}), senza
+     * lanciare. Guarda il tag e non {@link #readOnly}: con il solo rifiuto di un test non c'e' nulla da tenere.
+     */
     CompoundTag write(CompoundTag tag) {
-        if (readOnly()) {
+        if (readOnlyTag != null) {
             for (String key : readOnlyTag.getAllKeys()) {
                 tag.put(key, readOnlyTag.get(key).copy());
             }

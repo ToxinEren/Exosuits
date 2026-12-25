@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntTag;
@@ -39,8 +40,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * I preset di colori dei giocatori come stanno nel loro file (design M4 §21.5): il tag che si legge e si riscrive, la
- * sola lettura, e che cosa si usa quando il gioco non ha letto il file, su cartelle temporanee. Solo classi NBT,
- * nessun bootstrap. Un preset perso qui e' perso per il giocatore: i casi del punto 7 sono provati uno per uno.
+ * sola lettura, e che cosa si usa quando il gioco non ha letto il file, su cartelle temporanee. Solo classi NBT e
+ * la versione del gioco, nessun bootstrap. Un preset perso qui e' perso per il giocatore: i casi del punto 7 sono
+ * provati uno per uno.
  */
 class PresetSavedDataTest {
     private static final int LIME = DyePalette.rgb(5);
@@ -117,7 +119,7 @@ class PresetSavedDataTest {
         return data;
     }
 
-    /** Il salvataggio del gioco, senza la versione vera dei dati, che vorrebbe il bootstrap. */
+    /** Il salvataggio del gioco, con {@link #DATA_VERSION} al posto della versione vera dei dati. */
     private static boolean saveTo(Path file, PresetSavedData data) {
         return data.saveTo(file, data.fileRoot(DATA_VERSION), NbtIo::writeCompressed);
     }
@@ -321,7 +323,11 @@ class PresetSavedDataTest {
         assertReadOnlyAndNeverWritten(tag(NbtKeys.SCHEMA, "one"));
     }
 
-    /** In sola lettura, per uno schema piu' recente o per un file che non si puo' riscrivere, salvare da' falso. */
+    /**
+     * In sola lettura, per uno schema piu' recente o per un file che non si puo' riscrivere, salvare da' falso. Cosi'
+     * anche finche' un test in mondo tiene aperto un rifiuto ({@code GameTests.refusePresets}), ma li' non c'e' un tag
+     * da tenere: il dato scriverebbe i preset che ha, che tornano appena il rifiuto si chiude.
+     */
     @Test
     void readOnlyRefusesToSave() throws IOException {
         Files.write(unmovable(), new byte[] {31, -117, 8, 0});
@@ -340,6 +346,19 @@ class PresetSavedDataTest {
             // chi rilegge cio' che il dato scriverebbe lo trova ancora in sola lettura, mai un file senza preset
             assertTrue(PresetSavedData.load(before).readOnly(), () -> "read back as writable: " + before);
         }
+
+        PresetSavedData refused = saved();
+        CompoundTag before = contents(refused);
+        refused.refusals++;
+        assertTrue(refused.readOnly());
+        assertEquals(NONE, refused.presets(PLAYER), "presets shown while a test refuses them");
+        assertFalse(refused.savePreset(PLAYER, 0, SAVED.get(1)), "preset saved while a test refuses it");
+        assertFalse(refused.isDirty(), "to be saved while a test refuses it");
+        assertEquals(before, contents(refused), "a refusal has no tag to keep: the presets are still to be written");
+        refused.refusals--;
+        assertFalse(refused.readOnly());
+        assertEquals(SAVED, refused.presets(PLAYER), "the presets of before did not come back");
+        assertTrue(refused.isDirty(), "the presets of before would never reach the disk");
     }
 
     @Test
@@ -535,19 +554,30 @@ class PresetSavedDataTest {
         assertEquals(SAVED, open(stuckCopy).presets(PLAYER), "the only good copy was lost");
     }
 
-    /** I due file che non si possono riscrivere danno preset vuoti in sola lettura, e restano come sono. */
+    /**
+     * I due file che non si possono riscrivere danno preset vuoti in sola lettura, e restano come sono. Il nome di
+     * {@code file} non lascia posto nemmeno al file temporaneo di una scrittura, che non riuscirebbe comunque: per
+     * vedere che il dato non scrive, lo si salva anche in un file dal nome corto, che c'e' gia' con la sua copia.
+     */
     private void assertNothingWritten(Path file, byte[] bytes, byte[] copy) throws IOException {
+        byte[] shortBytes = writeData(file(), contents(saved()));
+        byte[] shortCopy = writeData(RegistryFile.oldCopy(file()), tag(NbtKeys.SCHEMA, 1));
         List<String> before = files();
         PresetSavedData data = PresetSavedData.afterUnreadFile(file);
         assertTrue(data.readOnly(), "writable next to a file that could not be kept aside");
         assertEquals(NONE, data.presets(PLAYER));
         assertFalse(data.savePreset(PLAYER, 0, SAVED.get(0)));
         data.setDirty();
-        assertFalse(data.isDirty());
+        SharedConstants.tryDetectVersion(); // senza, un salvataggio lancerebbe prima di scrivere
         data.saveFile(file);
+        data.saveFile(file());
         assertArrayEquals(bytes, Files.readAllBytes(file), "the damaged file was written over");
         assertArrayEquals(copy, Files.readAllBytes(RegistryFile.oldCopy(file)), "the previous copy was written over");
+        assertArrayEquals(shortBytes, Files.readAllBytes(file()), "read-only presets were written over a file");
+        assertArrayEquals(shortCopy, Files.readAllBytes(RegistryFile.oldCopy(file())),
+                "read-only presets moved a file over its previous copy");
         assertEquals(before, files());
+        assertFalse(data.isDirty(), "read-only presets are to be saved");
     }
 
     /**

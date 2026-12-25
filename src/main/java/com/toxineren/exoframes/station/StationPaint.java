@@ -4,8 +4,10 @@ import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.core.armor.Appearance;
+import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.station.ColorPreset;
 import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.PaintPlan;
 import com.toxineren.exoframes.core.station.PaintRegion;
@@ -14,26 +16,32 @@ import com.toxineren.exoframes.frame.FramePlacement;
 import com.toxineren.exoframes.frame.FrameSounds;
 import com.toxineren.exoframes.station.StationActions.Outcome;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * La vernice alla stazione, sul server (design M4 §21): cio' che la vista ne porta al client ({@link #info}) e i
- * pulsanti che dipingono ({@link #paint}). Che cosa cambia, quanto costa e se si puo' fare lo decide solo
- * {@link PaintPlan}; qui il piano si applica al telaio e si paga ({@link #carryOut}).
+ * La vernice alla stazione, sul server (design M4 §21): cio' che la vista ne porta al client ({@link #info}), i
+ * pulsanti che dipingono, con una tinta ({@link #paint}) o con un preset di colori ({@link #applyPreset}), e quelli che
+ * salvano un preset ({@link #savePreset}). Che cosa cambia, quanto costa e se si puo' fare lo decide solo
+ * {@link PaintPlan}; qui il piano si applica al telaio e si paga ({@link #carryOut}). I preset sono di chi preme, non
+ * del proprietario del telaio (design M4 §21.5, punto 1).
  */
 final class StationPaint {
     private StationPaint() {
     }
 
     /**
-     * I dati della vernice per la vista del giocatore (design M4 §21.7): le tinte che ha ({@link DyeStacks#count}) e i
+     * I dati della vernice per la vista del giocatore (design M4 §21.7): le tinte che ha ({@link DyeStacks#count}), i
      * due costi della config del server, le tinte per una regione ({@code station.paintDyesPerRegion}) e quelle per una
-     * regione di un preset ({@code station.presetDyesPerRegion}). I tre preset sono vuoti e non in sola lettura: il
-     * server non ne tiene ancora nessuno.
+     * regione di un preset ({@code station.presetDyesPerRegion}), i suoi tre preset di colori e se quelli del mondo
+     * sono in sola lettura, nel qual caso sono vuoti per tutti ({@code PresetAccess}).
      */
     static StationView.PaintInfo info(ServerPlayer player, ExoframesConfig.Station config) {
+        MinecraftServer server = player.getServer();
         return new StationView.PaintInfo(DyeStacks.count(player), config.paintDyesPerRegion,
-                config.presetDyesPerRegion, StationView.PaintInfo.NONE.presets(), false);
+                config.presetDyesPerRegion, Compat.presets().presets(server, player.getUUID()),
+                Compat.presets().readOnly(server));
     }
 
     /**
@@ -51,14 +59,49 @@ final class StationPaint {
     }
 
     /**
+     * "Applica" (design M4 §5.10 e §21.5, punti 3 e 4): i colori di un preset del giocatore a ogni pezzo montato che li
+     * ha, con {@code station.presetDyesPerRegion} tinte della config del server per ogni regione che cambia. Il piano
+     * ({@link PaintPlan#preset}) nasce dallo stato appena letto dal registro, e {@link #carryOut} lo esegue e dice
+     * l'esito. Un preset vuoto, come lo sono tutti in sola lettura, non ha nulla da cambiare.
+     *
+     * @param frame  il telaio, letto dal registro nella stessa chiamata (design M4 §15)
+     * @param preset 0-2 per i preset 1-3
+     */
+    static Outcome applyPreset(StationMenu menu, ServerPlayer player, PlacedFrame frame, int preset) {
+        FrameState state = frame.state();
+        ColorPreset colours = Compat.presets().presets(player.getServer(), player.getUUID()).get(preset);
+        return carryOut(menu, player, frame, PaintPlan.preset(state.build(), PaintPlan.mounted(state), colours,
+                RedstoneExoframes.config().station.presetDyesPerRegion));
+    }
+
+    /**
+     * "Salva" (design M4 §21.5, punto 2): i colori di ogni pezzo montato al posto di tutto il preset di prima del
+     * giocatore. E' gratis e non tocca il telaio, quindi non c'e' ne' una scrittura nel registro ne' un riassunto da
+     * rifare: il preset nuovo arriva alla schermata con la vista dopo ({@link #info}). Un telaio senza pezzi, o i
+     * preset in sola lettura, {@link Outcome#REFUSED}; altrimenti un suono {@link FrameSounds.Sound#PRESET_SAVED} nel
+     * punto del telaio e {@link Outcome#DONE}. Mai una risposta.
+     *
+     * @param frame  il telaio, letto dal registro nella stessa chiamata (design M4 §15)
+     * @param preset 0-2 per i preset 1-3
+     */
+    static Outcome savePreset(ServerPlayer player, PlacedFrame frame, int preset) {
+        Map<PieceSlot, Colors> mounted = PaintPlan.mounted(frame.state());
+        if (mounted.isEmpty() || !Compat.presets().save(player.getServer(), player.getUUID(), preset,
+                new ColorPreset(mounted))) {
+            return Outcome.REFUSED;
+        }
+        FrameSounds.play(player.serverLevel(), frame.position(), FrameSounds.Sound.PRESET_SAVED);
+        return Outcome.DONE;
+    }
+
+    /**
      * Esegue il piano sul telaio e lo fa pagare, nell'ordine di design M4 §21.3, punto 7. Le tinte del giocatore si
      * contano come si pagano ({@link DyeStacks#count}); in creativa, la capacita' {@code instabuild}, non si paga.
      * <ol>
      * <li>Nulla da cambiare ({@link PaintPlan.Check#NOTHING}): {@link Outcome#REFUSED}, senza risposta.</li>
-     * <li>Un colore che nessuna tinta fa ({@link PaintPlan.Check#NOT_A_DYE}): {@link IllegalStateException}, perche'
-     * oggi non puo' succedere. I pulsanti della vernice chiedono solo una delle sedici tinte o il colore del livello,
-     * che non e' una tinta ma e' gratis; un altro colore lo puo' portare solo un preset, e il rifiuto con la sua
-     * risposta ({@code not_a_dye}, design M4 §21.8) arriva con i preset.</li>
+     * <li>Un colore che nessuna tinta fa ({@link PaintPlan.Check#NOT_A_DYE}): {@link Outcome#REFUSED}, con la risposta
+     * {@link StationTexts#NOT_A_DYE}. Lo porta solo un preset, salvato da un telaio dipinto con un comando: i pulsanti
+     * della vernice chiedono una delle sedici tinte, o il colore del livello, che e' gratis.</li>
      * <li>Tinte che mancano ({@link PaintPlan.Check#MISSING}): {@link Outcome#REFUSED}, con la risposta
      * {@link StationTexts#MISSING}: il nome della prima che non basta, nell'ordine della tavolozza, e quante ne vuole
      * tutto il clic, non quante ne mancano ({@link PaintPlan#firstMissing}).</li>
@@ -79,7 +122,10 @@ final class StationPaint {
             case NOTHING -> {
                 return Outcome.REFUSED;
             }
-            case NOT_A_DYE -> throw new IllegalStateException("a paint button asked for a color no dye makes: " + plan);
+            case NOT_A_DYE -> {
+                menu.reply(StationTexts.NOT_A_DYE);
+                return Outcome.REFUSED;
+            }
             case MISSING -> {
                 PaintPlan.Cost missing = plan.firstMissing(have).orElseThrow();
                 menu.reply(StationTexts.MISSING, StationView.ReplyArg.plain(Integer.toString(missing.units())),

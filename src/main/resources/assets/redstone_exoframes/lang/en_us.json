@@ -79,6 +79,7 @@
   "message.redstone_exoframes.station.not_needed": "This piece needs no repair",
   "message.redstone_exoframes.station.none_needed": "No piece needs repair",
   "message.redstone_exoframes.station.missing": "You need: %s × %s",
+  "message.redstone_exoframes.station.not_a_dye": "The preset has a color no dye makes",
   "message.redstone_exoframes.repair_kit.done": "%s: +%s",
   "message.redstone_exoframes.repair_kit.nothing": "Nothing to repair",
   "message.redstone_exoframes.repair_kit.where": "Use the kit inside the exoframe or on a placed one",

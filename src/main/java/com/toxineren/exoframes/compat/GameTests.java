@@ -152,6 +152,17 @@ public interface GameTests {
     Refusal refusePlacedUpdates(MinecraftServer server);
 
     /**
+     * Mette in sola lettura i preset di colori del server finche' il rifiuto resta aperto
+     * ({@link PresetAccess#readOnly}): sono vuoti per tutti, e {@link PresetAccess#save} da' falso senza cambiare
+     * nulla, come con un file che questa versione non deve riscrivere (design M4 §21.5, punto 9), ma senza scrivere nel
+     * log. Chiuso il rifiuto, i preset di prima ci sono ancora. Esiste solo per i test, che provano cosi' la stazione
+     * con i preset in sola lettura: {@link #readPresets} lavora su cartelle temporanee e non tocca quelli del server.
+     * Come {@link #refusePlacedUpdates} si apre e si chiude nello stesso corpo sincrono di un test, con un
+     * try-with-resources, cosi' nessun altro test lo vede. Piu' rifiuti aperti insieme si sommano.
+     */
+    Refusal refusePresets(MinecraftServer server);
+
+    /**
      * Quante volte {@code FrameStateAccess.syncTo} e' stato chiamato per questo giocatore da quando e' entrato nel
      * server, anche quando il loader non ha spedito il pacchetto (su NeoForge 1.21.1 il giocatore finto non ha il
      * canale). Esiste solo per i test.
@@ -254,7 +265,10 @@ public interface GameTests {
      */
     Optional<List<ColorPreset>> readPresets(MinecraftServer server, Path dataFolder, UUID player);
 
-    /** Il rifiuto di {@link #refusePlacedUpdates}; {@link #close} lo toglie, una volta sola anche se ripetuto. */
+    /**
+     * Il rifiuto di {@link #refusePlacedUpdates} o di {@link #refusePresets}; {@link #close} lo toglie, una volta sola
+     * anche se ripetuto.
+     */
     interface Refusal extends AutoCloseable {
         @Override
         void close();

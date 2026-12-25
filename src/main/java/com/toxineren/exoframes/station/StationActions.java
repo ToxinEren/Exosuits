@@ -25,24 +25,25 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * I pulsanti della stazione di manutenzione sul server (design M4 §5.6-§5.9 e §5.11): il gestore di
+ * I pulsanti della stazione di manutenzione sul server (design M4 §5.6-§5.11): il gestore di
  * {@link StationMenu#clickMenuButton}. Il gioco base ha gia' scartato i pulsanti di un menu che non e' quello aperto,
  * quelli degli spettatori e quelli di un menu che non vale piu' ({@link StationMenu#stillValid}); i pacchetti dello
  * stesso giocatore arrivano e si eseguono in ordine sul thread del server. Montare e smontare passano da
  * {@link FrameFitting}, la regola delle mani; il lucchetto dalla regola di {@code /exoframe lock|unlock}
  * ({@link FramePermissions#canToggleLock}); "Ripara" e "Tutto" dalle regole della riparazione ({@link RepairRule}),
- * pagando con {@link Payment}; la vernice da {@link StationPaint}. I pulsanti non scrivono sulla barra delle azioni: le
- * loro risposte stanno nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei
- * costi. Hanno una risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o
- * blocca ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto" quando non servono
- * ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}), il materiale o le tinte che mancano
- * ({@link StationTexts#MISSING}), e il registro che rifiuta la scrittura ({@link StationTexts#FAILED}); le scelte, gli
- * altri rifiuti e i cambi riusciti di montaggio, smontaggio, riparazione e vernice no.
+ * pagando con {@link Payment}; la vernice e i preset di colori da {@link StationPaint}. I pulsanti non scrivono sulla
+ * barra delle azioni: le loro risposte stanno nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le
+ * scrive nella riga dei costi. Hanno una risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il
+ * lucchetto che sblocca o blocca ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto"
+ * quando non servono ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}), il materiale o le tinte che
+ * mancano ({@link StationTexts#MISSING}), un preset con un colore che nessuna tinta fa ({@link StationTexts#NOT_A_DYE})
+ * e il registro che rifiuta la scrittura ({@link StationTexts#FAILED}); le scelte, gli altri rifiuti e i cambi riusciti
+ * di montaggio, smontaggio, riparazione, vernice e preset no.
  */
 public final class StationActions {
     /** L'esito di un pulsante. */
     public enum Outcome {
-        /** Nulla: un numero fuori dalla tabella, un giocatore morto, un preset, che questa parte non fa ancora. */
+        /** Nulla: un numero fuori dalla tabella, o un giocatore morto. */
         IGNORED,
         /** La scelta e' cambiata. */
         SELECTED,
@@ -57,7 +58,10 @@ public final class StationActions {
          * dalla risposta.
          */
         FAILED,
-        /** Il telaio e' cambiato: un pezzo, la cella, le durate, i colori o il lucchetto. */
+        /**
+         * Il telaio e' cambiato (un pezzo, la cella, le durate, i colori o il lucchetto), o il preset di colori e'
+         * salvato.
+         */
         DONE
     }
 
@@ -71,8 +75,6 @@ public final class StationActions {
      * {@link Outcome#IGNORED}, senza log;</li>
      * <li>una scelta (0-7) cambia la scelta del menu e da' {@link Outcome#SELECTED}: la scelta e' libera, non usa il
      * turno di scrittura, e una scelta svuotata nel frattempo resta;</li>
-     * <li>le azioni che questa parte non fa ancora (applicare e salvare un preset) danno {@link Outcome#IGNORED}, senza
-     * turno e senza log;</li>
      * <li>al piu' un'azione che scrive per tick del server per menu: le altre dello stesso tick danno
      * {@link Outcome#THROTTLED};</li>
      * <li>il record del telaio deve esserci ancora e il giocatore lo deve poter usare ({@link FramePermissions#canUse},
@@ -93,8 +95,12 @@ public final class StationActions {
      * §21.3, punto 7), il primario (32-47) o il secondario (64-79) con una tinta, o al colore del livello (48 e 80):
      * nulla da cambiare da' {@link Outcome#REFUSED} senza risposta; senza tinte per tutto il clic
      * {@link Outcome#REFUSED} con la risposta {@link StationTexts#MISSING}; poi un solo {@code updatePlaced} e, solo se
-     * e' riuscito, le tinte prese, il riassunto rifatto e un suono, senza risposta. Se il registro rifiuta la
-     * scrittura, la risposta {@link StationTexts#FAILED} e {@link Outcome#FAILED}.</li>
+     * e' riuscito, le tinte prese, il riassunto rifatto e un suono, senza risposta. Oppure un preset di colori del
+     * giocatore (design M4 §5.10 e §21.5): applicarlo (96-98) e' la stessa vernice con i colori del preset
+     * ({@link StationPaint#applyPreset}), e uno con un colore che nessuna tinta fa da' {@link Outcome#REFUSED} con la
+     * risposta {@link StationTexts#NOT_A_DYE}; salvarlo (100-102; {@link StationPaint#savePreset}) non tocca il telaio
+     * e non costa nulla, e senza pezzi o in sola lettura da' {@link Outcome#REFUSED} senza risposta. Se il registro
+     * rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e {@link Outcome#FAILED}.</li>
      * </ol>
      * Una risposta la mette il menu ({@code StationMenu.reply}), con un numero nuovo, e parte con la vista dopo
      * (design M4 §19.3).
@@ -110,9 +116,6 @@ public final class StationActions {
         if (!action.writes()) {
             menu.select(button);
             return Outcome.SELECTED;
-        }
-        if (!handled(action.kind())) {
-            return Outcome.IGNORED;
         }
         MinecraftServer server = player.getServer();
         if (!menu.takeWriteTurn(server.getTickCount())) {
@@ -140,7 +143,10 @@ public final class StationActions {
                     DyePalette.rgb(action.arg()));
             case SECONDARY_TIER_COLOUR -> StationPaint.paint(menu, player, frame, PaintRegion.SECONDARY,
                     Appearance.UNPAINTED);
-            default -> throw new IllegalStateException("not an action of this part: " + action);
+            case APPLY_PRESET -> StationPaint.applyPreset(menu, player, frame, action.arg());
+            case SAVE_PRESET -> StationPaint.savePreset(player, frame, action.arg());
+            case SELECT_PIECE, SELECT_CELL, SELECT_ALL -> throw new IllegalStateException("a selection is not a write: "
+                    + action);
         };
         if (outcome == Outcome.FAILED) {
             menu.reply(StationTexts.FAILED);
@@ -249,14 +255,6 @@ public final class StationActions {
                 yield Outcome.REFUSED;
             }
             case FAILED -> Outcome.FAILED;
-        };
-    }
-
-    /** Vero per le azioni che scrivono e che questa parte fa: tutte, tranne applicare e salvare un preset. */
-    private static boolean handled(StationAction.Kind kind) {
-        return switch (kind) {
-            case APPLY_PRESET, SAVE_PRESET -> false;
-            default -> true;
         };
     }
 }
