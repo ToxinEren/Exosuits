@@ -236,7 +236,7 @@
 # vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata in fondo al controllo
 # dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2:
 # uso sbagliato, anche una variante che non e' delle quattro, prima di ogni altra cosa (e anche con
-# M4B_SOLO_CONTROLLI=1).
+# M4B_SOLO_CONTROLLI=1); o la cartella, o il file dei preset, che non si crea.
 # Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_PRESET_FILE la imposta
 # questo script, qualunque valore abbia nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
@@ -512,7 +512,8 @@ shots=(rotto riparato tutto chiusa kit-prima kit-telaio kit-telaio-dopo tuta-pri
 if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4b"
     fresh "$out" "${shots[@]}"
-    mkdir -p "$out" && python3 -I "$here/preset_file.py" write "$PRESET_START" "$variant" "$u" "3:$BLUE/-" || exit 2
+    mkdir -p "$out" || { echo "ERRORE: non riesco a creare la cartella $out" >&2; exit 2; }
+    python3 -I "$here/preset_file.py" write "$PRESET_START" "$variant" "$u" "3:$BLUE/-" || exit 2
     EXO_SHOT_PRESET_FILE=$PRESET_START run_shots "" "$out" "${steps[@]}"
 else
     logs_read "" "$out"

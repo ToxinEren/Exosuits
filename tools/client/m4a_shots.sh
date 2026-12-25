@@ -181,7 +181,7 @@
 # slot, con una pila sul cursore; la morte e l'uscita dal server con la schermata aperta e una pila sul cursore. Sono
 # nella checklist per il PC.
 #
-# Dura circa tre minuti: misurati 173-199 s sulle quattro varianti, di cui 157-184 s l'esecuzione di client_shot.sh.
+# Dura circa tre minuti: misurati 160-199 s sulle quattro varianti, di cui 145-184 s l'esecuzione di client_shot.sh.
 # Dentro la schermata gli scatti delle quattro varianti sono uguali al pixel, anteprima di fronte compresa: la scala
 # della tuta nell'interfaccia passa da GuiEntityScale, che la applica come il gioco base di ogni versione (senza, su
 # 1.20.1 la tuta usciva piu' scura). Di fianco, da girata a rinforzato, le due varianti di una versione restano uguali
