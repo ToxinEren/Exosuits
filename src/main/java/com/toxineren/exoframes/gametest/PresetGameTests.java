@@ -15,6 +15,7 @@ import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.station.ColorPreset;
 import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.DyePalette;
+import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameEntry;
@@ -327,20 +328,30 @@ public final class PresetGameTests {
     }
 
     /**
-     * Un telaio senza pezzi non si salva (design M4 §21.5, punto 2), nemmeno se ha la cella: il 100 da' {@code REFUSED}
-     * senza risposta e senza suono, e il preset 1 che A aveva resta.
+     * Un telaio senza pezzi non si salva e non si dipinge, nemmeno se ha la cella (design M4 §5.18; §21.3, punto 7;
+     * §21.5, punto 2). A ha il preset 1 e le tinte per pagarlo: il 100, il 37 con "All" scelto e il 96, ognuno dal suo
+     * menu nello stesso tick, danno {@code REFUSED} senza risposta e senza suono. Il preset 1 e le tinte restano, e il
+     * telaio non cambia.
      */
     private static void bareFrameDoesNotSave(GameTestHelper helper) {
         Bench bench = new Bench(helper);
         bench.run(() -> {
             keep(helper, bench.a, 0, suit(LIME, BLUE));
             ExoframeEntity frame = bench.frame(charged(ownedBy(bench.a)));
-            giveDyes(bench.a, 3, 3);
-            StationMenu menu = bench.open(bench.a);
-            assertPress(helper, menu, bench.a, SAVE, Outcome.REFUSED);
-            assertPresets(helper, bench.a, only(0, suit(LIME, BLUE)), "after 100 on a bare frame");
-            assertPieces(helper, frame, Map.of(), "after 100 on a bare frame");
-            assertAfter(helper, bench, bench.a, menu, 3, 3, Optional.empty(), List.of(), "after 100 on a bare frame");
+            giveDyes(bench.a, 7, 7);
+            StationMenu saving = bench.open(bench.a);
+            StationMenu painting = bench.open(bench.a);
+            StationMenu applying = bench.open(bench.a);
+            assertPress(helper, saving, bench.a, SAVE, Outcome.REFUSED);
+            assertPress(helper, painting, bench.a, 7, Outcome.SELECTED);
+            assertPress(helper, painting, bench.a, paintButton(PaintRegion.PRIMARY, 5), Outcome.REFUSED);
+            assertPress(helper, applying, bench.a, APPLY, Outcome.REFUSED);
+            assertPresets(helper, bench.a, only(0, suit(LIME, BLUE)), "after 100, 37 and 96 on a bare frame");
+            assertPieces(helper, frame, Map.of(), "after 100, 37 and 96 on a bare frame");
+            for (StationMenu menu : List.of(saving, painting, applying)) {
+                assertAfter(helper, bench, bench.a, menu, 7, 7, Optional.empty(), List.of(),
+                        "after 100, 37 and 96 on a bare frame");
+            }
         });
     }
 
