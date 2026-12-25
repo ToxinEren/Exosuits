@@ -98,13 +98,15 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - modello grande, testo `requesting-code-review/code-reviewer.md` (`find / -path '*requesting-code-review/code-reviewer.md' 2>/dev/null`);
    - istruzioni in `final-review-dispatch.md`, con le righe "minor (deferred)" e i ruling. Per ogni Minor il revisore dice "fix before merge", "can stay" o "obsolete".
    - Con un pacchetto oltre circa 1 MB (la 4b-1 ne aveva 1,25), due revisori in parallelo per area, ognuno col suo pacchetto: il codice; strumenti e documenti. Ha funzionato: nessun doppione, ognuno ha smistato i Minor della sua area.
+   - Dalla 4b-2 la rilettura di codice e strumenti e l'ondata vengono **prima** delle corse finali: un difetto in `src/` le farebbe rifare tutte. Le stesse corse fatte in anticipo, con le macchine ferme, trovano presto i guasti degli script. Con il contatore vicino al tetto l'ultima lettura dei documenti la fa il revisore dell'ultimo task (Ruling P15).
+   - Un rilievo si verifica prima di correggere, anche se minore: nella 4b-2 una durata data per sbagliata era giusta ("fatto in N s" è solo `client_shot.sh`; la sequenza intera va da "posto preso" a "posto lasciato").
 2. **L'elenco deciso** è un ruling e va in `final-fix-brief.md`. Un'ondata sola, a un agente nuovo con tutto l'elenco, poi una ri-revisione mirata. I Minor nati dall'ondata vanno al primo task della parte dopo.
 3. **Verifica di chi coordina** sull'HEAD esatto, in background, in un solo log:
    - build e `collectJar` delle quattro varianti, conti JUnit, `check_sources`, `check_jars`, `check_data`, `check_art`, i selftest di `arm_measure.sh`, `client_shot.sh` e `measure_lib.sh`, `run_gametests.sh`;
    - albero pulito, nessuna modifica a `tools/log_allowlist.txt` e ai mixin rispetto a `main`, oltre a quelle che il piano nomina.
    - Si guardano le uscite (tutte 0) e le quattro righe `OK <variante>: N test obbligatori passati, nessun avviso fuori elenco`, non la coda del log.
    - Client e server si rifanno solo se dall'ultima corsa sulle quattro varianti è cambiato codice che disegna.
-   - Dalla 4p-3 due script della cartella `modelli/` del registro (copia in `<scratchpad>/registro-4p3-copia/`): `verifica-finale.sh` fa tutto l'elenco in circa tre minuti e mezzo; `testa-finale.sh <sha verificato>`, se dopo sono cambiati solo testi, rifà i controlli leggeri sulla testa e prova che nient'altro è cambiato (un minuto e mezzo).
+   - Gli script stanno nella cartella `modelli/` del registro (copia dell'ultima parte in `<scratchpad>/registro-4b2-copia/`): `corse-finali.sh` fa le sequenze e i server uno dietro l'altro, con un diario; `scatti-riferimento.sh` copia nel repo gli scatti delle corse, senza metadati (poi si guardano); `verifica-finale.sh` fa tutto l'elenco in circa tre minuti e mezzo; `testa-finale.sh <sha verificato>`, se dopo sono cambiati solo testi, rifà i controlli leggeri sulla testa e prova che nient'altro è cambiato (un minuto e mezzo).
 4. **CI verde** sull'HEAD (sezione "Build, controlli, client vero").
 5. **Avanti veloce di `main`**: `git merge-base --is-ancestor origin/main HEAD`; `git push origin <sha>:refs/heads/main`, con qualche tentativo; `git fetch -q origin main:refs/remotes/origin/main` e controllo che `origin/main` sia `<sha>`; poi `git branch -f main origin/main` per il main locale.
 6. **Archivio dei fascicoli** sul ramo `archivio/m3c-fascicoli`, che non si unisce mai a `main` (dalla 4p-2 lo fa `modelli/manda-archivio.sh`, prima senza `spingi` come prova):
@@ -115,7 +117,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - Dopo le sostituzioni con sed si rilegge attorno alle righe cambiate; poi il grep dei nomi vietati.
    - Commit "archivio: fascicoli dell'esecuzione della parte <x> (<nome>)", `git push origin HEAD:refs/heads/archivio/m3c-fascicoli`, `git worktree remove`, e il ramo locale allineato (`trappole.md`).
    - Poi si cancella la cartella del registro, tenendone una copia nel blocco appunti.
-   - Il nome della cartella non deve esserci già (`git ls-tree --name-only origin/archivio/m3c-fascicoli docs/archivio/`): per la 4b `m4b-esecuzione`, o `m4b1-` e `m4b2-` se si divide.
+   - Il nome della cartella non deve esserci già (`git ls-tree --name-only origin/archivio/m3c-fascicoli docs/archivio/`): per la 4e `m4e-esecuzione`.
    - Prima del commit `git diff --cached --check`: le righe vuote in fondo ai brief e gli spazi prima di un tab nelle tracce di log citate lo fanno fallire; si tolgono, e il `&&` della riga del commit non deve far passare oltre un controllo fallito.
 7. **Messaggio al proprietario**, in italiano:
    - che cosa fa ora il gioco, il commit su `main`, come è stato verificato, la checklist da provare sul PC;
