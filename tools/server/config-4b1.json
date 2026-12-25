@@ -1,0 +1,94 @@
+{
+  "energy": {
+    "cellCapacity": 10000,
+    "idlePerSecond": 2,
+    "walkPerSecond": 8,
+    "sprintPerSecond": 20,
+    "jumpCost": 15,
+    "lowThreshold": 0.1,
+    "emptySpeedMultiplier": 0.3,
+    "emptyProtectionMultiplier": 0.5,
+    "chargerRePerRedstone": 500,
+    "chargerRePerSecond": 50,
+    "cellSwapSeconds": 2
+  },
+  "damage": {
+    "primaryShare": 0.6,
+    "repairKitFraction": 0.25,
+    "brokenTorsoConsumptionMultiplier": 1.25,
+    "brokenLegSpeedPenalty": 0.15
+  },
+  "pieces": {
+    "shares": {
+      "HELMET": 0.15,
+      "TORSO": 0.3,
+      "LEFT_ARM": 0.125,
+      "RIGHT_ARM": 0.125,
+      "LEFT_LEG": 0.15,
+      "RIGHT_LEG": 0.15
+    },
+    "baseModuleSlots": {
+      "HELMET": 1,
+      "TORSO": 2,
+      "LEFT_ARM": 1,
+      "RIGHT_ARM": 1,
+      "LEFT_LEG": 1,
+      "RIGHT_LEG": 1
+    }
+  },
+  "tiers": {
+    "maxDurability": {
+      "SCRAP": 180,
+      "INDUSTRIAL": 360,
+      "ARMORED": 520,
+      "NETHERITE": 650,
+      "PROTOTYPE": 800
+    },
+    "protectionMultiplier": {
+      "SCRAP": 1.0,
+      "INDUSTRIAL": 1.333,
+      "ARMORED": 1.733,
+      "NETHERITE": 1.6,
+      "PROTOTYPE": 2.0
+    }
+  },
+  "modules": {
+    "costPerSecond": {
+      "JETPACK": 60,
+      "NIGHT_VISION": 3,
+      "SCANNER": 5,
+      "REBREATHER": 4,
+      "DRILL": 25,
+      "ENERGY_SHIELD": 30,
+      "SCULK_DETECTOR": 1,
+      "SERVOS": 5
+    },
+    "costPerUse": {
+      "SHOCKWAVE": 200,
+      "HYDRAULIC_BLADE": 10
+    },
+    "jetpackMaxSeconds": 4,
+    "shockwaveMinFallBlocks": 6,
+    "servosSpeedBonus": 0.2,
+    "bladeBonusDamage": 6
+  },
+  "frame": {
+    "baseSpeedPenalty": 0.15,
+    "knockbackResistance": 0.5,
+    "exitHoldSeconds": 1
+  },
+  "world": {
+    "ruinedVillage": true,
+    "buriedLab": true,
+    "armoredIllager": true,
+    "chestLoot": true
+  },
+  "server": {
+    "ownerOnlyFrames": true
+  },
+  "station": {
+    "reachBlocks": 2.0,
+    "repairMaterialScrap": "minecraft:iron_ingot",
+    "repairUnitFraction": 0.25
+  }
+}
