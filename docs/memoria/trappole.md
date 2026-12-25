@@ -81,6 +81,7 @@ Ogni voce dice cosa succede e come si evita.
   - Il mirino ha circa 260 pixel chiari, quindi `chiari` si misura solo in terza persona.
   - L'HUD della tuta ha 32 pixel rosso lampada: la cella, in `4x8+142+486` dentro `176x70+4+466`. `prima` li toglie.
 - **Spia dell'avambraccio**: in prima persona resta fuori dallo schermo, anche con un colpo a mano vuota e, sul telaio nudo, con la mappa a due mani (guardata nel client vero con la 4p-2, a 960×540; con una finestra più larga di 16:9 nessuno l'ha guardata: `docs/compat.md`, "Limiti delle luci"). La checklist non la chiede più.
+- **Un clic subito dopo un `setblock`** a volte va perso (25/12, 3 su 60 su 1.21.1-neoforge): il server manda i blocchi cambiati solo al tick dopo, e se il client legge il clic prima mira ancora nel vuoto. Fra i due ci va `@attendi 1`, come in `hit_floor` di `m4p1_shots.sh`.
 - **La tuta alza la telecamera** (occhi ×1,65): uno scatto con la tuta e uno senza non si confrontano (ruling R11 della 4c).
 - **Combinazioni con F3** (F3+T): non partono con una schermata aperta; prima la si chiude.
 - **`/effect give … true`** nasconde anche l'icona dell'effetto: per vederla negli scatti si usa senza `true`.
