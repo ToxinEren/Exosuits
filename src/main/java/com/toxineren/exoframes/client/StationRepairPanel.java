@@ -81,11 +81,11 @@ final class StationRepairPanel {
             boolean allPressed, boolean allHover) {
         drawMaterial(graphics, left, top, view);
         boolean repairOn = StationLayout.repairButton(view).isPresent();
-        drawButton(graphics, left, top, StationLayout.REPAIR,
+        drawButton(graphics, font, left, top, StationLayout.REPAIR,
                 StationLayout.repairSprite(StationLayout.buttonState(repairOn, repairPressed, repairHover)),
                 Component.translatable(StationTexts.REPAIR), repairOn);
         boolean allOn = StationLayout.repairAllButton(view).isPresent();
-        drawButton(graphics, left, top, StationLayout.REPAIR_ALL,
+        drawButton(graphics, font, left, top, StationLayout.REPAIR_ALL,
                 StationLayout.repairAllSprite(StationLayout.buttonState(allOn, allPressed, allHover)),
                 Component.translatable(StationTexts.REPAIR_ALL,
                         StationLayout.unitsLabel(StationLayout.repairAllPlan(view).units())), allOn);
@@ -139,9 +139,9 @@ final class StationRepairPanel {
 
     /**
      * Un pulsante: il disegno del suo stato e l'etichetta centrata come quella di "Tutti", nel colore del testo se e'
-     * acceso, spenta se no.
+     * acceso, spenta se no. Lo usano anche le due regioni della vernice ({@link StationPaintPanel}).
      */
-    private void drawButton(GuiGraphics graphics, int left, int top, Rect r, Sprite sprite, Component label,
+    static void drawButton(GuiGraphics graphics, Font font, int left, int top, Rect r, Sprite sprite, Component label,
             boolean on) {
         StationScreen.TEXTURE.blit(graphics, sprite, left + r.x0(), top + r.y0());
         graphics.drawString(font, label, left + r.x0() + (r.width() - font.width(label)) / 2,
@@ -165,10 +165,10 @@ final class StationRepairPanel {
 
     /**
      * Il suggerimento di "Ripara" o di "Tutto", con il piano del pulsante. Acceso, con un pezzo scelto: i punti che il
-     * pezzo riceve davvero (mai piu' di quelli che gli mancano, design M4 §19.4, scelta 13) e il costo, "N nome"; con
-     * tutti i pezzi: quanti ne raggiunge su quelli riparabili sotto il massimo (scelta 6) e, in grigio, il costo; in
-     * creativa, al posto del costo, che e' gratis. Spento: la ragione, con "1" e il nome se manca il materiale (scelta
-     * 4); nessuna riga con nulla da riparare.
+     * pezzo riceve davvero (mai piu' di quelli che gli mancano, design M4 §19.4, scelta 13) e il costo, unita' e nome;
+     * con tutti i pezzi: quanti ne raggiunge su quelli riparabili sotto il massimo (scelta 6) e, in grigio, il costo;
+     * in creativa, al posto del costo, che e' gratis. Spento: la ragione, con "1" e il nome se manca il materiale
+     * (scelta 4); nessuna riga con nulla da riparare.
      */
     private List<Component> buttonTooltip(StationView view, boolean on, RepairRule.Plan plan) {
         if (!on) {
@@ -191,12 +191,15 @@ final class StationRepairPanel {
             points += given;
         }
         Component cost = view.free() ? Component.translatable(StationTexts.FREE)
-                : Component.literal(plan.units() + " ").append(materialName());
+                : Component.translatable(StationTexts.AMOUNT, plan.units(), materialName());
         return List.of(Component.translatable(StationTexts.REPAIR_TIP, points, cost));
     }
 
-    /** Il nome del materiale, quello del suo oggetto; l'id della vista se il client non conosce l'oggetto. */
-    private Component materialName() {
+    /**
+     * Il nome del materiale, quello del suo oggetto; l'id della vista se il client non conosce l'oggetto. E' anche la
+     * prima riga dei costi di "Ripara" e di "Tutto" (design M4 §21.4, punto 8).
+     */
+    Component materialName() {
         return icon.isEmpty() ? Component.literal(iconId) : icon.getHoverName();
     }
 

@@ -45,13 +45,13 @@ public final class StationTexts {
     /** L'etichetta del pulsante che ripara la scelta di un'unita' di materiale (design M4 §5.3 e §5.8). */
     public static final String REPAIR = GUI + "station.repair";
     /**
-     * L'etichetta del pulsante che ripara la scelta fin dove si arriva, con le unita' che costa: "All: 3" (design M4
-     * §5.3 e §5.8).
+     * L'etichetta del pulsante che ripara la scelta fin dove si arriva, con le unita' che costa: "Max: 3" (design M4
+     * §5.3, §5.8 e §21.4, punto 10).
      */
     public static final String REPAIR_ALL = GUI + "station.repair_all";
     /**
      * Il suggerimento di "Ripara" e di "Tutto" accesi con un pezzo scelto: i punti che il pezzo riceve davvero e il
-     * costo, "+45 points, 1 Iron Ingot" (design M4 §5.3 e §19.4, scelta 13).
+     * costo, "+45 points" e {@link #AMOUNT} o {@link #FREE} (design M4 §5.3 e §19.4, scelta 13).
      */
     public static final String REPAIR_TIP = GUI + "station.repair_tip";
     /**
@@ -59,6 +59,11 @@ public final class StationTexts {
      * almeno un'unita', su quelli riparabili sotto il massimo (design M4 §19.4, scelta 6).
      */
     public static final String REPAIR_REACH = GUI + "station.repair_reach";
+    /**
+     * Un numero davanti a un nome, con il segno per in mezzo, che sta solo nel file di lingua (design M4 §21.8): il
+     * costo nel suggerimento di "Ripara" e di "Tutto" con un pezzo scelto.
+     */
+    public static final String AMOUNT = GUI + "station.amount";
     /** La seconda riga del suggerimento con tutti i pezzi scelti: le unita' e il nome del materiale. */
     public static final String COST = GUI + "station.cost";
     /** La seconda riga del suggerimento del riquadro del materiale: quante unita' ne ha il giocatore. */
@@ -120,7 +125,7 @@ public final class StationTexts {
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
             UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED, REPAIR,
             REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, PRIMARY, SECONDARY, NO_SECONDARY,
-            TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, CONDITION_PREFIX + "intact",
+            TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, AMOUNT, CONDITION_PREFIX + "intact",
             CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical", CONDITION_PREFIX + "broken", FAILED,
             UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING);
 

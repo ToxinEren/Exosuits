@@ -671,9 +671,9 @@ attorno a cui lo sfondo della schermata cuoce qualcosa (`gui_layout.BACKGROUND`:
 della barra, vaschetta della tavolozza, fondo dell'anteprima, slot, scanalature dei preset, riga dei costi) e quelli
 dei pezzi nelle figure della sagoma (`SIL_PIECES`); `check_art.sh` lo rigenera e lo confronta byte per byte, e
 `GuiMapTest` lo confronta con le costanti `Sprite` (nomi e posti, nelle due direzioni) e con i rettangoli di
-`client/StationLayout` e `client/HudLayout`. Un rettangolo che lo sfondo cuoce e `StationLayout` non ha ancora (la
-tavolozza, i preset e la riga dei costi della parte 4b) il test lo elenca per nome fra quelli del solo sfondo: chi
-aggiunge il widget lo sposta fra quelli confrontati. I colori che il
+`client/StationLayout` e `client/HudLayout`. Un rettangolo che lo sfondo cuoce e la schermata non disegna ancora (i
+preset, design M4 §21.4) il test lo elenca per nome fra quelli del solo sfondo: chi lo
+disegna lo sposta fra quelli confrontati. I colori che il
 codice mette da se' restano al codice: le sedici tinte e i colori del livello si riempiono prima, sotto le cornici
 `tinta` e `predefinito` (con le finestre trasparenti), i dodici colori di un preset sopra il suo fondo; i testi li
 scrive il codice con il carattere del gioco.

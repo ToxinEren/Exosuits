@@ -2,18 +2,22 @@ package com.toxineren.exoframes.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.toxineren.exoframes.client.StationLayout.Rect;
+import com.toxineren.exoframes.client.StationTarget.Widget;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.client.CompatContainerScreen;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.content.CellItem;
 import com.toxineren.exoframes.content.PieceItem;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.station.PaintPlan;
+import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.station.StationMenu;
 import com.toxineren.exoframes.station.StationTexts;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,6 +41,9 @@ import net.minecraft.world.item.ItemStack;
  * <li>sotto l'intestazione i widget della riparazione (design M4 §19.4): il riquadro del materiale, con l'icona del
  * materiale e quante unita' ne ha il giocatore, "Ripara" e "Tutto: N", accesi solo quando il clic puo' fare qualcosa
  * ({@link StationRepairPanel});</li>
+ * <li>sotto di loro i widget della vernice (design M4 §21.4): le due regioni, le sedici tinte e il predefinito
+ * ({@link StationPaintPanel}); la regione scelta vive nella schermata e parte da Primary a ogni apertura, e al server
+ * non va nulla;</li>
  * <li>nella riga del titolo, se il telaio custodisce un'armatura, la riga che lo dice (come si ritira lo dice il suo
  * suggerimento: dalla stazione non si ritira);</li>
  * <li>nella riga del titolo, a destra, lo scudo, se il telaio e' rinforzato, e il lucchetto, chiuso o aperto come il
@@ -44,48 +51,39 @@ import net.minecraft.world.item.ItemStack;
  * <li>l'anteprima 3D della tuta del telaio ({@link SuitPreview}, con la vista di {@link StationLayout#suitView}), che
  * trascinando con il tasto sinistro nel ritaglio gira di {@link StationLayout#DEGREES_PER_PIXEL} gradi per pixel, con
  * le due frecce in basso; l'angolo vive nella schermata e parte da 0, di fronte, a ogni apertura, e al server non va
- * nulla;</li>
+ * nulla. Con il mouse su una tinta o sul predefinito la tuta ha i colori che avrebbe dopo il clic, anche se il
+ * giocatore non puo' pagarlo, ma non mentre la si gira (design M4 §21.4, punto 7);</li>
  * <li>l'inventario del giocatore, gli slot del menu, che funzionano come nel gioco base;</li>
  * <li>nella vaschetta della riga dei costi ({@link StationLayout#COST_ROW}) la risposta dell'ultimo pulsante, che
  * arriva con la vista (design M4 §19.3): resta {@link StationLayout#REPLY_TICKS} tick del client da una vista con un
  * numero nuovo, o fino al clic che manda un numero al server. L'orologio ({@link StationLayout.ReplyClock}) nasce con
  * la schermata, dal numero della vista dell'apertura, e {@code init()}, che il gioco richiama a ogni cambio della
- * finestra, non lo tocca: una risposta vecchia non torna.</li>
+ * finestra, non lo tocca: una risposta vecchia non torna. Quando non c'e' una risposta, che cosa costa il clic sotto
+ * il mouse, su una tinta, sul predefinito, su "Ripara" o su "Tutto": il nome sopra e il costo sotto (design M4 §21.4,
+ * punto 8).</li>
  * </ul>
- * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia, su "Ripara", su "Tutto" e sul
- * lucchetto il tasto sinistro manda al server il numero che dicono {@link StationLayout#placeButton} (dal posto,
- * dall'oggetto sul cursore e dalle maiuscole), {@link StationLayout#unmountButton}, {@link StationLayout#repairButton}
- * e {@link StationLayout#repairAllButton} (24 e 25 solo quando possono fare qualcosa: spenti non mandano nulla, design
- * M4 §19.4, scelta 4) e {@link StationLayout#lockButton} (26 solo con {@code canToggleLock}), come i menu del gioco
- * base: prima il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il server ricontrolla tutto,
- * e ogni cambio che si vede, salvo la scelta, arriva con la vista: anche il lucchetto e la riparazione, che il client
- * non predice. Un tasto premuto su un widget non va al gioco base, e nemmeno il suo trascinamento e il suo rilascio: il
- * gioco base, al rilascio, getterebbe la pila del cursore (fuori dalla schermata) o la poserebbe in uno slot, e in
- * creativa il pezzo appena montato e' ancora sul cursore. Passando il mouse su un posto, sulla freccia, sul riquadro
- * del materiale, su "Ripara", su "Tutto", sulla riga dell'armatura, sul lucchetto, sullo scudo o sull'anteprima
- * compare il suggerimento; come per gli slot del gioco base, non con un oggetto sul cursore.
+ * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia, su "Ripara", su "Tutto", sul
+ * lucchetto, sulle tinte e sul predefinito il tasto sinistro manda al server il numero che dicono
+ * {@link StationLayout#placeButton} (dal posto, dall'oggetto sul cursore e dalle maiuscole),
+ * {@link StationLayout#unmountButton}, {@link StationLayout#repairButton} e {@link StationLayout#repairAllButton} (24 e
+ * 25 solo quando possono fare qualcosa: spenti non mandano nulla, design M4 §19.4, scelta 4),
+ * {@link StationLayout#lockButton} (26 solo con {@code canToggleLock}) e {@link StationPaintRules#button} (32-48 per il
+ * primario e 64-80 per il secondario, solo se cambiano qualcosa e le tinte bastano), come i menu del gioco base: prima
+ * il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il server ricontrolla tutto, e ogni cambio
+ * che si vede, salvo la scelta, arriva con la vista: anche il lucchetto, la riparazione e la vernice, che il client non
+ * predice. Il clic su una regione accesa cambia solo la schermata. Un tasto premuto su un widget non va al gioco base,
+ * e nemmeno il suo trascinamento e il suo rilascio: il gioco base, al rilascio, getterebbe la pila del cursore (fuori
+ * dalla schermata) o la poserebbe in uno slot, e in creativa il pezzo appena montato e' ancora sul cursore. Passando il
+ * mouse su un posto, sulla freccia, sul riquadro del materiale, su "Ripara", su "Tutto", su "Secondary" spento per le
+ * gambe, sulla riga dell'armatura, sul lucchetto, sullo scudo o sull'anteprima compare il suggerimento; come per gli
+ * slot del gioco base, non con un oggetto sul cursore. Le tinte e il predefinito non ne hanno: coprirebbe la tuta che
+ * cambia colore.
  */
 public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /** La texture della schermata, scritta da tools/art/gui.py: i posti dei disegni sono in {@link StationLayout}. */
     static final ResourceLocation TEXTURE_ID = Ids.of("textures/gui/station.png");
     /** Il disegno della texture della schermata, per lei e per i suoi pannelli. */
     static final GuiTexture TEXTURE = new GuiTexture(TEXTURE_ID, StationLayout.TEXTURE_W, StationLayout.TEXTURE_H);
-
-    /** I widget della schermata che prendono il clic. */
-    private enum Widget {
-        /** Un posto del pannello del telaio: un pezzo o la cella. */
-        PLACE,
-        /** Il pulsante "Tutti". */
-        ALL,
-        /** La freccia che smonta la scelta. */
-        UNMOUNT,
-        /** Il pulsante "Ripara", che ripara la scelta di un'unita' di materiale. */
-        REPAIR,
-        /** Il pulsante "Tutto", che ripara la scelta fin dove si arriva. */
-        REPAIR_ALL,
-        /** Il lucchetto, che blocca o sblocca il telaio. */
-        LOCK
-    }
 
     /** Il modello umanoide a riposo che da' la posa alle ossa della tuta; non si disegna mai. */
     private HumanoidModel<LivingEntity> model;
@@ -101,8 +99,20 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
      * il rilascio di ciascuno non vanno al gioco base, anche se nel frattempo un altro tasto e' stato premuto altrove.
      */
     private int widgetButtons;
-    /** Il widget su cui e' tenuto il tasto sinistro, che lo mostra premuto; null altrimenti. */
-    private Widget leftPressed;
+    /** Il bersaglio su cui e' tenuto il tasto sinistro, che lo mostra premuto; null altrimenti. */
+    private StationTarget leftPressed;
+    /**
+     * Il bersaglio sotto il mouse, uno per fotogramma ({@link #renderBg}): il widget che si accende, il colore in
+     * prova, la riga dei costi e il suggerimento della vernice guardano lui. Null fuori dai widget e mentre si gira la
+     * tuta: il mouse puo' passare sulla tavolozza, e la tuta cambierebbe colore a ogni tinta.
+     */
+    private StationTarget hover;
+    /**
+     * La regione dell'ultimo clic sui suoi due pulsanti (design M4 §21.4, punto 1): Primary all'apertura, poi la stessa
+     * finche' la schermata e' aperta, anche quando il gioco richiama {@link #init()}. Quella che si usa, se la scelta
+     * del telaio non ce l'ha, la dice {@link StationPaintRules#region}.
+     */
+    private PaintRegion chosenRegion = PaintRegion.PRIMARY;
 
     /**
      * Per quanto si mostra la risposta della stazione: nasce con la schermata e non si rifa' in {@link #init()} (design
@@ -116,6 +126,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     private StationFramePanel framePanel;
     private StationHeader header;
     private StationRepairPanel repairPanel;
+    private StationPaintPanel paintPanel;
 
     public StationScreen(StationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -137,8 +148,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         framePanel = new StationFramePanel(font);
         header = new StationHeader(font, framePanel);
         repairPanel = new StationRepairPanel(font);
+        paintPanel = new StationPaintPanel(font);
         shown = null;
-        // l'orologio della risposta resta com'e': init() torna a ogni cambio della finestra (design M4 §19.3)
+        // l'orologio della risposta e la regione scelta restano come sono: init() torna a ogni cambio della finestra
+        // (design M4 §19.3 e §21.4, punto 1)
     }
 
     /**
@@ -155,24 +168,23 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /**
      * Lo sfondo della texture (la schermata con i pannelli, le cornici degli slot dell'inventario e il fondo
      * dell'anteprima), poi il pannello del telaio, l'intestazione della scelta con la freccia, i widget della
-     * riparazione, nella riga del titolo lo scudo e il lucchetto, e l'anteprima con le frecce. La fusione accesa per i
-     * disegni si spegne in un {@code finally}.
+     * riparazione e quelli della vernice, nella riga del titolo lo scudo e il lucchetto, e l'anteprima con le frecce.
+     * E' il primo disegno di ogni fotogramma, quindi qui si prende il bersaglio sotto il mouse ({@link #hover}). La
+     * fusione accesa per i disegni si spegne in un {@code finally}.
      */
     @Override
     protected void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY) {
         StationView view = refresh();
-        double x = mouseX - leftPos;
-        double y = mouseY - topPos;
+        hover = rotating ? null : StationTarget.at(mouseX - leftPos, mouseY - topPos).orElse(null);
         try {
             TEXTURE.blit(graphics, StationLayout.FONDO, leftPos, topPos);
-            framePanel.draw(graphics, leftPos, topPos, view, pressed(Widget.ALL),
-                    StationLayout.ALL_BUTTON.contains(x, y));
-            header.draw(graphics, leftPos, topPos, view, pressed(Widget.UNMOUNT), StationLayout.UNMOUNT.contains(x, y));
-            repairPanel.draw(graphics, leftPos, topPos, view, pressed(Widget.REPAIR),
-                    StationLayout.REPAIR.contains(x, y), pressed(Widget.REPAIR_ALL),
-                    StationLayout.REPAIR_ALL.contains(x, y));
-            drawShieldAndLock(graphics, view, StationLayout.LOCK.contains(x, y));
-            drawPreview(graphics);
+            framePanel.draw(graphics, leftPos, topPos, view, pressed(Widget.ALL), hovered(Widget.ALL));
+            header.draw(graphics, leftPos, topPos, view, pressed(Widget.UNMOUNT), hovered(Widget.UNMOUNT));
+            repairPanel.draw(graphics, leftPos, topPos, view, pressed(Widget.REPAIR), hovered(Widget.REPAIR),
+                    pressed(Widget.REPAIR_ALL), hovered(Widget.REPAIR_ALL));
+            paintPanel.draw(graphics, leftPos, topPos, view, chosenRegion, leftPressed, hover);
+            drawShieldAndLock(graphics, view);
+            drawPreview(graphics, previewSuit(view));
         } finally {
             GuiTexture.endBlend();
         }
@@ -180,24 +192,25 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * Lo scudo, solo con il telaio rinforzato, e il lucchetto, chiuso per il telaio bloccato e aperto per quello
-     * sbloccato, spento se il giocatore non puo' cambiarlo; {@code lockHover} vero con il mouse sul lucchetto. Tutto
-     * dalla vista: il lucchetto cambia solo quando arriva quella del server.
+     * sbloccato, spento se il giocatore non puo' cambiarlo. Tutto dalla vista: il lucchetto cambia solo quando arriva
+     * quella del server.
      */
-    private void drawShieldAndLock(GuiGraphics graphics, StationView view, boolean lockHover) {
+    private void drawShieldAndLock(GuiGraphics graphics, StationView view) {
         if (view.reinforced()) {
             TEXTURE.blit(graphics, StationLayout.RINFORZATO, leftPos + StationLayout.SHIELD.x0(),
                     topPos + StationLayout.SHIELD.y0());
         }
         StationLayout.ButtonState state = StationLayout.buttonState(view.canToggleLock(), pressed(Widget.LOCK),
-                lockHover);
+                hovered(Widget.LOCK));
         TEXTURE.blit(graphics, StationLayout.lockSprite(!view.unlocked(), state), leftPos + StationLayout.LOCK.x0(),
                 topPos + StationLayout.LOCK.y0());
     }
 
     /**
      * Il titolo e l'etichetta dell'inventario, nel colore del testo (il grigio del gioco base non si legge qui); se il
-     * telaio custodisce un'armatura, la riga che lo dice; finche' l'orologio la mostra, la risposta della stazione
-     * ({@link #drawReply}).
+     * telaio custodisce un'armatura, la riga che lo dice; nella vaschetta della riga dei costi la risposta della
+     * stazione, finche' l'orologio la mostra ({@link #drawReply}), e altrimenti che cosa costa il clic sotto il mouse
+     * ({@link #drawCostRow}).
      */
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -210,26 +223,65 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         }
         if (replyClock.showing()) {
             view.reply().ifPresent(reply -> drawReply(graphics, reply));
+        } else if (hover != null) {
+            drawCostRow(graphics, view, hover);
         }
     }
 
     /**
-     * La risposta della stazione nella vaschetta della riga dei costi (design M4 §19.3): la chiave tradotta con i suoi
-     * argomenti (uno da tradurre con la sua traduzione, uno semplice com'e'), in una riga con la cima a
-     * {@link StationLayout#REPLY_TOP_ONE} o in due da {@link StationLayout#REPLY_TOP_TWO}
+     * La risposta della stazione nella vaschetta della riga dei costi (design M4 §19.3), tradotta ({@link #text}), in
+     * una riga con la cima a {@link StationLayout#REPLY_TOP_ONE} o in due da {@link StationLayout#REPLY_TOP_TWO}
      * ({@link StationLayout#replyLines}), nel colore del testo e senza ombra, come le altre scritte della schermata.
      */
     private void drawReply(GuiGraphics graphics, StationView.Reply reply) {
-        Object[] args = reply.args().stream()
-                .map(arg -> arg.translatable() ? Component.translatable(arg.text()) : Component.literal(arg.text()))
-                .toArray();
-        List<String> lines = StationLayout.replyLines(Component.translatable(reply.key(), args).getString(),
-                font::width);
+        List<String> lines = StationLayout.replyLines(text(reply.key(), reply.args()).getString(), font::width);
         int y = lines.size() == 1 ? StationLayout.REPLY_TOP_ONE : StationLayout.REPLY_TOP_TWO;
         for (String line : lines) {
             graphics.drawString(font, line, StationLayout.REPLY_X, y, StationLayout.TEXT, false);
             y += StationLayout.REPLY_LINE_STEP;
         }
+    }
+
+    /**
+     * La riga dei costi del bersaglio sotto il mouse (design M4 §21.4, punto 8), nella stessa vaschetta: sopra il nome
+     * di cio' che si usa, sotto che cosa costa il clic. Per una tinta e per il predefinito le dice
+     * {@link StationPaintRules#costLines}; per "Ripara" e "Tutto" il nome e' quello del materiale e il costo quello di
+     * {@link StationPaintRules#repairCost}. Nulla per gli altri widget e quando il clic non riguarda nessun pezzo. C'e'
+     * anche con un oggetto sul cursore.
+     */
+    private void drawCostRow(GuiGraphics graphics, StationView view, StationTarget target) {
+        List<StationPaintRules.Line> lines = StationPaintRules.costLines(view, chosenRegion, target);
+        if (!lines.isEmpty()) {
+            StationPaintRules.Line name = lines.get(0);
+            drawCost(graphics, text(name.key(), name.args()), lines.get(1));
+        }
+        StationPaintRules.repairCost(view, target)
+                .ifPresent(cost -> drawCost(graphics, repairPanel.materialName(), cost));
+    }
+
+    /**
+     * Le due righe dei costi: il nome nel colore del testo e il costo spento, o in rosso se manca qualcosa per pagarlo.
+     * Una riga troppo lunga perde la fine ({@link StationLayout#fitLine}).
+     */
+    private void drawCost(GuiGraphics graphics, Component name, StationPaintRules.Line cost) {
+        drawCostLine(graphics, name, StationLayout.COST_TOP_NAME, StationLayout.TEXT);
+        drawCostLine(graphics, text(cost.key(), cost.args()), StationLayout.COST_TOP_COST,
+                cost.missing() ? StationLayout.TEXT_MISSING : StationLayout.TEXT_DIM);
+    }
+
+    private void drawCostLine(GuiGraphics graphics, Component line, int y, int colour) {
+        graphics.drawString(font, StationLayout.fitLine(line.getString(), StationLayout.COST_WIDTH, font::width),
+                StationLayout.COST_X, y, colour, false);
+    }
+
+    /**
+     * Il testo di una chiave con i suoi argomenti, uno da tradurre con la sua traduzione e uno semplice com'e': di una
+     * risposta della stazione, di una riga dei costi o di un suggerimento della vernice.
+     */
+    static Component text(String key, List<StationView.ReplyArg> args) {
+        return Component.translatable(key, args.stream()
+                .map(arg -> arg.translatable() ? Component.translatable(arg.text()) : Component.literal(arg.text()))
+                .toArray());
     }
 
     /** Il numero della risposta della vista, 0 senza risposta. */
@@ -250,9 +302,9 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Un tasto premuto su un widget (un posto, "Tutti", la freccia, "Ripara", "Tutto", il lucchetto), anche spento,
-     * resta della schermata fino al suo rilascio, e non va al gioco base; se e' il sinistro, manda il numero del
-     * widget, se ne ha uno ({@link #act}). Il tasto sinistro nel ritaglio dell'anteprima comincia a girare la tuta. Il
+     * Un tasto premuto su un widget ({@link StationTarget}), anche spento, resta della schermata fino al suo rilascio
+     * e non va al gioco base; se e' il sinistro, manda il numero del widget o, su una regione, la sceglie, quando il
+     * clic fa qualcosa ({@link #act}). Il tasto sinistro nel ritaglio dell'anteprima comincia a girare la tuta. Il
      * resto va al gioco base. Ogni tasto si ricorda per conto suo: una pressione fuori dai widget dimentica solo una
      * pressione dello stesso tasto (se il suo rilascio si e' perso, non ruba quello di una pressione andata al gioco
      * base), mentre il rilascio di un tasto tenuto su un widget resta della schermata anche se nel frattempo un altro
@@ -266,12 +318,12 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
             rotating = false;
             leftPressed = null;
         }
-        Widget widget = widgetAt(x, y);
-        if (widget != null) {
+        Optional<StationTarget> target = StationTarget.at(x, y);
+        if (target.isPresent()) {
             widgetButtons |= bit(button);
             if (button == InputConstants.MOUSE_BUTTON_LEFT) {
-                leftPressed = widget;
-                act(widget, x, y);
+                leftPressed = target.get();
+                act(leftPressed);
             }
             return true;
         }
@@ -327,29 +379,14 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    /** Il widget nel punto (x, y), relativo all'angolo della schermata; null fuori dai widget. */
-    private static Widget widgetAt(double x, double y) {
-        if (StationLayout.placeAt(x, y).isPresent()) {
-            return Widget.PLACE;
-        }
-        if (StationLayout.ALL_BUTTON.contains(x, y)) {
-            return Widget.ALL;
-        }
-        if (StationLayout.UNMOUNT.contains(x, y)) {
-            return Widget.UNMOUNT;
-        }
-        if (StationLayout.REPAIR.contains(x, y)) {
-            return Widget.REPAIR;
-        }
-        if (StationLayout.REPAIR_ALL.contains(x, y)) {
-            return Widget.REPAIR_ALL;
-        }
-        return StationLayout.LOCK.contains(x, y) ? Widget.LOCK : null;
+    /** Vero mentre il tasto sinistro, premuto su un widget di quel tipo, e' tenuto. */
+    private boolean pressed(Widget widget) {
+        return leftPressed != null && leftPressed.widget() == widget;
     }
 
-    /** Vero mentre il tasto sinistro, premuto sul widget, e' tenuto. */
-    private boolean pressed(Widget widget) {
-        return leftPressed == widget;
+    /** Vero con il mouse su un widget di quel tipo ({@link #hover}). */
+    private boolean hovered(Widget widget) {
+        return hover != null && hover.widget() == widget;
     }
 
     /** Il bit del tasto del mouse in {@link #widgetButtons}; nessuno per un numero che non e' fra 0 e 31. */
@@ -358,26 +395,34 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Il clic sinistro sul widget nel punto (x, y): il numero che dice la tabella dei clic, dalla vista del menu, o
-     * nulla. Su un posto contano l'oggetto sul cursore ({@link #cursor}) e le maiuscole; "Tutti" sceglie tutti i pezzi;
-     * la freccia smonta la scelta, se ha qualcosa da smontare; "Ripara" e "Tutto" riparano la scelta se possono fare
-     * qualcosa, e spenti non mandano nulla (design M4 §19.4, scelta 4); il lucchetto blocca o sblocca il telaio se la
-     * vista dice che il giocatore puo' ({@code canToggleLock}). Il client non cambia ne' il lucchetto ne' i pezzi: li
-     * cambia la vista che manda il server.
+     * Il clic sinistro sul bersaglio: il numero che dice la tabella dei clic, dalla vista del menu, o nulla. Su un
+     * posto contano l'oggetto sul cursore ({@link #cursor}) e le maiuscole; "Tutti" sceglie tutti i pezzi; la freccia
+     * smonta la scelta, se ha qualcosa da smontare; "Ripara" e "Tutto" riparano la scelta se possono fare qualcosa, e
+     * spenti non mandano nulla (design M4 §19.4, scelta 4); il lucchetto blocca o sblocca il telaio se la vista dice
+     * che il giocatore puo' ({@code canToggleLock}); una tinta e il predefinito dipingono la scelta nella regione che
+     * si usa, se cambiano qualcosa e le tinte bastano ({@link StationPaintRules#button}). Il clic su una regione accesa
+     * cambia solo la schermata, e al server non va nulla (design M4 §21.4, punto 1). Il client non cambia ne' il
+     * lucchetto ne' i pezzi ne' i loro colori: li cambia la vista che manda il server.
      */
-    private void act(Widget widget, double x, double y) {
+    private void act(StationTarget target) {
         StationView view = menu.view();
-        OptionalInt number = switch (widget) {
-            case PLACE -> {
-                int place = StationLayout.placeAt(x, y).orElseThrow();
-                yield StationLayout.placeButton(place, cursor(place), Screen.hasShiftDown(),
-                        StationLayout.mounted(view, place));
-            }
+        int index = target.index();
+        OptionalInt number = switch (target.widget()) {
+            case PLACE -> StationLayout.placeButton(index, cursor(index), Screen.hasShiftDown(),
+                    StationLayout.mounted(view, index));
             case ALL -> OptionalInt.of(StationAction.button(StationAction.Kind.SELECT_ALL, 0));
             case UNMOUNT -> StationLayout.unmountButton(view);
             case REPAIR -> StationLayout.repairButton(view);
             case REPAIR_ALL -> StationLayout.repairAllButton(view);
             case LOCK -> StationLayout.lockButton(view);
+            case REGION -> {
+                PaintRegion region = PaintRegion.values()[index];
+                if (StationPaintRules.regionOn(view, region)) {
+                    chosenRegion = region;
+                }
+                yield OptionalInt.empty();
+            }
+            case DYE, TIER_COLOUR -> StationPaintRules.button(view, chosenRegion, target);
         };
         number.ifPresent(this::send);
     }
@@ -426,13 +471,28 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * L'anteprima: la tuta all'angolo trascinato sul fondo dello sfondo, poi in basso nel ritaglio le frecce che dicono
-     * che si gira. {@link SuitPreview#drawInGui} rimette pila delle pose, ritaglio e luce anche se qualcosa lancia.
+     * La tuta dell'anteprima: quella del telaio, o con il mouse su una tinta o sul predefinito la stessa con i colori
+     * che avrebbe dopo il clic (design M4 §21.4, punto 7), se ne cambia qualcuno. Si rifa' a ogni fotogramma sulla
+     * vista mostrata, quindi non c'e' nulla da disfare; c'e' anche se il giocatore non puo' pagare e con un oggetto sul
+     * cursore.
      */
-    private void drawPreview(GuiGraphics graphics) {
+    private SuitView previewSuit(StationView view) {
+        if (hover == null) {
+            return suit;
+        }
+        PaintPlan plan = StationPaintRules.plan(view, chosenRegion, hover);
+        return plan.after().isEmpty() ? suit : StationPaintRules.trial(suit, view, plan);
+    }
+
+    /**
+     * L'anteprima: la tuta data ({@link #previewSuit}) all'angolo trascinato sul fondo dello sfondo, poi in basso nel
+     * ritaglio le frecce che dicono che si gira. {@link SuitPreview#drawInGui} rimette pila delle pose, ritaglio e luce
+     * anche se qualcosa lancia.
+     */
+    private void drawPreview(GuiGraphics graphics, SuitView previewed) {
         Rect clip = StationLayout.PREVIEW_CLIP;
         SuitPreview.drawInGui(graphics, leftPos + clip.x0(), topPos + clip.y0(), leftPos + clip.x1(),
-                topPos + clip.y1(), angle, suit, minecraft.player, model);
+                topPos + clip.y1(), angle, previewed, minecraft.player, model);
         TEXTURE.blit(graphics, StationLayout.FRECCIA_SINISTRA, leftPos + StationLayout.ARROW_LEFT.x0(),
                 topPos + StationLayout.ARROW_LEFT.y0());
         TEXTURE.blit(graphics, StationLayout.FRECCIA_DESTRA, leftPos + StationLayout.ARROW_RIGHT.x0(),
@@ -441,14 +501,15 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * Le righe del suggerimento nel punto (x, y), relativo all'angolo della schermata; vuote fuori dai widget. I
-     * widget della riparazione hanno le righe di {@link StationRepairPanel#tooltip}; il lucchetto quelle di
-     * {@link StationLayout#lockTooltipKeys}, la prima nel colore del testo e le altre in grigio; lo scudo, se c'e',
-     * dice che il telaio e' rinforzato.
+     * widget della riparazione hanno le righe di {@link StationRepairPanel#tooltip}, quelli della vernice quelle di
+     * {@link StationPaintPanel#tooltip}; il lucchetto quelle di {@link StationLayout#lockTooltipKeys}, la prima nel
+     * colore del testo e le altre in grigio; lo scudo, se c'e', dice che il telaio e' rinforzato.
      */
     private List<Component> tooltip(StationView view, double x, double y) {
         List<Component> lines = new ArrayList<>(framePanel.tooltip(view, x, y));
         lines.addAll(header.tooltip(x, y));
         lines.addAll(repairPanel.tooltip(view, x, y));
+        lines.addAll(paintPanel.tooltip(view, chosenRegion, hover));
         if (view.hasStowed() && StationLayout.STOWED.contains(x, y)) {
             lines.add(Component.translatable(StationTexts.HOLDS_ARMOR_HOW));
         }

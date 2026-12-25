@@ -8,6 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.station.DyePalette;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,14 +34,11 @@ class GuiMapTest {
     private static final String MAP = "tools/art/gui_map.json";
 
     /**
-     * Cio' che lo sfondo cuoce e {@link StationLayout} non ha ancora, tutti widget della parte 4b: il pannello dei
-     * preset, la tavolozza e il predefinito (con la vaschetta attorno) e le prime due righe dei preset (con la
-     * scanalatura sotto). Chi aggiunge a StationLayout il rettangolo di uno di questi lo sposta in {@link #matched()},
-     * come la riga dei costi, {@link StationLayout#COST_ROW}, dove la schermata scrive la risposta della stazione
-     * (design M4 §19.3).
+     * Cio' che lo sfondo cuoce e la schermata non disegna ancora: il pannello dei preset e le prime due righe dei
+     * preset (con la scanalatura sotto). Chi disegna uno di questi lo sposta in {@link #matched()}, come la tavolozza e
+     * il predefinito, che lo sfondo chiude insieme in una vaschetta (design M4 §21.4).
      */
-    private static final List<String> BACKGROUND_ONLY = List.of("pannello.preset", "tavolozza", "predefinito",
-            "preset.0", "preset.1");
+    private static final List<String> BACKGROUND_ONLY = List.of("pannello.preset", "preset.0", "preset.1");
 
     @Test
     void spriteNamesAndPlacesMatchTheArtGenerator() throws IOException {
@@ -95,6 +93,11 @@ class GuiMapTest {
         }
         matched.put("cella", StationLayout.CELL);
         matched.put("durata.barra", StationLayout.DURABILITY_BAR);
+        // la tavolozza va dall'angolo della prima tinta a quello opposto dell'ultima
+        StationLayout.Rect first = StationLayout.dye(0);
+        StationLayout.Rect last = StationLayout.dye(DyePalette.DYES - 1);
+        matched.put("tavolozza", new StationLayout.Rect(first.x0(), first.y0(), last.x1(), last.y1()));
+        matched.put("predefinito", StationLayout.TIER_COLOUR);
         matched.put("anteprima.ritaglio", StationLayout.PREVIEW_CLIP);
         matched.put("inventario", StationLayout.INVENTORY);
         matched.put("barra", StationLayout.HOTBAR);

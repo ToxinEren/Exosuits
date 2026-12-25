@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * La disposizione della schermata della stazione (design §5.3, §5.4 e §5.12): i riquadri dentro la schermata e senza
- * sovrapposizioni, lontani da quelli della parte 4b, la schermata intera alla grandezza minima dell'interfaccia, i
- * punti che tools/client/m4a_shots.sh clicca a 960x540 con la scala 2, i colori delle condizioni, il giro
+ * sovrapposizioni, lontani da quelli ancora da fare, la schermata intera alla grandezza minima dell'interfaccia, i
+ * punti che le sequenze di tools/client/ cliccano a 960x540 con la scala 2, i colori delle condizioni, il giro
  * dell'anteprima, la vista della tuta dalla vista del telaio e nessun colore magenta per i controlli degli scatti; i
  * posti sotto il puntatore e i numeri dei clic (design §5.3 e §5.6), l'intestazione che perde il massimo quando non ci
  * sta, il disegno di ogni widget nel suo stato, le righe del suggerimento del lucchetto dalla vista; i disegni della
@@ -63,16 +63,13 @@ class StationLayoutTest {
     private static final int CELL_RED = 0xFFC81E1E;
 
     /**
-     * I riquadri dei widget della parte 4b in tools/art/gui_layout.py ancora da fare: le due regioni, tavolozza,
-     * predefinito, moduli e, del pannello dei preset, l'etichetta e le tre righe (la riga dei costi, nello stesso
-     * pannello, e' gia' della schermata: la risposta della stazione, design M4 §19.3; il riquadro del materiale,
-     * "Ripara" e "Tutto" sono della schermata dalla parte 4b-1, design M4 §19.1). Nessun riquadro di questa schermata
-     * li tocca, salvo il pannello centrale che ne contiene una parte.
+     * I riquadri dei widget di tools/art/gui_layout.py che la schermata non disegna ancora: i moduli e, del pannello
+     * dei preset, l'etichetta e le tre righe (la riga dei costi, nello stesso pannello, e' gia' della schermata: la
+     * risposta della stazione, design M4 §19.3, e i costi, §21.4). Nessun riquadro di questa schermata li tocca, salvo
+     * il pannello centrale che contiene i moduli.
      */
-    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 73, 143, 85), new Rect(145, 73, 207, 85),
-            new Rect(81, 88, 191, 110), new Rect(193, 88, 207, 110), new Rect(81, 113, 171, 131),
-            new Rect(177, 140, 240, 149), new Rect(177, 150, 301, 166), new Rect(177, 168, 301, 184),
-            new Rect(177, 186, 301, 202));
+    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 113, 171, 131), new Rect(177, 140, 240, 149),
+            new Rect(177, 150, 301, 166), new Rect(177, 168, 301, 184), new Rect(177, 186, 301, 202));
 
     /** Una larghezza finta dei testi: 6 pixel per carattere, come le lettere larghe del font del gioco. */
     private static final ToIntFunction<String> SIX_PER_CHARACTER = text -> 6 * text.length();
@@ -105,10 +102,12 @@ class StationLayoutTest {
         }
         assertInside("ALL_BUTTON", StationLayout.ALL_BUTTON, "FRAME_PANEL", StationLayout.FRAME_PANEL);
         // nel pannello centrale la freccia per smontare sta accanto al nome, sopra le altre parti dell'intestazione;
-        // sotto la barra della durata il riquadro del materiale, "Ripara" e "Tutto", che non toccano l'intestazione
+        // sotto la barra della durata il riquadro del materiale, "Ripara" e "Tutto", che non toccano l'intestazione, e
+        // sotto di loro le due regioni, le sedici tinte e il predefinito
         Map<String, Rect> header = header();
         header.put("UNMOUNT", StationLayout.UNMOUNT);
         header.putAll(repairWidgets());
+        header.putAll(paintWidgets());
         for (Map.Entry<String, Rect> entry : header.entrySet()) {
             assertInside(entry.getKey(), entry.getValue(), "PIECE_PANEL", StationLayout.PIECE_PANEL);
         }
@@ -139,7 +138,7 @@ class StationLayoutTest {
         assertNoOverlap(framePanel);
         assertNoOverlap(header);
 
-        // i widget della parte 4b hanno i loro riquadri, che nessun altro tocca: solo il pannello centrale li contiene
+        // i widget ancora da fare hanno i loro riquadri, che nessun altro tocca: il pannello centrale contiene i moduli
         for (Map.Entry<String, Rect> entry : table().entrySet()) {
             for (Rect reserved : RESERVED_4B) {
                 if (!entry.getKey().equals("PIECE_PANEL")) {
@@ -218,6 +217,20 @@ class StationLayoutTest {
         // il riquadro del materiale e la barra della durata, che misura tools/client/m4b_shots.sh (design M4 §19.5)
         assertEquals("36x36+326+142", onScreen(StationLayout.MATERIAL));
         assertEquals("252x10+326+126", onScreen(StationLayout.DURABILITY_BAR));
+        // la vernice (design M4 §21.4): le due regioni, le sedici tinte in due file da otto, il predefinito e la
+        // vaschetta, riempita dalle loro zone del mouse
+        assertEquals("124x24+326+184", onScreen(StationLayout.REGION_PRIMARY));
+        assertEquals("124x24+454+184", onScreen(StationLayout.REGION_SECONDARY));
+        for (int dye = 0; dye < DyePalette.DYES; dye++) {
+            int left = 326 + 28 * (dye % 8);
+            int top = 214 + 24 * (dye / 8);
+            assertEquals("24x20+" + left + "+" + top, onScreen(StationLayout.dye(dye)), "dye " + dye);
+            assertEquals((left + 12) + "," + (top + 10), centreOnScreen(StationLayout.dye(dye)),
+                    "the centre of dye " + dye);
+        }
+        assertEquals("28x44+550+214", onScreen(StationLayout.TIER_COLOUR));
+        assertEquals("256x48+324+212", onScreen(new Rect(StationLayout.dyeZone(0).x0(), StationLayout.dyeZone(0).y0(),
+                StationLayout.TIER_COLOUR_ZONE.x1(), StationLayout.TIER_COLOUR_ZONE.y1())), "the palette's tray");
 
         assertEquals("276,260", centreOnScreen(StationLayout.ALL_BUTTON));
         assertEquals("566,90", centreOnScreen(StationLayout.UNMOUNT));
@@ -227,6 +240,11 @@ class StationLayoutTest {
         assertEquals("764,56", centreOnScreen(StationLayout.LOCK));
         assertEquals("412,160", centreOnScreen(StationLayout.REPAIR));
         assertEquals("519,160", centreOnScreen(StationLayout.REPAIR_ALL));
+        assertEquals("388,196", centreOnScreen(StationLayout.REGION_PRIMARY));
+        assertEquals("516,196", centreOnScreen(StationLayout.REGION_SECONDARY));
+        assertEquals("478,224", centreOnScreen(StationLayout.dye(5)), "lime");
+        assertEquals("422,248", centreOnScreen(StationLayout.dye(11)), "blue");
+        assertEquals("564,236", centreOnScreen(StationLayout.TIER_COLOUR));
         assertTrue(hits(StationLayout.LOCK, 764, 56), "the lock point");
         assertTrue(hits(StationLayout.REPAIR, 412, 160), "the repair point");
         assertTrue(hits(StationLayout.REPAIR_ALL, 519, 160), "the repair-all point");
@@ -783,6 +801,7 @@ class StationLayoutTest {
         table.put("PIECE_PANEL", StationLayout.PIECE_PANEL);
         table.putAll(header());
         table.putAll(repairWidgets());
+        table.putAll(paintWidgets());
         table.put("PREVIEW_PANEL", StationLayout.PREVIEW_PANEL);
         table.put("PREVIEW_CLIP", StationLayout.PREVIEW_CLIP);
         table.put("INVENTORY_LABEL", StationLayout.INVENTORY_LABEL);
@@ -821,6 +840,18 @@ class StationLayoutTest {
         widgets.put("MATERIAL", StationLayout.MATERIAL);
         widgets.put("REPAIR", StationLayout.REPAIR);
         widgets.put("REPAIR_ALL", StationLayout.REPAIR_ALL);
+        return widgets;
+    }
+
+    /** I widget della vernice nel pannello centrale, sotto quelli della riparazione (design M4 §21.4). */
+    private static Map<String, Rect> paintWidgets() {
+        Map<String, Rect> widgets = new LinkedHashMap<>();
+        widgets.put("REGION_PRIMARY", StationLayout.REGION_PRIMARY);
+        widgets.put("REGION_SECONDARY", StationLayout.REGION_SECONDARY);
+        for (int dye = 0; dye < DyePalette.DYES; dye++) {
+            widgets.put("dye " + dye, StationLayout.dye(dye));
+        }
+        widgets.put("TIER_COLOUR", StationLayout.TIER_COLOUR);
         return widgets;
     }
 
