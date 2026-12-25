@@ -115,6 +115,8 @@ Persone: "il proprietario" è chi decide (nei documenti compare con il nome prop
 
 ### 2.7 Animazioni e grafica rimandate a M4
 
+Nota del 25 dicembre 2026: per ANI-01, ANI-02, ANI-03, ANI-06, ANI-07, C-09, L-10 e AUD-03 vale ciò che è deciso nel design M4 §23; le voci qui sotto restano com'erano il giorno della ricognizione.
+
 - ANI-01 [doc] Animazione di apertura (GeckoLib) all'ingresso (GIOCO r.20) e posa di ingresso: M4 (M3 §2 r.26; §7 punto 5 r.239: "Ingresso immediato e uscita con V tenuto, senza animazioni di apertura: arrivano in M4"). Oggi l'ingresso è immediato, "Un solo tick" (M3 §5.5 r.193).
 - ANI-02 [doc] Prima di qualunque controller di animazione va ridefinito `getInstanceId` in `SuitRendererImpl`: in GeckoLib 4.9 l'id predefinito `(long) Math.pow(idEntità, 7) * -(slot + 1)` satura per gli id da 512 in su, e su 1.21.1 tutte quelle entità condividerebbero un `AnimatableManager` (M3 §10 r.328).
 - ANI-03 [doc][codice] Contratto da tenere: l'entità telaio non è un animabile di GeckoLib, "perché solo per quelle GeckoLib chiama l'aggancio che applica la visibilità di pezzi e stati" (M3 §10 r.317; COMPAT r.189). L'unico `GeoItem` è `suit_model`, mai indossato, che "Non ha animazioni" (COMPAT r.93); `animations/exoframe.animation.json` è vuoto (`"animations": {}`).
