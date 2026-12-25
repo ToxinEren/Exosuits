@@ -109,8 +109,10 @@ public final class StationTexts {
      */
     public static final String NONE_NEEDED = "message." + RedstoneExoframes.MOD_ID + ".station.none_needed";
     /**
-     * La risposta di "Ripara" e di "Tutto" senza neanche un'unita' di materiale (design M4 §19.3 e §19.4, scelta 4),
-     * con due argomenti: il numero, "1", come testo, e il nome del materiale ({@link RepairMaterial#nameArg}).
+     * La risposta quando manca cio' che si paga, con due argomenti, un numero come testo e un nome: di "Ripara" e di
+     * "Tutto" senza neanche un'unita' di materiale (design M4 §19.3 e §19.4, scelta 4) "1" e il nome del materiale
+     * ({@link RepairMaterial#nameArg}); della vernice senza abbastanza tinte (design M4 §21.3, punto 7) quante ne vuole
+     * tutto il clic e il nome della prima che manca ({@link DyeStacks#nameArg}).
      */
     public static final String MISSING = "message." + RedstoneExoframes.MOD_ID + ".station.missing";
 

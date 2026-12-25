@@ -106,24 +106,24 @@ import net.minecraft.world.phys.Vec3;
  * e {@code StationBlockGameTests} il suo blocco di due meta' (parte 4a-1), {@code StationActionGameTests} i suoi
  * pulsanti e {@code FrameItemGameTests} l'oggetto telaio raccolto e posato di nuovo (parte 4a-2),
  * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
- * (parte 4b-1), {@code PaintGameTests} la vernice alla stazione (parte 4b-2), e {@code HeavyFrameGameTests} il pesante
- * dentro e fuori (design exoframe pesante §6.1). Il banco dei
- * test della stazione, {@link Bench},
- * e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord}, {@link #assertPress},
- * {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti {@code StationActionGameTests}; il banco,
- * {@link #withPieces}, {@link #assertPress} e {@link #modMessages} {@code RepairGameTests}; {@link #withPieces},
- * {@link #placedRecord} e, per la vista di un pesante, il banco e {@link #assertPress} {@code StationMenuGameTests},
- * che conta i messaggi della mod con un suo {@code modMessages}, che da' la lista; {@link #modMessages}
- * {@code RepairKitGameTests}. Gli aiuti di un pulsante che si paga ({@link #scrapAt}, {@link #countPayable},
- * {@link #reply}, {@link #assertAfter}, {@link #assertDurabilities}) ci stanno per la riparazione e la vernice,
- * {@link #paintButton} e {@link #assertColours} per la sola vernice. Ogni classe ha un
- * costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e
- * una riga {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
- * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga
- * {@code add(tests, "temaCaso", Classe::temaCaso);} nel generatore della sua classe ({@link #add}); i nomi sono unici
- * fra tutte le classi. tools/run_gametests.sh conta quelle righe in tutti i file di {@code gametest/} per sapere
- * quanti test aspettarsi; la lista e' la stessa sulle quattro varianti (il corpo di un test puo' dipendere dalla
- * versione, la lista no).
+ * (parte 4b-1), {@code PaintGameTests} la vernice alla stazione e {@code PresetGameTests} il file dei preset di colori
+ * (parte 4b-2), e {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe pesante §6.1). Il banco dei
+ * test della stazione, {@link Bench}, e gli aiuti che vanno con lui ({@link #withPieces}, {@link #placedRecord},
+ * {@link #assertPress}, {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti
+ * {@code StationActionGameTests}; il banco, {@link #withPieces} e {@link #assertPress} {@code RepairGameTests}, e con
+ * {@link #placedRecord} {@code PaintGameTests}; {@link #withPieces}, {@link #placedRecord} e, per la vista di un
+ * pesante, il banco e {@link #assertPress} {@code StationMenuGameTests}, che conta i messaggi della mod con un suo
+ * {@code modMessages}, che da' la lista; {@link #modMessages} {@code RepairKitGameTests}, e attraverso
+ * {@link #assertAfter} {@code RepairGameTests} e {@code PaintGameTests}. Gli aiuti di un pulsante che si paga
+ * ({@link #scrapAt}, {@link #countPayable}, {@link #reply}, {@link #assertAfter}, {@link #assertDurabilities}) ci
+ * stanno per la riparazione e la vernice, {@link #paintButton} e {@link #assertColours} per la sola vernice. Ogni
+ * classe ha un costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator},
+ * {@code import static GameTestKit.*} e una riga {@code Compat.gameTests().register(Classe.class)} in
+ * {@code RedstoneExoframes.init()}. Un test e' un metodo {@code private static void temaCaso(GameTestHelper helper)}
+ * che chiude con {@code helper.succeed()}, piu' una riga {@code add(tests, "temaCaso", Classe::temaCaso);} nel
+ * generatore della sua classe ({@link #add}); i nomi sono unici fra tutte le classi. tools/run_gametests.sh conta
+ * quelle righe in tutti i file di {@code gametest/} per sapere quanti test aspettarsi; la lista e' la stessa sulle
+ * quattro varianti (il corpo di un test puo' dipendere dalla versione, la lista no).
  *
  * <p>Tutti i test girano sullo stesso server, con lo stesso dato salvato e lo stesso livello, e cominciano insieme,
  * ciascuno appena i chunk della sua struttura hanno le entita' caricate (di solito nello stesso tick; vedi

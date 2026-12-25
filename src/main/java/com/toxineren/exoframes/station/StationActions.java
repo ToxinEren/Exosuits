@@ -3,6 +3,9 @@ package com.toxineren.exoframes.station;
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
+import com.toxineren.exoframes.core.armor.Appearance;
+import com.toxineren.exoframes.core.station.DyePalette;
+import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationView;
@@ -22,24 +25,24 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * I pulsanti della stazione di manutenzione sul server (design M4 §5.6, §5.7, §5.8 e §5.11): il gestore di
+ * I pulsanti della stazione di manutenzione sul server (design M4 §5.6-§5.9 e §5.11): il gestore di
  * {@link StationMenu#clickMenuButton}. Il gioco base ha gia' scartato i pulsanti di un menu che non e' quello aperto,
  * quelli degli spettatori e quelli di un menu che non vale piu' ({@link StationMenu#stillValid}); i pacchetti dello
  * stesso giocatore arrivano e si eseguono in ordine sul thread del server. Montare e smontare passano da
  * {@link FrameFitting}, la regola delle mani; il lucchetto dalla regola di {@code /exoframe lock|unlock}
  * ({@link FramePermissions#canToggleLock}); "Ripara" e "Tutto" dalle regole della riparazione ({@link RepairRule}),
- * pagando con {@link Payment}. I pulsanti non scrivono sulla barra delle azioni: le loro risposte stanno nel menu e
- * viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei costi. Hanno una risposta solo lo
- * slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o blocca
- * ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto" quando non servono
- * ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}) o quando manca il materiale
+ * pagando con {@link Payment}; la vernice da {@link StationPaint}. I pulsanti non scrivono sulla barra delle azioni: le
+ * loro risposte stanno nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei
+ * costi. Hanno una risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o
+ * blocca ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto" quando non servono
+ * ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}), il materiale o le tinte che mancano
  * ({@link StationTexts#MISSING}), e il registro che rifiuta la scrittura ({@link StationTexts#FAILED}); le scelte, gli
- * altri rifiuti e i cambi riusciti di montaggio, smontaggio e riparazione no.
+ * altri rifiuti e i cambi riusciti di montaggio, smontaggio, riparazione e vernice no.
  */
 public final class StationActions {
     /** L'esito di un pulsante. */
     public enum Outcome {
-        /** Nulla: un numero fuori dalla tabella, un giocatore morto, un'azione che questa parte non fa ancora. */
+        /** Nulla: un numero fuori dalla tabella, un giocatore morto, un preset, che questa parte non fa ancora. */
         IGNORED,
         /** La scelta e' cambiata. */
         SELECTED,
@@ -54,7 +57,7 @@ public final class StationActions {
          * dalla risposta.
          */
         FAILED,
-        /** Il telaio e' cambiato. */
+        /** Il telaio e' cambiato: un pezzo, la cella, le durate, i colori o il lucchetto. */
         DONE
     }
 
@@ -68,8 +71,8 @@ public final class StationActions {
      * {@link Outcome#IGNORED}, senza log;</li>
      * <li>una scelta (0-7) cambia la scelta del menu e da' {@link Outcome#SELECTED}: la scelta e' libera, non usa il
      * turno di scrittura, e una scelta svuotata nel frattempo resta;</li>
-     * <li>le azioni che questa parte non fa ancora (verniciare, i preset) danno {@link Outcome#IGNORED}, senza turno e
-     * senza log;</li>
+     * <li>le azioni che questa parte non fa ancora (applicare e salvare un preset) danno {@link Outcome#IGNORED}, senza
+     * turno e senza log;</li>
      * <li>al piu' un'azione che scrive per tick del server per menu: le altre dello stesso tick danno
      * {@link Outcome#THROTTLED};</li>
      * <li>il record del telaio deve esserci ancora e il giocatore lo deve poter usare ({@link FramePermissions#canUse},
@@ -86,8 +89,12 @@ public final class StationActions {
      * il cursore; in creativa non si paga) {@link Outcome#REFUSED} con la risposta {@link StationTexts#MISSING}; poi il
      * piano, un'unita' a ogni pezzo o fino al massimo, nell'ordine degli slot finche' il materiale basta, un solo
      * {@code updatePlaced} con i punti di ogni pezzo e, solo se e' riuscito, il materiale preso, il riassunto rifatto e
-     * un suono, senza risposta. Se il registro rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e
-     * {@link Outcome#FAILED}.</li>
+     * un suono, senza risposta. Oppure la vernice sulla scelta del menu ({@link StationPaint#paint}; design M4 §5.9 e
+     * §21.3, punto 7), il primario (32-47) o il secondario (64-79) con una tinta, o al colore del livello (48 e 80):
+     * nulla da cambiare da' {@link Outcome#REFUSED} senza risposta; senza tinte per tutto il clic
+     * {@link Outcome#REFUSED} con la risposta {@link StationTexts#MISSING}; poi un solo {@code updatePlaced} e, solo se
+     * e' riuscito, le tinte prese, il riassunto rifatto e un suono, senza risposta. Se il registro rifiuta la
+     * scrittura, la risposta {@link StationTexts#FAILED} e {@link Outcome#FAILED}.</li>
      * </ol>
      * Una risposta la mette il menu ({@code StationMenu.reply}), con un numero nuovo, e parte con la vista dopo
      * (design M4 §19.3).
@@ -125,6 +132,14 @@ public final class StationActions {
             case REPAIR_ONE -> repair(menu, player, frame, false);
             case REPAIR_ALL -> repair(menu, player, frame, true);
             case TOGGLE_LOCK -> toggleLock(menu, player, frame);
+            case PAINT_PRIMARY -> StationPaint.paint(menu, player, frame, PaintRegion.PRIMARY,
+                    DyePalette.rgb(action.arg()));
+            case PRIMARY_TIER_COLOUR -> StationPaint.paint(menu, player, frame, PaintRegion.PRIMARY,
+                    Appearance.UNPAINTED);
+            case PAINT_SECONDARY -> StationPaint.paint(menu, player, frame, PaintRegion.SECONDARY,
+                    DyePalette.rgb(action.arg()));
+            case SECONDARY_TIER_COLOUR -> StationPaint.paint(menu, player, frame, PaintRegion.SECONDARY,
+                    Appearance.UNPAINTED);
             default -> throw new IllegalStateException("not an action of this part: " + action);
         };
         if (outcome == Outcome.FAILED) {
@@ -237,14 +252,11 @@ public final class StationActions {
         };
     }
 
-    /**
-     * Vero per le azioni che scrivono e che questa parte fa: montare e smontare pezzi e cella, riparare ("Ripara" e
-     * "Tutto") e il lucchetto.
-     */
+    /** Vero per le azioni che scrivono e che questa parte fa: tutte, tranne applicare e salvare un preset. */
     private static boolean handled(StationAction.Kind kind) {
         return switch (kind) {
-            case MOUNT_PIECE, MOUNT_CELL, UNMOUNT_PIECE, UNMOUNT_CELL, REPAIR_ONE, REPAIR_ALL, TOGGLE_LOCK -> true;
-            default -> false;
+            case APPLY_PRESET, SAVE_PRESET -> false;
+            default -> true;
         };
     }
 }
