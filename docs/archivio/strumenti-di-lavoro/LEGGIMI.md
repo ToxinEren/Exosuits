@@ -10,7 +10,7 @@ In un contenitore nuovo, da una copia di questa cartella:
 python3 -I ripristina.py <blocco appunti> <cartella skills> "<prima riga di attribuzione>" "<seconda riga di attribuzione>"
 ```
 
-Lo script dice da sé che cosa sono i quattro argomenti, rimette i file agli stessi posti di prima e non ne sovrascrive nessuno. Provato il 25/12: 47 file su 47 identici agli originali.
+Lo script dice da sé che cosa sono i quattro argomenti, rimette i file agli stessi posti di prima e non ne sovrascrive nessuno. Provato il 25/12: 48 file su 48 identici agli originali.
 
 ## Che cosa c'è
 
@@ -18,7 +18,7 @@ Lo script dice da sé che cosa sono i quattro argomenti, rimette i file agli ste
   - `posto.sh`: il lucchetto per i lavori pesanti, uno alla volta.
   - `fai-incarico.sh`, `fai-revisione.sh`, `fai-rerevisione.sh`, `pacchetto.sh`: gli incarichi e i pacchetti di revisione di un task, dai modelli `incarico-*.md` e `revisione-*.md`; `fai-finale-pacchetti.sh` quelli dell'ultima revisione.
   - `consegna.sh`: i controlli quando un implementatore consegna, poi il push.
-  - `verifica-finale.sh`, `corse-finali.sh`, `scatti-riferimento.sh`: la fine di una parte.
+  - `verifica-finale.sh`, `corse-finali.sh`, `scatti-riferimento.sh`, `testa-finale.sh`: la fine di una parte.
   - `grafo.sh`: il grafo del codice, in un commit a parte.
   - `archivia.py`, `manda-archivio.sh`, `archivio-leggimi-bozza.md`: i fascicoli su questo ramo.
 - **`workflow/`**: sei verifiche a più agenti, da adattare: il progetto e il piano prima di costruire (`verifica-progetto-4e`, `verifica-piano-4e1`, `rirevisione-piano-4e1`), una rilettura a fondo del codice (`pesante-codice-a-fondo`), l'ultima revisione (`finale-4p2-codice-e-strumenti`, `finale-4p2-documenti`).
