@@ -30,6 +30,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - L'incarico al pianificatore: solo l'ambito della parte, il primo task come cancello, i conti di partenza dei test, una build o un client alla volta, `EXO_ACCEPT_EULA=true`, niente nomi personali o di modelli, niente sotto-agenti.
    - La sua risposta: percorso e commit, un task per riga, i conti finali attesi, i conflitti col design con i ruling proposti.
    - Il primo task di una parte con cuciture mai provate è un cancello nel client vero (sotto).
+   - Il piano si verifica come il progetto, prima di costruire (25/12, 4e): due agenti in sola lettura, uno sul codice e uno sugli strumenti e la copertura, con le affermazioni del piano numerate da smentire contro codice, jar e scatti veri. Quindici rilievi veri, quattro dei quali avrebbero fermato l'esecuzione, per circa un centesimo di contatore. Vale anche come controllo preliminare.
 4. **Esecuzione** con la skill subagent-driven-development, come sotto.
 5. **Gli ultimi task**: le sequenze del client e gli scatti di riferimento sulle quattro varianti, il server dedicato sulle quattro varianti, la checklist PC, le note in testa alle checklist vecchie.
 6. **Fine della parte**: sezione "Fine di una parte".
