@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
  * di design §10.2: i piedi in (0,5; -60; 0,2) sull'erba a y -60, e per il caso a carponi in (60,5; -60; 0,5). Si
  * scarta un blocco che il server di Fabric 1.20.1 rifiuterebbe: il centro oltre 5,95 dagli occhi in piedi, da quelli
  * accovacciati o da quelli che il client ha in quel momento, oppure a 8 o piu' dai piedi. Solo per il pesante; in
- * creativa e con il telaio di oggi la mira resta quella del gioco.
+ * creativa e con il telaio di oggi la mira resta quella del gioco. Qui la portata sulle entita'; quella sui blocchi e'
+ * di {@code SuitReachTest}.
  */
 class HeavyReachTest {
     private static final double EPS = 1e-9;
@@ -98,10 +99,7 @@ class HeavyReachTest {
     }
 
     @Test
-    void rangesKeepTheGameInCreativeAndForTodaysFrame() {
-        assertEquals(5.75, HeavyReach.blockRange(true, false, 4.5), EPS, "heavy block range");
-        assertEquals(5.0, HeavyReach.blockRange(true, true, 5.0), "heavy block range in creative");
-        assertEquals(4.5, HeavyReach.blockRange(false, false, 4.5), "block range without the heavy");
+    void entityRangeKeepsTheGameInCreativeAndForTodaysFrame() {
         assertEquals(20.25, HeavyReach.entityRangeSqr(true, false, 9.0), EPS, "heavy squared entity range");
         assertEquals(9.0, HeavyReach.entityRangeSqr(true, true, 9.0), "heavy squared entity range in creative");
         assertEquals(9.0, HeavyReach.entityRangeSqr(false, false, 9.0), "squared entity range without the heavy");

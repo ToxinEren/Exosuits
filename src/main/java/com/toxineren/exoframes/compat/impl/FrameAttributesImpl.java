@@ -51,8 +51,8 @@ import java.util.UUID;*/
  * l'istanza dell'attributo si chiede solo se il modificatore c'e' ({@code setBonus}): chiederla la crea, e su Forge
  * 1.20.1 per il giocatore non la crea nessun altro (Forge legge la portata con {@code getAttributeValue}); un'istanza
  * in piu' andrebbe al client e nel salvataggio del giocatore. Fabric 1.20.1 non ha attributi della portata: li'
- * {@code applyReach} e {@code clearReach} non fanno nulla, {@code reach} e' vuota, e la portata del pesante la porta il
- * mixin della mira del client.
+ * {@code applyReach} e {@code clearReach} non fanno nulla, {@code reach} e' vuota, e la portata del pesante la portano
+ * i mixin, con la regola di {@code frame/SuitReach} (design exoframe pesante §3.4, §14.15).
  * <p>
  * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same},
  * {@code speedChange}, {@code applyStep}, {@code clearStep}, {@code localStep}, {@code applyReach},
@@ -304,7 +304,7 @@ public final class FrameAttributesImpl implements FrameAttributes {
                 player.getAttributeValue(ForgeMod.ENTITY_REACH.get())));
     }
     *///?} else {
-    /*// Fabric 1.20.1 non ha attributi della portata: la portata del pesante la porta il mixin della mira del client.
+    /*// Fabric 1.20.1 non ha attributi della portata: la portata del pesante la portano i mixin (frame/SuitReach).
     private static void applyReach(LivingEntity e, FrameEffects fx) {
     }
 

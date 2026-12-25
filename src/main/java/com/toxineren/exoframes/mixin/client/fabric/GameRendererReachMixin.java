@@ -15,7 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code pick}) e il server rifiuta in silenzio i blocchi oltre le sue due regole. Elencato nella sezione
  * {@code client} della configurazione dei mixin solo di Fabric ({@code redstone_exoframes.fabric.mixins.json}) di
  * 1.20.1, e compilato solo in quella variante: {@code build.gradle.kts} lo toglie dalle altre tre, dove la mira legge
- * gli attributi della portata. Senza stato e senza logica: ogni aggancio e' una chiamata a {@link HeavyReach}.
+ * gli attributi della portata. Senza stato e senza logica: ogni aggancio e' una chiamata a {@link HeavyReach}. Gli
+ * oggetti che non usano il blocco mirato e rifanno un raggio loro li porta alla stessa distanza
+ * {@code mixin/fabric/ItemReachMixin}, nella sezione comune ai due lati della stessa configurazione (design exoframe
+ * pesante §14.15).
  * <p>
  * Bersaglio verificato con javap sui jar del client 1.20.1 con i nomi Mojang e intermediary (design exoframe pesante
  * §10.2): {@code GameRenderer.pick(F)V}, l'unico {@code pick} della classe, che nel jar diventa

@@ -2,6 +2,7 @@ package com.toxineren.exoframes.client;
 
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.frame.SuitReach;
 import com.toxineren.exoframes.frame.SuitSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,7 +21,8 @@ import net.minecraft.world.phys.HitResult;
  * Le tre regole, per il giocatore locale che indossa il pesante ({@link SuitSize#build} uguale a
  * {@link FrameBuild#HEAVY}):
  * <ul>
- * <li>la mira sui blocchi arriva a {@link FrameBuild#blockReach()} del pesante, 5,75;</li>
+ * <li>la mira sui blocchi arriva a {@link FrameBuild#blockReach()} del pesante, 5,75: e' la regola di
+ * {@link SuitReach}, la stessa degli oggetti che rifanno un raggio loro (design exoframe pesante §14.15);</li>
  * <li>quella sulle entita' a {@link FrameBuild#entityReach()} del pesante, 4,5 (il gioco confronta il quadrato); sulle
  * entita' nessuno scarto: il server di Fabric 1.20.1 vuole il riquadro del bersaglio a meno di 6 dagli occhi della
  * sua posa, e nella stessa posa ci sta tutto cio' che il client mira;</li>
@@ -34,9 +36,10 @@ import net.minecraft.world.phys.HitResult;
  * In creativa ({@code getAbilities().instabuild}) la mira resta quella del gioco (5 sui blocchi, 6 sulle entita') e
  * restano solo gli scarti; con il telaio di oggi e senza telaio nulla cambia.
  * <p>
- * Le regole sono funzioni pure del pacchetto, provate senza il gioco; i punti d'ingresso leggono il giocatore locale e
- * il colpo della mira. Chiamati a ogni fotogramma, non lanciano: una {@code RuntimeException} va nel log una volta per
- * avvio del client, e il punto d'ingresso da' il valore del gioco e non scarta nulla.
+ * Le regole sono funzioni pure, provate senza il gioco: quella sui blocchi sta in {@link SuitReach}, le altre due qui.
+ * I punti d'ingresso leggono il giocatore locale e il colpo della mira. Chiamati a ogni fotogramma, non lanciano: una
+ * {@code RuntimeException} va nel log una volta per avvio del client, e il punto d'ingresso da' il valore del gioco e
+ * non scarta nulla.
  */
 public final class HeavyReach {
     /**
@@ -59,17 +62,10 @@ public final class HeavyReach {
      * {@code MultiPlayerGameMode.getPickRange()}.
      *
      * @param vanilla la portata del gioco
-     * @return la portata con cui mirare: {@link #blockRange} per il giocatore locale
+     * @return la portata con cui mirare: {@link SuitReach#blockRange} per il giocatore locale
      */
     public static double onBlockRange(double vanilla) {
-        try {
-            LocalPlayer player = Minecraft.getInstance().player;
-            return player == null ? vanilla
-                    : blockRange(wearsHeavy(player), player.getAbilities().instabuild, vanilla);
-        } catch (RuntimeException e) {
-            logFailureOnce(e);
-            return vanilla;
-        }
+        return SuitReach.blockRange(Minecraft.getInstance().player, vanilla);
     }
 
     /**
@@ -111,14 +107,6 @@ public final class HeavyReach {
         } catch (RuntimeException e) {
             logFailureOnce(e);
         }
-    }
-
-    /**
-     * La portata sui blocchi con cui mirare: quella del pesante per chi lo indossa fuori dalla creativa, altrimenti
-     * quella del gioco.
-     */
-    static double blockRange(boolean heavy, boolean creative, double vanilla) {
-        return heavy && !creative ? FrameBuild.HEAVY.blockReach() : vanilla;
     }
 
     /**

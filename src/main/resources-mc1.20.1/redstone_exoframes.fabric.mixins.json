@@ -1,11 +1,13 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.toxineren.exoframes.mixin.client.fabric",
+  "package": "com.toxineren.exoframes.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [],
+  "mixins": [
+    "fabric.ItemReachMixin"
+  ],
   "client": [
-    "GameRendererReachMixin"
+    "client.fabric.GameRendererReachMixin"
   ],
   "server": [],
   "injectors": {

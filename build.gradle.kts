@@ -107,10 +107,11 @@ loom {
 // docs/compat.md, "Mixin (mixin/ e mixin/client/)"). Fabric e NeoForge leggono la configurazione dai metadati
 // (fabric.mod.json, neoforge.mods.toml); Forge 1.20.1 dall'attributo MixinConfigs del manifest, che Loom scrive nel
 // jar da forge.mixinConfigs e passa anche alle esecuzioni di sviluppo. La seconda configurazione, solo di Fabric
-// (redstone_exoframes.fabric.mixins.json, la mira del pesante solo sul client di Fabric 1.20.1, design exoframe
-// pesante §3.4), la elenca solo fabric.mod.json. Nessun refmap: con questa Loom il processore di annotazioni dei
-// mixin e' spento (useLegacyMixinAp = false), e remapJar riscrive direttamente i nomi nelle annotazioni dei mixin
-// (estensione mixin di tiny-remapper) verso intermediary su Fabric e SRG su Forge.
+// (redstone_exoframes.fabric.mixins.json, la portata del pesante su Fabric 1.20.1: la mira sul client e, sui due lati,
+// il raggio degli oggetti che ne rifanno uno loro, design exoframe pesante §3.4 e §14.15), la elenca solo
+// fabric.mod.json. Nessun refmap: con questa Loom il processore di annotazioni dei mixin e' spento
+// (useLegacyMixinAp = false), e remapJar riscrive direttamente i nomi nelle annotazioni dei mixin (estensione mixin di
+// tiny-remapper) verso intermediary su Fabric e SRG su Forge.
 if (loader == "forge") {
     loom.forge.mixinConfig("${project.property("mod.id")}.mixins.json")
 }
@@ -216,11 +217,17 @@ sourceSets.main {
     // ragione.
     val otherCameraMixin = if (mc == "1.20.1") "CameraDistance121Mixin" else "CameraDistance120Mixin"
     java.exclude("com/toxineren/exoframes/mixin/client/$otherCameraMixin.java")
-    // La mira del pesante (design exoframe pesante §3.4): il mixin di GameRenderer.pick serve solo su Fabric 1.20.1,
-    // dove la portata non ha attributi, e si compila solo in quella variante. Nelle altre tre non finirebbe mai
-    // caricato (su 1.21.1-fabric la configurazione solo di Fabric e' vuota, Forge e NeoForge non la leggono): il
-    // controllo (e3) di tools/check_jars.sh vuole la classe solo nel jar di 1.20.1-fabric.
-    if (variant != "1.20.1-fabric") java.exclude("com/toxineren/exoframes/mixin/client/fabric/**")
+    // La portata del pesante su Fabric 1.20.1, dove non ha attributi (design exoframe pesante §3.4, §14.15): il mixin
+    // di GameRenderer.pick, per la mira, e quello di Item.getPlayerPOVHitResult, per gli oggetti che rifanno un raggio
+    // loro, si compilano solo in quella variante. Nelle altre tre non finirebbero mai caricati (su 1.21.1-fabric la
+    // configurazione solo di Fabric e' vuota, Forge e NeoForge non la leggono): il controllo (e3) di
+    // tools/check_jars.sh vuole le due classi solo nel jar di 1.20.1-fabric.
+    if (variant != "1.20.1-fabric") {
+        java.exclude("com/toxineren/exoframes/mixin/fabric/**", "com/toxineren/exoframes/mixin/client/fabric/**")
+    }
+    // Il raggio del pennello (design exoframe pesante §14.15): su 1.20.1 e' un numero fisso, su Fabric e su Forge, e
+    // dalla 1.21.1 segue gli attributi della portata. Il suo mixin si compila solo su 1.20.1, per la stessa ragione.
+    if (mc != "1.20.1") java.exclude("com/toxineren/exoframes/mixin/BrushReach120Mixin.java")
 }
 
 tasks.processResources {

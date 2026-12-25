@@ -108,7 +108,8 @@
 # a y -55 sopra x 24..28, il primo per z -3..3 sull'erba, il secondo per z 7..13 sopra un pavimento di tappeti bianchi
 # (luce 4,9375), con le partenze 22,5 -60 0,5 e 22,5 -60 10,5, rivolte a est. Nel percorso i piedi stanno in 0,5 -60
 # 0,2, e si mira con "tp Exo 0.5 -60.0 0.2 <yaw> <pitch>" su un punto della faccia vista 0,03 dentro dai bordi vicini
-# (il raggio e' la sua distanza dagli occhi, a 4,455 dai piedi in piedi e a 3,4925 accovacciati). I bersagli: il
+# (il raggio e' la sua distanza dagli occhi, a 4,455 dai piedi in piedi e a 3,4925 accovacciati); solo la barca, che va
+# sul vicino, mira piu' in la' sulla stessa faccia, a 0,25 dal bordo lontano. I bersagli: il
 # pavimento di slime nelle celle 0 -61 -3 (vicino), 1 -61 -4 (mezzo) e 4 -61 -3 (lontano), mirati sopra; il bersaglio
 # alto, slime in 2 -52 0, contro la cui faccia di sotto si posa un blocco in 2 -53 0; un pulsante di legno in 0 -52 -1,
 # sulla pietra in 0 -52 -2, rivolto a sud; un coniglio senza IA in -1,2 -60 0,2 (salute 3: un pugno la porta a 2); un
@@ -116,9 +117,10 @@
 # lascia nulla che il server sappia leggere); un secondo supporto in 0,5 -60 4,5, fuori portata (oltre): il suo punto
 # piu' vicino sta a 4,749 dagli occhi in piedi, fra i 4,5 delle entita' e i 5,75 dei blocchi, e dietro di lui il raggio
 # non incontra nulla entro 5,75 (tocca terra a 8,457). In mano 64 blocchi di slime: il clic sinistro rompe e colpisce,
-# il destro posa e preme. Dopo ogni clic "@attendi 1" (salvo fra i due clic su un supporto, di seguito, e dopo il
+# il destro posa e preme; per il suo passo, una barca di quercia.
+# Dopo ogni clic "@attendi 1" (salvo fra i due clic su un supporto, di seguito, e dopo il
 # pulsante, che ha le sue attese), poi l'esito letto sul server con "execute if|unless" e il ripristino di cio' che
-# l'esito ha cambiato (mai un comando che non cambia nulla):
+# l'esito ha cambiato (mai un comando che non cambia nulla), e "@attendi 1" anche fra la cella rimessa e il clic destro:
 #   1. preparazione  "@attendi 12"; "gamerule doMobSpawning false", un marcatore e "kill" di ogni entita' che non e' un
 #                    giocatore (gli animali nati prima della regola, e il marcatore, che non lascia "kill" senza
 #                    bersagli); sopravvivenza; i blocchi, il coniglio, i due supporti; lo slime in mano; "debug wear
@@ -130,7 +132,7 @@
 #                    e 0,71 accovacciato (design exoframe pesante §12.5): con 3 s e con 8 passerebbe per pochi decimi di
 #                    blocco [calcolo]. Vengono prima dei bersagli, cosi' un client con un riquadro sbagliato, che poi
 #                    puo' fermare il percorso, ha gia' scritto le righe di bordo
-#   3. in piedi      vicino, mezzo, lontano (solo il clic sinistro), alto, pulsante, coniglio, supporto, oltre
+#   3. in piedi      vicino, barca, mezzo, lontano (solo il clic sinistro), alto, pulsante, coniglio, supporto, oltre
 #   4. accovacciato  due lastre in alto in 0 -56 0 e 0 -56 -1 lasciano 4,5 sopra i piedi, e il gioco accovaccia il
 #                    pesante da solo: sul server e' alto piu' di 4,05 e meno di 4,2 (4,125). Vicino, mezzo, lontano,
 #                    coniglio, supporto (il bersaglio alto e il pulsante no: le lastre stanno sulla loro linea); poi le
@@ -155,6 +157,7 @@
 # Gli esiti attesi (design exoframe pesante §10.2, con la portata sulle entita' a 4,5, §3.4; il secondo supporto, §11):
 #   bersaglio  in piedi: tp, raggio      accovacciato: tp, raggio  su 1.20.1-fabric            sulle altre tre
 #   vicino     -180.0 63.4092, 4,982     -180.0 57.4413, 4,144     rotto e posato              rotto e posato
+#   barca      -180.0 56.5, 5,342        -                         posata sul vicino           posata sul vicino
 #   mezzo      -170.6816 53.6944, 5,528  -170.6816 46.8566, 4,787  non mirato (il centro a     rotto e posato
 #                                                                  6,264 dagli occhi in piedi)
 #   lontano    -122.2818 46.8557, 6,106  -122.2818 39.9108, 5,443  non mirato (in piedi oltre  non mirato in piedi,
@@ -177,6 +180,9 @@
 # accovacciato e il caso a carponi stanno dentro 5,75, quindi "non mirato" prova gli scarti dagli occhi, una volta
 # provata la portata. Il secondo supporto (4,765) prova l'altro lato: la portata sulle entita' si ferma prima. Sulle
 # altre tre varianti gli stessi bersagli provano i modificatori della portata.
+# La barca e' uno degli oggetti che non usano il blocco mirato e rifanno un raggio loro dagli occhi, il client e il
+# server ciascuno il suo (design exoframe pesante §14.15). Su 1.20.1-fabric quel raggio nel gioco e' lungo 5,0 e a
+# 5,342 non arriva: "posata" prova il mixin che lo allunga; sulle altre tre segue la portata.
 #
 # Controlli dopo l'esecuzione, sugli scatti (arm_measure.sh, salvo oggi), ciascuno con il suo riquadro e l'immagine
 # sbagliata ma plausibile che rifiuta:
@@ -344,9 +350,9 @@
 # nei jar la prova il controllo (e3) di check_jars.sh, e il mixin applicato nel jar la checklist sul PC); della portata,
 # la mira in creativa (su 1.20.1-fabric quella del gioco con gli scarti, provata nello spike 2, design exoframe pesante
 # §10.2), la rottura tenendo premuto, i tick in cui client e server non sono d'accordo sulla posa, la composizione con i
-# mixin di altre mod (docs/compat.md) e, su 1.20.1-fabric, secchi, barche, ninfee e bottiglie, che non usano il blocco
-# mirato: rifanno un raggio loro, che li' si ferma a 5 blocchi dagli occhi anche con il pesante (design exoframe pesante
-# §11); la visuale del pesante di corsa o con una pozione di lentezza (il conto e' provato in SuitFovTest; in volo la
+# mixin di altre mod (docs/compat.md) e, fra gli oggetti che rifanno un raggio loro (design exoframe pesante §14.15),
+# quelli diversi dalla barca: secchio e pennello li provano i test in mondo, gli altri usano il raggio della barca e del
+# secchio; la visuale del pesante di corsa o con una pozione di lentezza (il conto e' provato in SuitFovTest; in volo la
 # guarda visuale, da spettatore); la telecamera del pesante fra pareti e soffitti, che il gioco accorcia con i suoi
 # raggi, quella di chi guarda un altro giocatore e quella di un giocatore ingrandito o rimpicciolito (il conto e'
 # provato in SuitCameraTest); l'evento di NeoForge e un'altra mod che cambiano la stessa distanza (docs/compat.md); le
@@ -366,7 +372,7 @@
 #
 # Dura otto o nove minuti a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh (misurati 498 s su
 # 1.21.1-neoforge: 244 s la A, 85 s la B, 152 s la C, il resto i controlli; prima degli scatti accovacciati,
-# di pugno-spada e di pugno-piccone, 466-507 s sulle quattro varianti: 195-219, 89-99 e 149-164 s).
+# di pugno-spada e di pugno-piccone, 466-507 s sulle quattro varianti: 195-219, 82-99 e 149-168 s).
 # La prima esecuzione di una variante dopo un riavvio della macchina, che compila la variante, dura di piu';
 # misurate quando le gallerie stavano nella A: 489, 109 e 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i
 # demoni di Gradle freddi), 277, 118 e 150 s su 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246,
@@ -621,10 +627,11 @@ STAND='summon minecraft:armor_stand 3.5 -60 0.2 {Tags:["exo"]}' # il supporto, e
 FAR_STAND='summon minecraft:armor_stand 0.5 -60 4.5 {Tags:["far"]}' # il secondo, oltre la portata sulle entita'
 steps_c=()
 # hit_floor <x> <y> <z>: un blocco del pavimento mirato e preso: il clic sinistro lo rompe (la cella vuota, poi
-# rimessa), il destro posa un blocco sopra (poi tolto)
+# rimessa), il destro posa un blocco sopra (poi tolto). Prima del destro si aspetta: il server manda il blocco rimesso
+# solo al tick dopo, e un clic che il client legge prima di riceverlo non mira nulla e va perso (misurati 3 su 60)
 hit_floor() {
     steps_c+=("@click sinistro" "@attendi 1" "execute if block $1 $2 $3 minecraft:air"
-        "setblock $1 $2 $3 minecraft:slime_block" "@click destro" "@attendi 1"
+        "setblock $1 $2 $3 minecraft:slime_block" "@attendi 1" "@click destro" "@attendi 1"
         "execute if block $1 $(($2 + 1)) $3 minecraft:slime_block" "setblock $1 $(($2 + 1)) $3 minecraft:air")
 }
 # miss_floor <x> <y> <z>: un blocco del pavimento non mirato: i due clic non cambiano nulla
@@ -653,6 +660,10 @@ steps_c+=("fill 24 -55 -3 28 -55 3 minecraft:glass" "fill 24 -55 7 28 -55 13 min
 # 3. in piedi
 steps_c+=("$T -180.0 63.4092")
 hit_floor 0 -61 -3
+# la barca, che rifa' un raggio suo (design exoframe pesante §14.15), piu' in la' sullo stesso blocco: posata, poi tolta
+steps_c+=("item replace entity $u weapon.mainhand with minecraft:oak_boat" "$T -180.0 56.5" "@click destro"
+    "@attendi 1" "execute if entity @e[type=minecraft:boat]" "kill @e[type=minecraft:boat]"
+    "item replace entity $u weapon.mainhand with minecraft:slime_block 64")
 steps_c+=("$T -170.6816 53.6944")
 if [ "$fabric120" = true ]; then miss_floor 1 -61 -4; else hit_floor 1 -61 -4; fi
 steps_c+=("$T -122.2818 46.8557" "@click sinistro" "@attendi 1" "execute if block 4 -61 -3 minecraft:slime_block")
@@ -718,6 +729,7 @@ steps_c+=("gamemode creative $u" "tp $u 0.5 -60 -5.5 0 15" "@attendi 4")
 # Le righe "Aim" attese dal controllo mira: nome|posa|imbardata|inclinazione|colpo su 1.20.1-fabric|colpo altrove.
 AIM_TARGETS=(
     "vicino|STANDING|-180.0|63.4092|BLOCK 0,-61,-3|BLOCK 0,-61,-3"
+    "barca|STANDING|-180.0|56.5|BLOCK 0,-61,-3|BLOCK 0,-61,-3"
     "mezzo|STANDING|-170.6816|53.6944|MISS|BLOCK 1,-61,-4"
     "lontano|STANDING|-122.2818|46.8557|MISS|MISS"
     "alto|STANDING|-90.0|-66.6553|MISS|BLOCK 2,-52,0"

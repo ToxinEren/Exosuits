@@ -113,16 +113,18 @@ for value in json.load(sys.stdin).get("entrypoints", {}).values():
     [ -z "$refmaps" ] || err "$name" "refmap presente: $refmaps"
 
     # (e2) mixin: la configurazione e' alla radice, e' quella della versione (compatibilityLevel), richiesta, con
-    #      defaultRequire 1, senza refmap; la sezione mixins (comune ai due lati) elenca esattamente due classi, la
-    #      grandezza reale della versione del jar (PlayerSize120Mixin o PlayerSize121Mixin) e PlayerSuitMixin (usura
-    #      e acqua, design par. 12.2), in qualunque ordine, e la classe della grandezza dell'altra versione non e' nel
-    #      jar (la esclude build.gradle.kts); la sezione server e' vuota, la sezione client elenca esattamente le
-    #      sei classi ammesse (CLIENT qui sotto, in qualunque ordine), l'ultima la telecamera della versione del jar
+    #      defaultRequire 1, senza refmap; la sezione mixins (comune ai due lati) elenca esattamente, in qualunque
+    #      ordine, la grandezza reale della versione del jar (PlayerSize120Mixin o PlayerSize121Mixin), PlayerSuitMixin
+    #      (usura e acqua, design par. 12.2) e, solo su 1.20.1, il raggio del pennello (BrushReach120Mixin, design
+    #      exoframe pesante §14.15); la classe della grandezza dell'altra versione e, su 1.21.1, quella del pennello non
+    #      sono nel jar (le esclude build.gradle.kts); la sezione server e' vuota, la sezione client elenca esattamente
+    #      le sei classi ammesse (CLIENT qui sotto, in qualunque ordine), l'ultima la telecamera della versione del jar
     #      (CameraDistance120Mixin o CameraDistance121Mixin), e quella dell'altra versione non e' nel jar (la esclude
     #      build.gradle.kts anche lei); ogni classe elencata e' nel jar con i nomi nello spazio del loader
     #      (intermediary su Fabric, SRG su Forge, Mojang su NeoForge), riconosciuti dai nomi Mojang dei bersagli; la
-    #      grandezza, il culling, PlayerSuitMixin, lo scatto, la visuale (AbstractClientPlayerFovMixin) e la telecamera
-    #      (Camera.setup e la sua chiamata a getMaxZoom) portano esattamente i nomi attesi dei loro bersagli per loader
+    #      grandezza, il culling, PlayerSuitMixin, lo scatto, la visuale (AbstractClientPlayerFovMixin), la telecamera
+    #      (Camera.setup e la sua chiamata a getMaxZoom) e il pennello (BrushItem.calculateHitResult e la sua chiamata a
+    #      ProjectileUtil.getHitResultOnViewVector) portano esattamente i nomi attesi dei loro bersagli per loader
     #      e versione, e cosi' il braccio in prima persona (PlayerRendererMixin) quelli dei suoi due bersagli,
     #      renderHand e PlayerModel.setupAnim; i metadati del loader la dichiarano (fabric.mod.json "mixins",
     #      MixinConfigs nel manifest su Forge, [[mixins]] in neoforge.mods.toml).
@@ -147,12 +149,17 @@ import json, re, sys, zipfile
 (jar, cfg_name, level, names, size_mixin, other_size_mixin,
  camera_mixin, other_camera_mixin, loader, mc) = sys.argv[1:]
 # Nomi esatti dei bersagli della grandezza reale, del culling, degli agganci comuni su Player, dello scatto, della
-# visuale (getFieldOfViewModifier), della telecamera (Camera.setup e getMaxZoom) e del braccio in prima persona
-# (renderHand e PlayerModel.setupAnim) nel jar, per loader e versione (dopo remapJar).
+# visuale (getFieldOfViewModifier), della telecamera (Camera.setup e getMaxZoom), del pennello (calculateHitResult e
+# getHitResultOnViewVector) e del braccio in prima persona (renderHand e PlayerModel.setupAnim) nel jar, per loader e
+# versione (dopo remapJar).
 CULLING = "client.LivingEntityCullingMixin"
 RENDERER = "client.PlayerRendererMixin"
 SPRINT = "client.LocalPlayerSprintMixin"  # uguale al nome nel json: "mixin not in common + client" confronta quelli
 FOV = "client.AbstractClientPlayerFovMixin"
+# Il raggio del pennello: solo su 1.20.1, dove e' lungo 5,0; su 1.21.1 segue gli attributi della portata.
+BRUSH = "BrushReach120Mixin"
+# Le classi della sezione comune ai due lati, per la versione del jar.
+COMMON = sorted([size_mixin, "PlayerSuitMixin"] + ([BRUSH] if mc == "1.20.1" else []))
 # Le sole classi ammesse nella sezione client (lato client soltanto: un server dedicato non le carica). La telecamera
 # e' quella della versione del jar, come la grandezza reale nella sezione comune.
 CLIENT = sorted(["client.ItemInHandLayerMixin", CULLING, RENDERER, SPRINT, FOV, camera_mixin])
@@ -167,11 +174,13 @@ TARGETS = {
                           "PlayerSuitMixin": [b"m_6472_(", b"m_6129_(", b"m_6063_(", b"m_5844_("],
                           SPRINT: [b"m_255269_("], FOV: [b"m_108565_("],
                           camera_mixin: [b"m_90575_(", b"m_90566_("],
+                          BRUSH: [b"m_280200_(", b"m_278180_("],
                           RENDERER: [b"m_117775_(", b"m_6973_("]},
     ("fabric", "1.20.1"): {"PlayerSize120Mixin": [b"method_18377(", b"method_18394("], CULLING: [b"method_5830("],
                            "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
                            camera_mixin: [b"method_19321(", b"method_19318("],
+                           BRUSH: [b"method_49999(", b"method_49998("],
                            RENDERER: [b"method_23205(", b"method_17087("]},
     ("fabric", "1.21.1"): {"PlayerSize121Mixin": [b"method_55694("], CULLING: [b"method_5830("],
                            "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
@@ -185,7 +194,8 @@ TARGETS = {
 MOJANG = (b"setModelProperties", b"renderArmWithItem", b"getDimensions(", b"getStandingEyeHeight(",
           b"getDefaultDimensions(", b"getBoundingBoxForCulling(", b"hurtArmor(", b"isAffectedByFluids(",
           b"isPushedByFluid(", b"updateSwimming(", b"hasEnoughFoodToStartSprinting(", b"renderHand(",
-          b"setupAnim(", b"getFieldOfViewModifier(", b"setup(", b"getMaxZoom(")
+          b"setupAnim(", b"getFieldOfViewModifier(", b"setup(", b"getMaxZoom(", b"calculateHitResult(",
+          b"getHitResultOnViewVector(")
 with zipfile.ZipFile(jar) as z:
     files = set(z.namelist())
     try:
@@ -200,9 +210,9 @@ with zipfile.ZipFile(jar) as z:
     if cfg.get("compatibilityLevel") != level:
         print(f"{cfg_name}: compatibilityLevel {cfg.get('compatibilityLevel')} invece di {level}")
     common = cfg.get("mixins") or []
-    if sorted(common) != sorted([size_mixin, "PlayerSuitMixin"]):
-        print(f"{cfg_name}: sezione mixins {sorted(common)} invece di {sorted([size_mixin, 'PlayerSuitMixin'])} "
-              f"(la grandezza reale della versione e gli agganci comuni su Player)")
+    if sorted(common) != COMMON:
+        print(f"{cfg_name}: sezione mixins {sorted(common)} invece di {COMMON} (la grandezza reale della versione, gli "
+              f"agganci comuni su Player e, solo su 1.20.1, il raggio del pennello)")
     if cfg.get("server"):
         print(f"{cfg_name}: sezione server non vuota")
     if "refmap" in cfg:
@@ -211,10 +221,13 @@ with zipfile.ZipFile(jar) as z:
     if sorted(client) != CLIENT:
         print(f"{cfg_name}: sezione client {sorted(client)} invece di {CLIENT}")
     package = cfg.get("package", "")
-    for other_mixin, what in ((other_size_mixin, "grandezza"), (other_camera_mixin, "telecamera")):
+    others = [(other_size_mixin, "della grandezza"), (other_camera_mixin, "della telecamera")]
+    if mc != "1.20.1":
+        others.append((BRUSH, "del pennello"))
+    for other_mixin, what in others:
         other = (package + "." + other_mixin).replace(".", "/") + ".class"
         if other in files:
-            print(f"{other}: mixin della {what} dell'altra versione nel jar (va escluso in build.gradle.kts)")
+            print(f"{other}: mixin {what} dell'altra versione nel jar (va escluso in build.gradle.kts)")
     targets = TARGETS.get((loader, mc))
     if targets is None:
         print(f"nessun nome atteso dei bersagli per {loader} {mc}")
@@ -222,8 +235,7 @@ with zipfile.ZipFile(jar) as z:
     for mixin, expected_names in targets.items():
         path = (package + "." + mixin).replace(".", "/") + ".class"
         if mixin not in common + client:
-            print(f"{mixin} non elencato in {cfg_name}")
-            continue
+            continue  # segnalato dal confronto delle due sezioni, qui sopra
         if path not in files:
             continue  # segnalato dal controllo delle classi elencate, qui sotto
         data = z.read(path)
@@ -263,36 +275,48 @@ sys.exit(0 if any(m.get("config") == sys.argv[1] for m in tomllib.load(sys.stdin
                 || err "$name" "neoforge.mods.toml non dichiara $mixins in [[mixins]]" ;;
     esac
 
-    # (e3) mixin solo di Fabric (design exoframe pesante §3.4 e §10.2): la seconda configurazione,
+    # (e3) mixin solo di Fabric (design exoframe pesante §3.4, §10.2 e §14.15): la seconda configurazione,
     #      redstone_exoframes.fabric.mixins.json, che (e2) non guarda. Nei due jar Fabric e' alla radice, elencata in
     #      "mixins" di fabric.mod.json, richiesta, con defaultRequire 1, il compatibilityLevel della versione, senza
-    #      refmap, e il suo package e' quello della cartella com/toxineren/exoframes/mixin/client/fabric/; su 1.20.1 le
-    #      sezioni mixins e server sono vuote, la sezione client e' esattamente ["GameRendererReachMixin"] e in quella
-    #      cartella del jar c'e' esattamente GameRendererReachMixin.class, con il bersaglio GameRenderer.pick(F)V nei
-    #      nomi intermediary (Lnet/minecraft/class_757; e method_3190(F)V) e senza i nomi Mojang (pick(F)V,
-    #      net/minecraft/client/renderer/GameRenderer); su 1.21.1, dove la mira legge gli attributi, tutte le sezioni
-    #      sono vuote e la cartella non ha classi. Nei jar Forge e NeoForge, che leggono solo la configurazione comune,
-    #      ne' questa configurazione ne' classi in quella cartella (le esclude build.gradle.kts), e il manifest,
-    #      mods.toml e neoforge.mods.toml non la nominano.
+    #      refmap, e il suo package e' la radice dei mixin, com.toxineren.exoframes.mixin, come nella configurazione
+    #      comune. Su 1.20.1 la sezione mixins (comune ai due lati) e' esattamente ["fabric.ItemReachMixin"], il raggio
+    #      degli oggetti che ne rifanno uno loro, la sezione client ["client.fabric.GameRendererReachMixin"], la mira,
+    #      e la sezione server e' vuota; nelle cartelle mixin/fabric/ e mixin/client/fabric/ del jar c'e' esattamente
+    #      la classe elencata, con il bersaglio nei nomi intermediary (per gli oggetti Lnet/minecraft/class_1792; e
+    #      method_7872, per la mira Lnet/minecraft/class_757; e method_3190(F)V) e senza i nomi Mojang
+    #      (getPlayerPOVHitResult e net/minecraft/world/item/Item, pick(F)V e
+    #      net/minecraft/client/renderer/GameRenderer); su 1.21.1, dove la mira e quegli oggetti leggono gli attributi
+    #      della portata, tutte le sezioni sono vuote e le due cartelle non hanno classi. Nei jar Forge e NeoForge, che
+    #      leggono solo la configurazione comune, ne' questa configurazione ne' classi in quelle cartelle (le esclude
+    #      build.gradle.kts), e il manifest, mods.toml e neoforge.mods.toml non la nominano.
     fabric_mixins=redstone_exoframes.fabric.mixins.json
     problems=$(python3 - "$jar" "$fabric_mixins" "$loader" "$mc" "$level" <<'PY'
 import json, sys, zipfile
 jar, cfg_name, loader, mc, level = sys.argv[1:]
-FOLDER = "com/toxineren/exoframes/mixin/client/fabric/"
-PACKAGE = FOLDER.rstrip("/").replace("/", ".")
-MIXIN = "GameRendererReachMixin"
-CLASS = FOLDER + MIXIN + ".class"
-# Il bersaglio GameRenderer.pick(F)V di 1.20.1 nei nomi intermediary (dopo remapJar) e nei nomi Mojang (prima).
-INTERMEDIARY = (b"Lnet/minecraft/class_757;", b"method_3190(F)V")
-MOJANG = (b"pick(F)V", b"net/minecraft/client/renderer/GameRenderer")
+PACKAGE = "com.toxineren.exoframes.mixin"
+# Le due classi di 1.20.1-fabric, per sezione della configurazione: il nome nel json, il bersaglio, i suoi nomi
+# intermediary (dopo remapJar) e quelli Mojang (prima).
+ONLY_FABRIC = {
+    "mixins": ("fabric.ItemReachMixin", "Item.getPlayerPOVHitResult",
+               (b"Lnet/minecraft/class_1792;", b"method_7872("),
+               (b"getPlayerPOVHitResult(", b"net/minecraft/world/item/Item")),
+    "client": ("client.fabric.GameRendererReachMixin", "GameRenderer.pick",
+               (b"Lnet/minecraft/class_757;", b"method_3190(F)V"),
+               (b"pick(F)V", b"net/minecraft/client/renderer/GameRenderer")),
+}
+def path_of(mixin):
+    return (PACKAGE + "." + mixin).replace(".", "/") + ".class"
+def folder_of(mixin):
+    return path_of(mixin).rsplit("/", 1)[0] + "/"
+FOLDERS = tuple(folder_of(mixin) for mixin, *_ in ONLY_FABRIC.values())
 with zipfile.ZipFile(jar) as z:
     files = {n for n in z.namelist() if not n.endswith("/")}
-    classes = sorted(n for n in files if n.startswith(FOLDER) and n.endswith(".class"))
+    classes = sorted(n for n in files if n.startswith(FOLDERS) and n.endswith(".class"))
     if loader != "fabric":
         if cfg_name in files:
             print(f"{cfg_name} in un jar {loader}: la legge solo Fabric (va esclusa in build.gradle.kts)")
         if classes:
-            print(f"classi del mixin solo di Fabric in un jar {loader}: {', '.join(classes)} "
+            print(f"classi dei mixin solo di Fabric in un jar {loader}: {', '.join(classes)} "
                   f"(vanno escluse in build.gradle.kts)")
         for meta in ("META-INF/MANIFEST.MF", "META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
             if meta not in files:
@@ -321,8 +345,10 @@ with zipfile.ZipFile(jar) as z:
             if "refmap" in cfg:
                 print(f"{cfg_name}: dichiara il refmap {cfg['refmap']}, che nessun loader richiede (vedi (e))")
             if cfg.get("package") != PACKAGE:
-                print(f"{cfg_name}: package {cfg.get('package')} invece di {PACKAGE} (la cartella {FOLDER})")
-            wanted = {"mixins": [], "client": [MIXIN] if mc == "1.20.1" else [], "server": []}
+                print(f"{cfg_name}: package {cfg.get('package')} invece di {PACKAGE}")
+            wanted = {"mixins": [], "client": [], "server": []}
+            if mc == "1.20.1":
+                wanted.update({section: [mixin] for section, (mixin, *_) in ONLY_FABRIC.items()})
             for section, want in wanted.items():
                 got = cfg.get(section)
                 if (got if got is not None else []) != want:
@@ -335,22 +361,24 @@ with zipfile.ZipFile(jar) as z:
         print(f"fabric.mod.json non dichiara {cfg_name} in \"mixins\"")
     if mc != "1.20.1":
         if classes:
-            print(f"classi in {FOLDER} in un jar Fabric {mc}: {', '.join(classes)} "
-                  f"(la classe sta solo nel jar di 1.20.1-fabric)")
+            print(f"classi dei mixin solo di Fabric in un jar Fabric {mc}: {', '.join(classes)} "
+                  f"(stanno solo nel jar di 1.20.1-fabric)")
         sys.exit()
-    extra = [c for c in classes if c != CLASS]
-    if extra:
-        print(f"classi in piu' in {FOLDER}: {', '.join(extra)} (ci va solo {MIXIN}.class)")
-    if CLASS not in files:
-        print(f"manca {CLASS}, il mixin della mira elencato nella sezione client di {cfg_name}")
-    else:
-        data = z.read(CLASS)
-        for marker in INTERMEDIARY:
+    for section, (mixin, target, intermediary, mojang) in ONLY_FABRIC.items():
+        path, folder = path_of(mixin), folder_of(mixin)
+        extra = [c for c in classes if c.startswith(folder) and c != path]
+        if extra:
+            print(f"classi in piu' in {folder}: {', '.join(extra)} (ci va solo {path.rsplit('/', 1)[1]})")
+        if path not in files:
+            print(f"manca {path}, il mixin della sezione {section} di {cfg_name}")
+            continue
+        data = z.read(path)
+        for marker in intermediary:
             if marker not in data:
-                print(f"{CLASS}: manca il nome intermediary {marker.decode()} del bersaglio GameRenderer.pick")
-        for marker in MOJANG:
+                print(f"{path}: manca il nome intermediary {marker.decode()} del bersaglio {target}")
+        for marker in mojang:
             if marker in data:
-                print(f"{CLASS}: nome Mojang {marker.decode()} nelle annotazioni, non rimappato in intermediary")
+                print(f"{path}: nome Mojang {marker.decode()} nelle annotazioni, non rimappato in intermediary")
 PY
 ) || problems="controllo della configurazione dei mixin solo di Fabric non eseguito"
     [ -z "$problems" ] || while IFS= read -r p; do err "$name" "$p"; done <<< "$problems"

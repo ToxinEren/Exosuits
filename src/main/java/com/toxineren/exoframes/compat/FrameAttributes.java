@@ -28,8 +28,10 @@ import net.minecraft.world.entity.player.Player;
  * {@code ForgeMod.BLOCK_REACH} ed {@code ENTITY_REACH} su Forge 1.20.1; il gioco li manda al client, che mira con
  * quegli attributi, e il server li usa nei suoi controlli. Ci sono solo con un bonus diverso da 0: per il telaio di
  * oggi {@link #apply} non li mette, e gli attributi mandati al client restano quelli di oggi (design exoframe pesante
- * §2.6). Fabric 1.20.1 non ha attributi della portata: li' la portata del pesante la porta il mixin della mira del
- * client ({@code client/HeavyReach}), e {@link #reach} e' vuota.
+ * §2.6). Fabric 1.20.1 non ha attributi della portata: li' {@link #reach} e' vuota, e la portata del pesante la
+ * portano i mixin, quello della mira del client ({@code client/HeavyReach}) e quello degli oggetti che rifanno un
+ * raggio loro, tutti e due con la regola di {@code frame/SuitReach} (design exoframe pesante §14.15). Ci passa anche
+ * il pennello, che su Fabric e su Forge 1.20.1 ha un raggio fisso e non legge gli attributi.
  */
 public interface FrameAttributes {
     /**

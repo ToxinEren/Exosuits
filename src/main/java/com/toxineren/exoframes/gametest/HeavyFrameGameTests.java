@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.SharedConstants;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -55,6 +56,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -65,15 +67,18 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -88,7 +93,8 @@ import net.minecraft.world.phys.Vec3;
  * l'arrivo da un portale con i piedi dentro il pavimento (§12.14). Le prove dei segnaposto nominano gli id dei due
  * torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un
  * predicato che dimenticasse il torso del pesante le farebbe passare a vuoto. Infine la portata, che segue la
- * corporatura con i modificatori degli attributi (design exoframe pesante §3.4). Ogni test mette i suoi giocatori in
+ * corporatura con i modificatori degli attributi (design exoframe pesante §3.4), e gli oggetti che rifanno un raggio
+ * loro dagli occhi, che arrivano lontano come la mira (§14.15). Ogni test mette i suoi giocatori in
  * sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
  * ({@link SlotGuard#tick}, {@link SuitSize#tick}, {@link SuitTick#tick}) si chiamano a mano, come dice
  * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
@@ -145,6 +151,15 @@ public final class HeavyFrameGameTests {
      */
     private static final BlockPos ITEM_STONE = new BlockPos(3, 1, 3);
 
+    /** Dentro la portata del pesante, 5,75, e oltre i 5,0 del raggio che certi oggetti hanno nel gioco di 1.20.1. */
+    private static final FloorTarget HEAVY_WITHIN = new FloorTarget(new Vec3(4.8, 1.0, 4.9), 5.56, true);
+
+    /** Oltre la portata del pesante, e oltre i 6,25 del raggio degli oggetti su Forge 1.20.1, mezzo blocco in piu'. */
+    private static final FloorTarget HEAVY_BEYOND = new FloorTarget(new Vec3(5.9, 1.0, 5.8), 6.50, false);
+
+    /** A una distanza che il pesante coprirebbe, ma guardata dal telaio di oggi, che ha la portata del gioco. */
+    private static final FloorTarget TODAY_BEYOND = new FloorTarget(new Vec3(5.9, 1.0, 5.9), 5.50, false);
+
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public HeavyFrameGameTests() {
     }
@@ -180,6 +195,9 @@ public final class HeavyFrameGameTests {
                 HeavyFrameGameTests::steppingOutOfAHeavyInTheAirUsesItsBox);
         add(tests, "arrivalInsideTheFloorIsLiftedOntoIt", HeavyFrameGameTests::arrivalInsideTheFloorIsLiftedOntoIt);
         add(tests, "reachModifiersFollowTheBuild", HeavyFrameGameTests::reachModifiersFollowTheBuild);
+        add(tests, "itemsWithTheirOwnRayReachAsFarAsTheAim",
+                HeavyFrameGameTests::itemsWithTheirOwnRayReachAsFarAsTheAim);
+        add(tests, "brushReachesAsFarAsTheAim", HeavyFrameGameTests::brushReachesAsFarAsTheAim);
         return tests;
     }
 
@@ -1209,7 +1227,8 @@ public final class HeavyFrameGameTests {
      * un tick dell'energia a mano ({@link SuitTick#tick}, che mette gli attributi), poi {@code debug wear off}. La
      * portata letta dagli attributi ({@code FrameAttributes.reach}) e' 5,75 sui blocchi e 4,5 sulle entita' con il
      * pesante, 4,5 e 3,0 con il telaio di oggi e senza telaio: nessun modificatore della portata resta. Su Fabric
-     * 1.20.1, che non ha attributi della portata (li' la porta il mixin della mira del client), e' vuota in ogni passo.
+     * 1.20.1, che non ha attributi della portata (li' la portano i mixin, con la regola di
+     * {@code frame/SuitReach}), e' vuota in ogni passo.
      * Prima del pesante, con il telaio di oggi e dopo averlo tolto, su Forge 1.20.1 il giocatore non ha istanze degli
      * attributi della portata di Forge ({@link #assertNoForgeReachInstances}); dopo un pesante le due istanze restano,
      * senza modificatori, e per questo il controllo viene prima.
@@ -1302,6 +1321,167 @@ public final class HeavyFrameGameTests {
             return holder.unwrapKey().map(key -> key.location().toString()).orElse("");
         }
         return String.valueOf(BuiltInRegistries.ATTRIBUTE.getKey((Attribute) attribute));
+    }
+
+    /**
+     * Gli oggetti che non usano il blocco mirato e rifanno un raggio loro dagli occhi ({@code getPlayerPOVHitResult})
+     * arrivano lontano come la mira (design exoframe pesante §14.15), nei tre casi di {@link #useOnTheFloor}: un
+     * secchio d'acqua, poi una barca di quercia, usati come li usa il server quando arriva il clic senza un blocco.
+     * Dove si arriva, l'acqua sta nella cella sopra il blocco mirato e in nessun'altra, e nasce una barca sola, a meno
+     * di un quarto di blocco dal punto; dove non si arriva, niente acqua, niente barca, e l'oggetto resta in mano.
+     */
+    private static void itemsWithTheirOwnRayReachAsFarAsTheAim(GameTestHelper helper) {
+        useOnTheFloor(helper, (player, target, when) -> {
+            assertBucketPours(helper, player, target, when);
+            assertBoatIsPlaced(helper, player, target, when);
+        });
+        helper.succeed();
+    }
+
+    /**
+     * Il pennello, che ha un raggio suo ({@code BrushItem.calculateHitResult}), arriva lontano come la mira (design
+     * exoframe pesante §14.15), nei tre casi di {@link #useOnTheFloor}: usato sul blocco del punto, mette il giocatore
+     * a spazzolare solo dove si arriva. Fra un caso e l'altro il giocatore smette di usarlo.
+     */
+    private static void brushReachesAsFarAsTheAim(GameTestHelper helper) {
+        useOnTheFloor(helper, (player, target, when) -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BRUSH));
+            BlockHitResult aimed = new BlockHitResult(helper.absoluteVec(target.point()), Direction.UP,
+                    helper.absolutePos(target.block()), false);
+            InteractionResult result = player.getMainHandItem().useOn(new UseOnContext(player,
+                    InteractionHand.MAIN_HAND, aimed));
+            helper.assertTrue(player.isUsingItem() == target.reached(), when + ": a brush used on " + target
+                    + ", brushing: " + player.isUsingItem() + "; game's result " + result);
+            player.stopUsingItem();
+        });
+        helper.succeed();
+    }
+
+    /**
+     * Prova un uso su tre punti del pavimento, con i piedi in {@link #STAND} e lo sguardo portato sul punto: il pesante
+     * a 5,56 blocchi dagli occhi, dove deve arrivare, e a 6,50, dove no; il telaio di oggi a 5,50, dove no. L'operatore
+     * finto e' in sopravvivenza, e un tick dell'energia a mano mette gli attributi della portata, dove ci sono, come in
+     * {@link #reachModifiersFollowTheBuild}. Il pavimento e' una pietra sotto ogni punto: la struttura non ne ha uno.
+     * Alla fine, anche se un caso fallisce, toglie nello stesso tick l'acqua, le barche e le pietre.
+     */
+    private static void useOnTheFloor(GameTestHelper helper, FloorUse use) {
+        ServerPlayer player = Compat.gameTests().operatorPlayer(helper);
+        player.setGameMode(GameType.SURVIVAL);
+        standFacingNorth(helper, player, STAND);
+        long t0 = now(helper);
+        try {
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear heavy scrap") == 1,
+                    "debug wear heavy scrap failed");
+            SuitTick.tick(player, t0);
+            useAt(helper, player, HEAVY_WITHIN, "wearing the heavy", use);
+            useAt(helper, player, HEAVY_BEYOND, "wearing the heavy", use);
+
+            helper.assertTrue(exoframeCommand(helper, player, 2, "debug wear scrap") == 1, "debug wear scrap failed");
+            SuitTick.tick(player, t0 + 1);
+            useAt(helper, player, TODAY_BEYOND, "wearing today's frame", use);
+        } finally {
+            emptyWater(helper);
+            boats(helper).forEach(Entity::discard);
+            for (FloorTarget target : List.of(HEAVY_WITHIN, HEAVY_BEYOND, TODAY_BEYOND)) {
+                helper.setBlock(target.block(), Blocks.AIR);
+            }
+            player.stopUsingItem();
+            cleanUp(player);
+        }
+    }
+
+    /** Un caso di {@link #useOnTheFloor}: la pietra, lo sguardo sul punto, la distanza dagli occhi, l'uso. */
+    private static void useAt(GameTestHelper helper, ServerPlayer player, FloorTarget target, String when,
+            FloorUse use) {
+        helper.setBlock(target.block(), Blocks.STONE);
+        Vec3 point = helper.absoluteVec(target.point());
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, point);
+        double fromTheEyes = player.getEyePosition().distanceTo(point);
+        helper.assertTrue(Math.abs(fromTheEyes - target.fromTheEyes()) < 0.01,
+                when + ": premise: " + target + " is " + fromTheEyes + " from the eyes");
+        use.on(player, target, when);
+    }
+
+    /**
+     * Un secchio d'acqua usato con lo sguardo sul punto: l'acqua sta nella sola cella sopra il blocco mirato, oppure da
+     * nessuna parte e il secchio in mano e' ancora pieno. Poi toglie l'acqua, che cosi' non fa in tempo a scorrere.
+     */
+    private static void assertBucketPours(GameTestHelper helper, ServerPlayer player, FloorTarget target,
+            String when) {
+        InteractionResult result = useMainHand(helper, player, Items.WATER_BUCKET);
+        List<BlockPos> water = waterCells(helper);
+        List<BlockPos> expected = target.reached() ? List.of(target.block().above()) : List.of();
+        helper.assertTrue(water.equals(expected), when + ": a water bucket used on " + target + " left water in "
+                + water + ", expected " + expected + "; game's result " + result);
+        helper.assertTrue(target.reached() || player.getMainHandItem().is(Items.WATER_BUCKET), when
+                + ": the bucket used on " + target + " poured nothing and became " + player.getMainHandItem());
+        emptyWater(helper);
+    }
+
+    /**
+     * Una barca di quercia usata con lo sguardo sul punto: nasce una barca sola, a meno di un quarto di blocco dal
+     * punto, oppure nessuna e l'oggetto e' ancora in mano. Poi toglie la barca.
+     */
+    private static void assertBoatIsPlaced(GameTestHelper helper, ServerPlayer player, FloorTarget target,
+            String when) {
+        InteractionResult result = useMainHand(helper, player, Items.OAK_BOAT);
+        Vec3 point = helper.absoluteVec(target.point());
+        List<Vec3> spots = boats(helper).stream().map(Entity::position).toList();
+        boolean asExpected = target.reached() ? spots.size() == 1 && spots.get(0).distanceTo(point) < 0.25
+                : spots.isEmpty();
+        helper.assertTrue(asExpected, when + ": a boat used on " + target + ", in the world at " + point
+                + ", left boats at " + spots + "; game's result " + result);
+        helper.assertTrue(target.reached() || player.getMainHandItem().is(Items.OAK_BOAT), when
+                + ": the boat used on " + target + " was not placed and became " + player.getMainHandItem());
+        boats(helper).forEach(Entity::discard);
+    }
+
+    /**
+     * Mette l'oggetto nella mano principale e lo usa come lo usa il server quando il clic del client arriva senza un
+     * blocco ({@code ServerPlayerGameMode.useItem}): dove si arriva lo decide il raggio dell'oggetto.
+     */
+    private static InteractionResult useMainHand(GameTestHelper helper, ServerPlayer player, Item item) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        return player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+    }
+
+    /** Le celle della struttura con dell'acqua, relative, dallo strato del suo pavimento in su. */
+    private static List<BlockPos> waterCells(GameTestHelper helper) {
+        BlockPos last = new BlockPos(STRUCTURE_SIZE - 1, STRUCTURE_SIZE - 1, STRUCTURE_SIZE - 1);
+        return BlockPos.betweenClosedStream(BlockPos.ZERO, last)
+                .filter(cell -> helper.getBlockState(cell).getFluidState().is(FluidTags.WATER))
+                .map(BlockPos::immutable).toList();
+    }
+
+    /** Toglie l'acqua dalla struttura. */
+    private static void emptyWater(GameTestHelper helper) {
+        waterCells(helper).forEach(cell -> helper.setBlock(cell, Blocks.AIR));
+    }
+
+    /** Le barche dentro la struttura. */
+    private static List<Boat> boats(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Boat.class, structureBox(helper));
+    }
+
+    /**
+     * Un punto del pavimento da guardare con i piedi in {@link #STAND}, in diagonale, perche' il raggio usi tutte e tre
+     * le coordinate.
+     *
+     * @param point il punto, relativo alla struttura, sulla faccia di sopra del suo blocco
+     * @param fromTheEyes quanto dista dagli occhi di chi lo guarda
+     * @param reached vero se un oggetto con un raggio suo ci deve arrivare
+     */
+    private record FloorTarget(Vec3 point, double fromTheEyes, boolean reached) {
+        /** Il blocco del punto, relativo alla struttura. */
+        BlockPos block() {
+            return BlockPos.containing(point).below();
+        }
+    }
+
+    /** Che cosa si prova su un punto del pavimento che il giocatore guarda; {@code when} apre i messaggi. */
+    @FunctionalInterface
+    private interface FloorUse {
+        void on(ServerPlayer player, FloorTarget target, String when);
     }
 
     /** Un giocatore finto in sopravvivenza, in piedi nel punto relativo alla struttura, rivolto a nord. */
