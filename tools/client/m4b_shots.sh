@@ -129,7 +129,8 @@
 #                   le piastre in lime
 #  21. addosso      dal posto del passo 9, a mano vuota, un clic destro fa entrare il giocatore nel telaio ("execute
 #                   unless entity" non lo trova piu')
-#  22. fine         tp in 0,5 -60 -5,5, con la tuta dipinta addosso, per i tre scatti di client_shot.sh
+#  22. fine         tp in 0,5 -60 -5,5, con la tuta dipinta addosso, per i tre scatti di client_shot.sh, back, front e
+#                   quarter, da guardare anche loro: le piastre in lime sulla tuta indossata
 #
 # Controlli sugli scatti (arm_measure.sh), ciascuno nel suo riquadro. "Dentro R" vuol dire un riquadro con X >= Rx,
 # Y >= Ry, X + L <= Rx + RL e Y + A <= Ry + RA. I colori sono quelli della barra della durata della schermata: verde
@@ -172,7 +173,7 @@
 #                   passo 10, sul server: con il ramo del client del kit che risponde sempre pass l'esecuzione si ferma
 #                   li' ("Found 3 matching item(s)"), e anche kit-tuta fallisce, per l'erba e i fiori cresciuti
 #                   (provato una volta su 1.21.1-neoforge)
-# Dodici sono della vernice e dei preset (design M4 §21.9). La tuta dell'anteprima si guarda nel suo ritaglio
+# Tredici sono della vernice e dei preset (design M4 §21.9). La tuta dell'anteprima si guarda nel suo ritaglio
 # (CLIP_RECT), e due scatti della stessa tuta li' sono uguali al pixel:
 #   tavolozza       nella casella della lime (LIME_RECT) almeno PALETTE_MIN pixel del suo colore in tinta-prima, con sei
 #                   tinte per sei pezzi, e nessuno in colore-livello, senza tinte: sotto il velo
@@ -211,6 +212,10 @@
 #                   WORLD_WIDTH_MIN e alto almeno WORLD_HEIGHT_MIN; e nessuno in kit-telaio-dopo, dentro FRAME_RECT: il
 #                   telaio piazzato e' dipinto anche lui, in tutti e sei i pezzi, da una spalla all'altra e fino ai
 #                   piedi
+#   addosso         in front, lo scatto finale da davanti, almeno WORN_MIN pixel dello stesso colore (LIME_IN_WORLD), in
+#                   tutto lo scatto, che ha l'interfaccia nascosta: il telaio dipinto alla stazione resta dipinto quando
+#                   lo si indossa. Vede la tuta tornata bruna, non un pezzo solo: le braccia oscillano, e un riquadro
+#                   per pezzo qui non si puo' fissare. Per questo i tre scatti finali vanno anche guardati
 #   preset-file     nella terza riga dei preset di rotto (PRESET3_RECT) almeno PRESET_MIN pixel blu, il primario di sei
 #                   pezzi: il server ha letto il file con cui il mondo nasce; e il file che il mondo ha alla fine, letto
 #                   da preset_file.py, ha nel preset 1 la lime sui sei pezzi, il 2 vuoto e il 3 di prima: il server
@@ -248,9 +253,10 @@
 # di client_shot.sh. Le misure della riparazione e del kit sono uguali al pixel sulle quattro varianti, salvo i pixel
 # del telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune parti di kit-tuta, la mano
 # destra, il primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto
-# alle soglie, piu' sotto); quelle della vernice e dei preset lo sono anche loro, pezzo per pezzo.
+# alle soglie, piu' sotto); quelle della vernice e dei preset lo sono anche loro, pezzo per pezzo, salvo addosso, che
+# cambia un poco da una corsa all'altra.
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventuno controlli tutti
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventidue controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
 # solo se ci sono tutti e ventuno gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i
@@ -350,8 +356,8 @@ YELLOW=FFFF55
 WHITE=FFFFFF
 RED=FF5555
 # Le tinte (design M4 §21.2): la lime che dipinge, com'e' nella tavolozza e nei preset, sulla tuta dell'anteprima e sul
-# telaio nel mondo, di giorno (il colore piu' frequente delle sue piastre), e il blu e il ciano, primario e secondario
-# del preset che il mondo ha gia' all'inizio.
+# telaio nel mondo, di giorno (il colore piu' frequente delle sue piastre), piazzato o indossato, e il blu e il ciano,
+# primario e secondario del preset che il mondo ha gia' all'inizio.
 LIME=80C71F
 LIME_ON_SUIT=538214
 LIME_IN_WORLD=497211
@@ -458,6 +464,10 @@ WORLD_PIECES=("elmo 70x40+445+98 440" "torso 132x76+414+138 1550" "braccio-sx 35
 # resta com'era, i piedi o i due lati, che le meta' dei pezzi non vedono.
 WORLD_WIDTH_MIN=175
 WORLD_HEIGHT_MIN=210
+# I pixel dello stesso colore con la tuta dipinta addosso, in tutto lo scatto finale da davanti: addosso (misurati da
+# 17893 a 17946 in cinque corse su 1.21.1-neoforge, da 17935 a 18605 in sei sulle altre tre varianti; 0 con la tuta non
+# dipinta). La meta' della piu' bassa.
+WORN_MIN=8940
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
@@ -594,7 +604,7 @@ checks() {
     local secondary="$out/prova-secondario.png" painted="$out/dipinto.png" saved="$out/preset-salvato.png"
     local tier="$out/colore-livello.png" preset_trial="$out/preset-prova.png" applied="$out/preset-applicato.png"
     local lacking="$out/tinte-mancanti.png" lacking_held="$out/tinte-mancanti-cursore.png"
-    local world="$out/dipinto-nel-mondo.png" start end
+    local world="$out/dipinto-nel-mondo.png" worn="$out/front.png" start end
 
     m1=$(take_measure colore "$broken" "$GREEN" "$BAR_RECT")
     m2=$(take_measure colore "$broken" "$YELLOW" "$BAR_RECT")
@@ -782,6 +792,12 @@ checks() {
     want+=" piazzato e' dipinto, tutto"
     verdict mondo "$good" "dipinto-nel-mondo $m1, per pezzo $PIECES_GOT; kit-telaio-dopo $m2" "$want"
 
+    m1=$(take_measure colore "$worn" "$LIME_IN_WORLD")
+    good=1
+    [ "$(val "$m1" colore)" -ge "$WORN_MIN" ] && good=0
+    want="$LIME_IN_WORLD >= $WORN_MIN in tutto lo scatto: il telaio dipinto alla stazione, indossato, resta dipinto"
+    verdict addosso "$good" "front $m1" "$want"
+
     m1=$(take_measure colore "$broken" "$BLUE" "$PRESET3_RECT")
     start=$(presets "$PRESET_START")
     end=$(presets "$PRESET_END")
@@ -795,5 +811,5 @@ checks() {
 }
 
 want_shots "$out" "" "${shots[@]}"
-run_checks checks 21
+run_checks checks 22
 finish "$out"
