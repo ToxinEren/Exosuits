@@ -28,7 +28,7 @@ Perché ora: da M3 un pezzo rotto resta rotto (M3 §8 domanda 12) e i colori si 
 10. Test in mondo, JUnit, sequenze nel client vero e checklist per il PC per ogni parte; server dedicato avviato e fermato sulle quattro varianti a ogni parte (DEC-46).
 11. Animazioni di apertura e posa di ingresso, ma solo come ultima parte, dietro uno spike da buttare, e fuori dal "fatta quando" della milestone finché lo spike non le prova (D7). Il progetto è il §23.
 
-**Non obiettivi (arrivano dopo)**: moduli (D1, M5): niente tasti G e N, niente controlli dell'installatore, niente slot né icone dei moduli, niente pacchetto `module_toggle`, niente widget morti; fabbricazione alla stazione dei pezzi dei livelli 2-5 e dei moduli (M5, D1); decalcomanie da stendardo (M5, D1); effetto di `rinforzato` (M5, D6); colore secondario delle gambe sul telaio di oggi (domanda 6; sul pesante c'è, §5.9); livelli 2-5 (M5 e M7); scintille dello stato critico (C-10, M5 con il passaggio sulla grafica); mixin di rifinitura del lampeggio degli slot bloccati (RP-13, M5: un mixin nuovo, e il lampeggio non toglie nulla al giocatore); animazione del cambio cella (C-09: con le animazioni della parte 4e, se lo spike le prova, altrimenti M5); i riporti grafici di M3 §10-§11 che aspettano le prove sul PC o una risposta del proprietario (Q-02, Q-03, Q-05, Q-06, §11); un'interfaccia di config nel gioco.
+**Non obiettivi (arrivano dopo)**: moduli (D1, M5): niente tasti G e N, niente controlli dell'installatore, niente slot né icone dei moduli, niente pacchetto `module_toggle`, niente widget morti; fabbricazione alla stazione dei pezzi dei livelli 2-5 e dei moduli (M5, D1); decalcomanie da stendardo (M5, D1); effetto di `rinforzato` (M5, D6); colore secondario delle gambe sul telaio di oggi (domanda 6; sul pesante c'è, §5.9); livelli 2-5 (M5 e M7); scintille dello stato critico (C-10, M5 con il passaggio sulla grafica); mixin di rifinitura del lampeggio degli slot bloccati (RP-13, M5: un mixin nuovo, e il lampeggio non toglie nulla al giocatore); animazione del cambio cella (C-09: vuole una geometria nuova, §23.10); i riporti grafici di M3 §10-§11 che aspettano le prove sul PC o una risposta del proprietario (Q-02, Q-03, Q-05, Q-06, §11); un'interfaccia di config nel gioco.
 
 **Anti-obiettivi**: nulla si perde e nulla si duplica (DEC-14) per nessuna azione della stazione, del kit, della raccolta o della posa del telaio, anche con due giocatori, con la morte, l'uscita dal server, il cambio di dimensione, l'inventario pieno, il registro in sola lettura (§5.18); nessuna forma, nome o texture riconoscibile di Fallout, Iron Man o Halo, e nessuna forma riconoscibile di un'armatura potenziata famosa nella stazione, nella GUI, nella sagoma dell'HUD o nella vignetta; nessun asset della mod precedente; nessun dato personale nei jar; nessuna differenza di versione o di loader fuori da `compat/impl/`, `platform/` e `compat/Ids.java`; nessun HUD che copra il braccio della tuta, la barra degli oggetti, le barre di stato, il mirino o le righe della chat (D2, §5.12).
 
@@ -454,7 +454,7 @@ La stazione non aggiunge eccezioni a "nulla si perde e nulla si duplica": nel bl
 
 ## 6. Le parti
 
-Cinque parti (D7), ognuna con piano, revisione e unione a `main` proprie, ognuna di circa dieci task, ognuna lascia un gioco giocabile. Una parte si unisce quando build, controlli, JUnit, test in mondo, sequenza del client vero e server dedicato sono verdi nel cloud sulle quattro varianti; le prove sul PC procedono in parallelo e ciò che trovano diventa il primo task della parte dopo (DEC-48). Ordine: 4a, 4b, 4c, 4d; la 4e è l'ultima e aspetta il suo spike.
+Cinque parti (D7), ognuna con piano, revisione e unione a `main` proprie, ognuna di circa dieci task, ognuna lascia un gioco giocabile. Una parte si unisce quando build, controlli, JUnit, test in mondo, sequenza del client vero e server dedicato sono verdi nel cloud sulle quattro varianti; le prove sul PC procedono in parallelo e ciò che trovano diventa il primo task della parte dopo (DEC-48). Ordine: 4a, 4b, 4c, 4d; la 4e è l'ultima, in due pezzi con due unioni: solo il secondo aspetta lo spike e il sì del proprietario (§23.1).
 
 | Parte | Contenuto | Fatta quando | Il proprietario può provare |
 |---|---|---|---|
@@ -1300,28 +1300,28 @@ Le carte dell'esecuzione della 4b-2 sono nel `.superpowers/` locale, che non è 
 
 ## 23. La 4e, Animazioni: le decisioni
 
-Questa sezione è il progetto della **4e, "Animazioni"** (§6, D7), scritto il 25 dicembre 2026 sulla ricognizione dello stesso giorno, in `ricognizioni/2026-12-25-m4e/`: cinque studi, due verifiche che hanno provato a smentirli e una proposta (`proposta.md`), con le scelte N1-N17, il loro perché e che cosa costano se sono sbagliate. Le sigle fra parentesi (G7, T17, A29) sono i fatti numerati di quegli studi. Qui sta ciò che si costruisce; dove la proposta dice altro vale questa sezione (§23.2, punto 6). Le anteprime sono in `anteprime/2026-12-25-m4e/`. Le scelte sono di chi coordina, salvo quelle di §23.9. **Nel client vero di tutto questo non ha ancora girato nulla.**
+Questa sezione è il progetto della **4e, "Animazioni"** (§6, D7), scritto il 25 dicembre 2026 sulla ricognizione dello stesso giorno, in `ricognizioni/2026-12-25-m4e/`: cinque studi, due verifiche che hanno provato a smentirli e una proposta (`proposta.md`), con le scelte N1-N17, il loro perché e che cosa costano se sono sbagliate. Le sigle fra parentesi (G7, T17, A29) sono i fatti numerati di quegli studi. Qui sta ciò che si costruisce; dove la proposta dice altro vale questa sezione (§23.2, punto 6). Le anteprime sono in `anteprime/2026-12-25-m4e/`. Le scelte sono di chi coordina, salvo quelle di §23.9. Tre verificatori l'hanno poi riletta contro il codice, i jar e i documenti: ciò che hanno smentito è già corretto qui. **Nel client vero di tutto questo non ha ancora girato nulla.**
 
 ### 23.1 I due pezzi
 
 | Pezzo | Contenuto | Fatta quando | Il proprietario può provare |
 |---|---|---|---|
-| **4e-1 — Il primo istante** | Entrando e uscendo, telaio e tuta si danno il cambio senza un attimo vuoto; chi entra è subito al posto del telaio, dritto e senza colpo di braccio, per sé e per chi guarda; le mani scendono all'ingresso e mentre si tiene R; i rimedi di `Handouts` e di `PortalArrival` rimandati dalla 4p-2 (design exoframe pesante §13) | Sulle quattro varianti, con i due telai: nei filmati di tre ingressi e di un'uscita per corporatura nessun fotogramma è senza telaio né tuta, e la finestra della cella sta al centro dal primo fotogramma con la tuta; chi entra scendendo da una barca finisce al posto del telaio; in prima persona, da un decimo di secondo dopo che R comincia a contare fino al suono, nel riquadro del braccio non resta un pixel del braccio | Entrare e uscire in terza persona, da davanti; guardare un altro giocatore che entra; tenere R in prima persona |
+| **4e-1 — Il primo istante** | Entrando e uscendo, telaio e tuta si danno il cambio senza un attimo vuoto né uno doppio; chi entra è subito al posto del telaio, dritto e senza colpo di braccio, per sé e per chi guarda; le mani scendono all'ingresso e mentre si tiene R; torna il braccio del pilota che oggi manca con il suo pezzo montato e il torso no; i rimedi di `Handouts` e di `PortalArrival` rimandati dalla 4p-2 (design exoframe pesante §13) | Sulle quattro varianti, con i due telai, nei filmati ripresi da dietro (tre ingressi e un'uscita per corporatura): all'ingresso nessun fotogramma è senza telaio né tuta, e dal primo con la tuta la sua sagoma è quella di una tuta ferma e dritta nello stesso posto, entro una soglia misurata; all'uscita nessun fotogramma mostra insieme il telaio e la tuta addosso. Chi entra scendendo da una barca finisce al posto del telaio. In prima persona, a mani ferme, nel riquadro del braccio non resta un pixel del braccio dal secondo al quinto tick dell'ingresso, e con R da un decimo di secondo dopo la prima percentuale fino all'ultimo fotogramma che la mostra | Entrare e uscire in terza persona; guardare un altro giocatore che entra; tenere R in prima persona |
 | **4e-2 — La tuta che si apre** | Prima una prova da buttare (§23.5); poi la tuta che compare chiusa al posto del telaio, si apre e si richiude addosso a chi è entrato, sui due telai (ANI-01); il colpo di chiusura; un comando di prova | Le stesse prove della prova da buttare, con il codice vero, sulle quattro varianti; a riposo ogni scatto di riferimento uguale a prima | L'ingresso in terza persona e quello di un altro giocatore |
 
 - **La 4e-1 non ha disegni nuovi e non aspetta risposte**: si unisce a `main` da sola, e vale anche se il movimento non si farà mai.
 - **La 4e-2 comincia, prova da buttare compresa, dopo il sì esplicito del proprietario alle anteprime** (§23.9). Se la 4e-1 è finita e il sì non c'è, si passa alla milestone 5 e la 4e-2 si riprende quando arriva; se la risposta è no, la 4e finisce con la 4e-1.
 - Resta vero D7: né l'una né l'altra stanno nel "fatta quando" della milestone.
 
-**L'ordine dei task** (il piano lo fissa). Per la 4e-1: gli strumenti per filmare, con la prova che sul codice di oggi i difetti si vedono; il primo istante all'ingresso, all'uscita e alla morte; le mani; `Handouts`; `PortalArrival`; la sequenza `m4e_shots.sh`, le corse, i documenti e la checklist. Per la 4e-2: il disegnatore dei riferimenti con la posa; la prova da buttare; curva e ossa; il disegno; orologio, testa, riquadro, suono e comando; le corse; i documenti.
+**L'ordine dei task** (il piano lo fissa). Per la 4e-1: gli strumenti per filmare, con la prova che sul codice di oggi i difetti si vedono; il primo istante all'ingresso, all'uscita e alla morte; le mani e il braccio del pilota; `Handouts`; `PortalArrival`; la sequenza `m4e_shots.sh`, le corse, i documenti e la checklist. Per la 4e-2: il disegnatore dei riferimenti con la posa; la prova da buttare; curva e ossa; il disegno; orologio, testa, riquadro, suono e comando; le corse; i documenti.
 
 ### 23.2 Che cosa non tornava
 
-1. **Il controllore di GeckoLib** (§6, riga 4e; §11, RP-15). I documenti lo chiedevano come mezzo. Sul banco sbaglia da 3 425 a 6 487 disegni su 53 357 e il suo orologio parte dal primo disegno, non dall'ingresso (L15, L21). La posa la calcola la mod (§23.4): `getInstanceId` ridefinito (ANI-02) non serve più, e l'aggancio della visibilità (ANI-03) regge da sé, perché nessuna entità diventa un animabile.
-2. **Il rimedio scritto per l'attimo senza tuta** (design exoframe pesante §13), `player.inventoryMenu.broadcastChanges()` dopo `dress`: vale solo per chi entra, solo se il menu aperto è quello dell'inventario, e da solo peggiora le cose, perché la tuta arriverebbe ogni volta prima che il corpo si giri, cioè al contrario per chi entra da davanti (G7). Servono tre cose insieme (§23.3).
+1. **Il controllore di GeckoLib** (§6, riga 4e; §11, RP-15). I documenti lo chiedevano come mezzo. Sul banco i modi semplici di usarlo sbagliano da 1 602 a 6 487 disegni su 53 357 (non sbaglia solo la variante pulita della proposta, §2) e il suo orologio parte dal primo disegno, non dall'ingresso (L15, L21). La posa la calcola la mod (§23.4): `getInstanceId` ridefinito (ANI-02) non serve più, e l'aggancio della visibilità (ANI-03) regge da sé, perché nessuna entità diventa un animabile.
+2. **Il rimedio scritto per l'attimo senza tuta** (design exoframe pesante §13), `player.inventoryMenu.broadcastChanges()` dopo `dress`: vale solo per chi entra, solo se il menu aperto è quello dell'inventario (G7), e da solo peggiora le cose, perché la tuta arriverebbe ogni volta prima che il corpo si giri, cioè al contrario per chi entra da davanti (G5; `verifica-gioco.md`, §2, punto 2). Servono tre cose insieme (§23.3).
 3. **Il difetto non è solo dell'ingresso.** All'uscita e alla morte per al più un tick ci sono telaio **e** tuta (G13, G21). E chi guarda vede chi entra scivolare per tre tick da dove ha cliccato (G8).
 4. **La curva parte chiusa.** Due studi la volevano aperta all'inizio: il palmo farebbe un salto di 0,51-1,01 blocchi in un fotogramma, 0,69-1,35 nel pesante (A31).
-5. **Chi entra scendendo da una barca o da un animale.** Nessuno studio l'aveva guardato. Il server lo fa scendere subito, ma il client lo sa dal pacchetto dei passeggeri del veicolo, che parte al tick dopo (`ServerEntity.sendChanges`), e quello di posizione non lo fa scendere (`ClientPacketListener.handleMovePlayer`) [bytecode, 1.20.1-forge e 1.21.1-neoforge]: per un tick il veicolo se lo riprende.
+5. **Chi entra scendendo da una barca o da un animale.** Nessuno studio l'aveva guardato. Il server lo fa scendere subito, ma il client lo sa dal pacchetto dei passeggeri del veicolo, che parte al tick dopo (`ServerEntity.sendChanges`), e quello di posizione non lo fa scendere (`ClientPacketListener.handleMovePlayer`) [bytecode, 1.20.1-forge e 1.21.1-neoforge]: per un tick il veicolo se lo riprende. Insieme ai passeggeri il server manda a chi è sceso un secondo teletrasporto, che lo rimette a posto (stesso metodo).
 6. **Dove questa sezione cambia la proposta.**
    - I pezzi sono due, ognuno con la sua unione.
    - L'annuncio parte **prima** degli slot, non dopo (§23.3).
@@ -1331,52 +1331,55 @@ Questa sezione è il progetto della **4e, "Animazioni"** (§6, D7), scritto il 2
 
 ### 23.3 La 4e-1: il primo istante
 
-**Sul server**, in `FrameEntry.enter`, dopo il teletrasporto, in quest'ordine e nello stesso tick:
+**Sul server**, in `FrameEntry.enter`, subito dopo il teletrasporto, la testa prende lo yaw del telaio (`setYHeadRot`): il teletrasporto non la tocca, e al tick dopo il gioco potrebbe mandare ancora quella di prima. Poi, in quest'ordine e nello stesso tick:
 
-1. l'annuncio `suit_motion` a ogni giocatore di quel mondo entro 160 blocchi, la distanza a cui un client vede un telaio (`content/ModEntities`), chi entra compreso;
+1. l'annuncio `suit_motion` a ogni giocatore di quel mondo entro 160 blocchi, chi entra compreso: è la distanza a cui un client vede un telaio (`content/ModEntities`), contata come fa il gioco solo in orizzontale. `Net` non ha un invio a chi sta vicino: il giro sui giocatori lo fa `SuitMotion`;
 2. i quattro slot dell'armatura, con copie degli stack, a chi entra e a chi lo vede: `ServerChunkCache.broadcastAndSend` con un `ClientboundSetEquipmentPacket`, le stesse firme sui quattro jar. Al tick dopo il gioco li rimanda da sé, uguali, e non succede nulla;
 3. `frame.discard()`, come oggi.
 
-L'ordine serve solo per il fotogramma che cadesse fra un pacchetto e l'altro: con questo si vede il telaio con il giocatore dentro, poi telaio e tuta sovrapposti e uguali, mai la tuta storta o nel posto di prima. Il risultato finale non ne dipende.
+L'ordine serve solo per il fotogramma che cadesse fra un pacchetto e l'altro: con questo si vede il telaio con il giocatore dentro, poi telaio e tuta sovrapposti e uguali, mai la tuta storta o nel posto di prima. Il risultato finale non ne dipende, salvo un caso raro su una variante (§23.8).
 
-In `FrameEntry.exit` e in `onDeath` gli stessi quattro slot, com'erano prima della tuta o vuoti, partono **prima** di `leaveFrame`; nessun annuncio. Non mandano nulla di nuovo un ingresso rifiutato, `/exoframe debug wear` e la guardia degli slot.
+In `FrameEntry.exit` e in `onDeath` gli stessi quattro slot, com'erano prima della tuta o vuoti, partono **subito dopo** `leaveFrame`, e in `exit` prima di `stepOut`; nessun annuncio. La regola è quella dell'ingresso: prima arriva ciò che compare, poi sparisce ciò che c'era. Il fotogramma che cadesse in mezzo mostra telaio e tuta uno sull'altro, mai niente; e alla morte un errore nell'invio non può più impedire di lasciare il telaio. Se `leaveFrame` rifiuta non si manda nulla: ci pensa il gioco al tick dopo. L'invio si chiede al mondo del giocatore (`player.serverLevel()`), non a quello del punto di riposo, che alla morte può essere un altro. Non mandano nulla di nuovo un ingresso rifiutato, `/exoframe debug wear` e la guardia degli slot.
 
 **Il pacchetto** `suit_motion` (`frame/SuitMotionPacket`): l'identificativo dell'entità (`VarInt`), il posto (tre `double`), lo yaw (`float`). Un valore non finito lo fa scartare. Il canale si registra nell'init comune (`Net.registerS2C`).
 
-**Sul client** (`frame/SuitMotion.accept`, codice comune: usa solo metodi di `Entity` e `LivingEntity`), se quell'identificativo è un giocatore che il client conosce:
+**Sul client** (`frame/SuitMotion.accept`, codice comune: usa solo metodi di `Entity` e `LivingEntity`, e riceve il mondo e il giocatore locale, che un test può dare finti), se quell'identificativo è un giocatore che il client conosce:
 
 - lo fa scendere da ciò che cavalca (`stopRiding`);
-- corpo e testa allo yaw dell'annuncio, valori di adesso e del tick prima (`setYBodyRot`, `yBodyRotO`, `setYHeadRot`, `yHeadRotO`): `ClientPacketListener.handleMovePlayer` gira la visuale, mai il corpo;
-- se non è il giocatore locale lo mette al posto (`moveTo`) e con `lerpTo` in un passo solo annulla lo scivolamento in corso. `lerpTo` su 1.20.1 ha un parametro in più: sta dietro una cucitura di `compat/`;
-- annota l'inizio: `tickCount` del giocatore più uno, per oggetto (`MapMaker.weakKeys`, come `SuitSize`), mai per identificativo: dopo una rinascita l'identificativo è lo stesso e il conto riparte da zero.
+- corpo e testa allo yaw dell'annuncio, valori di adesso e del tick prima (`setYBodyRot`, `yBodyRotO`, `setYHeadRot`, `yHeadRotO`): `ClientPacketListener.handleMovePlayer` gira la visuale, mai il corpo. Con `lerpHeadTo` in un passo, perché una testa già in moto non continui verso la direzione di prima;
+- le gambe ferme: `walkAnimation.setSpeed(0)` e un `update(0, 1)`, che azzera anche il valore del tick prima. Senza, chi ha cliccato camminando le muove ancora per quattro o cinque tick;
+- se non è il giocatore locale lo mette al posto (`moveTo`) e con `lerpTo` in un passo solo annulla lo scivolamento in corso. `lerpTo` su 1.20.1 ha un parametro in più: sta dietro una cucitura di `compat/`. Il giocatore locale lo mette al posto il gioco, con il suo pacchetto di posizione; il gestore lo rimette solo se stava cavalcando, perché fra i due pacchetti può cadere un tick in cui il veicolo se lo riprende;
+- annota l'inizio: `tickCount` del giocatore più uno, per oggetto (`MapMaker.weakKeys`, come `SuitSize`), mai per identificativo: dopo una rinascita l'identificativo è lo stesso e il conto riparte da zero. Il conto è una classe pura, provata con i JUnit.
 
 Il gestore non manda mai un pacchetto del gioco al posto suo: un `ClientboundTeleportEntityPacket` nostro sposterebbe la base delle posizioni del client e non quella del server, e il movimento dopo si sommerebbe due volte [dedotto dal bytecode].
 
-**Il clic d'ingresso non muove il braccio**: `CONSUME` e non `SUCCESS`, sul client (`FrameInteractions.clientResult`, per la sola azione `ENTER`) e sul server (`FrameInteractions.enter`). Oggi il braccio della tuta è alzato di 84 gradi per i primi sei tick (D45). Vale anche per un ingresso rifiutato, che ha il suo messaggio. Gli altri clic restano `SUCCESS`. **Le tre cose vanno insieme**: i soli slot mostrano la tuta al contrario (G7), il solo `CONSUME` la lascia storta di 50 gradi finché non si cammina (G9), perché è il colpo che oggi raddrizza il corpo.
+**Il clic d'ingresso non muove il braccio**: `CONSUME` e non `SUCCESS`, sul client (`FrameInteractions.clientResult`, per la sola azione `ENTER`) e sul server (`FrameInteractions.enter`). Oggi il braccio della tuta si alza fino a 84 gradi e impiega sei tick a tornare giù (D45). Vale anche per un ingresso rifiutato, che ha il suo messaggio. Gli altri clic restano `SUCCESS`. **Le tre cose vanno insieme**: i soli slot mostrano la tuta al contrario (G5), il solo `CONSUME` la lascia storta di 50 gradi finché non si cammina (G9), perché è il colpo che oggi raddrizza il corpo.
 
 **Le mani** (`client/SuitHands`), con il meccanismo del gioco (`ItemInHandRenderer.itemUsed` sulle due mani, a fine tick):
 
-- all'ingresso, per i primi cinque tick dall'annuncio, contati sul `tickCount` e non con un contatore: il tick del client della mod gira anche in pausa. Poi il gioco le rialza in tre tick, e sale il braccio della tuta;
-- a ogni tick in cui R conta (`CellSwapKey`): giù per i due secondi, su dopo il suono che c'è già.
+- all'ingresso, per i primi cinque tick dall'annuncio, contati sul `tickCount` e non con un contatore: il tick del client della mod gira anche in pausa. Poi il gioco le rialza in tre tick. Gli slot arrivano insieme all'annuncio, quindi il braccio della tuta comparirebbe di colpo e scenderebbe lui: finché la mano non è giù, cioè per il primo tick, `FirstPersonArm.onHandPrepared` lascia disegnare la mano del gioco. Scende la mano, sale il braccio della tuta;
+- mentre R conta (`CellSwapKey`, il solo ramo `SHOW_PROGRESS`): giù finché la barra mostra la percentuale, su da quando sparisce, anche se il tasto resta premuto. Il suono del cambio arriva dal server mentre risalgono; senza una cella migliore arriva solo il messaggio, come oggi.
 
-È un gesto del gioco, non un disegno nuovo: si fa, e lo si dice al proprietario. Si può colpire e usare come prima; per chi guarda non cambia nulla. "Vulnerabile durante il cambio" (requisiti) resta senza una regola: il server del conto sa solo la fine (G18).
+È un gesto del gioco, non un disegno nuovo: si fa, e lo si dice al proprietario. Scende anche ciò che si tiene: l'oggetto nell'altra mano, una mappa, un arco teso. Si può colpire e usare come prima (un colpo rialza il braccio finché dura); per chi guarda non cambia nulla. "Vulnerabile durante il cambio" (requisiti) resta senza una regola: il server del conto sa solo la fine (G18).
 
 **I due rimedi rimandati**, ciascuno in un commit suo con il suo Javadoc, i suoi test, §12.14 del design exoframe pesante e la voce di `docs/compat.md`, "Limiti noti e rinvii", che sparisce o si accorcia:
 
-- `PortalArrival.settle` cerca il posto libero più vicino con `CollisionGetter.findFreePosition`, con i valori scritti nel design exoframe pesante §13;
-- da dentro il riquadro del telaio (`FrameEntry.eyesInside`), quando l'unico posto libero è la mano, il pezzo o la cella va a terra (`Handouts.dropStill`) e la mano resta vuota. Da fuori resta com'è.
+- `PortalArrival.settle` cerca il posto libero più vicino con `CollisionGetter.findFreePosition`, con i valori scritti nel design exoframe pesante §13. Se non ne trova si resta dove si è, come oggi;
+- chi smonta un telaio con gli occhi nel suo riquadro (`FrameEntry.eyesInside`), quando l'unico posto libero è la mano, si vede cadere ai piedi (`Handouts.dropStill`) tutto ciò che il clic rende: l'armatura custodita, il pezzo, la cella. La mano resta vuota e il clic dopo smonta ancora. Il telaio, per ultimo, può finire in mano. La scelta la fa `FrameInteractions.unmount` e la passa a `FrameFitting.unmountPiece` e `removeCell`, perché li usa anche la stazione. Restano come sono la stazione, lo scambio di una cella tenuta in mano e tutto ciò che si fa da fuori.
 
 Il terzo rimedio di quell'elenco, `SuitTick` e il portale che scatta appena lo si tocca, resta fuori: vuole un mixin nuovo su una classe del server per quattro varianti, e la 4e non apre quel file.
+
+**Il braccio del pilota senza il torso.** Nel telaio di oggi, con il pezzo di un braccio montato e il torso no, il braccio del pilota è spento, ma fra le sbarre si dovrebbe vedere (914 pixel mancanti su 960x540). In `PilotPose.hiddenParts` ogni braccio si spegne solo se ci sono il suo pezzo e il torso. È un difetto di oggi a tuta ferma, non un disegno nuovo: sta qui, in un commit suo, perché la 4e-2 possa chiedere che a riposo non cambi un pixel.
 
 **Che cosa cambia per chi gioca**
 
 | | Oggi | Con la 4e-1 |
 |---|---|---|
 | Entro, in terza persona | per un attimo il mio personaggio senza tuta, poi la tuta girata al contrario o di lato, con un braccio alzato | la tuta al posto del telaio, dritta e ferma |
-| Entro, in prima persona | la mano diventa di colpo il braccio della tuta | la mano scende, sale il braccio della tuta |
-| Guardo un altro che entra | compare dove ha cliccato e scivola al suo posto con le gambe che corrono | compare al posto del telaio |
+| Entro, in prima persona | la mano diventa di colpo il braccio della tuta | la mano scende, sale il braccio della tuta; scende e risale anche l'oggetto nell'altra mano |
+| Guardo un altro che entra | compare dove ha cliccato e scivola al suo posto con le gambe che corrono | compare al posto del telaio, dritto e a gambe ferme |
 | Esco, o muoio | per un attimo due tute | una sola |
-| Tengo R | solo la percentuale | anche le mani giù finché il conto dura |
+| Tengo R | solo la percentuale | anche le mani giù finché la percentuale si vede |
 
 ### 23.4 La 4e-2: il movimento
 
@@ -1385,12 +1388,12 @@ Il terzo rimedio di quell'elenco, `SuitTick` e il portale che scatta appena lo s
 | | Pro | Contro |
 |---|---|---|
 | A. Un controllore di GeckoLib, che i documenti chiedevano | il movimento sta in un file | gli errori di §23.2, punto 1; un file in più per corporatura; due versioni della libreria |
-| **B. Una posa calcolata dalla mod, scritta sulle ossa a ogni disegno** (scelta) | nessun disegno sbagliato su 53 357; a riposo gli stessi numeri di oggi; tuta e luci insieme; nessun file della grafica cambia, nessun mixin | se una sola strada del disegno non scrive gli zeri, la tuta dopo eredita la posa di quella prima |
+| **B. Una posa calcolata dalla mod, scritta sulle ossa a ogni disegno** (scelta) | sul banco nessun disegno sbagliato, ma per costruzione: lo prova S2; a riposo gli stessi numeri di oggi; tuta e luci insieme; nessun file della grafica cambia, nessun mixin | se una sola strada del disegno non scrive gli zeri, la tuta dopo eredita la posa di quella prima |
 | C. Niente ossa in movimento | nessun rischio | non è l'apertura che si voleva (RP-05): è la 4e-1 |
 
 Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se cade anche quella resta C.
 
-**I numeri** sono quelli della tabella di `anteprime/2026-12-25-m4e/README.md`, nella versione scelta dal proprietario: nel gioco entrano quelli e nessun altro. La tabella diventa un file di dati solo, che il disegnatore delle anteprime legge e un JUnit confronta con le costanti Java: chi approva un movimento deve vedere quello. Per tutte le versioni:
+**I numeri** sono quelli della tabella di `anteprime/2026-12-25-m4e/README.md`, nella versione scelta dal proprietario: nel gioco entrano quelli e nessun altro. La tabella diventa un file di dati solo in `tools/art/designs/`, che il disegnatore delle anteprime legge (oggi sta fuori dal repository: ci entra con questo pezzo) e un JUnit confronta con le costanti Java: chi approva un movimento deve vedere quello. Per tutte le versioni:
 
 - parte chiusa, si apre, si richiude; al più 18 tick, uno meno di quanti ne servono a V per uscire (G14); zeri esatti, anche di segno, all'inizio, alla fine e dopo;
 - aprire e raddrizzare seguono `t²(3−2t)`, l'ultima corsa di ogni pezzo `t²`;
@@ -1400,7 +1403,7 @@ Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se
 
 **Il disegno.** `core/frame/SuitOpening` dà la posa di una corporatura a un tempo dato (elmo su e indietro, braccia in fuori e girate); `compat/client/OpeningBones` la traduce negli spostamenti e nelle rotazioni delle 39 ossa. Nessuna delle due vede Minecraft. La posa è un **argomento obbligatorio** di `SuitDraw.draw` e di `SuitRenderer.render`, non un campo di `SuitView`, che è in cache e si copia: così il compilatore ferma chi la dimentica. `SuitRendererImpl.applyBaseTransformations`, dopo il limite della testa, scrive **tutte e 39 le ossa a ogni disegno**, zeri compresi, nelle due passate, per la tuta intera e per il braccio solo.
 
-- La posa si legge **una volta per disegno**, da chi chiama: letta nelle due passate darebbe luci che sfarfallano sulle piastre in moto, e nessuno scatto a movimento fermo se ne accorgerebbe (T17).
+- La posa si legge **una volta per disegno**, da chi chiama: `applyBaseTransformations` non riceve il `partialTick`, e quello della figura dell'inventario è sempre 1 (`verifica-disegno.md`, L36).
 - `renderArm`, l'anteprima della stazione e i telai piazzati disegnano sempre a riposo. I primi due passano al renderer il giocatore locale (T16): cercare la posa per entità nel renderer li muoverebbe.
 
 **L'orologio** è quello annotato dalla 4e-1: `tickCount + partialTick` meno l'inizio, mai sotto zero. Chi non ha ricevuto l'annuncio vede la tuta chiusa, quindi nulla parte a sproposito:
@@ -1416,11 +1419,10 @@ Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se
 
 **Il resto del pezzo:**
 
-- **la testa del pilota**: nel telaio di oggi si riaccende solo mentre l'elmo è alzato di più di 2 pixel (`PilotPose.hiddenParts`), perché fino a 2,25 non se ne vede nessun pixel. Nel pesante mai: con il torso montato non si vedrebbe comunque;
+- **la testa del pilota**: nel telaio di oggi si riaccende solo mentre l'elmo è alzato di più di 2 pixel (`PilotPose.hiddenParts`), perché fino a 2,25 non se ne vede nessun pixel. Legge la posa con lo stesso tempo della tuta: il `partialTick` glielo passa `PlayerRendererMixin`, che ce l'ha già. Nel pesante mai: con il torso montato non si vedrebbe comunque;
 - **il riquadro di scarto** (`SuitSize.cullingBox`), più largo solo mentre si muove: nel telaio di oggi 0,60 blocchi ai lati e in alto con la B, 0,40 ai lati con la A; nel pesante 0,95 e 0,50 ai lati. Senza, al bordo dello schermo la tuta sparisce per qualche fotogramma;
 - **il colpo di chiusura**: lo suona ogni client da sé, sull'ultima corsa dell'elmo. Dal server sarebbe un secondo suono all'ingresso, che `enterAndExitPlayPistonSoundsAndArmorStaysSilent` vieta. Quale suono si decide a orecchio sul PC, fra `NETHERITE_BLOCK_PLACE` e `CHAIN_PLACE`;
-- **il comando di prova** `/exoframe debug opening <0-100, play, off>`, permesso 2, risposte in inglese: ferma l'apertura a una percentuale, la fa correre o la spegne. Agisce su chi lo esegue se ha una tuta, altrimenti sul telaio piazzato più vicino al punto del comando, entro 8 blocchi. Passa da un pacchetto suo, `debug_opening`. Senza, nessuno scatto è ripetibile;
-- **le braccia del pilota senza il torso**: nel telaio di oggi, con il pezzo di un braccio montato e il torso no, il braccio del pilota è spento ma fra le sbarre si dovrebbe vedere (914 pixel mancanti su 960x540). È lo stesso metodo della testa: ogni braccio si spegne solo se ci sono il suo pezzo e il torso.
+- **il comando di prova** `/exoframe debug opening <0-100, play, off>`, permesso 2, risposte in inglese: ferma l'apertura a una percentuale, la fa correre o la spegne. Agisce su chi lo esegue se ha una tuta, altrimenti sul telaio piazzato più vicino al punto del comando, entro 8 blocchi. Passa da un pacchetto suo, `debug_opening`. Senza, nessuno scatto è ripetibile.
 
 **L'uscita** non si muove, salvo una risposta diversa (§23.9): chi esce le dà le spalle. La strada resta aperta, perché l'inizio si annota per oggetto e non per giocatore.
 
@@ -1437,7 +1439,7 @@ Dopo la 4e-1, di cui usa l'annuncio, e dopo il sì. In un albero di lavoro a par
 | S5, S6. Il braccio in prima persona e l'anteprima della stazione, con la propria tuta ferma a metà | 0 pixel diversi dal riposo |
 | S7. Tre ingressi veri per corporatura, filmati | 0,60 o 0,90 secondi secondo la scelta, due fotogrammi in più o in meno; l'ultimo uguale al riposo |
 | S8. Due giocatori finti che entrano nello stesso tick, visti dal client | ognuno il suo movimento, al suo posto |
-| S9. L'ingresso in prima persona | le mani giù dal secondo al quinto tick, poi il braccio della tuta fermo |
+| S9. L'ingresso in prima persona, come nella 4e-1 | le mani giù dal secondo al quinto tick, poi il braccio della tuta fermo |
 | S10. `debug wear`, un clic sullo slot del petto, rinascita, cambio di dimensione | nulla si muove |
 
 Se cadono S1 o S2 manca un osso o una strada che non scrive gli zeri: si corregge, e se una differenza resta si prova la variante pulita di A. **Dopo due tentativi non puliti il movimento va alla milestone 5.** Se cade su una sola versione della libreria vale per tutte e quattro le varianti: niente comportamenti diversi.
@@ -1446,37 +1448,44 @@ Se cadono S1 o S2 manca un osso o una strada che non scrive gli zeri: si corregg
 
 | Pezzo | Nuove | Cambiate |
 |---|---|---|
-| 4e-1 | `frame/SuitMotionPacket`, `frame/SuitMotion` (registrazione, annuncio, slot, gestore, inizio), `client/SuitHands` | `FrameEntry` (`enter`, `exit`, `onDeath`), `FrameInteractions` (`clientResult`, `enter`), `CellSwapKey`, `Handouts` e chi lo chiama da dentro il riquadro, `PortalArrival`; una cucitura per `lerpTo` |
-| 4e-2 | `core/frame/SuitOpening`, `compat/client/OpeningBones`, `frame/DebugOpening` e il suo pacchetto, il suono in `client/` | `SuitRenderer`, `SuitRendererImpl`, `SuitDraw` e i suoi tre chiamanti (`SuitLayer`, `ExoframeEntityRenderer`, `SuitPreview`), `PilotPose`, `SuitSize`, `ExoframeEntity.getBoundingBoxForCulling`, `ExoframeCommand` |
+| 4e-1 | `frame/SuitMotionPacket`, `frame/SuitMotion` (registrazione, annuncio, slot, gestore), il conto dell'inizio in `core/frame/`, `client/SuitHands` | `FrameEntry` (`enter`, `exit`, `onDeath`), `FrameInteractions` (`clientResult`, `enter`, `unmount`), `CellSwapKey`, `FirstPersonArm`, `PilotPose`, `Handouts`, `FrameFitting`, `PortalArrival`; una cucitura per `lerpTo`. Per i test il registratore dei pacchetti (§23.7): `compat/GameTests`, `GameTestsImpl`, `NetImpl` |
+| 4e-2 | `core/frame/SuitOpening`, `compat/client/OpeningBones`, `frame/DebugOpening` e il suo pacchetto, il suono in `client/` | `SuitRenderer`, `SuitRendererImpl`, `ClientCompat` (che smista fra i due renderer), `SuitDraw` e i suoi tre chiamanti (`SuitLayer`, `ExoframeEntityRenderer`, `SuitPreview`), `PilotPose` e la chiamata in `PlayerRendererMixin`, `SuitSize`, `ExoframeEntity.getBoundingBoxForCulling`, `ExoframeCommand` |
 
-I documenti e i Javadoc che diventano falsi sono elencati riga per riga nella proposta, §9: ognuno cambia nel task che lo rende falso. In tutta la 4e nessun mixin nuovo, nessun file `.geo.json`, di texture o di maschera cambiato, nessuna chiave di config, nessun dato salvato.
+I documenti e i Javadoc che diventano falsi sono elencati riga per riga nella proposta, §9. A quelli si aggiungono, per la 4e-1: `docs/test-in-gioco/m3c-giocarci.md:171` e `m3d-braccio.md:42` (le mani), `m4p2-pesante-banco-e-stazione.md:53` (`Handouts`) e `:54` (`PortalArrival`), `docs/compat.md:47` (l'elenco dei canali). Ognuno cambia nel task che lo rende falso. In tutta la 4e nessun mixin nuovo, nessun file `.geo.json`, di texture o di maschera cambiato, nessuna chiave di config, nessun dato salvato.
 
 ### 23.7 Le prove
 
-**JUnit.** 4e-1: il codec dell'annuncio e i valori non finiti. 4e-2: la curva (zeri esatti, al più 18 tick, nessun salto fra due quarti di tick, massimi della tabella, stessi numeri del file di dati); le 39 ossa esistono nei due file `geo` e nessuna è `armor*`; nel renderer, dopo una tuta aperta una ferma ha tutte le ossa a zero, e le due passate scrivono gli stessi numeri (`SuitRendererImplTest` lo fa già girare senza il gioco); la testa e le braccia del pilota; i margini del riquadro.
+**JUnit.** 4e-1: il codec dell'annuncio e i valori non finiti; il conto dell'inizio (parte al tick dopo, mai un tempo negativo, un oggetto nuovo non eredita, un secondo ingresso riparte); quando le mani stanno giù (cinque tick all'ingresso; con R solo mentre conta, non dopo l'invio); il braccio del pilota con e senza torso. 4e-2: la curva (zeri esatti, al più 18 tick, nessun salto fra due quarti di tick, massimi della tabella, stessi numeri del file di dati); le 39 ossa esistono nei due file `geo` e nessuna è `armor*`; nel renderer, dopo una tuta aperta una ferma ha tutte le ossa a zero, e le due passate scrivono gli stessi numeri (`SuitRendererImplTest` lo fa già girare senza il gioco); la testa del pilota; i margini del riquadro.
 
-**In mondo**, per la 4e-1:
+**In mondo**, per la 4e-1. Serve prima uno strumento, perché oggi nessun test legge i pacchetti mandati a un giocatore finto: `compat/GameTests` guadagna un **registratore**, una lista sola nell'ordine di partenza, con i pacchetti del gioco (li annota la connessione del giocatore finto, aprendo i gruppi) e quelli della mod (li annota `NetImpl` al punto di invio, prima del controllo del canale: su NeoForge 1.21.1 un giocatore finto non li riceve, T13). Chi guarda nasce almeno un tick prima del telaio, perché su 1.21.1 il gioco non gli mostra nulla finché il chunk non è partito. Ogni test comincia controllando che l'arrivo del telaio ci sia: senza, un ordine sbagliato passerebbe a vuoto.
 
-- `enterSendsTheSuitBeforeTheFrameGoes`, `exitSendsTheSlotsBeforeTheFrameComes`, `deathSendsTheSlotsBeforeTheFrameComes`: nello stesso tick, in quell'ordine;
-- `enterAnnouncesOnceWithinRange`: uno a chi è entro 160 blocchi, nessuno oltre, con il posto e lo yaw del telaio. Si conta alla partenza, come `syncCount`: su NeoForge 1.21.1 un giocatore finto non riceve i pacchetti della mod (T13);
+- `enterSendsTheSuitBeforeTheFrameGoes` (annuncio, slot, telaio tolto), `exitSendsTheFrameBeforeTheSlots`, `deathSendsTheFrameBeforeTheSlots`: nello stesso tick, in quell'ordine, una volta sola. Dopo l'ingresso anche la testa, sul server, ha lo yaw del telaio;
+- `enterAnnouncesOnceWithinRange`: uno a chi è entro 160 blocchi, nessuno oltre, con il posto e lo yaw del telaio;
 - `refusedEnterAnnouncesNothing`, `debugWearAnnouncesNothing`, `slotRepairAnnouncesNothing`;
-- `announcedPlayerStandsStraightInTheFrame`: il gestore, chiamato su un giocatore finto girato di 180 gradi, seduto in una barca e lontano dal telaio, lo lascia a terra, al posto e dritto;
+- `announcedPlayerStandsStraightInTheFrame`: il gestore, chiamato su un giocatore finto girato di 180 gradi, seduto in una barca, lontano dal telaio e già in moto, con il corpo e con la testa, verso un altro punto, lo lascia a terra, al posto, dritto e a gambe ferme, e i due bersagli del movimento sono quelli dell'annuncio, in un passo. Quei campi sono protetti: li legge il giocatore finto, che è una sottoclasse. Come giocatore locale: da una barca finisce al posto, da terra non si sposta. Che sullo schermo di un altro non scivoli il test non lo prova (§23.8);
 - `enterClickDoesNotSwing`: `CONSUME` sui due lati, accettato e rifiutato; gli altri clic restano `SUCCESS`;
-- i casi nuovi di `Handouts` e di `PortalArrival` elencati nel design exoframe pesante §13; `fullInventoryOverflowStaysOnTheGround` non cambia.
+- `Handouts`, con le due corporature: da dentro il riquadro, con la sola mano libera, un telaio intero torna oggetto in otto clic, nove se custodisce un'armatura; dopo ogni clic tranne l'ultimo la mano è vuota, e a terra ci sono armatura, pezzi e cella. Lo stesso con tre posti liberi, che si riempiono per primi. Da fuori e dalla stazione tutto resta com'è: `fullInventoryOverflowStaysOnTheGround` non cambia;
+- `PortalArrival`: i due casi nuovi e le due misure cambiate del design exoframe pesante §13. Bastano questi: il viaggio dal portale nel client vero non si rifà.
 
-**Nel client vero.** Uno scatto dopo il clic prende un istante a caso (T2): serve un filmato. `client_shot.sh` prende il passo `@filma <nome> <secondi>` (lo schermo virtuale a 30 fotogrammi al secondo, senza perdita, con `ffmpeg`, chiesto solo a chi usa il passo), e uno script nuovo misura fotogramma per fotogramma i pixel della tuta e il centro della finestra della cella, che oggi finisce 23 pixel a sinistra (G6). **Il cancello degli strumenti: sul codice di oggi il controllo deve essere rosso**, cioè trovare il fotogramma vuoto e la tuta storta.
+Restano verdi com'erano `enterAndExitPlayPistonSoundsAndArmorStaysSilent`, `suitGrowsBoxAndEyes` e `heavyWearerHasTheHeavyBoxAndEyes`. Per la 4e-2: il comando di prova (permesso 2, il telaio più vicino entro 8 blocchi, la propria tuta prima) e nessun suono in più dal server.
+
+**Nel client vero.** Uno scatto dopo il clic prende un istante a caso (T2): serve un filmato. `client_shot.sh` prende il passo `@filma <nome> <secondi>`: parte in sottofondo e torna quando il file ha i primi fotogrammi, così i passi dopo, clic compreso, finiscono nella ripresa; si chiude allo scadere, e lo script lo aspetta prima di un altro `@filma`, degli scatti finali e della chiusura. Riprende lo schermo virtuale senza perdita, a 60 fotogrammi al secondo: il client ne fa 30, i due non sono allineati, e l'attimo vuoto ne dura uno o due. `ffmpeg` è chiesto solo a chi usa il passo; se manca, la corsa si ferma prima di avviare il gioco.
+
+Uno script nuovo misura, fotogramma per fotogramma, i pixel della tuta, dipinta di un colore che nel mondo non c'è, e la sua sagoma. Si riprende **da dietro** (F5 una volta) e con l'interfaccia nascosta: la finestra della cella, che oggi finisce 23 pixel a sinistra (G6), sta solo sulla schiena, e i cuori sono rossi. Il riferimento è la stessa tuta, ferma e dritta nello stesso posto. Le soglie (telaio, tuta, solo il giocatore, quanto può scostarsi la sagoma) si misurano sulle scene ferme, per corporatura, prima di usarle.
+
+**Il cancello degli strumenti: sul codice di oggi il controllo deve essere rosso** in tutti e tre gli ingressi e nell'uscita, cioè trovare tre cose: il fotogramma vuoto, la tuta storta e, uscendo, telaio e tuta insieme. Se la cattura rallenta il client o perde fotogrammi si rimpicciolisce lo schermo, non si allargano le soglie.
 
 - `m4e_shots.sh`, nuova: gli ingressi e l'uscita filmati dei due telai, l'ingresso da una barca, l'ingresso e R in prima persona. Con la 4e-2 si aggiungono le pose ferme a 0, 33, 66 e 100.
-- Si rifanno le sequenze che il pezzo tocca. Con la 4e-1 `m3b` (l'unica che entra davvero, con i suoi riferimenti nuovi), `m3c` (il tasto R), `m3d` (il braccio) e `m4p1` (il pesante). Con la 4e-2 cambia la strada del disegno, quindi tutte quelle che mostrano la tuta, e **prima di toccare il renderer si archiviano gli scatti del codice di prima**: per i due Fabric nel repository non ci sono (T24), e dopo non si possono più fare.
+- Si rifanno le sequenze che il pezzo tocca. Con la 4e-1 `m3b` e `m4b`, le due che entrano con un clic (`m3b` con i suoi riferimenti nuovi, anche per il braccio del pilota), `m3c` e `m3c_rules` (il tasto R, nella seconda con i secondi del server), `m3d` (il braccio) e `m4p1` (il pesante). Con la 4e-2 cambia la strada del disegno, quindi tutte quelle che mostrano la tuta, e **prima di toccare il renderer si archiviano gli scatti del codice di prima**: per i due Fabric nel repository non ci sono, e rifarli dopo vuole il commit di prima. 1.21.1-fabric può usare quelli di NeoForge, 1.20.1-fabric quelli di Forge con la maschera sulla sagoma (T24).
 - Il server dedicato vero sulle quattro varianti, per tutti e due i pezzi.
 
-**Resta alla checklist**, `docs/test-in-gioco/m4e-animazioni.md`: due giocatori veri su una rete vera; la fluidità; i suoni; le mani viste da chi gioca; altre mod che disegnano il corpo o la prima persona.
+**Resta alla checklist**, `docs/test-in-gioco/m4e-animazioni.md`: due giocatori veri su una rete vera, dove chi entra non deve scivolare; la fluidità; i suoni; le mani viste da chi gioca; la morte, vista in terza persona; chi entra da una barca muovendo il mouse, a cui già oggi la visuale può tornare indietro per un attimo; altre mod che disegnano il corpo o la prima persona.
 
 ### 23.8 Rischi e cancelli
 
-- **Quello che vede un altro giocatore** nel cloud non lo guarda nessuno finché non c'è la 4e-2: la 4e-1 lo prova con i test in mondo sul gestore e sui pacchetti, e con la checklist. I giocatori finti visti dal client (S8) non li ha mai provati nessuno.
-- **L'ordine dei pacchetti** fra quelli del gioco e il nostro, sulle quattro varianti, è dedotto. Il gestore dà lo stesso risultato in qualunque ordine; lo guardano i filmati.
-- **Che le mani escano dallo schermo** è un conto: il gioco le abbassa di circa 210-320 pixel, ne servono 203 oggi e 168 nel pesante.
+- **Quello che vede un altro giocatore** nel cloud non lo guarda nessuno finché non c'è la 4e-2. I test in mondo della 4e-1 provano l'ordine dei pacchetti e che cosa scrive il gestore; che sullo schermo nulla scivoli lo dice solo la checklist, con due giocatori. I giocatori finti visti dal client (S8) non li ha mai provati nessuno.
+- **L'ordine dei pacchetti** fra quelli del gioco e il nostro, è lo stesso su tre varianti. Su 1.21.1-fabric il nostro passa due volte dalla coda del client e gira dopo tutti quelli già arrivati, sempre prima del disegno [fonti delle due librerie]. Di solito non cambia nulla; se per un singhiozzo di rete arrivano insieme più tick, chi è entrato e ha già camminato torna per un attimo al posto del telaio, fino al suo passo dopo o al più per tre secondi. Si dichiara.
+- **Che le mani escano dallo schermo** è un conto, con un margine sottile: il gioco le abbassa di circa 210-320 pixel, ne servono 203 oggi e 168 nel pesante. Se nei filmati ne resta qualche riga, `FirstPersonArm` non disegna il braccio mentre la mano è nel punto più basso.
 - **L'eredità delle ossa** è il rischio della 4e-2: la guardano S2, S5, S6 e un JUnit.
 - **Il renderer si riapre** appena approvato, per meno di un secondo di movimento: è il motivo per cui la 4e-2 aspetta il sì.
 - **Con la B del telaio di oggi**, chi si apre con la testa molto girata entra con uno spigolo dell'elmo nello spallaccio, al più 4,4 pixel del modello: si dichiara, non si corregge prima di averlo visto.
@@ -1490,7 +1499,7 @@ Il 25 dicembre 2026 alle 11:35 UTC ha ricevuto le anteprime dell'ingresso animat
 | Telaio di oggi A o B, pesante A o B | B per tutti e due: oggi la A mostra solo una fascia scura sotto l'elmo; nel pesante le braccia a 15 gradi da lontano quasi non si leggono, a 25 sì | la 4e-2 non comincia |
 | Si muove anche l'uscita? | dopo, se avanza tempo | no |
 
-**Da dirgli** con la 4e-1: all'ingresso e nei due secondi di R le mani scendono. **Già detto** con le anteprime: in prima persona la propria apertura non si vede; il pilota del pesante non si vede mai; lo spigolo dell'elmo nella B di oggi.
+**Da dirgli** con la 4e-1: all'ingresso e nei due secondi di R le mani scendono; con un braccio montato e senza torso, fra le sbarre si vede di nuovo il braccio del pilota. **Già detto** con le anteprime: in prima persona la propria apertura non si vede; il pilota del pesante non si vede mai; lo spigolo dell'elmo nella B di oggi.
 
 ### 23.10 Fuori da questa parte
 

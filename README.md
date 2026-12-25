@@ -13,7 +13,7 @@ In sviluppo. Completate le milestone 1 (setup del progetto: quattro jar e CI), 2
 - `claude-doc-2026-11-04-redstone-exoframes.md`: il documento di design di gioco (autorità per le meccaniche).
 - `2026-11-12-redstone-exoframes-design.md`: il design operativo (approcci, architettura, decisioni, milestone).
 - `2026-11-13-m3-telaio-design.md`: il design della milestone 3 (il telaio), con le domande aperte per il proprietario e le cose lasciate alle parti successive (§10, §11).
-- `2026-11-19-m4-stazione-design.md`: il design della milestone 4 (stazione e HUD), con le cinque parti 4a-4e (§6), le scelte da far vedere e le domande per il proprietario con le sue risposte (§8, §9), le decisioni e i riporti della parte 4b-2 (§21, §22).
+- `2026-11-19-m4-stazione-design.md`: il design della milestone 4 (stazione e HUD), con le cinque parti 4a-4e (§6), le scelte da far vedere e le domande per il proprietario con le sue risposte (§8, §9), le decisioni e i riporti della parte 4b-2 (§21, §22), il progetto della 4e, "Animazioni" (§23).
 - `2026-12-11-exoframe-pesante-design.md`: il design del telaio pesante, con i suoi tre pezzi 4p-1, 4p-2 e 4p-3 (§6), le domande per il proprietario con le sue risposte (§3.12), i riporti degli spike e della parte 4p-1 (§10, §11), le decisioni e i riporti della parte 4p-2 (§12, §13) e quelli della parte 4p-3 (§14, §15).
 
 ## Come si compila
