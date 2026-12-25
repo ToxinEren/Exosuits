@@ -39,6 +39,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 - **Script e testi**: la cartella della skill si trova con `find / -type d -path '*subagent-driven-development/scripts' 2>/dev/null`.
   - Script: `sdd-workspace PLAN`, che crea la cartella del registro (solo con `plan-path`) e ne stampa il percorso; `task-brief PLAN N`; `review-package PLAN BASE HEAD [OUTFILE]`. Questi tre accettano `-C DIR`. `sdd-repo` stampa la radice del repo che usano.
   - `task-brief` stampa una frase (`wrote <file>: N lines`), non il solo percorso: il brief è `task-N-brief.md` nella cartella del registro.
+  - **Il titolo del piano non comincia con "Milestone N"**, "Parte N" in inglese o simili ("Phase", "Part", "Stage"…): `task-brief` lo prende per un gruppo di task e lascia fuori dal brief tutta la testata, vincoli compresi, senza dirlo (visto il 25/12). Si guarda sempre che il brief abbia "Global Constraints".
   - Testi accanto: `implementer-prompt.md`, `task-reviewer-prompt.md`, `re-review-prompt.md`.
   - In `references/`: `fix-loop.md` (va riletto prima di ogni giro), `handling-reports.md`, `cannot-verify.md`, `final-review.md`, `preflight.md`, `resuming.md`, `batching.md`.
 - **La cartella del registro** è `.superpowers/sdd/<piano>/`, ignorata da git. Contiene:

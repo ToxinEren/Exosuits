@@ -23,6 +23,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
   - Le anteprime (`002d495`, `docs/superpowers/specs/anteprime/2026-12-25-m4b2/`) sono andate al proprietario il 25/12 alle 06:17 UTC, con due scelte: il velo sul predefinito quando non c'è nulla da dipingere (1 A) o nessun velo (1 B); il tratteggio nella casella di uno slot che il preset non tocca (2 A) o il fondo scuro (2 B). Finché non risponde si costruisce con la B in tutti e due i casi.
   - Tre lettori indipendenti hanno controllato il §21 (32 rilievi, tutti accolti o già a posto nel piano). Il più serio: un file dei preset rovinato che non si può spostare, con la copia precedente buona, avrebbe fatto ripartire da vuoto e sovrascrivere la copia. Ora i cinque casi stanno in una tabella (§21.5, punto 7).
   - Il registro dell'esecuzione sta in `.superpowers/sdd/2026-12-25-m4b2-verniciare/progress.md` (fuori dal repo): che cosa è partito, i ruling, i commit.
+  - Alle 07:17 UTC del 25/12 sono partiti insieme il Task 1 (strumenti) e il Task 2 (core), in due cloni in `<scratchpad>/m4b2/cloni/`; gli altri aspettano, salvo che il contatore resti sotto 0,65.
   - Gli script di lavoro si copiano da `<scratchpad>/registro-4p3-copia/modelli/`; in `grafo.sh` va cambiato il nome del ramo. Lo script del server dedicato sta solo lì (e le sue prove in `registro-4p2-copia/task-9-prove/finti/`): il primo task della parte lo porta in `tools/server/`.
   - Nessun implementatore nuovo sopra circa 0,65 del contatore; ci si ferma vicino a 0,70.
 
