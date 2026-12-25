@@ -30,7 +30,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `2026-11-13-m1-setup`, `-m2a-core`, `-m2b-compat`, `-m3a-vedere-il-telaio`, `-m3b-entrare-e-uscire`, più `2026-11-13-m3-note-dalla-revisione-m2b`;
   - `2026-11-15-m3c1-consumare`, `2026-11-16-m3c2-ricaricare`, `2026-11-17-m3d-braccio-prima-persona`;
   - `2026-11-19-m4a1-il-banco`, `2026-11-20-m4c-hud`, `2026-11-27-m4a2-il-banco-al-lavoro`, `2026-12-03-m4d-luci-della-tuta`.
-  - `2026-12-04-m4b1-riparare`, `2026-12-11-m4p1-pesante-dentro-e-fuori`, `2026-12-24-m4p2-fabbricarlo-e-la-stazione`, `2026-12-24-m4p3-l-arte-del-pesante`.
+  - `2026-12-04-m4b1-riparare`, `2026-12-11-m4p1-pesante-dentro-e-fuori`, `2026-12-24-m4p2-fabbricarlo-e-la-stazione`, `2026-12-24-m4p3-l-arte-del-pesante`, `2026-12-25-m4b2-verniciare`.
   - Forma: titolo "Milestone N, parte X — <nome>: piano di implementazione"; Goal, Architecture, Tech Stack, Spec; Global Constraints (con i conti JUnit e GameTest), Review Focus, "Nomi, numeri e testi comuni" (con i fatti del gioco letti con javap), i task, e in fondo "Decisioni del piano" (così negli ultimi due piani). Si copia l'ultimo.
 - Checklist PC, in `docs/test-in-gioco/<parte>.md`, con gli scatti di riferimento in `<parte>-screenshot/`:
   - `m1-setup.md`, `m2b-compat.md`, `m3a-vedere-il-telaio.md`, `m3b-entrare-e-uscire.md`;

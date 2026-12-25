@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 06:44 UTC)
+## Dove siamo (25/12, 07:14 UTC)
 
 **La 4p-3 "L'arte del pesante" è finita e sta su `main`** (`ee948df`, 25/12, 04:42 UTC; CI verde, corsa 51726383779, con i jar). L'ultima richiesta di lavoro del proprietario è del 24/12, 16:17 UTC: "Procedi e lavora fino al 70% di uso".
 
@@ -18,10 +18,11 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le carte**: `docs/archivio/m4p3-esecuzione/` sul ramo `archivio/m3c-fascicoli` (`a7b279c`), con i ruling M4p3-1…30 ed E1 e seguenti. La cartella del registro è cancellata; una copia sta nel blocco appunti (`registro-4p3-copia`). La checklist per il PC è `docs/test-in-gioco/m4p3-grafica-pesante.md`.
 - **I rami**: `m4p3-arte` si ferma a `f8059f6` (`main` più i commit di memoria e di grafo dopo l'unione); da lì è nato il 25/12 `m4b2-verniciare`, il ramo della parte in corso.
 - **Aspetta il proprietario, senza fermare niente** (25/12), due domande (`mappa.md`, "Che cosa aspetta il proprietario"): con quale piano del servizio esterno è nato il modello da cui vengono l'elmo e altri dettagli del pesante; i due disegni della stazione, "1 A o B, 2 A o B" (consigliate A e A).
-- **La parte in corso: la 4b-2 "Verniciare"**, sul ramo `m4b2-verniciare` (poi la 4e). Il progetto è il **§21 del design M4** (`5362a79`, 25/12, 06:42 UTC): chi coordina ha accettato tutte le decisioni V1-V48 della ricognizione, e ha corretto le righe vecchie del design.
+- **La parte in corso: la 4b-2 "Verniciare"**, sul ramo `m4b2-verniciare` (poi la 4e). Il progetto è il **§21 del design M4** (`5362a79`, corretto in `f68557e`, 25/12, 07:12 UTC): chi coordina ha accettato tutte le decisioni V1-V48 della ricognizione, e ha corretto le righe vecchie del design. Il **piano** è `docs/superpowers/plans/2026-12-25-m4b2-verniciare.md` (`55936b5`), dodici task.
   - La ricognizione (cinque letture e due verifiche) è nel repo, `docs/superpowers/specs/ricognizioni/2026-12-25-m4b2/` (`ac9a7ac`): `design.md` ha le decisioni, `prove.md` le tabelle dei test e degli scatti che il piano userà.
   - Le anteprime (`002d495`, `docs/superpowers/specs/anteprime/2026-12-25-m4b2/`) sono andate al proprietario il 25/12 alle 06:17 UTC, con due scelte: il velo sul predefinito quando non c'è nulla da dipingere (1 A) o nessun velo (1 B); il tratteggio nella casella di uno slot che il preset non tocca (2 A) o il fondo scuro (2 B). Finché non risponde si costruisce con la B in tutti e due i casi.
-  - In corso: tre lettori controllano il §21 (fatti, casi scomodi, costruttore). Poi le correzioni, e il piano in `docs/superpowers/plans/` (undici task, l'ordine in §21.1).
+  - Tre lettori indipendenti hanno controllato il §21 (32 rilievi, tutti accolti o già a posto nel piano). Il più serio: un file dei preset rovinato che non si può spostare, con la copia precedente buona, avrebbe fatto ripartire da vuoto e sovrascrivere la copia. Ora i cinque casi stanno in una tabella (§21.5, punto 7).
+  - Il registro dell'esecuzione sta in `.superpowers/sdd/2026-12-25-m4b2-verniciare/progress.md` (fuori dal repo): che cosa è partito, i ruling, i commit.
   - Gli script di lavoro si copiano da `<scratchpad>/registro-4p3-copia/modelli/`; in `grafo.sh` va cambiato il nome del ramo. Lo script del server dedicato sta solo lì (e le sue prove in `registro-4p2-copia/task-9-prove/finti/`): il primo task della parte lo porta in `tools/server/`.
   - Nessun implementatore nuovo sopra circa 0,65 del contatore; ci si ferma vicino a 0,70.
 
@@ -42,7 +43,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li hanno chiusi la 4p-2 e la 4p-3, salvo quelli per le parti dopo, che stanno in design del pesante §13 e §15.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md` e `m4p3-grafica-pesante.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38, 0,62 alle 06:10 e 0,63 alle 06:43 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
+- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38, 0,55 alle 03:23, 0,56 alle 03:52, 0,57 alle 04:04, 0,60 alle 04:38, 0,62 alle 06:10 0,63 alle 06:43 e 0,64 alle 07:13 del 25/12 (circa 0,03-0,05 all'ora); il prossimo azzeramento il 31/12 alle 16:00 UTC.
 
 ## I file
 
