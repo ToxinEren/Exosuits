@@ -22,7 +22,7 @@ Anteprime in `anteprime/rottame-v4/`, in scala 1,65, fatte con `node shot.js` in
 
 **Pezzi Rottame** (`tools/art/designs/scrap.py`, 240 scatole per stato: schiena della quinta passata e parte bassa delle gambe della sesta). Armatura pesante a piastre di recupero. Elmo basso e stretto, incassato nel collare: calotta e tetto a gradino, piastra del viso a due gradini con una banda di visione orizzontale dietro tre sbarre, tettuccio scuro sopra, tre feritoie per l'aria sul mento. Torso: petto a tre lastre annidate con angoli a gradino e una chiglia verticale scura al centro, tre fessure luminose basse sul lato sinistro, una toppa a destra, collare attorno alla testa, vita a tre fasce scure, falde basse davanti e sui fianchi, schiena a strati (sotto); **gli spallacci stanno nel torso** (perché gli attuatori delle spalle sono del busto): tre strati piatti, gonne esterna, davanti e dietro, feritoie a lamelle davanti, una toppa sullo spallaccio destro. Braccia: piastra esterna del braccio, cubitiera, bracciale grosso (esterno, davanti, dietro, rinforzo, toppa dietro), paranocche. Gambe: cosciale; dal ginocchio in giù la sesta passata (sotto). Braccia e gambe sinistre sono la copia speculare delle destre (un solo item per braccio e uno per gamba): nella prova la toppa del bracciale c'era solo a sinistra, qui c'è su tutti e due. Elmo e torso restano asimmetrici.
 
-**Regioni di colore.** Ogni pezzo ha tre ossa per stato: `_p1` (primaria: lastre del petto, collare, falde, spallacci, piastre principali di braccia e gambe, calotta e viso dell'elmo), `_p2` (secondaria: chiglia, toppe, vita, strati alti e gonne degli spallacci, rinforzi, tetto e tettuccio dell'elmo) e `_n` (neutra: vetro della visiera, sbarre, feritoie per l'aria, lamelle degli spallacci, fessure luminose). Le prime due hanno texture in grigio chiaro che il gioco moltiplica per il colore del pezzo; la neutra ha i colori finali. Braccia e gambe non hanno parti neutre (le loro ossa `_n` esistono, vuote). **Il pezzo delle gambe ha solo la regione primaria** dalla sesta passata (Task 14): tutto ciò che nel riferimento ha il colore dell'armatura sta in `_p1`, quindi le sue ossa `_p2` esistono, vuote, e il colore secondario non cambia nulla sulle gambe (con `wear scrap 0 3A6EA5 D9D9D9` le gambe diventano tutte blu). Per la parte 3a resta così; se dare di nuovo alle gambe una regione secondaria lo decide il proprietario (proposta nel design della milestone 3, "Riporti dalla revisione finale della parte 3a").
+**Regioni di colore.** Ogni pezzo ha tre ossa per stato: `_p1` (primaria: lastre del petto, collare, falde, spallacci, piastre principali di braccia e gambe, calotta e viso dell'elmo), `_p2` (secondaria: chiglia, toppe, vita, strati alti e gonne degli spallacci, rinforzi, tetto e tettuccio dell'elmo) e `_n` (neutra: vetro della visiera, sbarre, feritoie per l'aria, lamelle degli spallacci, fessure luminose). Le prime due hanno texture in grigio chiaro che il gioco moltiplica per il colore del pezzo; la neutra ha i colori finali. Braccia e gambe non hanno parti neutre (le loro ossa `_n` esistono, vuote). **Il pezzo delle gambe ha solo la regione primaria** dalla sesta passata (Task 14): tutto ciò che nel riferimento ha il colore dell'armatura sta in `_p1`, quindi le sue ossa `_p2` esistono, vuote, e il colore secondario non cambia nulla sulle gambe (con `wear scrap 0 3A6EA5 D9D9D9` le gambe diventano tutte blu). Resta così: il 18 dicembre 2026 il proprietario ha lasciato la scelta a chi costruisce. Con la vernice (parte 4b-2) il colore secondario delle gambe si dipinge solo sul telaio pesante, che quelle parti le ha ("Colori", nella sezione sul pesante); sul telaio di oggi, con una gamba scelta, la stazione tiene spento "Secondary" (design M4, §9 domanda 6 e §21.3).
 
 **Stati visivi.** Quattro copie di ogni pezzo con le stesse scatole: 0 integro, 1 danneggiato, 2 critico, 3 rotto; il gioco ne mostra una. Cambia solo la pittura, e ogni segno nasce nello stesso punto in tutti gli stati e cresce con lo stato, così il pezzo invecchia invece di cambiare:
 - 0: vernice consumata ai bordi, scheggiature piccole, colature sotto i rivetti (come nelle tavole approvate);
@@ -104,6 +104,38 @@ Usati quando un pezzo non è verniciato. Primario `0x8A6F52` (bronzo invecchiato
 
 Valgono anche per il telaio pesante, che monta gli stessi pezzi (risposta del proprietario del 18 dicembre 2026: design del pesante, §3.12, domanda 3).
 
+## Le sedici tinte
+
+Dalla parte 4b-2 i pezzi si dipingono alla stazione con le tinte del gioco base (design M4, §21.3). Non le sceglie la mod: sono i sedici colori che il gioco dà alle sue tinte, uguali su 1.20.1 e 1.21.1, nell'ordine della tavolozza della stazione (dalla 1 alla 8 la prima fila, dalla 9 alla 16 la seconda).
+
+| | Tinta | Nome nel gioco | RGB |
+|---|---|---|---|
+| 1 | bianco | `white` | `F9FFFE` |
+| 2 | arancione | `orange` | `F9801D` |
+| 3 | magenta | `magenta` | `C74EBD` |
+| 4 | azzurro | `light_blue` | `3AB3DA` |
+| 5 | giallo | `yellow` | `FED83D` |
+| 6 | lime | `lime` | `80C71F` |
+| 7 | rosa | `pink` | `F38BAA` |
+| 8 | grigio | `gray` | `474F52` |
+| 9 | grigio chiaro | `light_gray` | `9D9D97` |
+| 10 | ciano | `cyan` | `169C9C` |
+| 11 | viola | `purple` | `8932B8` |
+| 12 | blu | `blue` | `3C44AA` |
+| 13 | marrone | `brown` | `835432` |
+| 14 | verde | `green` | `5E7C16` |
+| 15 | rosso | `red` | `B02E26` |
+| 16 | nero | `black` | `1D1D21` |
+
+Il gioco moltiplica il grigio delle piastre per la tinta, come fa con i colori del Rottame: sulla tuta ogni tinta è quindi più scura del suo valore, e l'usura si vede sotto la vernice.
+
+I due telai nelle sedici tinte sono in `docs/superpowers/specs/anteprime/2026-12-25-m4b2/`: `tinte-telaio-di-oggi.png` e `tinte-pesante.png`, con la tinta sul colore primario e il secondario del Rottame. Guardandoli, tre cose da sapere (design M4, §21.11):
+- il **grigio** è quasi uguale al colore secondario del Rottame;
+- il **nero** nasconde le crepe dei pezzi rovinati;
+- con il **rosso** e l'**arancione** le luci rosse della tuta di giorno si leggono male.
+
+I valori sono scritti in `core/station/DyePalette.java`, e il test in mondo `gameDyesMatchThePalette` li confronta con il gioco sulle quattro varianti. Non si cambiano più: un preset riconosce una tinta dal suo valore esatto, e con un altro valore i colori già salvati non si potrebbero più pagare.
+
 ## Telaio v2: scheletro in scala 1,4 (13 novembre 2026, sostituito dalla quarta passata)
 
 Anteprime in `anteprime/telaio-v2/`: `fronte.png` e `retro.png` (3/4), `lato.png` (lato destro), `porta.png` (davanti, con griglia a blocchi, porta 1×2 in bianco e box di collisione in piedi in giallo). Il pilota dentro il telaio non fa parte del modello: è disegnato come nel gioco. Si rifanno con `node shot.js` in `tools/art/preview/` (istruzioni in `tools/art/README.md`).
@@ -177,7 +209,7 @@ Il pilota resta a grandezza normale, sollevato di 36 pixel suoi, 2,11 blocchi (u
 
 **Ossa e cubi.** Le stesse 86 ossa del telaio di oggi, con gli stessi nomi, genitori e perni, e nessuna rotazione nelle ossa: gli arti si muovono come quelli del telaio di oggi. I cubi sono 1527, 576 senza le copie degli altri stati di usura; 116 sono ruotati, ognuno su un asse solo e attorno al proprio centro: gli smussi dell'elmo, gli spallacci, alcune piastre delle gambe, qualche trave e pistone del telaio.
 
-**Colori.** Come nel telaio di oggi ogni pezzo ha una zona primaria (`p1`) e una secondaria (`p2`), dipinte in grigio, che il gioco moltiplica per i colori del pezzo; senza vernice sono quelli del Rottame, più sopra in "Colori predefiniti del Rottame". Il telaio, gli anelli arancioni e l'ottone hanno i loro colori, e la vernice non li cambia. Le gambe hanno anche una zona secondaria, che nel telaio di oggi è vuota.
+**Colori.** Come nel telaio di oggi ogni pezzo ha una zona primaria (`p1`) e una secondaria (`p2`), dipinte in grigio, che il gioco moltiplica per i colori del pezzo; senza vernice sono quelli del Rottame, più sopra in "Colori predefiniti del Rottame". Il telaio, gli anelli arancioni e l'ottone hanno i loro colori, e la vernice non li cambia. Le gambe hanno anche una zona secondaria, che nel telaio di oggi è vuota. Dalla parte 4b-2 le due zone si dipingono alla stazione, ognuna con la sua tinta, gambe comprese (design M4, §21.3).
 
 **Accanto al telaio di oggi** il pesante sembra un po' più scuro, con i colori del Rottame e i pezzi interi: di fronte mostra più piastre del colore secondario e meno telaio chiaro. Misurato su due scatti, a pezzi nuovi: 57 di luce media su 255 contro 61, un quindicesimo in meno. Con una tinta sola sulle due zone la differenza sparisce. Con i pezzi rotti è il pesante a sembrare più chiaro, perché il suo stato rotto moltiplica la luce delle piastre per 0,46 e quello del telaio di oggi per circa 0,31.
 

@@ -39,7 +39,7 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 > - **Passo 10, "La cecità da lontano" e "Il bordo della distanza di disegno".** Dei due telai ha le luci accese solo quello armato, prima dell'effetto e dopo `/effect clear @s`; lo stesso vale per il puntino rosso che può restare un attimo al bordo della distanza di disegno.
 > - **Le domande 12 e 13 sono chiuse.** Il proprietario ha risposto il 18 dicembre 2026: il vetro della visiera si illumina insieme alle altre luci, come ora (12), e le luci sono spente senza cella o a 0 RE (13), come fanno questi jar. Non si chiedono più.
 > - **"Già verificato".** Con questi jar `m4d_shots.sh` ha undici controlli in due esecuzioni del client: i nove di prima (`giorno` guarda anche il vetro della visiera, di fronte) e, nella seconda, `spenta-giorno` e `spenta-buio`: a 0 RE la tuta indossata, vista da dietro, non ha nessuna luce, di giorno e al buio, e con la cella carica le luci ci sono. Passati sulle quattro varianti il 24 dicembre 2026.
-> - **"Riparare e verniciare"**, in "Cosa non c'è ancora", vale ormai solo per verniciare e per i preset dei colori: riparare alla stazione e con il kit c'è dalla parte 4b-1 (`m4b1-riparare.md`).
+> - **"Riparare e verniciare"**, in "Cosa non c'è ancora", non vale più: riparare alla stazione e con il kit c'è dalla parte 4b-1, verniciare e i preset dei colori dalla parte 4b-2. Si provano con `m4b-riparare-verniciare.md`.
 
 > **Con i jar della parte 4p-3 e di dopo** (quelli del branch `m4p3-arte` o di `main` dopo l'unione della parte 4p-3) i passi restano come sono. Il telaio pesante ha ora la sua grafica e le sue luci, e i fotogrammi al secondo con venti pesanti li misura il passo 18 di `m4p3-grafica-pesante.md`: se il punto B e il passo 13 di questa checklist sono ancora da fare, conviene farli nella stessa seduta.
 
@@ -59,7 +59,7 @@ Dalla parte 4d la tuta ha le **luci accese**: la cella di redstone, le spie e il
 
 ## Cosa non c'è ancora (non è un errore)
 
-- **Riparare e verniciare** (parte 4b): la riparazione, il kit da campo, la verniciatura e i preset nella stazione.
+- **Riparare e verniciare** (parte 4b): la riparazione, il kit da campo, la verniciatura e i preset nella stazione. Con i jar della parte 4b-2 e di dopo ci sono (vedi le note in testa).
 - **Le animazioni della tuta** (parte 4e).
 - **I moduli e le decalcomanie** (milestone 5).
 - **Le luci sui supporti per armature e nelle icone degli oggetti:** lì la tuta non si disegna, quindi nemmeno le sue luci.

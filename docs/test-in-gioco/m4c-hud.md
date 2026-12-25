@@ -69,7 +69,7 @@ Dalla parte 4c chi indossa la tuta vede, al posto della riga dell'energia in alt
 - **La grafica vera dell'HUD e della vignetta** (parte 4d): oggi la sagoma è fatta di rettangoli, l'avviso e l'icona della cella sono disegni provvisori e la vignetta è una texture provvisoria.
 - **I moduli** (milestone 5): nel gruppo non ci sono, e lo spazio riservato in alto a destra dello schermo, sotto le icone degli effetti, resta vuoto.
 - **I tasti G e N** (milestone 5).
-- **Le azioni della stazione di manutenzione** (parti 4a-2 e 4b): la stazione si apre e mostra il telaio come nella parte 4a-1, ma montare, smontare, riparare e verniciare non ci sono ancora.
+- **Le azioni della stazione di manutenzione** (parti 4a-2 e 4b): la stazione si apre e mostra il telaio come nella parte 4a-1, ma montare, smontare, riparare e verniciare non ci sono ancora. Con i jar delle parti dopo ci sono: montare e smontare dalla 4a-2 (`m4a-stazione.md`), riparare dalla 4b-1 e verniciare dalla 4b-2 (`m4b-riparare-verniciare.md`).
 
 ## Già verificato nella sessione cloud (26 novembre 2026)
 
