@@ -5,7 +5,8 @@
 # del pesante (design exoframe pesante §6.1): il segnaposto del torso del pesante, che rende il giocatore alto 4,95 sui
 # due lati, da fermo e in movimento (design exoframe pesante §6.2); il secondo renderer GeckoLib, con il suo modello e
 # il suo strato delle luci; il secondo tipo di entita', heavy_exoframe,
-# creato dal record del pesante all'uscita con V; il pilota nell'abitacolo; il braccio del pesante in prima persona, a
+# creato dal record del pesante all'uscita con V; il pilota nell'abitacolo, in piedi e accovacciato (design exoframe
+# pesante §3.2, §14.13); il braccio del pesante in prima persona, a
 # K 1,3 senza spostamento, e la mappa nelle sue mani (design exoframe pesante §3.5, §10.4); la portata del pesante, 5,75
 # sui blocchi e 4,5 sulle entita', con gli scarti della mira su 1.20.1-fabric (design exoframe pesante §3.4, §10.2); la
 # visuale, che la lentezza del pesante non stringe (design exoframe pesante §12.7); la telecamera in terza persona, che
@@ -59,8 +60,12 @@
 #                 lo stesso tp allineano il corpo alla testa. "debug wear heavy bare", F1 nasconde l'interfaccia e
 #                 F5 due volte porta la telecamera di fronte: finestra, il pilota dalla finestra del telaio nudo; lo
 #                 stesso con il pilota invisibile ("effect give ... invisibility 30 0 true", particelle nascoste,
-#                 come in m3d_shots.sh), finestra-invisibile; tolto l'effetto, "debug wear heavy scrap": torso, e lo
-#                 stesso con il pilota invisibile, torso-invisibile; F5 e F1 riportano la prima persona e
+#                 come in m3d_shots.sh), finestra-invisibile; tolto l'effetto, gli stessi due da accovacciato
+#                 (design exoframe pesante §14.13; "@tieni shift 4 <nome> 3": Maiusc tenuto 4 s, lo scatto dopo 3),
+#                 china-fronte e china-fronte-invisibile; tolto l'effetto, "debug wear heavy scrap": torso, e lo
+#                 stesso con il pilota invisibile, torso-invisibile; tolto l'effetto, di nuovo il telaio nudo, con
+#                 l'inclinazione 30, e F5 due volte, che passa per la prima persona e porta la telecamera da dietro: da
+#                 accovacciato, china-retro e china-retro-invisibile; F5 due volte e F1 riportano la prima persona e
 #                 l'interfaccia; "debug wear off"
 #   8. braccio    (design exoframe pesante §6.1, §10.4) in F, rivolto a sud con l'inclinazione 15, in prima persona con
 #                 l'interfaccia visibile, come in m3d_shots.sh: senza tuta il braccio del gioco, base-prima, e lo
@@ -77,7 +82,15 @@
 #                 passo avanti e lo stesso tp allineano il corpo alla testa; F1 nasconde l'interfaccia e F5 porta la
 #                 telecamera da dietro: pugno-retro; F5 di fronte, con l'inclinazione -35: pugno-fronte; F5 due volte
 #                 la riporta da dietro, un passo avanti e lo stesso tp riallineano il corpo, e un tp con l'imbardata 270
-#                 gira la testa di 90 gradi, con il corpo indietro di 50: pugno-tre-quarti; F5 due volte e F1 riportano
+#                 gira la testa di 90 gradi, con il corpo indietro di 50: pugno-tre-quarti; F5 di fronte, il corpo
+#                 riallineato, e con l'inclinazione -20 la testa girata di 90 gradi da una parte e poi dall'altra, che
+#                 porta davanti un pugno per volta: pugno-spada (l'imbardata 270) e pugno-piccone (la 90); dalla vista
+#                 di pugno-piccone, di fronte e dal lato del piccone, con Maiusc tenuto: china-pugno, il pesante
+#                 accovacciato (design exoframe pesante §14.13), e, con "debug wear scrap", china-oggi, il telaio di
+#                 oggi accovacciato (design exoframe pesante §14.10). Da dietro spada e piccone del telaio di oggi non
+#                 si vedrebbero, nemmeno in piedi: li coprono gli avambracci e il busto. E dalla vista di pugno-fronte
+#                 non si noterebbe un oggetto che nel pesante accovacciato segue il pilota invece del pugno: si sposta
+#                 quasi lungo la linea di vista. F5 e F1 riportano
 #                 la prima persona e l'interfaccia; le mani vuote, "debug wear off"
 #  11. fine       tp in 0,5 -60 -5,5 rivolto a sud: i tre scatti di client_shot.sh partono dalla prima persona, con
 #                 l'interfaccia visibile, all'aperto, di giorno
@@ -212,6 +225,16 @@
 #                 48 il pilota li toccherebbe, design exoframe pesante §3.1) o da una finestra che il torso non chiude
 #                 (che da sola, con il pilota nascosto, la prova HeavyGeometryTest). La riga dice anche la
 #                 differenza nello scatto intero, che con le braccia fa migliaia di pixel: il riquadro le esclude
+#   accovacciato  (design exoframe pesante §14.13) il pilota del telaio nudo con Maiusc tenuto, in due viste, misurate
+#                 in TORSO_RECT come torso. Accovacciandosi la tuta, disegnata tre volte piu' grande, scende tre volte
+#                 tanto, e il pilota deve scendere e arretrare con lei. Da dietro, differenza china-retro
+#                 china-retro-invisibile: al piu' TORSO_MAX pixel. Rifiuta la testa del pilota che esce dal collo della
+#                 tuta (288 pixel con il pilota lasciato dov'era). Di fronte, differenza china-fronte
+#                 china-fronte-invisibile: ogni lato del riquadro del pilota nella finestra entro ROW_TOL pixel da
+#                 CROUCH_RECT. Rifiuta anche un pilota che arretra dalla parte sbagliata, davanti al busto
+#                 (65x80+448+274), e uno che non si disegna (nessun pixel), che da dietro non si vedono. Un pilota che
+#                 scende e non arretra puo' passare: e' largo da 54 a 66 pixel, secondo la skin e l'oscillazione delle
+#                 braccia, e a 54 sta ancora entro ROW_TOL [calcolo]; lo ferma PilotPoseTest
 # I controlli del braccio in prima persona, con i nomi di m3d_shots.sh e gli aiuti di measure_lib.sh che le due sequenze
 # condividono (design M3 §13 e design exoframe pesante §10.4), sugli scatti dei passi 8 e 9 e dell'esecuzione B; il
 # braccio in prima persona non oscilla da fermo, quindi due scatti si confrontano anche dove c'e' il braccio:
@@ -302,12 +325,14 @@
 # Da guardare, non misurati: vuoto e piazzato-* (il pesante con i suoi pezzi, il telaio di oggi piu' basso, nello
 # stesso posto), indossato-* (le due tute dipinte, da dietro, i piedi dentro lo scatto), cella-* (la cella rossa al
 # centro della schiena, sopra il mirino, accesa al buio), finestra (il busto e la testa del pilota nella finestra),
-# torso (il torso chiuso, nessun pezzo del pilota fuori), braccio-pesante (il pugno intero in basso a destra, accanto
+# torso (il torso chiuso, nessun pezzo del pilota fuori), china-fronte e china-retro (la tuta china, il pilota nella
+# finestra e nessuna testa sopra il collo), braccio-pesante (il pugno intero in basso a destra, accanto
 # alla barra), mappa (le due braccia ai lati della mappa), pugno-* (la spada e il piccone nei pugni, da dietro, di
-# fronte e di tre quarti) e mancino/braccio-mancino (lo specchio di braccio-pesante). Le regole degli scatti misurati
+# fronte e di tre quarti), china-pugno e china-oggi (spada e piccone nei pugni come in piedi, nel pesante e nel telaio
+# di oggi accovacciati) e mancino/braccio-mancino (lo specchio di braccio-pesante). Le regole degli scatti misurati
 # (tools/client/README.md): il primo almeno 12 s dopo il primo passo; nessun "gamemode"; 3 s dopo che cambia
 # l'oggetto in mano, e nessun oggetto che sblocca ricette prima di uno scatto misurato (la mappa non ne sblocca; spada
-# e piccone, dati dopo l'ultimo scatto misurato, solo negli scatti del pugno); le viste da osservatore e in terza
+# e piccone, dati dopo l'ultimo scatto misurato, solo in quelli del passo 10); le viste da osservatore e in terza
 # persona con l'interfaccia nascosta (F1), che toglie anche chat e avvisi, tranne le due della cella; le viste del
 # braccio in prima persona con l'interfaccia visibile, perche' con F1 il gioco non disegna la mano. Nella
 # scatola buia l'interfaccia resta visibile perche' lo scatto abbia piu' colori: client_shot.sh ne vuole almeno 64, o
@@ -325,9 +350,11 @@
 # guarda visuale, da spettatore); la telecamera del pesante fra pareti e soffitti, che il gioco accorcia con i suoi
 # raggi, quella di chi guarda un altro giocatore e quella di un giocatore ingrandito o rimpicciolito (il conto e'
 # provato in SuitCameraTest); l'evento di NeoForge e un'altra mod che cambiano la stessa distanza (docs/compat.md); le
-# ombre, spente nelle esecuzioni A e B; il pilota accovacciato, camminando, da dietro e con il solo elmo o le
-# sole braccia (la regola del pesante e' provata in PilotPoseTest); l'oggetto nel pugno, che si guarda negli scatti a
-# beccheggio 35 e non si misura: le braccia oscillano da ferme, e una posa ferma vorrebbe un mixin solo per una prova
+# ombre, spente nelle esecuzioni A e B; il pilota in piedi da dietro, camminando, e con il solo elmo o le
+# sole braccia (la regola del pesante e' provata in PilotPoseTest); il pilota accovacciato che guarda in su, con la
+# testa che oltre i 30 gradi esce dalla schiena della tuta senza torso, accettato (design exoframe pesante §14.13);
+# l'oggetto nel pugno, che si guarda negli scatti del passo 10 e non si misura: le braccia oscillano da ferme, e una
+# posa ferma vorrebbe un mixin solo per una prova
 # (design exoframe pesante §10.3). E' una deviazione da design exoframe pesante §6.1, che mette l'oggetto nel pugno fra
 # i controlli: l'impugnatura nella mano del pesante la provano i JUnit di PilotPoseTest. La testa della tuta del
 # pesante, ferma a 20 gradi in giu', la sequenza la vede solo all'inclinazione 36, in indossato (vedi sopra); a 60
@@ -337,8 +364,9 @@
 # altre grandezze dell'interfaccia; la morte, il rientro, la raccolta e un mondo riaperto con un pesante; il nuoto (la
 # posa a carponi la vede solo la C, per la mira); un secondo giocatore.
 #
-# Dura circa otto minuti a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh (misurati 466-507 s sulle
-# quattro varianti: 195-219 s la A, 89-99 s la B, 149-164 s la C, il resto i controlli).
+# Dura otto o nove minuti a cache calde, quasi tutti delle tre esecuzioni di client_shot.sh (misurati 498 s su
+# 1.21.1-neoforge: 244 s la A, 85 s la B, 152 s la C, il resto i controlli; prima degli scatti accovacciati,
+# di pugno-spada e di pugno-piccone, 466-507 s sulle quattro varianti: 195-219, 89-99 e 149-164 s).
 # La prima esecuzione di una variante dopo un riavvio della macchina, che compila la variante, dura di piu';
 # misurate quando le gallerie stavano nella A: 489, 109 e 136 s su 1.21.1-neoforge (764 s, la prima in assoluto, con i
 # demoni di Gradle freddi), 277, 118 e 150 s su 1.20.1-forge (576 s), 250, 93 e 128 s su 1.20.1-fabric (497 s) e 246,
@@ -348,7 +376,7 @@
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti valutati anche dopo
 # un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre esecuzioni sono uscite con
 # 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se un'esecuzione fallisce, quelle
-# dopo non partono; i controlli sugli scatti girano solo se ci sono tutti e venticinque gli scatti, ventuno della A e
+# dopo non partono; i controlli sugli scatti girano solo se ci sono tutti e trentatre' gli scatti, ventinove della A e
 # quattro della B, e quelli della C solo se percorso/client.log e percorso/server.log ci sono e non sono vuoti. Con
 # M4P1_SOLO_CONTROLLI=1 lo script salta le tre esecuzioni e rifa' i controlli sugli scatti e sui log che le cartelle
 # hanno gia' (per fissare soglie e riquadri senza riavviare il client): un log-check.txt non vuoto nella cartella, in
@@ -428,6 +456,10 @@ PILOT_MIN=1220
 # cioe' 66x377+447+0 (misurati 0 pixel; nello scatto intero, tutti nelle braccia, che oscillano, 4659: il conto cambia
 # da un'esecuzione all'altra).
 TORSO_MAX=8
+# Il pilota del pesante nudo accovacciato, di fronte, dalla finestra: il riquadro di "differenza china-fronte
+# china-fronte-invisibile" in TORSO_RECT (misurato 50x47+455+306, 1499 pixel, lo stesso riquadro calcolato in
+# design exoframe pesante §14.13). Da dietro la soglia e' TORSO_MAX (misurati 0 pixel).
+CROUCH_RECT=50x47+455+306
 # Il braccio del gioco senza tuta, base-prima contro base-senza (e lo stesso nel mancino): almeno tanti pixel, la meta'
 # arrotondata per difetto alla decina di quelli misurati su 1.21.1-neoforge (18075, nel riquadro 161x149+677+391; nel
 # mancino 18075 in 161x149+122+391, come in m3d_shots.sh). Se sono meno, o fuori dal quarto della mano, e' sbagliato lo
@@ -527,12 +559,16 @@ steps_a=(
     "$F1" "tp $u 0.5 -60 35.5 180 -15" "@attendi 8" "@scatto cella-giorno"
     "fill -6 -61 24 6 -54 37 minecraft:stone hollow" "@attendi 8" "@scatto cella-buio"
     "fill -6 -60 24 6 -54 37 minecraft:air" "@attendi 2"
-    # 7. il pilota, di fronte, con l'interfaccia nascosta: dalla finestra del pesante nudo, poi con il torso, ogni volta
-    # anche invisibile (design exoframe pesante §3.2, §10.3)
+    # 7. il pilota, di fronte, con l'interfaccia nascosta: dalla finestra del pesante nudo, in piedi e accovacciato, poi
+    # con il torso; e da dietro il pesante nudo accovacciato; ogni volta anche invisibile (design exoframe pesante §3.2,
+    # §10.3, §14.13)
     "tp $u 0.5 -60 -20.5 180 15" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 15" "$W heavy bare" "@attendi 3"
     "$F1" "$F5" "$F5" "@attendi 3" "@scatto finestra" "$INV" "@attendi 1" "@scatto finestra-invisibile" "$VIS"
+    "@tieni shift 4 china-fronte 3" "$INV" "@attendi 1" "@tieni shift 4 china-fronte-invisibile 3" "$VIS"
     "$W heavy scrap" "@attendi 3" "@scatto torso" "$INV" "@attendi 1" "@scatto torso-invisibile" "$VIS"
-    "$F5" "$F1" "$W off"
+    "$W heavy bare" "tp $u 0.5 -60 -20.5 180 30" "@attendi 3" "$F5" "$F5" "@attendi 3"
+    "@tieni shift 4 china-retro 3" "$INV" "@attendi 1" "@tieni shift 4 china-retro-invisibile 3" "$VIS"
+    "$F5" "$F5" "$F1" "$W off"
     # 8. il braccio in prima persona, con l'interfaccia visibile (il passo 7 l'ha rimostrata): senza tuta, poi il
     # pesante dipinto e il pesante nudo, ogni volta anche da invisibile (design exoframe pesante §6.1, §10.4)
     "tp $u 0.5 -60 0.5 0 15" "@attendi 3" "@scatto base-prima" "$INV" "@attendi 1" "@scatto base-senza" "$VIS"
@@ -544,22 +580,29 @@ steps_a=(
     "tp $u 0.5 -60 0.5 0 50" "@attendi 3" "@scatto mappa" "item replace entity $u weapon.mainhand with minecraft:air"
     "tp $u 0.5 -60 0.5 0 15" "@attendi 1"
     # 10. il pugno, in terza persona con l'interfaccia nascosta (design exoframe pesante §10.4): da dietro e di fronte,
-    # poi di tre quarti, con la testa girata di 90 gradi e il corpo indietro di 50
+    # poi di tre quarti, con la testa girata di 90 gradi e il corpo indietro di 50: da dietro, di fronte dal lato della
+    # spada e di fronte da quello del piccone, li' anche da accovacciato, con il pesante e con il telaio di oggi (design
+    # exoframe pesante §14.13, §14.10)
     "item replace entity $u weapon.mainhand with minecraft:iron_sword"
     "item replace entity $u weapon.offhand with minecraft:iron_pickaxe"
     "tp $u 0.5 -60 -20.5 180 35" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 35" "@attendi 3"
     "$F1" "$F5" "@attendi 3" "@scatto pugno-retro"
     "$F5" "tp $u 0.5 -60 -20.5 180 -35" "@attendi 3" "@scatto pugno-fronte"
     "$F5" "$F5" "tp $u 0.5 -60 -20.5 180 35" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 35"
-    "tp $u 0.5 -60 -20.5 270 35" "@attendi 3" "@scatto pugno-tre-quarti" "$F5" "$F5" "$F1"
+    "tp $u 0.5 -60 -20.5 270 35" "@attendi 3" "@scatto pugno-tre-quarti"
+    "$F5" "tp $u 0.5 -60 -20.5 180 0" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 0"
+    "tp $u 0.5 -60 -20.5 270 -20" "@attendi 3" "@scatto pugno-spada"
+    "tp $u 0.5 -60 -20.5 90 -20" "@attendi 3" "@scatto pugno-piccone" "@tieni shift 4 china-pugno 3"
+    "$W scrap" "@attendi 3" "@tieni shift 4 china-oggi 3" "$F5" "$F1"
     "item replace entity $u weapon.mainhand with minecraft:air"
     "item replace entity $u weapon.offhand with minecraft:air" "$W off"
     # 11. fine: in prima persona, con l'interfaccia visibile, all'aperto, per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15" "@attendi 4"
 )
 shots_a=(vuoto piazzato-pesante piazzato-oggi indossato-pesante indossato-oggi cella-giorno cella-buio finestra
-    finestra-invisibile torso torso-invisibile base-prima base-senza braccio-pesante tuta-senza braccio-nudo nudo-senza
-    mappa pugno-retro pugno-fronte pugno-tre-quarti)
+    finestra-invisibile china-fronte china-fronte-invisibile torso torso-invisibile china-retro china-retro-invisibile
+    base-prima base-senza braccio-pesante tuta-senza braccio-nudo nudo-senza mappa pugno-retro pugno-fronte
+    pugno-tre-quarti pugno-spada pugno-piccone china-pugno china-oggi)
 # L'esecuzione B, mancina: il braccio del gioco e quello del pesante dipinto, ogni volta anche da invisibile.
 steps_b=(
     "@attendi $FIRST_WAIT" "tp $u 0.5 -60 0.5 0 15" "@scatto base-mancino" "$INV" "@attendi 1" "@scatto base-senza"
@@ -825,6 +868,27 @@ checks() {
     want="al piu' $TORSO_MAX pixel diversi in TORSO_RECT ${torso_rect:-(da WINDOW_RECT, vuoto)}"
     judge torso "$rest" 0 "$WINDOW_RECT" "$got" "$want" "${BL}x${BA}+${BX}+${BY} nello scatto intero"
 
+    # accovacciato: il pilota del pesante nudo con Maiusc tenuto, in TORSO_RECT come per torso: da dietro non si vede,
+    # di fronte si vede dalla finestra, nel suo riquadro
+    same=$(take_measure differenza "$out/china-retro.png" "$out/china-retro-invisibile.png" \
+        ${torso_rect:+"$torso_rect"})
+    pilot=$(take_measure differenza "$out/china-fronte.png" "$out/china-fronte-invisibile.png" \
+        ${torso_rect:+"$torso_rect"})
+    box "$pilot"
+    rest=1
+    n=$(val "$same" pixel)
+    [ "$n" -ge 0 ] && [ "$n" -le "$TORSO_MAX" ] && rest=0
+    rect=1
+    if [ -n "$CROUCH_RECT" ]; then
+        rect_of "$CROUCH_RECT"
+        [ "$BL" -gt 0 ] && near "$ROW_TOL" $((BX - RX)) $((BY - RY)) $((BX + BL - RX - RL)) $((BY + BA - RY - RA)) \
+            && rect=0
+    fi
+    got="china-retro $same; china-fronte $pilot"
+    want="in TORSO_RECT ${torso_rect:-(da WINDOW_RECT, vuoto)}: da dietro al piu' $TORSO_MAX pixel diversi; di fronte"
+    want+=" ogni lato del riquadro entro $ROW_TOL pixel da CROUCH_RECT ${CROUCH_RECT:-(vuoto)}"
+    judge accovacciato "$rest" "$rect" "$CROUCH_RECT" "$got" "$want" "${BL}x${BA}+${BX}+${BY}"
+
     # controllo: il braccio del gioco senza tuta; se fallisce e' sbagliato lo strumento, non la mod
     m1=$(take_measure sagoma "$out/base-prima.png" "$out/base-senza.png")
     good=1
@@ -967,8 +1031,8 @@ course_checks() {
 
 want_shots "$out" "" "${shots_a[@]}"
 want_shots "$out/mancino" mancino/ "${shots_b[@]}"
-# Diciotto: i tredici di checks e i cinque di course_checks, sui log della C.
-run_checks checks 18
+# Diciannove: i quattordici di checks e i cinque di course_checks, sui log della C.
+run_checks checks 19
 if [ -s "$percorso/client.log" ] && [ -s "$percorso/server.log" ]; then
     course_checks
 elif [ "${#problems[@]}" -eq 0 ]; then
