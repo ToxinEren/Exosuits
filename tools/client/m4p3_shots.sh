@@ -24,13 +24,15 @@
 #   1. attesa      "@attendi 12": la riga in chat del "gamemode creative" di client_shot.sh e l'avviso "Chat messages
 #                  can't be verified" spariscono prima del primo scatto misurato (tools/client/README.md, regole degli
 #                  scatti misurati). Poi F1 toglie l'interfaccia: la mano coprirebbe le gambe di una tuta
-#   2. vuote       i pilastri davanti e dietro, e le due viste senza tute, vuota-fronte e vuota-retro: lo sfondo su cui
-#                  il riferimento disegna la fila
+#   2. vuote       i pilastri davanti e dietro, e le due viste senza tute, vuota-retro e poi vuota-fronte: lo sfondo su
+#                  cui il riferimento disegna la fila. In quest'ordine, perche' sulla 1.20.1 l'ultima riga di chunk
+#                  dell'orizzonte si vede solo se quella dopo era gia' caricata quando chi guarda arriva, e la carica
+#                  chi passa prima dal pilastro dietro, un chunk piu' a sud
 #   3. la fila     A e C il giocatore li indossa ("exoframe debug wear heavy", che mette sempre una cella carica; a C la
 #                  svuota "exoframe debug energy 0", che vale solo sul telaio addosso) e ne esce tenendo V: restano
 #                  piazzati li'. B e D li piazza "exoframe debug place heavy", B con la cella carica e D senza. Poi un
 #                  "execute if entity" per ciascuno: "debug place" senza posto risponde con un errore e conta come
-#                  riuscito. Che C sia spento lo dicono i controlli: acceso, farebbe cadere retro e luci-retro
+#                  riuscito. Che C sia spento lo dicono i controlli: acceso, li farebbe cadere tutti tranne occhi
 #   4. giorno      fila-fronte e fila-retro
 #   5. occhi       il terzo pilastro e occhi-giorno; F1 rimette l'interfaccia, e una scatola di pietra, con luce 0
 #                  dentro, chiude la fila e i pilastri ("fill ... outline": "hollow" svuoterebbe anche l'interno, e chi
@@ -65,8 +67,8 @@
 # muove, il suo pilota e il braccio in prima persona (m4p1_shots.sh); l'anteprima e l'icona (m4p2_shots.sh); il jar di
 # produzione (il client gira nell'ambiente di sviluppo); un secondo giocatore.
 #
-# Dura circa due minuti e mezzo a cache calde (misurati 145 s su 1.21.1-neoforge: 139 s l'esecuzione di
-# client_shot.sh, 6 s i controlli).
+# Dura circa due minuti e mezzo a cache calde (misurati 144 s su 1.21.1-neoforge e 149 s su 1.20.1-forge: 137 e 142 s
+# l'esecuzione di client_shot.sh, il resto i controlli).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, cinque controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
@@ -119,10 +121,11 @@ EYES="-1.5 -57 26.5 0 0"
 # I pixel sbagliati ammessi in una vista della fila (design exoframe pesante §14.9). Sono arrotondamenti: la scheda
 # mette i vertici su una griglia di 1/256 di pixel e la distanza in 24 bit, e un pixel con il centro su uno spigolo puo'
 # prendere il colore della faccia accanto, del texel appena fuori dalla toppa o di cio' che sta dietro. Su
-# 1.21.1-neoforge sono 15 davanti e 23 dietro, sparsi sugli spigoli delle quattro tute e mai uno accanto all'altro; un
-# solo cubo del telaio girato dalla parte sbagliata ne da' almeno 143. Un gruppo, o un pixel dentro una faccia, e' un
-# difetto.
-REF_MAX=35
+# 1.21.1-neoforge sono 15 davanti e 23 dietro, su 1.20.1-forge 16 e 24, sparsi sugli spigoli delle quattro tute e mai
+# uno accanto all'altro; calcolati, con gli arrotondamenti che cadono in altro modo, al piu' 30. Oltre 30 non si va: gli
+# occhi di C accesi, di giorno, ne danno 35 su 1.21.1-neoforge, e fronte li deve vedere. Un solo cubo del telaio girato
+# dalla parte sbagliata ne da' almeno 143. Un gruppo, o un pixel dentro una faccia, e' un difetto.
+REF_MAX=30
 # I pixel della fila nel riferimento, almeno: la meta', arrotondata per difetto alla decina, dei 99980 davanti e dei
 # 96592 dietro.
 REF_FRONT_MIN=49990
@@ -151,9 +154,9 @@ placed() {
 steps=(
     # 1. attesa, e via l'interfaccia
     "@attendi $FIRST_WAIT" "$TOGGLE_UI"
-    # 2. i pilastri di chi guarda, e le due viste senza tute
+    # 2. i pilastri di chi guarda, e le due viste senza tute, prima da dietro
     "fill 0 -60 22 0 -58 22 minecraft:stone" "fill 0 -60 38 0 -58 38 minecraft:stone"
-    "tp $u $FRONT" "@attendi 3" "@scatto vuota-fronte" "tp $u $BACK" "@attendi 3" "@scatto vuota-retro"
+    "tp $u $BACK" "@attendi 3" "@scatto vuota-retro" "tp $u $FRONT" "@attendi 3" "@scatto vuota-fronte"
     # 3. la fila
     "$(stand "$A")" "$WEAR bare" "${LEAVE[@]}"
     "$(stand "$B")" "$PLACE scrap"
@@ -171,7 +174,7 @@ steps=(
     # 7. fine, all'aperto per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15" "fill -9 -60 20 10 -54 40 minecraft:air" "@attendi 4"
 )
-shots=(vuota-fronte vuota-retro fila-fronte fila-retro occhi-giorno occhi-buio buio-fronte buio-retro)
+shots=(vuota-retro vuota-fronte fila-fronte fila-retro occhi-giorno occhi-buio buio-fronte buio-retro)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 if [ "$SOLO" != 1 ]; then
