@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (25/12, 02:55 UTC)
+## Dove siamo (25/12, 03:30 UTC)
 
 **La 4p-3 "L'arte del pesante" è in corso**, sul ramo `m4p3-arte`: la memoria sta su questo ramo. L'ultima richiesta del proprietario è del 24/12, 16:17 UTC: "Procedi e lavora fino al 70% di uso". Si va avanti, senza aspettare, fino a circa 0,70 del contatore dei sette giorni.
 
@@ -20,10 +20,10 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Il ramo**: `m4p3-arte`, nato da `main` il 24/12 alle 20:40 UTC. Chi implementa lavora in un clone suo del blocco appunti (`<scratchpad>/m4p3/<nome>`, ramo `m4p3-<nome>`), chi coordina porta qui i commit con un cherry-pick firmato. Cloni ancora in uso: `carte` (task 13, da riprendere), `corregge-resto` (correzioni, seconda metà), `lettura-terza` (fermo a `54165cd`, per chi rilegge), `finali-clone` (le corse finali). Gli altri sono chiusi.
 - **Task chiusi con revisione pulita**: dall'1 all'11 e il 14 (i commit e i numeri stanno nel registro). Oggi sul ramo: 516 JUnit e 318 test in mondo per variante; `m4p1_shots.sh` 19 controlli, `m4p2_shots.sh` 6, `m4p3_shots.sh` 5.
 - **In corso**, in quest'ordine:
-  1. **Task 12, le corse finali**: quattro sequenze su quattro varianti, dal clone `finali-clone` (`641537b`), in `<scratchpad>/m4p3/corse/finali/` (`diario.txt`, `esiti.txt`): 1.21.1-fabric, 1.20.1-fabric, poi 1.20.1-forge e 1.21.1-neoforge; poi i server dedicati e gli scatti di riferimento. 1.21.1-fabric è tutta verde.
+  1. **Task 12, le corse finali**: quattro sequenze su quattro varianti, dal clone `finali-clone` (`641537b`), in `<scratchpad>/m4p3/corse/finali/` (`diario.txt`, `esiti.txt`): 1.21.1-fabric, 1.20.1-fabric, poi 1.20.1-forge e 1.21.1-neoforge; poi i server dedicati e gli scatti di riferimento. Le due Fabric sono tutte verdi, 1.20.1-forge quasi; 1.21.1-neoforge parte da sola (comando in background). I numeri finali li mette nei documenti `modelli/numeri-finali.py <checkout> scrivi`, dopo aver riempito `NEO` con quelli di 1.21.1-neoforge e dopo che la seconda metà delle correzioni è sul ramo.
   2. **Ultima revisione della parte: finita**, salvo i documenti. Sei lenti con i secondi lettori (gioco, generatore, vista, misure, portata, requisiti): nessun difetto nel gioco né nella grafica. I giudizi: `onda/esiti-prima-meta.md` e `onda/esiti-seconda-meta.md`.
   3. **Seconda metà dell'ondata di correzioni**, al lavoro: elenco completo `final-fix-brief-resto.md` (17 voci), clone `corregge-resto`; poi una ri-revisione (`fai-rerevisione-finale.sh resto …`). I jar non devono cambiare di un byte rispetto a prima.
-  4. **Task 13, giro di correzioni 1**, al lavoro: `task-13-ripresa.md` (il comando del passo 20, le frasi trovate dalle ultime lenti, §14.6 e §15 del design), clone `carte`, ramo `m4p3-carte-b`. I numeri delle corse finali entrano dopo, con un passaggio a parte e la tabella "Da ricontrollare" di `task-13-report.md` (ruling E22).
+  4. **Task 13, giro di correzioni 1**: consegnato e sul ramo (`5631a73`, `9349668`, `2278241`), in ri-revisione (`task-13-rerevisione-1.md`). I numeri delle corse finali entrano con lo script del punto 1 (ruling E22).
   5. **La rilettura dei documenti** (`onda/finale-documenti.js`): la lente `mancante` è partita alle 02:53 (`wf_d37f49af-95a`, clone fermo `lettura-terza`); `checklist`, `intorno` e `design` aspettano i numeri finali. Poi la verifica finale, `main`, l'archivio, il messaggio (`messaggio-finale-bozza.md`: tutti i ruling e tutti i minori).
 
 **La 4p-2 "Fabbricarlo, e la stazione" è finita e sta su `main`** (`465d185`, 24/12, 20:39 UTC; CI verde alle 20:45, corsa 51663288651, con i jar).
@@ -44,7 +44,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li ha chiusi la 4p-2, salvo quelli per la 4p-3 e per le parti dopo, che stanno in design del pesante §13. I tre metodi di `PilotPose` senza chiamanti li toglie il Task 10 della 4p-3.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b1-riparare.md`, `m4p1-pesante-dentro-e-fuori.md` e `m4p2-pesante-banco-e-stazione.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04 e 0,53 alle 02:38 del 25/12 (circa 0,05 all'ora con cinque agenti; restano circa 0,13-0,15 di lavoro per chiudere la 4p-3); il prossimo azzeramento il 31/12 alle 16:00 UTC.
+- **Limite**: tetto 0,70 ("Procedi e lavora fino al 70% di uso", 24/12, 16:17 UTC, `regole.md`; prima era 0,95); azzerato il 24/12 alle 16:00 UTC, 0 alle 16:01 (sonda piccola, senza la finestra di cinque ore), 0,26 alle 20:03, 0,32 alle 20:56, 0,35 alle 21:48, 0,37 alle 22:32, 0,41 alle 23:40, 0,44 alle 00:06, 0,45 alle 00:31, 0,47 alle 01:10, 0,50 alle 02:04, 0,53 alle 02:38 e 0,55 alle 03:23 del 25/12 (circa 0,03-0,05 all'ora; restano circa 0,10-0,13 di lavoro per chiudere la 4p-3); il prossimo azzeramento il 31/12 alle 16:00 UTC.
 
 ## I file
 
