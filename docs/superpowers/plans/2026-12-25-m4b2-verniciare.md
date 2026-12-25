@@ -176,7 +176,7 @@ Il piano, passo per passo: gli slot da guardare (il pezzo scelto; con "All" i mo
 ### Task 3: Il conto delle tinte e i dati della vernice nella vista
 
 **Files:**
-- Create: `station/DyeStacks.java`, `station/StationPaint.java` (per ora solo `info`), `gametest/PaintGameTests.java`
+- Create: `station/DyeStacks.java` (per ora `dyeOf` e `count`), `station/StationPaint.java` (per ora solo `info`), `gametest/PaintGameTests.java`
 - Modify: `core/station/StationView.java` (con il Javadoc :36-40), `station/StationViewCodec.java` (con il Javadoc :18-24: il numero nuovo e il formato in coda), `station/StationMenu.java` (`viewFor`, una riga), `frame/Payment.java`, `compat/GameTests.java` e `compat/impl/GameTestsImpl.java` (il colore del gioco di una tinta), `RedstoneExoframes.java`, `gametest/GameTestKit.java`, `gametest/StationMenuGameTests.java`; `test/core/station/StationViewTest.java`, `test/station/StationViewCodecTest.java`; `docs/compat.md:276-280` (la vista e i suoi byte), :83-90 (i metodi di `GameTests`)
 
 **Interfaces:**
@@ -192,7 +192,7 @@ Il piano, passo per passo: gli slot da guardare (il pezzo scelto; con "All" i mo
 ### Task 4: Dipingere sul server
 
 **Files:**
-- Modify: `station/StationPaint.java` (`paint` e il metodo comune `carryOut(menu, player, frame, plan)`), `station/StationActions.java` (quattro casi; `handled` tiene fuori solo i preset; Javadoc :42, :57, :71-72), `core/station/StationAction.java` (Javadoc :34-35), `frame/FrameSounds.java` (`PAINT`, `DYE_USE`, `PLAYERS`, e la tabella del Javadoc), `station/StationTexts.java` e `lang/en_us.json` (`message…station.missing` diventa "You need: %s × %s"), `gametest/PaintGameTests.java`, `docs/compat.md:276-280`
+- Modify: `station/StationPaint.java` (`paint` e il metodo comune `carryOut(menu, player, frame, plan)`), `station/DyeStacks.java` (`take`, `nameArg`), `station/StationActions.java` (quattro casi; `handled` tiene fuori solo i preset; Javadoc :42, :57, :71-72), `core/station/StationAction.java` (Javadoc :34-35), `frame/FrameSounds.java` (`PAINT`, `DYE_USE`, `PLAYERS`, e la tabella del Javadoc), `station/StationTexts.java` e `lang/en_us.json` (`message…station.missing` diventa "You need: %s × %s"), `gametest/PaintGameTests.java`, `docs/compat.md:276-280`
 
 **Interfaces:**
 - Consumes: `PaintPlan`, `DyeStacks`, `Payment`, `Colors.over`, `FrameState.appearance` e `setAppearance`, `FramePlacement.refreshView`.
@@ -214,7 +214,7 @@ Nessun disegno: ciò che la schermata deve sapere, provato senza il gioco.
 
 **Interfaces:**
 - Consumes: Task 2 e 3; `RepairRule`, `StationLayout.repairPlan` e `repairAllPlan`.
-- Produces: `StationTarget` e `StationPaintRules` con le firme di sopra. `StationTarget.at` comprende i widget di oggi, nell'ordine di `StationScreen.widgetAt`; le righe dei preset (`APPLY`, `SAVE`) le aggiunge il Task 9, con `costLines`, `button` e `tooltip` di quei due.
+- Produces: `StationTarget` (senza `APPLY` e `SAVE`) e `StationPaintRules` con le firme di sopra. `StationTarget.at` comprende i widget di oggi, nell'ordine di `StationScreen.widgetAt`; le righe dei preset (`APPLY`, `SAVE`) le aggiunge il Task 9, con `costLines`, `button` e `tooltip` di quei due.
 
 Le righe del costo, nell'ordine: piano senza cambi, `no_change`; nessuna voce di costo, `no_cost` ("Free"); in creativa, `free`; altrimenti `cost_have` con il totale e il conto, in rosso se il conto è minore. `repairCost`: vuoto se la scelta non ha nulla da riparare; in creativa `free`; altrimenti `cost_have` con le unità del piano, almeno 1, in rosso a conto 0. Con la cella, uno slot vuoto o "All" senza pezzi una tinta e il predefinito non hanno righe, nemmeno in creativa; un preset sì, perché non guarda la scelta (Task 9).
 
