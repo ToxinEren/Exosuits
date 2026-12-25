@@ -470,16 +470,15 @@ Accovacciandosi la tuta, disegnata tre volte più grande, scende tre volte tanto
   "$F5" "$F5" "$F1" "$W off"
   ```
 
-  Nella stessa esecuzione, in fondo al passo 10 e prima di svuotare le mani, altri tre scatti che si guardano e non si misurano: `pugno-spada` e `pugno-piccone`, di fronte, il corpo allineato a `180 0` e poi la testa a `270 -20` per la spada e a `90 -20` per il piccone, perché verso la telecamera stia la mano che lo tiene (il corpo segue la testa fino a 50 gradi: a 270 si ferma a 220 e mostra la destra); `china-oggi`, la tuta di oggi (`$W scrap`) accovacciata con la spada in mano, da dietro, che nessuna sequenza mostrava (design §14.10). Vanno al posto del `"$F5" "$F5" "$F1"` che segue `pugno-tre-quarti`; i sette nomi entrano in `shots_a`, e gli scatti di `m4p1` passano da 25 a 32:
+  Nella stessa esecuzione, in fondo al passo 10 e prima di svuotare le mani, altri tre scatti che si guardano e non si misurano: `pugno-spada` e `pugno-piccone`, di fronte, il corpo allineato a `180 0` e poi la testa a `270 -20` per la spada e a `90 -20` per il piccone, perché verso la telecamera stia la mano che lo tiene (il corpo segue la testa fino a 50 gradi: a 270 si ferma a 220 e mostra la destra); `china-oggi`, la tuta di oggi (`$W scrap`) accovacciata con spada e piccone in mano, dalla stessa vista di `pugno-piccone` (da dietro il braccio copre gli oggetti anche in piedi), che nessuna sequenza mostrava (design §14.10); e, prima, `china-pugno`, il pesante accovacciato con gli stessi oggetti (ruling E9). Vanno al posto del `"$F5" "$F5" "$F1"` che segue `pugno-tre-quarti`; gli otto nomi entrano in `shots_a`, e gli scatti di `m4p1` passano da 25 a 33:
 
   ```bash
   "$F5" "tp $u 0.5 -60 -20.5 180 0" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 0"
   "tp $u 0.5 -60 -20.5 270 -20" "@attendi 3" "@scatto pugno-spada"
-  "tp $u 0.5 -60 -20.5 90 -20" "@attendi 3" "@scatto pugno-piccone"
-  "$F5" "$F5" "$W scrap" "tp $u 0.5 -60 -20.5 180 15" "@tieni w 0.8" "tp $u 0.5 -60 -20.5 180 15" "@attendi 3"
-  "@tieni shift 4 china-oggi 3" "$F5" "$F5" "$F1"
+  "tp $u 0.5 -60 -20.5 90 -20" "@attendi 3" "@scatto pugno-piccone" "@tieni shift 4 china-pugno 3"
+  "$W scrap" "@attendi 3" "@tieni shift 4 china-oggi 3" "$F5" "$F1"
   ```
-- [ ] **Step 4: Il rosso nel client**, prima, su `1.21.1-neoforge`: con `crouchDownPx` e `crouchBackPx` a zero `accovacciato` è `KO` per tutte e due le viste, circa 288 pixel da dietro (il giocatore di prova ha vuoto il secondo strato della testa) e un riquadro di circa 42x70+459+261 di fronte; con il segno di `crouchBackPx` cambiato, `KO` per la sola vista di fronte (alto 79 dalla riga 274, largo da 58 a 66). Solo giù, senza arretrare, il riquadro di fronte può passare: quel guasto è di `PilotPoseTest`. Poi con i numeri giusti → `OK`, 19 controlli, `torso` e `finestra` com'erano. Si guardano i cinque scatti accovacciati: la tuta china, niente testa sopra il collo, e in `china-oggi` la spada nel pugno come in piedi.
+- [ ] **Step 4: Il rosso nel client**, prima, su `1.21.1-neoforge`: con `crouchDownPx` e `crouchBackPx` a zero `accovacciato` è `KO` per tutte e due le viste, circa 288 pixel da dietro (il giocatore di prova ha vuoto il secondo strato della testa) e un riquadro di circa 42x70+459+261 di fronte; con il segno di `crouchBackPx` cambiato, `KO` per la sola vista di fronte (alto 79 dalla riga 274, largo da 58 a 66). Solo giù, senza arretrare, il riquadro di fronte può passare: quel guasto è di `PilotPoseTest`. Poi con i numeri giusti → `OK`, 19 controlli, `torso` e `finestra` com'erano. Si guardano i cinque scatti accovacciati: la tuta china, niente testa sopra il collo, e in `china-oggi` e `china-pugno` spada e piccone nei pugni come in piedi.
 - [ ] **Step 5: I testi e il commit.** Nella testata di `m4p1_shots.sh` e nel README il controllo nuovo, i 32 scatti (28 della A e 4 della B) e ciò che non è più vero: in "Non prova" il pilota accovacciato e da dietro e l'oggetto nel pugno guardato solo a beccheggio 35 (:289-291; README :265), in "Cosa non copre" del README il "restare accovacciati" della voce "Pose da comandi e tasti".
 
   ```bash
