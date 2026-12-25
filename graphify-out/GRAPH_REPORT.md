@@ -1,17 +1,17 @@
 # Graph Report - exosuits  (2026-12-25)
 
 ## Corpus Check
-- 525 files · ~1,331,378 words
+- 525 files · ~1,331,545 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .properties 6, .mcfunction 4, (none) 3)
 
 ## Summary
-- 7059 nodes · 27181 edges · 194 communities (168 shown, 26 thin omitted)
-- Extraction: 75% EXTRACTED · 25% INFERRED · 0% AMBIGUOUS · INFERRED: 6826 edges (avg confidence: 0.89)
+- 7059 nodes · 27183 edges · 193 communities (165 shown, 28 thin omitted)
+- Extraction: 75% EXTRACTED · 25% INFERRED · 0% AMBIGUOUS · INFERRED: 6828 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `20a1c6b7`
+- Built from commit: `1d48cff3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -88,7 +88,7 @@
 - net.minecraft.core.BlockPos
 - Le sequenze del client, gli scatti di riferimento e le checklist (ricognizione per la 4p-3, 24/12)
 - Il generatore del pacchetto: `strumenti/genera.py`
-- Kind
+- write_image
 - Sprite
 - SuitDamage
 - .canInstall
@@ -127,7 +127,6 @@
 - ExoframeGeometryTest
 - EntityBase
 - Nomi, numeri e testi comuni
-- draw_all
 - Checklist in gioco: il telaio pesante, parte 4p-2 (fabbricarlo, e la stazione)
 - Nomi, numeri e testi comuni
 - 5. Decisioni già prese che M4 deve rispettare
@@ -195,7 +194,7 @@
 - Audit di Mjolnir Armor per Redstone Exoframes
 - Memoria dell'assistente
 - Failure
-- Tipi nuovi, con il task che li crea
+- SuitHud
 - Milestone 4 — Stazione e HUD: progetto
 - Task 4: La stazione con un pesante sopra, e i clic
 - Camera
@@ -219,21 +218,21 @@
 10. `ExoframesConfig` - 88 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Fuori dalle interfacce: `SuitBones`` --references--> `ExoframeGeometryTest`  [INFERRED]
+  docs/compat.md → src/test/java/com/toxineren/exoframes/art/ExoframeGeometryTest.java
 - `Codice da sapere` --references--> `GlowMaskTest`  [INFERRED]
   docs/memoria/mappa.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
-- `4.4 La cella accesa` --references--> `GlowMaskTest`  [INFERRED]
-  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
-- `7. Frasi sbagliate o vecchie` --references--> `GlowMaskTest`  [INFERRED]
-  docs/superpowers/specs/ricognizioni/2026-12-24-m4p3/codice.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
-- `1.2 `verifica.py` (121 righe)` --references--> `GlowMaskTest`  [INFERRED]
-  docs/superpowers/specs/ricognizioni/2026-12-24-m4p3/controlli.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
-- `5.2 Gli occhi rotti` --references--> `GlowMaskTest`  [INFERRED]
-  docs/superpowers/specs/ricognizioni/2026-12-24-m4p3/prove.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
+- `2.5 I numeri` --references--> `PilotPoseTest`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/client/PilotPoseTest.java
+- `3.4 Occhi, portata, telecamera (R§5.4)` --references--> `FrameAttributesImpl`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/main/java/com/toxineren/exoframes/compat/impl/FrameAttributesImpl.java
+- `3.5 Braccio in prima persona e oggetto in mano (R§5.5)` --references--> `FirstPersonArmTest`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/client/FirstPersonArmTest.java
 
 ## Import Cycles
 - None detected.
 
-## Communities (194 total, 26 thin omitted)
+## Communities (193 total, 28 thin omitted)
 
 ### Community 0 - "PieceSlot"
 Cohesion: 0.07
@@ -436,8 +435,8 @@ Cohesion: 0.19
 Nodes (14): build(), _defect_category(), _defect_count(), _defect_half_condition_empty_properties(), _defect_half_condition_other_block(), _defect_other_version_folder(), _defect_recipe_in_one_version(), _defect_remove_in_tag() (+6 more)
 
 ### Community 55 - "Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout`"
-Cohesion: 0.08
-Nodes (25): Comandi del gioco usati nelle sequenze, Decisioni del piano (dove il design tace o va precisato), Disposizione dell'HUD (pixel dell'interfaccia; `x1`, `y1` esclusi; design §5.12, `anteprime/2026-11-19-m4/layout.py`), Fatti del gioco e delle librerie, letti con javap, nei sorgenti in cache e negli asset, Global Constraints, La sequenza `tools/client/m4c_shots.sh` (nasce nel Task 2, cresce nei Task 3 e 4, si chiude nel Task 5), Le aggiunte a `tools/client/arm_measure.sh` (Task 3), Le aggiunte a `tools/client/client_shot.sh` (Task 2) (+17 more)
+Cohesion: 0.09
+Nodes (22): Comandi del gioco usati nelle sequenze, Decisioni del piano (dove il design tace o va precisato), Disposizione dell'HUD (pixel dell'interfaccia; `x1`, `y1` esclusi; design §5.12, `anteprime/2026-11-19-m4/layout.py`), Fatti del gioco e delle librerie, letti con javap, nei sorgenti in cache e negli asset, La sequenza `tools/client/m4c_shots.sh` (nasce nel Task 2, cresce nei Task 3 e 4, si chiude nel Task 5), Le aggiunte a `tools/client/arm_measure.sh` (Task 3), Le aggiunte a `tools/client/client_shot.sh` (Task 2), Milestone 4, parte 4c — L'HUD: piano di implementazione (+14 more)
 
 ### Community 56 - "checks.py"
 Cohesion: 0.03
@@ -502,14 +501,6 @@ Nodes (34): 0. In breve, 10. Frasi sbagliate o vecchie, 11. Non risolto, 12. Rif
 ### Community 71 - "Il generatore del pacchetto: `strumenti/genera.py`"
 Cohesion: 0.11
 Nodes (18): 10.1 Che cosa muore, 10.2 Moduli proposti, 10.4 Esportazione: pacchetto contro mod [misurato M11], 10.5 Ordine dei lavori, con la prova di ogni passo, 10.6 Che cosa sposta che cosa, 10. Portarlo in `tools/art/`, 11. Decisioni per chi progetta, 12. Frasi da correggere nel design e nella ricognizione (+10 more)
-
-### Community 72 - "Kind"
-Cohesion: 0.10
-Nodes (17): Kind, APPLY_PRESET, MOUNT_CELL, MOUNT_PIECE, PAINT_PRIMARY, PAINT_SECONDARY, PRIMARY_TIER_COLOUR, REPAIR_ALL (+9 more)
-
-### Community 73 - "Sprite"
-Cohesion: 0.16
-Nodes (3): Tipi nuovi e cambiati, con il task che li fa, Sprite, SpriteSheet
 
 ### Community 75 - ".canInstall"
 Cohesion: 0.11
@@ -592,7 +583,7 @@ Cohesion: 0.08
 Nodes (23): 1.1 Su 1.20.1 (V20 = Fo20 salvo l'evento), 1.2 Su 1.21.1 (V21 = Neo21 salvo l'evento), 1.3 Altri lettori di `getDimensions(pose)` (non del campo), 1. Come il gioco decide ingombro e occhi del giocatore, 2.1 Forge 1.20.1: `EntityEvent.Size`, 2.2 NeoForge 21.1: `EntityEvent.Size`, 2.3 Fabric e Architectury, 2.4 L'attributo `generic.scale` di 1.21.1 (+15 more)
 
 ### Community 96 - "HudLayoutTest"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (6): 14. Riporti della parte 4c, HudLayout, Rect, HudLayoutTest, Area, Passi del client
 
 ### Community 97 - "Platform"
@@ -621,7 +612,7 @@ Nodes (5): Client vero e misure, Processo, Rete, build, git, Strumenti dell'assi
 
 ### Community 105 - "net.minecraft.client.gui.GuiGraphics"
 Cohesion: 0.06
-Nodes (15): 2. `AbstractContainerScreen` e `GuiGraphics`, `GuiGraphics` [javap], `Screen` e `AbstractContainerScreen` [javap], StationFramePanel, StationHeader, ReplyClock, StationScreen, Widget (+7 more)
+Nodes (16): 2. `AbstractContainerScreen` e `GuiGraphics`, `GuiGraphics` [javap], `Screen` e `AbstractContainerScreen` [javap], GuiTexture, StationFramePanel, StationHeader, ReplyClock, StationScreen (+8 more)
 
 ### Community 106 - "I controlli sulla geometria del pesante (4p-3)"
 Cohesion: 0.06
@@ -640,12 +631,8 @@ Cohesion: 0.10
 Nodes (15): Task 6: `CompatEntity` ed entità telaio, 1. Core types on 4.8.4 and 4.9.3, 2. Renderers, 3. Drawing a GeckoLib model on the player as a vanilla RenderLayer, 4. Invisible placeholders and hiding the vanilla player model, 5. Loader hooks, 6. Entity side, 7. Against docs/audit/mjolnir-armor-audit.md §4 and §9 (+7 more)
 
 ### Community 110 - "Nomi, numeri e testi comuni"
-Cohesion: 0.17
-Nodes (11): Nomi, numeri e testi comuni, Task 11: La sequenza della fila, `m4p3_shots.sh`, Task 12: Le quattro varianti, gli scatti di riferimento, i server dedicati, Task 13: Checklist, documenti, design, Task 1: Il controllo dei nomi, Task 3: Cella, ombra, occhi, rotto più chiaro, nomi in inglese (cancello, passi 2-6), Task 5: Le correzioni rimandate agli script di prova, Task 8: Le misure della grafica nelle due sequenze (+3 more)
-
-### Community 111 - "draw_all"
-Cohesion: 0.25
-Nodes (4): dot(), draw(), draw_all(), rotation()
+Cohesion: 0.15
+Nodes (12): Strumenti, Nomi, numeri e testi comuni, Task 11: La sequenza della fila, `m4p3_shots.sh`, Task 12: Le quattro varianti, gli scatti di riferimento, i server dedicati, Task 13: Checklist, documenti, design, Task 1: Il controllo dei nomi, Task 3: Cella, ombra, occhi, rotto più chiaro, nomi in inglese (cancello, passi 2-6), Task 5: Le correzioni rimandate agli script di prova (+4 more)
 
 ### Community 112 - "Checklist in gioco: il telaio pesante, parte 4p-2 (fabbricarlo, e la stazione)"
 Cohesion: 0.11
@@ -664,8 +651,8 @@ Cohesion: 0.22
 Nodes (4): Task 12: Valori del server per il client (`client_rules`), ClientRules, Received, ClientRulesTest
 
 ### Community 116 - "Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)"
-Cohesion: 0.08
-Nodes (20): Comandi del gioco usati nelle sequenze, Decisioni del piano (dove il design tace o va precisato), Disposizione della schermata (pixel dell'interfaccia, relativi all'angolo; design §5.3, `layout.py` e `tools/art/gui_layout.py`), Fatti del gioco, letti con javap e nel codice, Global Constraints, L'ordine di `press` (design §5.6; il lucchetto nel Task 2), La sequenza `tools/client/m4a_shots.sh` (nasce dal `git mv` di `m4a1_shots.sh` nel Task 1, cresce nel Task 2, si misura sulle quattro varianti nel Task 4), Le regole dei clic (Task 1; il lucchetto nel Task 2) (+12 more)
+Cohesion: 0.05
+Nodes (37): Comandi del gioco usati nelle sequenze, Decisioni del piano (dove il design tace o va precisato), Disposizione della schermata (pixel dell'interfaccia, relativi all'angolo; design §5.3, `layout.py` e `tools/art/gui_layout.py`), Fatti del gioco, letti con javap e nel codice, Global Constraints, L'ordine di `press` (design §5.6; il lucchetto nel Task 2), La sequenza `tools/client/m4a_shots.sh` (nasce dal `git mv` di `m4a1_shots.sh` nel Task 1, cresce nel Task 2, si misura sulle quattro varianti nel Task 4), Le regole dei clic (Task 1; il lucchetto nel Task 2) (+29 more)
 
 ### Community 117 - "Checklist in gioco: milestone 4, parte 4a (la stazione di manutenzione)"
 Cohesion: 0.15
@@ -700,8 +687,8 @@ Cohesion: 0.16
 Nodes (5): Task 1c: Il cancello, la configurazione dei mixin solo di Fabric, Task 7: La portata del pesante, Task 14: Secchi, barche, ninfee e bottiglie lontani come gli altri clic, HeavyReach, HeavyReachTest
 
 ### Community 125 - "selftest"
-Cohesion: 0.20
-Nodes (8): read_shot(), selftest(), paint(), path(), run(), shoot(), small_suit(), write_image()
+Cohesion: 0.19
+Nodes (9): main(), measure(), read_rect(), read_shot(), selftest(), paint(), path(), run() (+1 more)
 
 ### Community 126 - "Nomi, numeri e testi comuni"
 Cohesion: 0.18
@@ -760,8 +747,8 @@ Cohesion: 0.20
 Nodes (10): three, dependencies, three@0.169.0, description, name, private, scripts, render (+2 more)
 
 ### Community 141 - "suit_reference.py"
-Cohesion: 0.19
-Nodes (7): Task 6: Il riferimento calcolato, e il telaio di oggi confrontato pixel per pixel, box(), compare(), differ(), main(), measure(), unmatched()
+Cohesion: 0.14
+Nodes (9): Task 6: Il riferimento calcolato, e il telaio di oggi confrontato pixel per pixel, box(), compare(), differ(), dot(), draw(), draw_all(), rotation() (+1 more)
 
 ### Community 142 - "M4 "Stazione e HUD" — il codice su cui si costruisce"
 Cohesion: 0.11
@@ -856,8 +843,8 @@ Cohesion: 0.08
 Nodes (24): 0. In breve, 1.1 Il generatore, 1.2 Le due ricette, il risultato esatto, 1.3 I controlli, 1.4 I test in mondo, 1.5 Dove compare `heavy_exoframe`, 1.6 Che cos'altro nomina la ricetta vecchia della stazione, o il conto delle ricette, 1. La ricetta e l'oggetto (+16 more)
 
 ### Community 169 - "5. Il progetto"
-Cohesion: 0.14
-Nodes (14): 5.10 Preset, 5.14 Dati salvati (D4), 5.15 Config (D5), 5.16 Testi, 5.17 Suoni, 5.18 Casi che non devono rompere nulla, 5.19 Prove, 5.2 Trovare il telaio, aprire, tenere aperto (+6 more)
+Cohesion: 0.06
+Nodes (32): 10. Rischi, 12. Anteprime e controllo della disposizione, 13. Riporti della parte 4a-1, 15. Riporti della parte 4a-2, 16. Lo strato luminoso: la prova nel client vero e le decisioni (parte 4d), 17. Riporti della grafica della 4d, 18. Riporti delle luci della 4d, 1. Intento (+24 more)
 
 ### Community 174 - "measure_lib.sh"
 Cohesion: 0.09
@@ -873,27 +860,27 @@ Nodes (22): 10. Domande aperte per il proprietario, 11. Verifica di completezza,
 
 ### Community 183 - "Memoria dell'assistente"
 Cohesion: 0.22
-Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (25/12, 03:38 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
+Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (25/12, 03:52 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
 
 ### Community 184 - "Failure"
 Cohesion: 0.19
 Nodes (5): bone_faces(), Failure, known(), Model, read_image()
 
-### Community 185 - "Tipi nuovi, con il task che li crea"
-Cohesion: 0.29
-Nodes (3): Tipi nuovi, con il task che li crea, ClientPrefs, HudKeys
+### Community 185 - "SuitHud"
+Cohesion: 0.15
+Nodes (6): Global Constraints, Review Focus, Tipi nuovi, con il task che li crea, ClientPrefs, HudKeys, SuitHud
 
 ### Community 188 - "Milestone 4 — Stazione e HUD: progetto"
-Cohesion: 0.05
-Nodes (39): Che cosa aspetta il proprietario, Codice da sapere, Documenti nel repo, Fuori dal repo (non durevole), La mod, Mappa, Rami, Ramo d'archivio `archivio/m3c-fascicoli` (+31 more)
+Cohesion: 0.09
+Nodes (20): Che cosa aspetta il proprietario, Codice da sapere, Documenti nel repo, Fuori dal repo (non durevole), La mod, Mappa, Rami, Ramo d'archivio `archivio/m3c-fascicoli` (+12 more)
 
 ### Community 191 - "Task 4: La stazione con un pesante sopra, e i clic"
 Cohesion: 0.29
 Nodes (3): Già verificato nella sessione cloud (24 dicembre 2026), ClickZones, ClickZonesTest
 
 ### Community 192 - "Camera"
-Cohesion: 0.18
-Nodes (4): Camera, read_rect(), Request, Suit
+Cohesion: 0.22
+Nodes (3): Camera, Request, Suit
 
 ### Community 194 - "Exoframe pesante: progetto"
 Cohesion: 0.04
@@ -908,24 +895,24 @@ Cohesion: 0.22
 Nodes (8): Anteprime dell'exoframe pesante con gli occhi rossi, Come sono fatte, Da dove si vedono gli occhi, Domanda per il proprietario, e la sua risposta, La telecamera, Le immagini, Le luci nelle immagini, Scale
 
 ## Knowledge Gaps
-- **177 isolated node(s):** `LC_ALL`, `DISPLAY`, `BROKEN`, `CRITICAL`, `DAMAGED` (+172 more)
+- **177 isolated node(s):** `BROKEN`, `CRITICAL`, `DAMAGED`, `INTACT`, `HELMET` (+172 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1767 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `PieceSlot` connect `PieceSlot` to `Task 3: `RepairRule`, `Piece.repair`, l'aiuto che paga e la vista che cresce`, `net.minecraft.world.item.ItemStack`, `HeavyFrameGameTests`, `.itemData`, `.leaveTestFrame`, `Sound`, `ExoframeGeometryTest.java`, `compat.md`, `.updatePlaced`, `Avvio del client e layer sul giocatore (`client/`)`, `.cell`, `ModuleType`, `FrameBuild`, `.mount`, `net.minecraft.nbt.CompoundTag`, `net.minecraft.server.level.ServerPlayer`, `net.minecraft.gametest.framework.GameTestHelper`, `SuitBoneRulesTest`, `.recordState`, `GameTestKit.java`, `Task 4: La vista del telaio: `StationView`, il codec, i dati extra e `station_view``, `StationLayout`, `StationLayoutTest`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `net.minecraft.gametest.framework.GameTestHelper`, `FrameBuild`, `FirstPersonArmTest`, `Task 4: La stazione con un pesante sopra, e i clic`, `Task 5: Pezzi, durabilità, stati visivi e ripartizione del danno`, `SuitDamage`, `.canInstall`, `DamageRouterTest`, `SuitSummaryTagsTest`, `HudLayoutTest`, `net.minecraft.client.gui.GuiGraphics`, `ExoframeGeometryTest`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRules`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
-- **What connects `LC_ALL`, `DISPLAY`, `BROKEN` to the rest of the system?**
+- **Why does `Comandi` connect `ExoframeGeometryTest` to `Bench`, `HeavyGeometryTest`, `HashRng`, `details.py`, `GlowMaskTest`, `Avvio del client e layer sul giocatore (`client/`)`, `checks.py`, `art/paint.py`, `gui_officina.py`?**
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **What connects `BROKEN`, `CRITICAL`, `DAMAGED` to the rest of the system?**
   _177 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PieceSlot` be split into smaller, more focused modules?**
   _Cohesion score 0.06813186813186813 - nodes in this community are weakly interconnected._
-- **Why does `Comandi` connect `ExoframeGeometryTest` to `Bench`, `HeavyGeometryTest`, `HashRng`, `details.py`, `GlowMaskTest`, `Avvio del client e layer sul giocatore (`client/`)`, `checks.py`, `art/paint.py`, `gui_officina.py`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `PieceSlot` connect `PieceSlot` to `Task 3: `RepairRule`, `Piece.repair`, l'aiuto che paga e la vista che cresce`, `net.minecraft.world.item.ItemStack`, `HeavyFrameGameTests`, `.itemData`, `.leaveTestFrame`, `Sound`, `ExoframeGeometryTest.java`, `compat.md`, `.updatePlaced`, `Avvio del client e layer sul giocatore (`client/`)`, `.cell`, `ModuleType`, `FrameBuild`, `.mount`, `net.minecraft.nbt.CompoundTag`, `net.minecraft.server.level.ServerPlayer`, `net.minecraft.gametest.framework.GameTestHelper`, `SuitBoneRulesTest`, `.recordState`, `GameTestKit.java`, `Task 4: La vista del telaio: `StationView`, il codec, i dati extra e `station_view``, `StationLayout`, `StationLayoutTest`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `net.minecraft.gametest.framework.GameTestHelper`, `FrameBuild`, `FirstPersonArmTest`, `Task 4: La stazione con un pesante sopra, e i clic`, `Task 5: Pezzi, durabilità, stati visivi e ripartizione del danno`, `SuitDamage`, `.canInstall`, `DamageRouterTest`, `SuitSummaryTagsTest`, `HudLayoutTest`, `net.minecraft.client.gui.GuiGraphics`, `ExoframeGeometryTest`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRules`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Should `exo.py` be split into smaller, more focused modules?**
   _Cohesion score 0.044666470761093154 - nodes in this community are weakly interconnected._
 - **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `PieceSlot`, `exo.py`, `Exoframe pesante: progetto`, `HeavyGeometryTest`, `SuitBoneRulesTest`, `Milestone 3 — Il telaio: progetto`, `ExoframeGeometryTest.java`, `Checklist in gioco: il telaio pesante, parte 4p-3 (la grafica)`, `GlowMaskTest`, `M4 "Stazione e HUD" — il codice su cui si costruisce`, `Avvio del client e layer sul giocatore (`client/`)`, `Le nove interfacce comuni`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `LangFilesTest`, `art/paint.py`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
 - **Should `Canvas` be split into smaller, more focused modules?**
   _Cohesion score 0.13205128205128205 - nodes in this community are weakly interconnected._
