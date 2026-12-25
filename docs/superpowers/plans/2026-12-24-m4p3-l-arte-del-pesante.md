@@ -99,7 +99,7 @@ I percorsi Java sono relativi alla radice dei package della mod (la cartella di 
 | il seme del generatore | 1234 | `np.random.default_rng`, uno solo per pittura e usura |
 | occhi; occhi rotti | (255, 40, 32); (48, 18, 14) | `EYE_RGB`, `BROKEN_EYE_RGB` |
 | quanto scurisce ogni stato (danneggiato, critico, rotto) | 0,80; 0,60; 0,46 | `LEVELS` in `heavy_design/wear.py` (`dim`) |
-| pixel sbagliati ammessi nel confronto con il riferimento | 20 | `REF_MAX` in `m4p1_shots.sh` e `m4p3_shots.sh` |
+| pixel sbagliati ammessi nel confronto con il riferimento | 20 in `m4p1_shots.sh`, 30 in `m4p3_shots.sh` (Task 11, Step 2: da 15 a 24 arrotondamenti misurati, e 35 non vedrebbe gli occhi di una tuta spenta accesi) | `REF_MAX` nei due script |
 | luci del gioco | 251/255 di giorno all'aperto, 252/255 la luce piena | `suit_reference.py` |
 | la geometria | 86 ossa, 1527 cubi, 116 ruotati (60 su x, 56 su z), 7365 facce, 4763 toppe | `test/art/HeavyGeometryTest` |
 
