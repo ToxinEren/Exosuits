@@ -24,7 +24,7 @@ Le scritte della mod sono solo in inglese, anche con il gioco in italiano (desig
 > 2. **La tavolozza.** Quando il mouse passa su una tinta il pesante dell'anteprima prende quel colore, e in basso a destra si legge quanto costa; via il mouse, torna com'era. Non è un errore. Un clic invece dipinge, e in creativa (passi 17 e 18) è gratis: in questa checklist non cliccare sulle tinte.
 > 3. **I preset.** In basso a destra c'è la scritta "Presets", con tre righe numerate, "empty". Non servono a questi passi.
 > 4. **Passi 10 e 22.** Mentre lo giri, il pesante non cambia colore, anche se il mouse passa sulla tavolozza. Se lasci il tasto sopra una tinta, la prova del colore ricomincia: porta il mouse fuori dalla tavolozza.
-> 5. **Gli scatti `anteprima-0` e `anteprima-90`** (passo 10) hanno gli stessi nomi e sono rifatti con la parte 4b-2: ci sono anche la tavolozza e le tre righe dei preset.
+> 5. **Gli scatti `anteprima-0` e `anteprima-90`** (passo 10) hanno gli stessi nomi e sono rifatti con la parte 4b-2: ci sono anche la tavolozza e le tre righe dei preset, e in `anteprima-90` sono scelti tutti i pezzi ("All pieces") al posto del torso.
 > 6. **"Già verificato".** `m4p2_shots.sh` ha ora sette controlli: il settimo, `prova-pesante`, guarda sulle quattro varianti che con il mouse su una tinta il pesante dell'anteprima prenda quel colore in tutti e sei i pezzi, e resti il pesante.
 
 ## Cosa c'è da vedere

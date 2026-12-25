@@ -249,7 +249,7 @@
 # config e la frazione cambiata; le altre scale dell'interfaccia e il gioco in italiano. Sono nella checklist per il PC
 # della parte, docs/test-in-gioco/m4b-riparare-verniciare.md (design M4 §19.5 e §21.9).
 #
-# Dura da quattro a cinque minuti: misurati 232-281 s sulle quattro varianti, di cui 194-243 s l'esecuzione di
+# Dura da quattro a cinque minuti: misurati 232-281 s sulle quattro varianti, di cui 191-243 s l'esecuzione di
 # client_shot.sh. Le misure della riparazione e del kit sono uguali al pixel sulle quattro varianti, salvo i pixel del
 # telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune parti di kit-tuta, la mano destra, il
 # primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto alle soglie,
