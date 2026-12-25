@@ -1,7 +1,7 @@
 # Graph Report - exosuits  (2026-12-25)
 
 ## Corpus Check
-- 525 files · ~1,331,545 words
+- 525 files · ~1,331,756 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .properties 6, .mcfunction 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1d48cff3`
+- Built from commit: `fbac540b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -218,8 +218,6 @@
 10. `ExoframesConfig` - 88 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Fuori dalle interfacce: `SuitBones`` --references--> `ExoframeGeometryTest`  [INFERRED]
-  docs/compat.md → src/test/java/com/toxineren/exoframes/art/ExoframeGeometryTest.java
 - `Codice da sapere` --references--> `GlowMaskTest`  [INFERRED]
   docs/memoria/mappa.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
 - `2.5 I numeri` --references--> `PilotPoseTest`  [INFERRED]
@@ -228,6 +226,8 @@
   docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/main/java/com/toxineren/exoframes/compat/impl/FrameAttributesImpl.java
 - `3.5 Braccio in prima persona e oggetto in mano (R§5.5)` --references--> `FirstPersonArmTest`  [INFERRED]
   docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → src/test/java/com/toxineren/exoframes/client/FirstPersonArmTest.java
+- `4.1 La strada (R§4.3)` --references--> `Box`  [INFERRED]
+  docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md → tools/art/exo.py
 
 ## Import Cycles
 - None detected.
@@ -860,7 +860,7 @@ Nodes (22): 10. Domande aperte per il proprietario, 11. Verifica di completezza,
 
 ### Community 183 - "Memoria dell'assistente"
 Cohesion: 0.22
-Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (25/12, 03:52 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
+Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (25/12, 04:49 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
 
 ### Community 184 - "Failure"
 Cohesion: 0.19
@@ -903,16 +903,16 @@ Nodes (8): Anteprime dell'exoframe pesante con gli occhi rossi, Come sono fatte,
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Comandi` connect `ExoframeGeometryTest` to `Bench`, `HeavyGeometryTest`, `HashRng`, `details.py`, `GlowMaskTest`, `Avvio del client e layer sul giocatore (`client/`)`, `checks.py`, `art/paint.py`, `gui_officina.py`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
 - **What connects `BROKEN`, `CRITICAL`, `DAMAGED` to the rest of the system?**
   _177 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PieceSlot` be split into smaller, more focused modules?**
   _Cohesion score 0.06813186813186813 - nodes in this community are weakly interconnected._
 - **Why does `PieceSlot` connect `PieceSlot` to `Task 3: `RepairRule`, `Piece.repair`, l'aiuto che paga e la vista che cresce`, `net.minecraft.world.item.ItemStack`, `HeavyFrameGameTests`, `.itemData`, `.leaveTestFrame`, `Sound`, `ExoframeGeometryTest.java`, `compat.md`, `.updatePlaced`, `Avvio del client e layer sul giocatore (`client/`)`, `.cell`, `ModuleType`, `FrameBuild`, `.mount`, `net.minecraft.nbt.CompoundTag`, `net.minecraft.server.level.ServerPlayer`, `net.minecraft.gametest.framework.GameTestHelper`, `SuitBoneRulesTest`, `.recordState`, `GameTestKit.java`, `Task 4: La vista del telaio: `StationView`, il codec, i dati extra e `station_view``, `StationLayout`, `StationLayoutTest`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `net.minecraft.gametest.framework.GameTestHelper`, `FrameBuild`, `FirstPersonArmTest`, `Task 4: La stazione con un pesante sopra, e i clic`, `Task 5: Pezzi, durabilità, stati visivi e ripartizione del danno`, `SuitDamage`, `.canInstall`, `DamageRouterTest`, `SuitSummaryTagsTest`, `HudLayoutTest`, `net.minecraft.client.gui.GuiGraphics`, `ExoframeGeometryTest`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRules`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Should `exo.py` be split into smaller, more focused modules?**
   _Cohesion score 0.044666470761093154 - nodes in this community are weakly interconnected._
 - **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `PieceSlot`, `exo.py`, `Exoframe pesante: progetto`, `HeavyGeometryTest`, `SuitBoneRulesTest`, `Milestone 3 — Il telaio: progetto`, `ExoframeGeometryTest.java`, `Checklist in gioco: il telaio pesante, parte 4p-3 (la grafica)`, `GlowMaskTest`, `M4 "Stazione e HUD" — il codice su cui si costruisce`, `Avvio del client e layer sul giocatore (`client/`)`, `Le nove interfacce comuni`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `LangFilesTest`, `art/paint.py`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Should `Canvas` be split into smaller, more focused modules?**
   _Cohesion score 0.13205128205128205 - nodes in this community are weakly interconnected._
