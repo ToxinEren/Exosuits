@@ -4,12 +4,15 @@
 #
 #   EXO_ACCEPT_EULA=true bash tools/server/quattro.sh <cartella delle prove> [variante...]
 #
-# Senza varianti le prova tutte e quattro. Una variante che fallisce non ferma le altre. Nella cartella delle prove, che
-# si crea se manca: server.txt, una riga per variante con l'ora, l'uscita di server.sh, i secondi e la sua ultima riga,
-# la stessa che esce a schermo; server-<variante>.log, tutto cio' che ha detto; <variante>/, le sue prove. Le altre
-# variabili di server.sh (EXO_SERVER_ROOT, ...) valgono anche qui.
+# Senza varianti le prova tutte e quattro. Una variante che fallisce non ferma le altre; un'interruzione si': dopo un
+# Ctrl-C, che il terminale manda a tutti e due, server.sh ferma il suo server ed esce con 130 (con 143 dopo un TERM), e
+# la variante dopo non parte. Nella cartella delle prove, che si crea se manca: server.txt, una riga per variante con
+# l'ora, l'uscita di server.sh, i secondi e la sua ultima riga, la stessa che esce a schermo, e alla fine "finiti" o
+# "interrotto"; server-<variante>.log, tutto cio' che ha detto; <variante>/, le sue prove. Le altre variabili di
+# server.sh (EXO_SERVER_ROOT, ...) valgono anche qui.
 #
-# Uscita 0 se ogni variante esce con 0, altrimenti 1; 2 senza la cartella delle prove, o se non si crea.
+# Uscita 0 se ogni variante esce con 0, altrimenti 1; 2 senza la cartella delle prove, o se non si crea; 130 o 143, come
+# server.sh, se lo si interrompe.
 set -uo pipefail
 qui=$(cd "$(dirname "$0")" && pwd)
 dir=${1:-}
@@ -28,6 +31,7 @@ for v in "$@"; do
     e=$?
     [ "$e" -eq 0 ] || esito=1
     nota "$v esce $e in $((SECONDS - t)) s: $(tail -n 1 "$dir/server-$v.log")"
+    case "$e" in 130 | 143) nota interrotto; exit "$e" ;; esac
 done
 nota finiti
 exit "$esito"

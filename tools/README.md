@@ -48,8 +48,9 @@ passare inosservato.
 
 ## Server dedicato: `server/`
 
-Solo Linux (guarda i processi in `/proc`). `quattro.sh` lancia `server.sh` su ogni variante; una sola, o un'altra volta
-il solo ultimo riavvio (`riletti`), si prova a mano:
+Solo Linux (guarda i processi in `/proc`). `quattro.sh` lancia `server.sh` su ogni variante; Ctrl-C ferma il server in
+corso, e la variante dopo non parte. Una sola variante, o un'altra volta il solo ultimo riavvio (`riletti`), si prova a
+mano:
 
     EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante> [riletti]
 

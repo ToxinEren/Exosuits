@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Prova ogni ramo di server.sh, e le uscite 1 e 2 di quattro.sh, con un server finto (server_finto.py), senza Gradle e
-# senza il gioco.
+# Prova ogni ramo di server.sh, e le uscite 1, 2 e 130 di quattro.sh, con un server finto (server_finto.py), senza
+# Gradle e senza il gioco.
 #
 #   bash tools/server/prova.sh <cartella di lavoro, che non esiste>
 #
-# SOLO="giusto pezzo-perso": solo questi casi, e nessuno degli usi e delle interruzioni.
+# SOLO="giusto pezzo-perso": solo questi casi, e nessuno degli usi e delle interruzioni di server.sh.
 #
 # Per ogni caso un repository finto: gradlew e' il server finto, tools/check_log.py e tools/log_allowlist.txt sono copie
 # di quelli veri. Un caso va bene se l'uscita e' quella attesa e se fra le righe KO c'e' quella attesa, e nessun'altra
@@ -143,7 +143,7 @@ if [[ -z "${SOLO:-}" || " $SOLO " == *" ancora "* ]]; then
 fi
 
 # quattro.sh: una variante che fallisce non ferma quella dopo, e l'uscita e' 1 anche se l'ultima va bene; senza la
-# cartella delle prove, o con una che non si crea, 2
+# cartella delle prove, o con una che non si crea, 2; interrotto, 130, e la variante dopo non parte
 if [[ -z "${SOLO:-}" || " $SOLO " == *" quattro "* ]]; then
     finto quattro
     quattro() { EXO_SERVER_ROOT=$c bash "$qui/quattro.sh" "$@" >"$c/uscita.txt" 2>&1; }
@@ -158,6 +158,30 @@ if [[ -z "${SOLO:-}" || " $SOLO " == *" quattro "* ]]; then
     touch "$c/file"
     quattro "$c/file/prove" 1.21.1-fabric
     giudica "quattro.sh, la cartella delle prove che non si crea" "$?" 2 "non riesco a creare $c/file/prove"
+    # Ctrl-C dal terminale: SIGINT a tutto il gruppo. Il gruppo lo fa python3, che toglie anche a SIGINT il "si ignora"
+    # che bash da' a cio' che lancia con "&". Se la variante dopo parte, un altro SIGINT ferma anche lei
+    finto quattro-interrotto
+    EXO_SERVER_ROOT=$c FINTO=muto EXO_SERVER_ATTESA_TELAI=60 python3 -c 'import os, signal, sys
+os.setsid()
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+os.execvp("bash", ["bash"] + sys.argv[1:])' \
+        "$qui/quattro.sh" "$c/prove" 1.20.1-forge 1.21.1-fabric >"$c/uscita.txt" 2>&1 &
+    corsa=$!
+    until grep -qs '^== telai: avvio' "$c/prove/server-1.20.1-forge.log" || ! kill -0 "$corsa" 2>/dev/null; do
+        sleep 0.2
+    done
+    sleep 3
+    prima=$(resti | wc -l)
+    kill -INT -- "-$corsa"
+    dopo=$c/prove/server-1.21.1-fabric.log
+    until [ -e "$dopo" ] || ! kill -0 "$corsa" 2>/dev/null; do sleep 0.2; done
+    [ ! -e "$dopo" ] || { sleep 3; kill -INT -- "-$corsa"; }
+    wait "$corsa"
+    e=$?
+    [ "$prima" -ge 1 ] || e="$e, ma non c'era un server"
+    [ ! -e "$dopo" ] || e="$e, e la variante dopo e' partita"
+    [[ "$(tail -n 1 "$c/uscita.txt")" == *" server interrotto" ]] || e="$e, e non dice di essere stato interrotto"
+    giudica "quattro.sh, interrotto con Ctrl-C mentre un server gira" "$e" 130 ""
 fi
 
 if [ -n "${SOLO:-}" ]; then
