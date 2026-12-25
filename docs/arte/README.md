@@ -102,6 +102,8 @@ Nessuna delle tre è stata scelta: il Rottame è l'armatura a piastre della quar
 
 Usati quando un pezzo non è verniciato. Primario `0x8A6F52` (bronzo invecchiato), secondario `0x4A4F55` (canna di fucile). Sono quelli delle tavole approvate (prima erano `B5651D` e `5F7D7A`); `client/TierPalette.java` li ha uguali e `TierPaletteTest` li confronta con questa riga. Le anteprime di `tools/art/preview` li usano come colori predefiniti.
 
+Valgono anche per il telaio pesante, che monta gli stessi pezzi (risposta del proprietario del 18 dicembre 2026: design del pesante, §3.12, domanda 3).
+
 ## Telaio v2: scheletro in scala 1,4 (13 novembre 2026, sostituito dalla quarta passata)
 
 Anteprime in `anteprime/telaio-v2/`: `fronte.png` e `retro.png` (3/4), `lato.png` (lato destro), `porta.png` (davanti, con griglia a blocchi, porta 1×2 in bianco e box di collisione in piedi in giallo). Il pilota dentro il telaio non fa parte del modello: è disegnato come nel gioco. Si rifanno con `node shot.js` in `tools/art/preview/` (istruzioni in `tools/art/README.md`).
@@ -158,9 +160,44 @@ Il resto della grafica della parte 4d (design della milestone 4, §5.3, §5.8, �
 
 Generatore, posti dei disegni nelle texture e controlli sono descritti in `tools/art/README.md`, "Schermata, HUD, vignetta e icona del kit".
 
+## Telaio pesante (parte 4p-3, approvato il 24 dicembre 2026)
+
+Il telaio pesante, alto quasi cinque blocchi, ha una geometria, un atlante e una maschera delle luci suoi. La forma, i materiali e l'usura sono quelli del pacchetto mostrato al proprietario l'11 dicembre (`docs/superpowers/specs/anteprime/2026-12-11-pesante/`; design del pesante, §4), con tre cambi: la cella della schiena è accesa, gli occhi sono rossi e non più bianco-azzurri, il rotto è meno scuro. Li ha chiesti o scelti lui: gli occhi il 18 dicembre ("falli rossi"), il sì alle immagini e la scelta del rotto il 24. Le immagini approvate sono in `docs/superpowers/specs/anteprime/2026-12-24-m4p3/`, e il loro README dice che cosa mostra ciascuna; come si vede nel gioco è negli scatti di `docs/test-in-gioco/m4p3-screenshot/`.
+
+**Com'è fatto.** Il telaio è grigio chiaro: tubi, travi e pistoni, mani con le dita, anelli arancioni ai gomiti e ai polsi, mozzi d'ottone, una testa piccola a cassetta. Sopra, i sei pezzi: l'elmo con gli smussi e la fessura degli occhi, il busto a piastre curve con gli spallacci inclinati e forati, le piastre delle braccia, le cosce e gli schinieri. Senza il pezzo del torso il petto è aperto, e dalla finestra, dietro due barre orizzontali e due montanti, si vede il pilota.
+
+**Misure.** Il gioco lo disegna a scala 3, quindi un pixel del modello è 3 × 0,9375 / 16 = 0,1758 blocchi.
+
+| | pixel del modello (alt. × larg. × prof.) | blocchi |
+|---|---|---|
+| con i pezzi | 28 × 19 × 9,75 | 4,92 × 3,34 × 1,71 |
+| telaio nudo, altezza | 26,75 | 4,70 |
+
+Il pilota resta a grandezza normale, sollevato di 36 pixel suoi, 2,11 blocchi (un pixel del giocatore è 0,0586 blocchi). La grana è di 4 texel per pixel del modello: un texel è 0,044 blocchi, quasi come nel telaio di oggi (0,048). L'atlante è 1024 × 1024.
+
+**Ossa e cubi.** Le stesse 86 ossa del telaio di oggi, con gli stessi nomi, genitori e perni, e nessuna rotazione nelle ossa: gli arti si muovono come quelli del telaio di oggi. I cubi sono 1527, 576 senza le copie degli altri stati di usura; 116 sono ruotati, ognuno su un asse solo e attorno al proprio centro: gli smussi dell'elmo, gli spallacci, alcune piastre delle gambe, qualche trave e pistone del telaio.
+
+**Colori.** Come nel telaio di oggi ogni pezzo ha una zona primaria (`p1`) e una secondaria (`p2`), dipinte in grigio, che il gioco moltiplica per i colori del pezzo; senza vernice sono quelli del Rottame, qui sotto in "Colori predefiniti del Rottame". Il telaio, gli anelli arancioni e l'ottone hanno i loro colori, e la vernice non li cambia. Le gambe hanno anche una zona secondaria, che nel telaio di oggi è vuota.
+
+**Accanto al telaio di oggi** il pesante sembra un po' più scuro, con i colori del Rottame e i pezzi interi: di fronte mostra più piastre del colore secondario e meno telaio chiaro. Misurato su due scatti, a pezzi nuovi: 57 di luce media su 255 contro 61, un quindicesimo in meno. Con una tinta sola sulle due zone la differenza sparisce. Con i pezzi rotti è il pesante a sembrare più chiaro, perché il suo stato rotto moltiplica la luce delle piastre per 0,46 e quello del telaio di oggi per circa 0,31.
+
+**Usura.** Quattro stati, 0 integro, 1 danneggiato, 2 critico e 3 rotto, copie con la stessa forma e una pittura loro: ogni zona di ogni pezzo è più scura che nello stato prima, e graffi, crepe, ammaccature e bruciature crescono. Gli stati moltiplicano la luce delle piastre per 0,80, 0,60 e 0,46; nel pacchetto il rotto era 0,34, e il proprietario l'ha voluto meno scuro. Nello stato 3 si spengono i due pezzi interni degli occhi.
+
+**Luci.** Rosse tutte, accese e spente come nel telaio di oggi (design del pesante, §12.8): accese solo con una cella che ha almeno 1 RE.
+- La **cella** sulla schiena: 84 texel, 0,62 × 0,26 blocchi, dietro sei lamelle che ne coprono il 43 %.
+- Gli **occhi**, colore pieno (255, 40, 32), in fondo alla fessura dell'elmo: tre pezzi per parte, 5 texel disegnati dai due lati, 3 nello stato rotto.
+- Nel telaio 26 texel: il sensore della testa, due spie agli angoli del petto e una sul fianco di ogni gamba, che si vedono solo senza pezzi, perché le piastre le coprono; quelle alle spalle e ai gomiti non si vedono mai.
+
+Nel gioco la direzione della faccia conta anche per le luci accese: una faccia rivolta a nord o a sud ha 0,74 della luce piena, una a est o a ovest 0,50. Quindi un rosso pieno visto di fronte arriva a 186 su 255, non a 255: il visore delle anteprime mostra le luci più chiare del gioco.
+
+**Gli occhi da terra** si vedono solo quando chi porta il pesante guarda in giù: stanno in fondo a una fessura, a 4,5 blocchi d'altezza [calcolato, finestra 960 × 540]. Con la testa della tuta dritta non se ne vede nulla fino a 5 blocchi, e più lontano al più dieci pixel. Con la testa in giù, per esempio verso chi è a terra (succede ogni volta che chi porta il pesante ti guarda), si vedono da 5 blocchi in poi: 18 pixel a 5, una quarantina fra 6 e 8, una ventina a 10-12 (la testa scende al più di 20 gradi). Dall'altezza della visiera, a 5 blocchi, sono 116 pixel di fronte e 8 a 45 gradi.
+
+Generatore, controlli e impronte dell'atlante sono descritti in `tools/art/README.md`.
+
 ## Dove sta cosa
 
 - Generatore: `tools/art/` (istruzioni in `tools/art/README.md`); il telaio è in `tools/art/designs/frame.py`, i pezzi Rottame in `tools/art/designs/scrap.py`, la pittura degli stati in `tools/art/paint.py` (`wear`). La prova d'arte da cui vengono resta fuori dal repository.
+- Telaio pesante: generatore `tools/art/heavy.py`, con il pacchetto `tools/art/heavy_design/`; file generati `src/main/resources/assets/redstone_exoframes/geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png` e `exoframe_heavy_glowmask.png`. Le animazioni e le convenzioni sulle ossa sono quelle del telaio di oggi.
 - File generati: `src/main/resources/assets/redstone_exoframes/geo/`, `textures/entity/` (atlante e maschera luminosa), `animations/`.
 - Convenzioni sui nomi delle ossa e sui perni: `docs/superpowers/specs/2026-11-13-m3-telaio-design.md`, §5.1.
 - Stazione di manutenzione: generatore `tools/art/station.py` (con `bench.py`, `pixel.py` e `tools/art/station_designs/`), anteprime con `tools/art/preview/station.js`; file generati, della direzione A (`officina`): `src/main/resources/assets/redstone_exoframes/models/block/station_main.json` e `station_side.json`, `textures/block/station_*.png`, `textures/item/station.png`.

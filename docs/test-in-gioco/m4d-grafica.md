@@ -41,6 +41,8 @@ I testi sono scritti in italiano, come li mostra il gioco in italiano, e fra par
 > - **"Già verificato".** Con questi jar `m4d_shots.sh` ha undici controlli in due esecuzioni del client: i nove di prima (`giorno` guarda anche il vetro della visiera, di fronte) e, nella seconda, `spenta-giorno` e `spenta-buio`: a 0 RE la tuta indossata, vista da dietro, non ha nessuna luce, di giorno e al buio, e con la cella carica le luci ci sono. Passati sulle quattro varianti il 24 dicembre 2026.
 > - **"Riparare e verniciare"**, in "Cosa non c'è ancora", vale ormai solo per verniciare e per i preset dei colori: riparare alla stazione e con il kit c'è dalla parte 4b-1 (`m4b1-riparare.md`).
 
+> **Con i jar della parte 4p-3 e di dopo** (quelli del branch `m4p3-arte` o di `main` dopo l'unione della parte 4p-3) i passi restano come sono. Il telaio pesante ha ora la sua grafica e le sue luci, e i fotogrammi al secondo con venti pesanti li misura il passo 18 di `m4p3-grafica-pesante.md`: se il punto B e il passo 13 di questa checklist sono ancora da fare, conviene farli nella stessa seduta.
+
 ## Cosa c'è da vedere
 
 Dalla parte 4d la tuta ha le **luci accese**: la cella di redstone, le spie e il vetro della visiera si vedono accesi anche al buio e di notte, con i colori che hanno di giorno. La mod disegna la tuta due volte: la seconda volta solo cella, spie e vetro, a luce piena, sopra la prima.
