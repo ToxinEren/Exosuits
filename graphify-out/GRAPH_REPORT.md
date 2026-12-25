@@ -1,7 +1,7 @@
 # Graph Report - exosuits  (2026-12-25)
 
 ## Corpus Check
-- 580 files · ~1,516,098 words
+- 580 files · ~1,515,839 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .properties 6, .mcfunction 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `04c373b6`
+- Built from commit: `150509ce`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -268,16 +268,16 @@
 10. `Tier` - 72 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `5.1 Grafica e generatore (3a)` --references--> `ExoframeGeometryTest`  [INFERRED]
-  docs/superpowers/specs/2026-11-13-m3-telaio-design.md → src/test/java/com/toxineren/exoframes/art/ExoframeGeometryTest.java
+- `Codice da sapere` --references--> `GlowMaskTest`  [INFERRED]
+  docs/memoria/mappa.md → src/test/java/com/toxineren/exoframes/art/GlowMaskTest.java
 - `5.2 Rendering (3a)` --references--> `SuitRenderer`  [INFERRED]
   docs/superpowers/specs/2026-11-13-m3-telaio-design.md → src/main/java/com/toxineren/exoframes/compat/client/SuitRenderer.java
-- `12.1 Consegna in due parti e che cosa prova ciascuna` --references--> `FrameIndicators`  [INFERRED]
-  docs/superpowers/specs/2026-11-13-m3-telaio-design.md → src/main/java/com/toxineren/exoframes/compat/FrameIndicators.java
 - `5.4 L'anteprima 3D` --references--> `SuitRenderer`  [INFERRED]
   docs/superpowers/specs/2026-11-19-m4-stazione-design.md → src/main/java/com/toxineren/exoframes/compat/client/SuitRenderer.java
 - `9. Sbagliato o non più vero [letto: a sinistra il documento, a destra il codice]` --references--> `GuiEntityScale`  [INFERRED]
   docs/superpowers/specs/ricognizioni/2026-12-25-m4b2/schermata.md → src/main/java/com/toxineren/exoframes/compat/client/GuiEntityScale.java
+- `Task 3: Dato salvato, schema 2` --references--> `FrameStateAccessImpl`  [INFERRED]
+  docs/superpowers/plans/2026-11-13-m3b-entrare-e-uscire.md → src/main/java/com/toxineren/exoframes/compat/impl/FrameStateAccessImpl.java
 
 ## Import Cycles
 - None detected.
@@ -914,7 +914,7 @@ Nodes (5): Cuciture nuove (`docs/compat.md` nello stesso task), FrameStateHolder
 
 ### Community 183 - "Memoria dell'assistente"
 Cohesion: 0.22
-Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (25/12, 16:16 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
+Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (25/12, 16:32 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
 
 ### Community 184 - "telai.py"
 Cohesion: 0.16
@@ -1093,7 +1093,7 @@ Cohesion: 0.40
 Nodes (5): 1.1 `m4p1_shots.sh` (25 scatti, 16 controlli), 1.2 `m4p2_shots.sh` (13 scatti, 6 controlli), 1.3 La cella: un controllo da correggere, 1.4 Testi da cambiare insieme ai numeri, 1. Le costanti
 
 ## Knowledge Gaps
-- **202 isolated node(s):** `LC_ALL`, `DISPLAY`, `EXO_ACCEPT_EULA`, `EXO_SERVER_PASSO`, `EXO_SERVER_ATTESA_AVVIO` (+197 more)
+- **202 isolated node(s):** `BROKEN`, `CRITICAL`, `DAMAGED`, `INTACT`, `HELMET` (+197 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2050 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1101,16 +1101,16 @@ Nodes (5): 1.1 `m4p1_shots.sh` (25 scatti, 16 controlli), 1.2 `m4p2_shots.sh` (1
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Comandi` connect `SuitScaleTest` to `exo.py`, `Bench`, `HashRng`, `details.py`, `ExoframeGeometryTest`, `art/paint.py`, `GlowMaskTest`, `checks.py`, `com.mojang.blaze3d.vertex.PoseStack`, `HeavyGeometryTest`, `Model`, `gui_officina.py`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
-- **What connects `LC_ALL`, `DISPLAY`, `EXO_ACCEPT_EULA` to the rest of the system?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **What connects `BROKEN`, `CRITICAL`, `DAMAGED` to the rest of the system?**
   _202 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PieceSlot` be split into smaller, more focused modules?**
   _Cohesion score 0.043457992333989434 - nodes in this community are weakly interconnected._
-- **Why does `GlowMaskTest` connect `GlowMaskTest` to `2.3 Gli altri test`, `exo.py`, `Nomi, numeri e testi comuni`, `Exoframe pesante: progetto`, `SuitBoneRulesTest`, `Le sequenze del client, gli scatti di riferimento e le checklist (ricognizione per la 4p-3, 24/12)`, `Ricognizione per la 4b-2, "Verniciare": le prove`, `I controlli sulla geometria del pesante (4p-3)`, `checks.py`, `.cell`, `Menu e schermate`, `Il codice Java e i test che conoscono la geometria del pesante (ricognizione per la 4p-3, 24/12)`, `PilotPoseTest`, `SuitScaleTest`, `ExoframeGeometryTest.java`, `5.19 Prove`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `PieceSlot` connect `PieceSlot` to `RepairRule`, `net.minecraft.world.phys.Vec3`, `.itemData`, `Sound`, `GameTestsImpl.java`, `DamageRouterTest`, `com.mojang.blaze3d.vertex.PoseStack`, `.cell`, `FrameBuild`, `.mount`, `Appearance`, `compat.md`, `SuitBoneRulesTest`, `.run`, `RedstoneExoframes.java`, `PresetTags`, `.suitView`, `ExoframeGeometryTest.java`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `DamageGameTests`, `net.minecraft.gametest.framework.GameTestHelper`, `net.minecraft.world.item.ItemStack`, `FirstPersonArmTest`, `StationBlock.java`, `net.minecraft.server.level.ServerPlayer`, `.canInstall`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitSummary`, `HudLayoutTest`, `2.3 Gli altri test`, `HudLevel`, `FrameState`, `net.minecraft.client.gui.GuiGraphics`, `ExoframeGeometryTest`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **Should `net.minecraft.world.phys.Vec3` be split into smaller, more focused modules?**
   _Cohesion score 0.03808470290771176 - nodes in this community are weakly interconnected._
-- **Why does `PieceSlot` connect `PieceSlot` to `RepairRule`, `net.minecraft.world.phys.Vec3`, `.itemData`, `Sound`, `GameTestsImpl.java`, `DamageRouterTest`, `com.mojang.blaze3d.vertex.PoseStack`, `.cell`, `FrameBuild`, `.mount`, `Appearance`, `compat.md`, `SuitBoneRulesTest`, `.run`, `RedstoneExoframes.java`, `PresetTags`, `.suitView`, `ExoframeGeometryTest.java`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `DamageGameTests`, `net.minecraft.gametest.framework.GameTestHelper`, `net.minecraft.world.item.ItemStack`, `FirstPersonArmTest`, `StationBlock.java`, `net.minecraft.server.level.ServerPlayer`, `.canInstall`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitSummary`, `HudLayoutTest`, `2.3 Gli altri test`, `HudLevel`, `FrameState`, `net.minecraft.client.gui.GuiGraphics`, `ExoframeGeometryTest`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `PieceSlot`, `Le dieci interfacce comuni`, `LangFilesTest`, `SuitScaleTest`, `Milestone 3 — Il telaio: progetto`, `SuitBoneRulesTest`, `GlowMaskTest`, `.suitView`, `ExoframeGeometryTest.java`, `exo.py`, `Exoframe pesante: progetto`, `com.google.gson.JsonObject`, `art/paint.py`, `M4 "Stazione e HUD" — il codice su cui si costruisce`, `Review Focus`, `PilotPoseTest`, `2.3 Gli altri test`, `Nomi, numeri e testi comuni`, `geo.js`, `Il codice Java e i test che conoscono la geometria del pesante (ricognizione per la 4p-3, 24/12)`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `numpy` be split into smaller, more focused modules?**
   _Cohesion score 0.04060593309488744 - nodes in this community are weakly interconnected._
