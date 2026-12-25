@@ -10,9 +10,10 @@ import os
 
 import numpy as np
 
-from exo import PILOT, TOP_PIVOT
+from exo import FACES, PILOT, TOP_PIVOT
 from heavy_design.atlas import ATLAS_SIZE, FRAME_BAND, PIECE_BAND, STATES, STATE_STEP
-from heavy_design.export import bones
+from heavy_design.export import GROUPS, ZONES, bones
+from heavy_design.materials import COLORED, GRAY
 from heavy_design.shapes import Cube, mirror_box, quarter, rotation_matrix
 from heavy_design.surfaces import EPS, bounds, corners, overlaps
 
@@ -46,7 +47,25 @@ def _label(cube):
     return f'{cube.group} "{cube.name}"'
 
 
-# --- ossa e cubi ----------------------------------------------------------------------------------------------
+# --- parole, ossa e cubi --------------------------------------------------------------------------------------
+def known_words(cubes):
+    """La parte, la zona e il materiale di ogni cubo, e le facce dei suoi dettagli, sono parole che esistono. Con una
+    sbagliata il cubo o il dettaglio sparirebbe senza che nulla lo dica, o la pittura si fermerebbe senza dire su quale
+    cubo. Le copie specchiate hanno le parole del loro cubo; le decalcomanie non si dipingono, e il loro materiale non
+    conta."""
+    problems = []
+    for cube in cubes:
+        if cube.mirror_of is not None:
+            continue
+        words = [('parte sconosciuta', cube.group, GROUPS.values()),
+                 ('zona sconosciuta', cube.zone, ('frame', 'decal', *ZONES))]
+        if cube.zone != 'decal':
+            words.append(('materiale sconosciuto', cube.material, (*GRAY, *COLORED)))
+        words += [('dettagli su una faccia sconosciuta', face, FACES) for face in cube.details]
+        problems += [f'cubo {_label(cube)}: {what} "{word}"' for what, word, known in words if word not in known]
+    return problems
+
+
 def bone_layout(found):
     """Le ossa (export.bones) sono quelle del telaio di oggi: nomi, genitori, perni e ordine."""
     with open(TODAY_GEO, encoding='utf-8') as f:
@@ -231,6 +250,7 @@ def check(model):
     suit = [c for c in model.cubes if c.zone != 'decal']
     frame = [c for c in suit if c.zone == 'frame']
     return [
+        *known_words(model.cubes),
         *bone_layout(bones(model)),
         *turned_cubes(model.cubes),
         *quarter_grid(model.cubes),

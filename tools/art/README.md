@@ -119,6 +119,8 @@ Costruisce, controlla la forma, dipinge, controlla la pittura e solo allora scri
 scrivere nulla, con una riga `FAIL:` per problema, e una forma sbagliata non la dipinge (un secondo di CPU invece di
 sei). Pretende:
 
+- le parole con cui si dichiara un cubo fra quelle che esistono: la parte, la zona, il materiale e le facce dei suoi
+  dettagli. Con una sbagliata il cubo o il dettaglio sparirebbe, o la pittura si fermerebbe senza dire su quale cubo;
 - le ossa del telaio di oggi, lette da `geo/exoframe.geo.json`: nomi, genitori, perni e ordine;
 - i cubi dritti sui quarti di pixel, quelli ruotati su un asse solo e attorno al proprio centro;
 - il pilota libero, con la tuta scalata di 3 e lui sollevato di 36 px: 0.5 px dalla testa e 0.25 da busto e braccia, i
@@ -171,16 +173,16 @@ inietta un difetto alla volta in una copia del modello costruita in memoria e pr
     della cella 5x7), che ferma `screen_sheet` e `hud_sheet` con un `ValueError`.
 30-39. il telaio pesante, una regola per prova (`heavy_design/checks.py`, sopra), sulla sola geometria perche' dipingere
     costa secondi: un osso rinominato, di un altro genitore, con il perno spostato, scambiato con quello dopo, in meno
-    (30); un cubo con un secondo angolo o con il perno fuori dal centro, e cio' che `shapes.py` e `details.py` rifiutano
-    da soli (31); un cubo dritto fuori dai quarti (32); il pilota sollevato di 35, 37 e 48 px, e un cubo ruotato che gli
-    entra nel braccio solo con uno spigolo (33); la testa della tuta china di 25 e di 32 gradi (34); lastre e cubi,
-    anche ruotati, a filo con altri, a destra o a sinistra, una sbarra in croce con la sua copia specchiata, una piastra
-    in meno che ne scopre due sovrapposti, e un cubo messo da un lato solo, che a uno con la copia non deve togliere
-    nessuna faccia (35); il pavimento dell'abitacolo, la cintura o una fetta della corazza in meno, e ciascuna delle due
-    aperture non tappata (36); un cubo, una catena di quattro e un braccio staccati, tutte le rotazioni con il segno
-    opposto, due cubi ruotati vicini che non si toccano (37); una fascia dell'atlante piena, un rettangolo sopra un
-    altro o fuori dalla sua fascia, uno stato in piu' (38); una zona sola che a uno stato torna chiara, su un atlante
-    finto (39);
+    (30); un cubo con un secondo angolo o con il perno fuori dal centro, una parola che non esiste, e cio' che
+    `shapes.py` e `details.py` rifiutano da soli (31); un cubo dritto fuori dai quarti (32); il pilota sollevato di 35,
+    37 e 48 px, e un cubo ruotato che gli entra nel braccio solo con uno spigolo (33); la testa della tuta china di 25 e
+    di 32 gradi (34); lastre e cubi, anche ruotati, a filo con altri, a destra o a sinistra, una sbarra in croce con la
+    sua copia specchiata, una piastra in meno che ne scopre due sovrapposti, e un cubo messo da un lato solo, che a uno
+    con la copia non deve togliere nessuna faccia (35); il pavimento dell'abitacolo, la cintura o una fetta della
+    corazza in meno, e ciascuna delle due aperture non tappata (36); un cubo, una catena di quattro e un braccio
+    staccati, tutte le rotazioni con il segno opposto, due cubi ruotati vicini che non si toccano (37); una fascia
+    dell'atlante piena, un rettangolo sopra un altro o fuori dalla sua fascia, uno stato in piu' (38); una zona sola che
+    a uno stato torna chiara, su un atlante finto (39);
 40. `heavy.py` si ferma su una forma sbagliata, senza dipingerla, e su una pittura sbagliata: esce con 1 senza scrivere
     nessun file, con un messaggio per problema. E tutte le regole le chiama `check()` o `check_paint()`: le prove prima
     le chiamano da sole, e di una dimenticata non si accorgerebbero.

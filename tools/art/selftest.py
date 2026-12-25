@@ -52,9 +52,10 @@ memoria:
 Prove del telaio pesante (tools/art/heavy.py, heavy_design/checks.py): una regola per prova e solo sui cubi che le
 servono, senza dipingere, che costa secondi:
  30. le ossa: una con un altro nome, di un altro genitore, con il perno spostato, due scambiate, l'ultima in meno;
- 31. i cubi ruotati: un secondo angolo, il perno fuori dal centro; e i rifiuti di chi costruisce e di chi dipinge: un
-     cubo senza volume, con due angoli, ruotato senza perno, con sym a x negativa, un dettaglio che non esiste o che
-     non sta sulla sua faccia;
+ 31. i cubi ruotati: un secondo angolo, il perno fuori dal centro; le parole che non esistono: la parte, la zona e il
+     materiale di un cubo, la faccia di un dettaglio; e i rifiuti di chi costruisce e di chi dipinge: un ottagono con i
+     dettagli su una parte che non ha, un cubo senza volume, con due angoli, ruotato senza perno, con sym a x negativa,
+     un dettaglio che non esiste, che non sta sulla sua faccia, scritto male o senza un argomento;
  32. un cubo dritto fuori dai quarti di pixel;
  33. il pilota sollevato di meno e di piu', e un cubo ruotato che gli entra nel braccio solo con uno spigolo;
  34. la testa della tuta che si china di 25 e di 32 gradi: a 20, il massimo nel gioco, il pilota e' ancora libero;
@@ -877,11 +878,13 @@ def heavy_bones():
         ('l\'ultimo in meno', broken(lambda b: b.pop()), 1, '85', '86'))
 
 
-@case('31. un cubo ruotato su due assi o non attorno al suo centro, e cio\' che costruire e dipingere rifiutano')
+@case('31. un cubo ruotato su due assi o non attorno al suo centro, o con una parola che non esiste, e cio\' che '
+      'costruire e dipingere rifiutano')
 def heavy_turned():
     import numpy as np
     from heavy_design import checks
     from heavy_design.atlas import face_size
+    from heavy_design.details import DETAILS
     from heavy_design.paint import paint_face
     from heavy_design.shapes import Cube, Model as Heavy
     cubes, cylinder = heavy_model().cubes, named('back cylinder')
@@ -892,6 +895,15 @@ def heavy_turned():
     def off_center(cube):
         cube.pivot = (cube.pivot[0] + 0.5, *cube.pivot[1:])
 
+    def words(shape, *declared, face='north', **more):
+        # i problemi delle parole con cui si dichiara una forma, o quello con cui la forma si ferma da sola
+        m = Heavy()
+        return (refusal(shape, m, *declared, details={face: [('panel',)]}, name='selftest', **more)
+                or checks.known_words(m.cubes))
+
+    def octagon(key):
+        return words(Heavy.octagon, 'body', 'p1', 1, 5, 0, 1, -3, 2, 'plate', 0.75, 1.5, face=key)
+
     def refused_cube(hi, **turn):
         return refusal(Cube, 'body', 'frame', (0, 0, 0), hi, 'f_dark', name='selftest', **turn)
 
@@ -901,12 +913,34 @@ def heavy_turned():
         w, h = face_size(cube, 'north')
         return refusal(paint_face, m, cube, 'north', h, w, np.random.default_rng(0))
 
+    def refused_mark(paint):
+        # un dettaglio finto su una faccia grande, che nel registro resta solo per questa prova
+        DETAILS['selftest_word'] = paint
+        try:
+            return refused_detail((1, 1, 1), 'selftest_word')
+        finally:
+            del DETAILS['selftest_word']
+
+    box, where = ((1, 0, 0), (2, 1, 1)), ('faccia north', '"selftest"', '4x4 texel')
     return verdict(
         ('senza difetto', checks.turned_cubes(cubes), 0),
         ('un secondo angolo', checks.turned_cubes(changed(cubes, cylinder, second_angle)), 1, '"back cylinder"',
          'un asse solo'),
         ('il perno fuori dal centro di 0,5', checks.turned_cubes(changed(cubes, cylinder, off_center)), 1,
          '"back cylinder"', 'centro'),
+        ('le parole di tutti i cubi', checks.known_words(cubes), 0),
+        # con sym: la copia specchiata ha le stesse parole, e non conta
+        ('una parte che non esiste', words(Heavy.box, 'torso', 'p1', *box, 'plate', sym=True), 1, '"selftest"',
+         '"torso"'),
+        ('una zona', words(Heavy.box, 'body', 'p3', *box, 'plate', sym=True), 1, '"selftest"', '"p3"'),
+        ('un materiale', words(Heavy.box, 'body', 'p1', *box, 'plat', sym=True), 1, '"selftest"', '"plat"'),
+        ('la faccia di un dettaglio', words(Heavy.box, 'body', 'p1', *box, 'plate', sym=True, face='soth'), 1,
+         '"selftest"', '"soth"'),
+        ('la stessa in una forma di due scatole', words(Heavy.slab, 'body', 'p1', 1, 5, 0, 1, -3, 2, 'plate',
+                                                        face='soth'), 2, '"selftest', '"soth"'),
+        ('una parte che l\'ottagono non ha', octagon('F3:north'), 1, 'selftest', '"F3:north"'),
+        ('una faccia senza la sua parte', octagon('north'), 1, 'selftest', '"north"'),
+        ('una parte senza la sua faccia', octagon('M'), 1, 'selftest', '"M"'),
         ('senza volume', refused_cube((1, 0, 1)), 1, 'selftest', 'senza volume'),
         ('costruito con due angoli', refused_cube((1, 1, 1), rotation=(5, 0, 5), pivot=(0, 0, 0)), 1, 'selftest',
          'un asse solo'),
@@ -915,9 +949,18 @@ def heavy_turned():
                                      name='selftest'), 1, 'selftest', 'x positiva'),
         ('un dettaglio che non esiste', refused_detail((1, 1, 1), 'selftest_word'), 1, '"selftest_word"', '"selftest"'),
         # le tre parole che vogliono almeno due righe o due colonne
-        ('knee alto un texel', refused_detail((1, 0.25, 1), 'knee'), 1, '"knee"', '"selftest"', '4x1 texel'),
-        ('louver alto un texel', refused_detail((1, 0.25, 1), 'louver', 5), 1, '"louver"', '"selftest"', '4x1 texel'),
-        ('sensor largo un texel', refused_detail((0.25, 1, 1), 'sensor'), 1, '"sensor"', '"selftest"', '1x4 texel'))
+        ('knee alto un texel', refused_detail((1, 0.25, 1), 'knee'), 1, '"knee"', '"selftest"', '4x1 texel',
+         'non ci sta'),
+        ('louver alto un texel', refused_detail((1, 0.25, 1), 'louver', 5), 1, '"louver"', '"selftest"', '4x1 texel',
+         'non ci sta'),
+        ('sensor largo un texel', refused_detail((0.25, 1, 1), 'sensor'), 1, '"sensor"', '"selftest"', '1x4 texel',
+         'non ci sta'),
+        # gli errori di chi scrive un dettaglio, o lo chiede con gli argomenti sbagliati: la faccia ha posto
+        ('una riga che non c\'e\'', refused_mark(lambda p: p.a[99]), 1, '"selftest_word"', *where, 'IndexError', '99'),
+        ('una forma sbagliata', refused_mark(lambda p: p.a + np.ones(5)), 1, '"selftest_word"', *where, 'ValueError',
+         '(5,)'),
+        ('louver senza il suo argomento', refused_detail((1, 1, 1), 'louver'), 1, '"louver"', *where, 'TypeError',
+         'count'))
 
 
 @case('32. un cubo dritto del pesante fuori dai quarti di pixel')

@@ -146,13 +146,17 @@ class Model:
         """Una fetta orizzontale a otto lati: cinque scatole affiancate lungo z (F2 e F1 davanti, M in mezzo, B1 e B2
         dietro), senza sovrapposizioni. c1 e c2 sono i rientri dei due gradini, uguali in x e in z. flat_x0: il lato
         x0 resta dritto. recess=(mezza larghezza, z): in mezzo, per |x| sotto la mezza larghezza, la fetta si ferma a
-        quella z. details: 'parte:faccia' -> dettagli. holes: i vuoti da togliere."""
+        quella z. details: 'parte:faccia' -> dettagli, con una delle cinque parti. holes: i vuoti da togliere."""
         def across(inset):
             return (x0 if flat_x0 else x0 + inset), x1 - inset
 
         parts = (('M', across(0), (z0 + c2, z1 - c2)),
                  ('F1', across(c1), (z0 + c1, z0 + c2)), ('F2', across(c2), (z0, z0 + c1)),
                  ('B1', across(c1), (z1 - c2, z1 - c1)), ('B2', across(c2), (z1 - c1, z1)))
+        starts = tuple(f'{tag}:' for tag, _, _ in parts)
+        for key in details or ():
+            if not key.startswith(starts):
+                raise ValueError(f'fetta {name}: dettagli su "{key}", che non comincia con {" ".join(starts)}')
         for tag, (px0, px1), (pz0, pz1) in parts:
             if px1 <= px0 or pz1 <= pz0:
                 continue
@@ -245,8 +249,10 @@ def subtract(lo, hi, holes):
 
 def outer_details(details, lo, hi, whole):
     """I dettagli di un pezzo lo..hi uscito da subtract(), solo sulle facce che stanno sul bordo della scatola intera:
-    le pareti dei vuoti restano lisce."""
-    return {face: marks for face, marks in (details or {}).items() if on_border(face, lo, hi, whole)}
+    le pareti dei vuoti restano lisce. Quelli su una faccia che non esiste restano, e li segnala checks.known_words()
+    con il nome del cubo."""
+    return {face: marks for face, marks in (details or {}).items()
+            if face not in FACE_AXES or on_border(face, lo, hi, whole)}
 
 
 def on_border(face, lo, hi, whole):

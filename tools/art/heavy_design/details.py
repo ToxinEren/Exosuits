@@ -24,7 +24,8 @@ def detail(word):
 
 
 def draw(a, glow, cube, face, gray):
-    """Dipinge i dettagli di una faccia sui suoi colori `a` e segna in `glow` i texel che accendono."""
+    """Dipinge i dettagli di una faccia sui suoi colori `a` e segna in `glow` i texel che accendono. Un dettaglio che
+    non riesce ferma tutto con un ValueError che dice quale, dove e perche'."""
     canvas = Canvas(a, glow, gray)
     where = f'sulla faccia {face} di {cube.group} "{cube.name}"'
     for word, *args in cube.details.get(face, ()):
@@ -32,9 +33,13 @@ def draw(a, glow, cube, face, gray):
             raise ValueError(f'dettaglio sconosciuto "{word}" {where}')
         try:
             DETAILS[word](canvas, *args)
-        except IndexError as e:
-            # alcuni dettagli dipingono righe e colonne precise, che una faccia di un texel non ha
-            raise ValueError(f'dettaglio "{word}" {where}: in {canvas.w}x{canvas.h} texel non ci sta') from e
+        except (IndexError, ValueError, TypeError) as e:
+            size = f'{canvas.w}x{canvas.h} texel'
+            # alcuni dettagli dipingono righe e colonne precise, che una faccia di un texel non ha; su una piu' grande,
+            # o con un altro errore, sbaglia il dettaglio o chi lo chiede
+            if isinstance(e, IndexError) and min(canvas.w, canvas.h) == 1:
+                raise ValueError(f'dettaglio "{word}" {where}: in {size} non ci sta') from e
+            raise ValueError(f'dettaglio "{word}" {where}, di {size}: {type(e).__name__}: {e}') from e
 
 
 class Canvas:
