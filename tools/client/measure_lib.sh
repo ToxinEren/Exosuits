@@ -427,6 +427,8 @@ mkdir -p "$tmp/tools/client"
 cp "$here"/*.sh "$here"/*.py "$tmp/tools/client/"
 cp "$here/../nbt.py" "$tmp/tools/"
 echo 'echo "${EXO_SHOT_PRESET_FILE:-nessuno}" >>"$(dirname "$0")/preset.txt"' >"$tmp/tools/client/client_shot.sh"
+# Una <SEQUENZA>_SOLO_CONTROLLI di chi lancia la prova farebbe saltare alla sua sequenza il client.
+while read -r name; do unset -v "$name"; done < <(compgen -e | grep '_SOLO_CONTROLLI$')
 for sequence in "$tmp"/tools/client/m*_shots.sh; do
     rm -rf "$tmp/caso" "$tmp/tools/client/preset.txt"
     EXO_SHOT_PRESET_FILE=/di/chi/chiama.dat bash "$sequence" 1.21.1-neoforge "$tmp/caso" >"$tmp/stdout" 2>"$tmp/stderr"
