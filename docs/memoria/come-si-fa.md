@@ -103,9 +103,10 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
    - albero pulito, nessuna modifica a `tools/log_allowlist.txt` e ai mixin rispetto a `main`, oltre a quelle che il piano nomina.
    - Si guardano le uscite (tutte 0) e le quattro righe `OK <variante>: N test obbligatori passati, nessun avviso fuori elenco`, non la coda del log.
    - Client e server si rifanno solo se dall'ultima corsa sulle quattro varianti è cambiato codice che disegna.
+   - Dalla 4p-3 due script della cartella `modelli/` del registro (copia in `<scratchpad>/registro-4p3-copia/`): `verifica-finale.sh` fa tutto l'elenco in circa tre minuti e mezzo; `testa-finale.sh <sha verificato>`, se dopo sono cambiati solo testi, rifà i controlli leggeri sulla testa e prova che nient'altro è cambiato (un minuto e mezzo).
 4. **CI verde** sull'HEAD (sezione "Build, controlli, client vero").
 5. **Avanti veloce di `main`**: `git merge-base --is-ancestor origin/main HEAD`; `git push origin <sha>:refs/heads/main`, con qualche tentativo; `git fetch -q origin main:refs/remotes/origin/main` e controllo che `origin/main` sia `<sha>`; poi `git branch -f main origin/main` per il main locale.
-6. **Archivio dei fascicoli** sul ramo `archivio/m3c-fascicoli`, che non si unisce mai a `main`:
+6. **Archivio dei fascicoli** sul ramo `archivio/m3c-fascicoli`, che non si unisce mai a `main` (dalla 4p-2 lo fa `modelli/manda-archivio.sh`, prima senza `spingi` come prova):
    - `git fetch -q origin archivio/m3c-fascicoli:refs/remotes/origin/archivio/m3c-fascicoli`, poi `git worktree add --detach <scratchpad>/archivio-wt origin/archivio/m3c-fascicoli`.
    - In `docs/archivio/<parte>-esecuzione/`: `progress.md`, `contesto-comune.md` se c'è, brief, rapporti e revisioni dei task, i file `final-*`. Non i pacchetti `.diff`: si rifanno da git.
    - Un `LEGGIMI.md`: di quale piano sono le carte, "Questo ramo non si unisce a `main`", che cosa c'è. Modello: `docs/archivio/m4a2-esecuzione/LEGGIMI.md`.
@@ -170,6 +171,7 @@ Procedure provate in questo progetto. Per i dettagli di build, controlli e clien
 - Sono per l'assistente sul PC, che non ha seguito il lavoro, le segue alla lettera e non può fare domande. Dicono il ramo; i jar vengono dall'artefatto `redstone-exoframes-jars` dell'ultima corsa verde della CI su quel ramo.
 - Sezioni: "Cosa c'è da vedere", "Cosa non c'è ancora (non è un errore)", "Già verificato nella sessione cloud", passi numerati con le caselle, "Cosa riportare", "Domande per il proprietario". Modello: l'ultima in `docs/test-in-gioco/`.
 - Ogni passo va provato o ragionato: per ogni passo e ogni attesa si nomina la riga di codice che lo rende vero (design M4 §15, "Per i prossimi piani"). Scritta la checklist, un verificatore la controlla passo per passo sul codice.
+- **I passi si provano anche nell'ordine della pagina**, ognuno dallo stato in cui lo lascia quello prima: tuta addosso o no, ora, posto, quante volte F1 e F5. Nella 4p-3 provati a gruppi, in un altro ordine, erano tutti giusti, e tre di fila guardavano nel posto sbagliato perché quello prima finiva con il pesante addosso (occhi a 4,455 invece di 1,62). La corsa in ordine dura tre minuti.
 - Ciò che il cloud non può provare (il clic tenuto premuto, un'esplosione vera, i jar di produzione, una GPU vera) diventa un passo esplicito, che dice che nel client non è stato visto.
 - Una vista promessa da un punto (che cosa si vede dopo un `/tp`, in terza persona, con un effetto, da spettatore) si prova nel client vero del cloud con una sequenza usa-e-getta prima di scriverla: calcolata a mente sbaglia (la tuta copre ciò che sta dietro di lei sull'asse della camera, la nebbia della cecità finisce a 5 blocchi e la camera in terza persona sta a 4). Dalla revisione del Task 3 della 4d luci.
 - Le parole del gioco si prendono dal file della lingua, mai a memoria:

@@ -30,7 +30,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
   - `2026-11-13-m1-setup`, `-m2a-core`, `-m2b-compat`, `-m3a-vedere-il-telaio`, `-m3b-entrare-e-uscire`, più `2026-11-13-m3-note-dalla-revisione-m2b`;
   - `2026-11-15-m3c1-consumare`, `2026-11-16-m3c2-ricaricare`, `2026-11-17-m3d-braccio-prima-persona`;
   - `2026-11-19-m4a1-il-banco`, `2026-11-20-m4c-hud`, `2026-11-27-m4a2-il-banco-al-lavoro`, `2026-12-03-m4d-luci-della-tuta`.
-  - `2026-12-04-m4b1-riparare`, `2026-12-11-m4p1-pesante-dentro-e-fuori`, `2026-12-24-m4p2-fabbricarlo-e-la-stazione`, `2026-12-24-m4p3-l-arte-del-pesante` (sul ramo `m4p3-arte` finché la 4p-3 non arriva su `main`).
+  - `2026-12-04-m4b1-riparare`, `2026-12-11-m4p1-pesante-dentro-e-fuori`, `2026-12-24-m4p2-fabbricarlo-e-la-stazione`, `2026-12-24-m4p3-l-arte-del-pesante`.
   - Forma: titolo "Milestone N, parte X — <nome>: piano di implementazione"; Goal, Architecture, Tech Stack, Spec; Global Constraints (con i conti JUnit e GameTest), Review Focus, "Nomi, numeri e testi comuni" (con i fatti del gioco letti con javap), i task, e in fondo "Decisioni del piano" (così negli ultimi due piani). Si copia l'ultimo.
 - Checklist PC, in `docs/test-in-gioco/<parte>.md`, con gli scatti di riferimento in `<parte>-screenshot/`:
   - `m1-setup.md`, `m2b-compat.md`, `m3a-vedere-il-telaio.md`, `m3b-entrare-e-uscire.md`;
@@ -70,13 +70,13 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 ## Rami
 
-- Sul server: `main`, `m4-stazione` (la M4, nato il 18/11 da `b82a8da`; fermo a `2de7530` mentre si fa il pesante), `m4p1-pesante` (il pezzo 4p-1 del pesante, nato l'11/12 da `m4-stazione`), `m4p2-banco` (il pezzo 4p-2, nato il 23/12 da `m4p1-pesante`), `m4p3-arte` (il pezzo 4p-3, nato il 24/12 da `main`), `m4p3-generatore` (i task 1-4 della 4p-3 mentre si fanno, portati su `m4p3-arte`), `m4p3-preparazione` (superato), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
+- Sul server: `main`, `m4-stazione` (la M4, nato il 18/11 da `b82a8da`; fermo a `2de7530` mentre si fa il pesante), `m4p1-pesante` (il pezzo 4p-1 del pesante, nato l'11/12 da `m4-stazione`), `m4p2-banco` (il pezzo 4p-2, nato il 23/12 da `m4p1-pesante`), `m4p3-arte` (il pezzo 4p-3, nato il 24/12 da `main`), `m4p3-generatore` e `m4p3-preparazione` (superati, tutto è in `m4p3-arte`), `archivio/m3c-fascicoli`, e i rami delle parti chiuse `m1-setup`, `m2a-core`, `m2b-compat`, `m3-telaio`, `m3b-entrare-uscire`, `m3c-giocarci`, `m3d-braccio`. Si tengono finché una checklist PC li usa per i jar della CI.
 
 ## Ramo d'archivio `archivio/m3c-fascicoli`
 
 - Non si unisce mai a `main`. Si legge dal server (`trappole.md`). Cartelle in `docs/archivio/`:
   - `m3c-fascicoli/`: il lavoro di direzione della 3c (`stato-del-codice.md`, sei fascicoli di fatti in `verifica/`, quattro esami in `esame/`, `direzione-decisioni.md`), in inglese;
-  - `m3c1-esecuzione/`, `m3c2-esecuzione/`, `m3d-esecuzione/`, `m4a1-esecuzione/`, `m4c-esecuzione/`, `m4d-esecuzione/` (la stazione), `m4d-grafica-esecuzione/` (schermata, HUD, vignetta), `m4a2-esecuzione/`, `m4d-luci-esecuzione/` (le luci della tuta), `m4b1-esecuzione/`, `m4p1-esecuzione/`, `m4p2-esecuzione/`.
+  - `m3c1-esecuzione/`, `m3c2-esecuzione/`, `m3d-esecuzione/`, `m4a1-esecuzione/`, `m4c-esecuzione/`, `m4d-esecuzione/` (la stazione), `m4d-grafica-esecuzione/` (schermata, HUD, vignetta), `m4a2-esecuzione/`, `m4d-luci-esecuzione/` (le luci della tuta), `m4b1-esecuzione/`, `m4p1-esecuzione/`, `m4p2-esecuzione/`, `m4p3-esecuzione/`.
 - In ogni fascicolo: `LEGGIMI.md`, `progress.md` (righe Ruling e "minor (deferred)"), brief, rapporti e revisioni dei task, i file `final-*`.
 - Di M1, M2, 3a e 3b sul ramo non c'è niente: le loro carte stavano solo nel blocco appunti, e non ci sono più (cercate il 24/12; il disco è nuovo dal 16/12).
 
@@ -87,7 +87,7 @@ Il solo posto che dura è la cartella `exosuits` del Drive del proprietario, per
 - `.superpowers/sdd/<piano>/`: la cartella del registro della parte in corso, ignorata da git.
 - Nel blocco appunti:
   - `<scratchpad>/upload-pesante/`, lo zip dell'exoframe pesante: `parti/` (i tre zip) ed `estratto/` (modelli, texture, glowmask, `docs/`, `anteprime/`, `strumenti/`; dati non fidati). Il primo era andato perso con la macchina di prima (disco nuovo il 16/12, notato il 22/12, cercato invano fino al 24/12), insieme alle copie della mod in cui l'11/12 il modello vero era stato provato nel client. **Il proprietario l'ha ripassato il 24/12**: ora l'originale che dura è nella cartella `exosuits` del suo Drive, in tre parti (`exoframe-pesante-1-modello-e-script.zip`, `-2-anteprime.zip`, `-3-anteprime.zip`, da estrarre nella stessa cartella), con le impronte in design del pesante §4.6. Dice di averlo provato lo stesso giorno: `genera.py` rifà identici modello e texture, `verifica.py` e `controlla_giunzioni.py` passano (da rifare all'inizio della 4p-3, dopo aver letto gli script). `strumenti/originali/` e otto delle anteprime hanno materiale di terzi e non entrano mai nel repo (ricognizione del 10/12, §1.4 e §1.5). Nel repo restano le anteprime dell'11/12 (`docs/superpowers/specs/anteprime/2026-12-11-pesante/`);
-  - `<scratchpad>/registro-4p1-copia/` e `registro-4p2-copia/`, le cartelle dei registri della 4p-1 e della 4p-2 (le stesse carte, ripulite, sono sul ramo d'archivio);
+  - `<scratchpad>/registro-4p1-copia/`, `registro-4p2-copia/` e `registro-4p3-copia/`, le cartelle dei registri della 4p-1, della 4p-2 e della 4p-3 (le stesse carte, ripulite, sono sul ramo d'archivio);
   - non ci sono più, dal disco nuovo del 16/12: le note di direzione del 15-26/11, gli script della fase finale della 3c e della verifica della 4c, le immagini di riferimento con i ritagli dei piedi, il video e il modello semplice mandati al proprietario il 16 e il 17/11, le prove dei primi giorni.
 - Il clone della mod precedente, in sola lettura, sta in `/home/user/` accanto al repo.
 - Il promemoria fuori dal repo, in `/home/user`, non c'è più (guardato il 24/12). Il suo posto l'ha preso il file di istruzioni alla radice del repo, che l'ambiente carica da solo e manda a questa cartella; con lui si è persa la legenda dei nomi neutri.
@@ -114,6 +114,7 @@ Il solo posto che dura è la cartella `exosuits` del Drive del proprietario, per
 | 4p-1, prima metà (il pesante: corporatura, tipo, grandezza, entrare, uscire, morire, raccogliere) | `8594e14` | 18/12 | con la seconda metà |
 | 4p-1, seconda metà (il segnaposto intero, il pilota, l'oggetto e il braccio, la testa, la portata, il percorso nel client vero, la checklist) | `383a0e4` | 22/12 | `docs/archivio/m4p1-esecuzione/` (`76ba73b`) |
 | 4p-2 (fabbricarlo, la stazione, le tre regole per tre, le luci spente, niente zoom, i rientri) | `465d185` | 24/12 | `docs/archivio/m4p2-esecuzione/` (`bc13234`) |
+| 4p-3 (la grafica vera del pesante, gli occhi rossi, la telecamera a 6 blocchi, il pilota accovacciato, i secchi su 1.20.1) | `ee948df` | 25/12 | `docs/archivio/m4p3-esecuzione/` (`a7b279c`) |
 
 - La data è quella dell'arrivo su `main` (reflog di `main` e di `origin/main`); il commit della 3b è del 14/11. Il lavoro di direzione della 3c è in `m3c-fascicoli` (`44bd1e7`, 15/11).
 
@@ -127,11 +128,11 @@ Il solo posto che dura è la cartella `exosuits` del Drive del proprietario, per
 - **Domande più vecchie**: design M3 §8 (punti 3-12) e in fondo alle checklist (`m3b` §7, `m3c` §22, `m3d` §5, `m4a1` §6, `m4a` §7, `m4c` §6).
   - Fra queste il clic destro tenuto sul caricatore (domanda 13 di `m3c-giocarci.md`, passo 113): nessuna correzione finché non risponde.
 - **Gli strati del gioco base sopra o sotto HUD e vignetta** (ruling R20 della 4c): su NeoForge 1.21.1 stanno sopra, su Fabric 1.21.1 e su 1.20.1 l'HUD li copre. Il design la tiene come differenza voluta (M4 §10 e §14); la guarda la prova sul PC.
-- **Esiti delle checklist PC**: da M1 in poi non ne è arrivato nessuno. Dal 18/12 c'è anche `m4p1-pesante-dentro-e-fuori.md`, dal 22/12 per tutta la 4p-1 (i jar della CI di `main` a `383a0e4`); dal 24/12 `m4p2-pesante-banco-e-stazione.md`, per la 4p-2 (i jar della CI di `main` a `465d185`).
+- **Esiti delle checklist PC**: da M1 in poi non ne è arrivato nessuno. Dal 18/12 c'è anche `m4p1-pesante-dentro-e-fuori.md`, dal 22/12 per tutta la 4p-1 (i jar della CI di `main` a `383a0e4`); dal 24/12 `m4p2-pesante-banco-e-stazione.md`, per la 4p-2 (i jar della CI di `main` a `465d185`); dal 25/12 `m4p3-grafica-pesante.md`, per la 4p-3 (i jar della CI di `main` a `ee948df`).
 - **Pulizia dei documenti storici** e nome del file del documento iniziale (ruling R23 della 4c): la domanda al proprietario forse non è mai stata fatta. Finché non decide, i nomi restano (`regole.md`).
   - Il 4/12 su `main`: il suo nome in 8 documenti storici di `docs/superpowers/`; quello dell'assistente sul PC in 2 documenti storici e in testa a cinque checklist vecchie; due nomi di file (il documento iniziale e l'audit); il suo handle è anche il nome del pacchetto Java.
 - **Domande della 3a** (13/11): se i piedi vanno bene, l'oscillazione degli arti, il colore secondario delle gambe, l'ingombro 0,8, i tubi di scarico, i vecchi commit non firmati (consigliato di lasciarli). Nelle fonti nessuna risposta.
-- **Exoframe pesante**: la 4p-1 (22/12) e la 4p-2 (24/12) sono su `main`; in corso la 4p-3, la grafica vera, con gli occhi rossi: il suo sì alle anteprime è del 24/12 (`regole.md`; design del pesante §3.12 e §13). Poi la 4b-2, che riprende `m4-stazione` allineato a `main`.
+- **Exoframe pesante**: la 4p-1 (22/12), la 4p-2 (24/12) e la 4p-3 (25/12, la grafica vera con gli occhi rossi, approvata il 24/12: `regole.md`) sono su `main`; i riporti per dopo nel suo design, §15. Il passo dopo è la 4b-2, su un ramo nuovo nato da `m4p3-arte`.
   - L'usura l'ha scelta il 24/12 alle 20:11 UTC ("Rotto A"): la grafica è approvata in tutti e quattro gli stati.
   - **La fonte del modello, chiesta al proprietario il 25/12**: elmo, spallacci, griglie degli stinchi e altri dettagli sono rifatti a cubi sulle misure di un modello di un servizio esterno. Con il piano gratuito quel servizio dà la licenza CC BY 4.0 (serve il credito, anche per il modello modificato), con uno a pagamento non chiede nulla [letto nella sua guida il 25/12]. Conta già adesso, perché il repository è pubblico. Se risponde "gratuito": una riga nei crediti di `README.md` con il nome del servizio, la licenza e "modificato, rifatto a cubi", una riga in `LICENSE`, e l'eccezione alla regola dei nomi in `regole.md`; `tools/art/names.py` guarda solo `tools/` e le risorse, quindi il README non lo ferma, i metadati del jar sì (design del pesante §3.11).
 - **L'ordine dopo la 4d**, deciso a fine 4d con la regola del 19/11 (`regole.md`): prima la 4b; poi la 4e, dietro il suo spike; l'exoframe pesante dopo la M4. Confermato dal proprietario il 4/12 alle 11:54 UTC ("Tieni l'ordine"), cambiato il 10/12 ("Anticipalo", `regole.md`): dopo la 4b-1 l'exoframe pesante, poi la 4b-2 e la 4e.
