@@ -110,9 +110,10 @@
 #                 nessuno nel ritaglio: dopo il clic la tuta e' ancora il pesante, nello stesso posto. Rifiuta un clic
 #                 che non arriva e una vista che dopo il clic ha perso la corporatura (design exoframe pesante §12.11)
 #   prova-pesante la differenza fra prova-pesante e anteprima-0 nel ritaglio, almeno TRIAL_MIN pixel, tutti dentro
-#                 PREVIEW_RECT, dove stava il magenta; e il lime della tuta in prova (LIME_ON_SUIT), almeno
-#                 TRIAL_LIME_MIN pixel. Rifiuta un colore che non si prova; e una prova che perde la corporatura e
-#                 mostra il telaio di oggi, che cambierebbe anche pixel fuori da quel riquadro
+#                 PREVIEW_RECT, dove stava il magenta, e in ogni pezzo almeno i suoi (PIECES); e il lime della tuta in
+#                 prova (LIME_ON_SUIT), almeno TRIAL_LIME_MIN pixel. Rifiuta un colore che non si prova; un pezzo solo,
+#                 qualunque, che resta magenta; e una prova che perde la corporatura e mostra il telaio di oggi, che
+#                 cambierebbe anche pixel fuori da quel riquadro
 # Da guardare, non misurato: pesante-sulla-stazione (il pesante senza pezzi, di spalle, in piedi sulla meta' principale,
 # con il posto della cella scuro).
 # Le regole degli scatti misurati (tools/client/README.md): il primo piu' di 12 s dopo il primo passo; nessun "gamemode"
@@ -165,7 +166,7 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # Una soglia di pixel e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge, scritto accanto (quelli di icona e scelta uguali al pixel sulle altre tre varianti).
+# 1.21.1-neoforge, scritto accanto (quelli di icona, scelta e prova-pesante uguali al pixel sulle altre tre varianti).
 # Il secondo posto della barra degli oggetti: il primo, 32x32+304+502, piu' i 40 pixel del passo.
 SLOT1_RECT=32x32+344+502
 # I pixel dell'icona del pesante che non sono quelli del posto vuoto (misurati 912, su 1024) e quelli che non sono
@@ -207,6 +208,12 @@ SEL_MIN=480
 TRIAL_MIN=4580
 LIME_ON_SUIT=619717
 TRIAL_LIME_MIN=1250
+# Gli stessi pixel pezzo per pezzo: il nome (sinistra e destra sono quelle dello scatto), un riquadro senza nemmeno un
+# pixel degli altri pezzi, e il minimo (misurati 429, 2711, 942, 977, 1965 e 1972). Di chi e' ogni pixel lo dice la
+# stessa prova con un pezzo scelto alla volta, fatta una volta su 1.21.1-neoforge: 429 dell'elmo, 2883 del torso, 942 e
+# 977 delle braccia, 1965 e 1972 delle gambe, nessuno di due pezzi, e insieme i 9168.
+PIECES=("elmo 27x29+674+77 210" "torso 70x70+653+108 1350" "braccio-sx 29x70+622+114 470"
+    "braccio-dx 29x70+725+114 480" "gamba-sx 35x106+646+178 980" "gamba-dx 35x106+695+178 980")
 # Pixel di scarto ammessi per un lato di PREVIEW_RECT.
 ROW_TOL=2
 # La texture della schermata della stazione, da cui i controlli fanno il fondo dell'anteprima senza tuta.
@@ -408,16 +415,17 @@ checks() {
     verdict scelta "$good" "pannelli $m1; ritaglio $m2" \
         "pixel >= $SEL_MIN in $PANELS_RECT (il bordo della scelta e l'intestazione), 0 nel ritaglio"
 
-    # prova-pesante: il colore in prova si vede sulla tuta, che resta il pesante
+    # prova-pesante: il colore in prova si vede su ogni pezzo della tuta, che resta il pesante
     m1=$(take_measure differenza "$out/prova-pesante.png" "$out/anteprima-0.png" "$CLIP_RECT")
     m2=$(take_measure colore "$out/prova-pesante.png" "$LIME_ON_SUIT" "$CLIP_RECT")
     box "$m1"
     good=1
-    [ "$(val "$m1" pixel)" -ge "$TRIAL_MIN" ] && inside "$PREVIEW_RECT" \
+    by_piece differenza "$out/prova-pesante.png" "$out/anteprima-0.png" "${PIECES[@]}" \
+        && [ "$(val "$m1" pixel)" -ge "$TRIAL_MIN" ] && inside "$PREVIEW_RECT" \
         && [ "$(val "$m2" colore)" -ge "$TRIAL_LIME_MIN" ] && good=0
-    want="nel ritaglio pixel >= $TRIAL_MIN contro anteprima-0, tutti dentro $PREVIEW_RECT, il posto del pesante, e"
-    want+=" $LIME_ON_SUIT >= $TRIAL_LIME_MIN"
-    verdict prova-pesante "$good" "contro anteprima-0 $m1; lime $m2" "$want"
+    want="nel ritaglio pixel >= $TRIAL_MIN contro anteprima-0, tutti dentro $PREVIEW_RECT, il posto del pesante, in"
+    want+=" ogni pezzo almeno i suoi ($PIECES_WANT), e $LIME_ON_SUIT >= $TRIAL_LIME_MIN"
+    verdict prova-pesante "$good" "contro anteprima-0 $m1, per pezzo $PIECES_GOT; lime $m2" "$want"
 }
 
 want_shots "$out" "" "${shots[@]}"

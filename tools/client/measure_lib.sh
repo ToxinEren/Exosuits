@@ -59,6 +59,10 @@
 #       vero se ogni scarto dato e' al piu' la tolleranza, in pixel, in un verso o nell'altro
 #   close <a> <b>
 #       vero se a dista da b al piu' un ventesimo di b
+#   by_piece differenza <scatto> <scatto di prima> "<pezzo> <LxA+X+Y> <minimo>"...
+#   by_piece colore <scatto> <RRGGBB> "<pezzo> <LxA+X+Y> <minimo>"...
+#       la misura nel riquadro di ogni pezzo della tuta: vero se nessuno ha meno pixel del suo minimo. Mette quanti ne
+#       ha ognuno in PIECES_GOT, e quanti ne vuole in PIECES_WANT, per la riga del controllo
 #   verdict <nome> <0 se vale> <misure> <atteso>
 #       stampa "ok <nome>: <misure>" oppure "KO <nome>: <misure> (atteso <atteso>)" e aggiunge il nome a failed; una
 #       misura non riuscita fa fallire il controllo comunque. Conta un controllo valutato
@@ -194,6 +198,23 @@ near() {
 close() {
     local d=$(($1 - $2))
     [ "${d#-}" -le $(($2 / 20)) ]
+}
+# by_piece differenza|colore <scatto> <l'altro scatto, o il colore> "<pezzo> <LxA+X+Y> <minimo>"...: nel riquadro di
+# ogni pezzo la misura e' almeno il suo minimo; una non riuscita vale -1. I pixel in PIECES_GOT, le attese in
+# PIECES_WANT.
+by_piece() {
+    local what=$1 shot=$2 with=$3 field=$1 piece name rect min now short=0
+    shift 3
+    [ "$what" = colore ] || field=pixel
+    PIECES_GOT="" PIECES_WANT=""
+    for piece in "$@"; do
+        read -r name rect min <<<"$piece"
+        now=$(val "$(take_measure "$what" "$shot" "$with" "$rect")" "$field")
+        [ "$now" -ge "$min" ] || short=1
+        PIECES_GOT+="${PIECES_GOT:+, }$name $now"
+        PIECES_WANT+="${PIECES_WANT:+, }$name $min in $rect"
+    done
+    return "$short"
 }
 # verdict <nome> <0 se vale> <misure> <atteso>: la riga del controllo; una misura non riuscita lo fa fallire comunque.
 verdict() {
@@ -398,6 +419,17 @@ try "CRITERIA da COVER_MIN e COVER_MAX" "" \
 try "close" "" 'for n in 94 95 105 106; do if close "$n" 100; then echo "$n"; fi; done' 0 95 105
 try "rect_of e near" "" 'rect_of 12x34+5+6; echo "$RL $RA $RX $RY"
     for d in 2 -2 3 -3; do if near 2 0 "$d"; then echo "$d"; fi; done' 0 "12 34 5 6" 2 -2
+try "by_piece" "" 'echo "case \"\$1 \$2 \$3\" in
+        \"differenza dopo prima\") echo pixel=\${4%x*} ;; \"colore dopo 80C71F\") echo colore=\${4%x*} ;; *) exit 1 ;;
+    esac" >misura.sh; measure=misura.sh
+    for m in "differenza dopo prima 4 7" "differenza dopo prima 5 7" "colore dopo 80C71F 4 7" "colore dopo 80C71F 4 8" \
+        "colore dopo prima 0 0"; do
+        read -r what shot with a b <<<"$m"
+        if by_piece "$what" "$shot" "$with" "uno 4x1+0+0 $a" "due 7x1+0+1 $b"; then echo vero; else echo falso; fi
+        echo "$PIECES_GOT; $PIECES_WANT"
+    done' 0 vero "uno 4, due 7; uno 4 in 4x1+0+0, due 7 in 7x1+0+1" \
+    falso "uno 4, due 7; uno 5 in 4x1+0+0, due 7 in 7x1+0+1" vero "uno 4, due 7; uno 4 in 4x1+0+0, due 7 in 7x1+0+1" \
+    falso "uno 4, due 7; uno 4 in 4x1+0+0, due 8 in 7x1+0+1" falso "uno -1, due -1; uno 0 in 4x1+0+0, due 0 in 7x1+0+1"
 try "judge" "" 'judge a 0 0 1x1+0+0 misura attesa 1x1+0+0; judge b 0 1 1x1+0+0 misura attesa 2x2+0+0
     judge c 1 0 1x1+0+0 misura attesa 1x1+0+0; judge d 0 1 "" misura attesa 2x2+0+0
     judge e 1 1 "" misura attesa 2x2+0+0; echo "${failed[*]}"' 0 "ok a: misura" "KO b: misura (atteso attesa)" \

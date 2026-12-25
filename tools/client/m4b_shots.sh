@@ -176,13 +176,16 @@
 # (CLIP_RECT), e due scatti della stessa tuta li' sono uguali al pixel:
 #   tavolozza       nella casella della lime (LIME_RECT) almeno PALETTE_MIN pixel del suo colore in tinta-prima, con sei
 #                   tinte per sei pezzi, e nessuno in colore-livello, senza tinte: sotto il velo
-#   prova-colore    fra tinta-prova e tinta-prima almeno TRIAL_MIN pixel diversi nel ritaglio, e in tinta-prova almeno
-#                   TRIAL_LIME_MIN del colore delle piastre in lime (LIME_ON_SUIT); fra tinta-via e tinta-prima nessuno
-#                   in tutta la schermata (SCREEN_RECT): la tuta prova il colore sotto il puntatore, e via il puntatore
-#                   non ne resta nulla
+#   prova-colore    fra tinta-prova e tinta-prima almeno TRIAL_MIN pixel diversi nel ritaglio, e in ogni pezzo almeno i
+#                   suoi (PIECES); in tinta-prova almeno TRIAL_LIME_MIN del colore delle piastre in lime
+#                   (LIME_ON_SUIT); fra tinta-via e tinta-prima nessuno in tutta la schermata (SCREEN_RECT): la tuta
+#                   prova il colore sotto il puntatore, in tutti e sei i pezzi, e via il puntatore non ne resta nulla.
+#                   Pezzo per pezzo, perche' un elmo, un braccio o una gamba che resta com'era lascia la somma sopra la
+#                   meta', e i controlli dopo confrontano scatti a cui mancherebbe lo stesso pezzo
 #   regioni         fra prova-secondario e tinta-prima almeno SECONDARY_MIN pixel diversi nel ritaglio, e meno della
-#                   meta' di quelli del primario; e in prova-secondario almeno SECONDARY_LIME_MIN del colore delle
-#                   piastre in lime: con "Secondary" si provano le sole parti del secondario, e nella stessa tinta
+#                   meta' di quelli del primario, e in ognuno dei quattro pezzi che un secondario ce l'hanno almeno i
+#                   suoi (SECONDARY_PIECES); e in prova-secondario almeno SECONDARY_LIME_MIN del colore delle piastre in
+#                   lime: con "Secondary" si provano le sole parti del secondario, tutte, e nella stessa tinta
 #   costo           fra tinta-prova e tinta-prima almeno COST_MIN pixel diversi nella riga dei costi (COST_RECT), in un
 #                   riquadro alto almeno COST_HEIGHT_MIN: due righe, il nome della tinta e il conto; e in tinta-prova
 #                   nessun pixel rosso (RED), perche' le sei tinte bastano
@@ -197,18 +200,21 @@
 #                   Quanto e' alto il suggerimento lo decide il gioco: se cambiasse, i JUnit di StationLayout non lo
 #                   vedrebbero. Dove lo mette il gioco copre la fine della riga, 1200 pixel, e questo controllo
 #                   fallisce (provato una volta su 1.21.1-neoforge)
-#   preset-salva    nelle tre righe dei preset (PRESETS_RECT) almeno PRESET_MIN pixel lime in preset-salvato, tutti
-#                   dentro la prima (PRESET1_RECT), e nessuno in dipinto: "save" mette i colori del telaio nel suo
-#                   preset, e solo in quello
+#   preset-salva    nelle tre righe dei preset (PRESETS_RECT) almeno PRESET_MIN pixel lime in preset-salvato, piu' di
+#                   cinque caselle, tutti dentro la prima (PRESET1_RECT), e nessuno in dipinto: "save" mette i colori
+#                   dei sei pezzi del telaio nel suo preset, e solo in quello
 #   preset-prova    fra preset-prova e dipinto nessun pixel diverso nel ritaglio: il preset in prova e' il telaio
 #                   com'era quando si e' salvato
 #   preset-applica  lo stesso fra preset-applicato e dipinto: ed e' cio' che il clic paga
 #   mondo           in dipinto-nel-mondo almeno WORLD_MIN pixel del colore delle piastre in lime alla luce del giorno
-#                   (LIME_IN_WORLD), e nessuno in kit-telaio-dopo, dentro FRAME_RECT: il telaio piazzato e' dipinto
-#                   anche lui
-#   preset-file     nella terza riga dei preset di rotto (PRESET3_RECT) almeno PRESET_MIN pixel blu: il server ha letto
-#                   il file con cui il mondo nasce; e il file che il mondo ha alla fine, letto da preset_file.py, ha
-#                   nel preset 1 la lime sui sei pezzi, il 2 vuoto e il 3 di prima: il server l'ha riscritto
+#                   (LIME_IN_WORLD), e in ogni pezzo almeno i suoi (WORLD_PIECES), in un riquadro largo almeno
+#                   WORLD_WIDTH_MIN e alto almeno WORLD_HEIGHT_MIN; e nessuno in kit-telaio-dopo, dentro FRAME_RECT: il
+#                   telaio piazzato e' dipinto anche lui, in tutti e sei i pezzi, da una spalla all'altra e fino ai
+#                   piedi
+#   preset-file     nella terza riga dei preset di rotto (PRESET3_RECT) almeno PRESET_MIN pixel blu, il primario di sei
+#                   pezzi: il server ha letto il file con cui il mondo nasce; e il file che il mondo ha alla fine, letto
+#                   da preset_file.py, ha nel preset 1 la lime sui sei pezzi, il 2 vuoto e il 3 di prima: il server
+#                   l'ha riscritto
 # Le regole degli scatti misurati (tools/client/README.md): il primo almeno 12 s dopo il primo passo; nessun avviso
 # delle ricette (il rame, il ferro e la tinta del passo 2 le sbloccano all'inizio, poi 12 s); niente "gamemode" negli
 # 11 s prima di uno scatto misurato; 4 s dopo un messaggio sulla barra delle azioni (il kit, /exoframe debug wear) e 3 s
@@ -242,7 +248,7 @@
 # di client_shot.sh. Le misure della riparazione e del kit sono uguali al pixel sulle quattro varianti, salvo i pixel
 # del telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune parti di kit-tuta, la mano
 # destra, il primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto
-# alle soglie, piu' sotto); quelle della vernice e dei preset lo sono su 1.21.1-neoforge e 1.20.1-forge.
+# alle soglie, piu' sotto); quelle della vernice e dei preset lo sono anche loro, pezzo per pezzo.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventuno controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
@@ -360,8 +366,8 @@ PRESET_END=$out/redstone_exoframes_presets.dat
 
 # --- soglie ---------------------------------------------------------------------------------------------------------
 # Ciascuna e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su 1.21.1-neoforge, la
-# prima variante (fra parentesi; lo stesso sulle altre tre varianti, dove non e' detto altro, e quelli della vernice e
-# dei preset, da PALETTE_MIN in giu', lo stesso su 1.20.1-forge).
+# prima variante (fra parentesi; lo stesso sulle altre tre varianti, dove non e' detto altro). Tre non sono la meta',
+# che non basterebbe, e ognuna dice perche': PRESET_MIN, WORLD_WIDTH_MIN e WORLD_HEIGHT_MIN.
 
 # I pixel gialli della barra della durata con l'elmo riparato di un'unita': ripara (misurati 496, nel riquadro
 # 62x8+326+128: un quarto della barra, da sinistra, nelle sue otto righe di colore).
@@ -411,12 +417,23 @@ PALETTE_MIN=120
 # e 6293, nello stesso riquadro; 0 prima).
 TRIAL_MIN=7370
 TRIAL_LIME_MIN=3140
+# Gli stessi pixel pezzo per pezzo: il nome (sinistra e destra sono quelle dello scatto), un riquadro senza nemmeno un
+# pixel degli altri pezzi, e il minimo (misurati 1926, 6112, 647, 642, 1318 e 1313). Di chi e' ogni pixel lo dice la
+# stessa prova con un pezzo scelto alla volta, fatta una volta su 1.21.1-neoforge: 1926 dell'elmo, 8650 del torso, 713 e
+# 708 delle braccia, 1369 e 1381 delle gambe, nessuno di due pezzi, e insieme i 14747.
+PIECES=("elmo 65x39+655+97 960" "torso 133x62+621+136 3050" "braccio-sx 37x31+604+198 320"
+    "braccio-dx 37x31+734+198 320" "gamba-sx 35x53+650+241 650" "gamba-dx 36x53+690+241 650")
 # I pixel dell'anteprima che cambiano con "Secondary" al posto di "Primary": regioni (misurati 3926, nel riquadro
 # 158x141+609+96: poco piu' di un quarto dei 14747 del primario, e nessuno sulle gambe, che un secondario non ce
 # l'hanno), e quelli che prendono li' il colore piu' frequente delle piastre dipinte (misurati 1675, nel riquadro
 # 154x141+611+96; 0 prima).
 SECONDARY_MIN=1960
 SECONDARY_LIME_MIN=830
+# I pixel di SECONDARY_MIN pezzo per pezzo, come in PIECES (misurati 353, 1856, 480 e 480). Con un pezzo scelto alla
+# volta, una volta su 1.21.1-neoforge: 353 dell'elmo, 2613 del torso, che ha anche le spalle, e 480 di ogni braccio,
+# insieme i 3926.
+SECONDARY_PIECES=("elmo 62x25+657+96 170" "torso 108x94+634+121 920" "braccio-sx 34x85+611+152 240"
+    "braccio-dx 34x85+731+152 240")
 # I pixel della riga dei costi che compaiono con il puntatore sulla lime, e quanto e' alto il loro riquadro: costo
 # (misurati 1060, nel riquadro 190x34+524+450: "Lime Dye" e "Cost: 6, you have 6"). Una riga sola e' alta al piu' 16.
 # Di rossi nessuno, perche' le tinte bastano: quando non bastano sono quelli di LACK_MIN, qui sotto.
@@ -425,12 +442,22 @@ COST_HEIGHT_MIN=30
 # I pixel rossi della riga dei costi quando le tinte non bastano: tinte-mancanti (misurati 840, nel riquadro
 # 210x16+524+468: "Dyes: 10, you lack 10").
 LACK_MIN=420
-# I pixel del colore di un preset salvato con lo stesso primario sui sei pezzi: preset-salva e preset-file (misurati
-# 960, nel riquadro largo 130 e alto 16: sei caselle di 10x16, una ogni due).
-PRESET_MIN=480
+# I pixel del colore di un preset con lo stesso primario sui sei pezzi: preset-salva e preset-file (misurati 960, nel
+# riquadro largo 130 e alto 16: sei caselle di 10x16, una ogni due). Non la meta', per cui basterebbero tre caselle:
+# sopra le 800 di cinque.
+PRESET_MIN=810
 # I pixel del telaio piazzato con il colore delle piastre dipinte, da sei blocchi: mondo (misurati 7341, nel riquadro
-# 182x216+389+98; 0 in kit-telaio-dopo).
+# 182x216+389+98; 0 in kit-telaio-dopo). E pezzo per pezzo, come in PIECES (misurati 886, 3114, 250, 250, 836 e 836). Di
+# chi e' ogni pixel lo dice un telaio dipinto davvero tranne un pezzo alla volta, una volta su 1.21.1-neoforge: 892
+# dell'elmo, 4241 del torso, 259 di ogni braccio e 845 di ogni gamba.
 WORLD_MIN=3670
+WORLD_PIECES=("elmo 70x40+445+98 440" "torso 132x76+414+138 1550" "braccio-sx 35x45+391+198 120"
+    "braccio-dx 35x45+534+198 120" "gamba-sx 32x58+443+256 410" "gamba-dx 32x58+485+256 410")
+# Quanto e' grande il riquadro di quei pixel: non la meta' di 182x216, che la darebbe anche mezzo telaio, ma qualche
+# riga e qualche colonna meno. Senza l'elmo e' alto 206, con le gambe non dipinte 153; e cade anche con un orlo solo che
+# resta com'era, i piedi o i due lati, che le meta' dei pezzi non vedono.
+WORLD_WIDTH_MIN=175
+WORLD_HEIGHT_MIN=210
 # Il primo passo: vedi il commento di testa.
 FIRST_WAIT=12
 
@@ -669,23 +696,25 @@ checks() {
     m2=$(take_measure colore "$trial" "$LIME_ON_SUIT" "$CLIP_RECT")
     m3=$(take_measure differenza "$away" "$plain" "$SCREEN_RECT")
     good=1
-    [ "$(val "$m1" pixel)" -ge "$TRIAL_MIN" ] && [ "$(val "$m2" colore)" -ge "$TRIAL_LIME_MIN" ] \
-        && [ "$(val "$m3" pixel)" -eq 0 ] && good=0
-    want="in $CLIP_RECT pixel >= $TRIAL_MIN fra tinta-prova e tinta-prima, e $LIME_ON_SUIT >= $TRIAL_LIME_MIN in"
-    want+=" tinta-prova: la tuta in prova; in tutta la schermata 0 pixel fra tinta-via e tinta-prima: via il puntatore,"
-    want+=" via la prova"
-    got="tinta-prova contro tinta-prima $m1; lime $m2; tinta-via contro tinta-prima $m3"
+    by_piece differenza "$trial" "$plain" "${PIECES[@]}" && [ "$(val "$m1" pixel)" -ge "$TRIAL_MIN" ] \
+        && [ "$(val "$m2" colore)" -ge "$TRIAL_LIME_MIN" ] && [ "$(val "$m3" pixel)" -eq 0 ] && good=0
+    want="in $CLIP_RECT pixel >= $TRIAL_MIN fra tinta-prova e tinta-prima, in ogni pezzo almeno i suoi"
+    want+=" ($PIECES_WANT), e $LIME_ON_SUIT >= $TRIAL_LIME_MIN in tinta-prova: la tuta in prova; in tutta la schermata"
+    want+=" 0 pixel fra tinta-via e tinta-prima: via il puntatore, via la prova"
+    got="tinta-prova contro tinta-prima $m1, per pezzo $PIECES_GOT; lime $m2; tinta-via contro tinta-prima $m3"
     verdict prova-colore "$good" "$got" "$want"
 
     # m1 e' ancora la prova del primario
     m2=$(take_measure differenza "$secondary" "$plain" "$CLIP_RECT")
     m3=$(take_measure colore "$secondary" "$LIME_ON_SUIT" "$CLIP_RECT")
     good=1
-    [ "$(val "$m2" pixel)" -ge "$SECONDARY_MIN" ] && [ $(($(val "$m2" pixel) * 2)) -lt "$(val "$m1" pixel)" ] \
+    by_piece differenza "$secondary" "$plain" "${SECONDARY_PIECES[@]}" \
+        && [ "$(val "$m2" pixel)" -ge "$SECONDARY_MIN" ] && [ $(($(val "$m2" pixel) * 2)) -lt "$(val "$m1" pixel)" ] \
         && [ "$(val "$m3" colore)" -ge "$SECONDARY_LIME_MIN" ] && good=0
-    want="in $CLIP_RECT pixel >= $SECONDARY_MIN, e meno della meta' di quelli del primario, e $LIME_ON_SUIT >="
-    want+=" $SECONDARY_LIME_MIN in prova-secondario: le sole parti del secondario, in lime"
-    got="prova-secondario contro tinta-prima $m2; il primario $(val "$m1" pixel); lime $m3"
+    want="in $CLIP_RECT pixel >= $SECONDARY_MIN, e meno della meta' di quelli del primario, in ogni pezzo almeno i suoi"
+    want+=" ($PIECES_WANT), e $LIME_ON_SUIT >= $SECONDARY_LIME_MIN in prova-secondario: le sole parti del secondario,"
+    want+=" tutte, in lime"
+    got="prova-secondario contro tinta-prima $m2, per pezzo $PIECES_GOT; il primario $(val "$m1" pixel); lime $m3"
     verdict regioni "$good" "$got" "$want"
 
     m1=$(take_measure differenza "$trial" "$plain" "$COST_RECT")
@@ -725,7 +754,8 @@ checks() {
     box "$m1"
     good=1
     [ "$(val "$m1" colore)" -ge "$PRESET_MIN" ] && inside "$PRESET1_RECT" && [ "$(val "$m2" colore)" -eq 0 ] && good=0
-    want="lime $LIME >= $PRESET_MIN in $PRESETS_RECT, tutta dentro $PRESET1_RECT, e 0 prima di salvare: il preset 1"
+    want="lime $LIME >= $PRESET_MIN in $PRESETS_RECT, tutta dentro $PRESET1_RECT, e 0 prima di salvare: il preset 1,"
+    want+=" con tutte e sei le caselle"
     verdict preset-salva "$good" "preset-salvato $m1; dipinto $m2" "$want"
 
     m1=$(take_measure differenza "$preset_trial" "$painted" "$CLIP_RECT")
@@ -742,10 +772,15 @@ checks() {
 
     m1=$(take_measure colore "$world" "$LIME_IN_WORLD" "$FRAME_RECT")
     m2=$(take_measure colore "$kit_after" "$LIME_IN_WORLD" "$FRAME_RECT")
+    box "$m1"
     good=1
-    [ "$(val "$m1" colore)" -ge "$WORLD_MIN" ] && [ "$(val "$m2" colore)" -eq 0 ] && good=0
-    want="$LIME_IN_WORLD >= $WORLD_MIN in $FRAME_RECT, e 0 in kit-telaio-dopo: anche il telaio piazzato e' dipinto"
-    verdict mondo "$good" "dipinto-nel-mondo $m1; kit-telaio-dopo $m2" "$want"
+    by_piece colore "$world" "$LIME_IN_WORLD" "${WORLD_PIECES[@]}" && [ "$(val "$m1" colore)" -ge "$WORLD_MIN" ] \
+        && [ "$BL" -ge "$WORLD_WIDTH_MIN" ] && [ "$BA" -ge "$WORLD_HEIGHT_MIN" ] && [ "$(val "$m2" colore)" -eq 0 ] \
+        && good=0
+    want="$LIME_IN_WORLD >= $WORLD_MIN in $FRAME_RECT, in un riquadro largo almeno $WORLD_WIDTH_MIN e alto almeno"
+    want+=" $WORLD_HEIGHT_MIN, in ogni pezzo almeno i suoi ($PIECES_WANT), e 0 in kit-telaio-dopo: anche il telaio"
+    want+=" piazzato e' dipinto, tutto"
+    verdict mondo "$good" "dipinto-nel-mondo $m1, per pezzo $PIECES_GOT; kit-telaio-dopo $m2" "$want"
 
     m1=$(take_measure colore "$broken" "$BLUE" "$PRESET3_RECT")
     start=$(presets "$PRESET_START")
