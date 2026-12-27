@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-19-m4-stazione-design.md`, §23, vincolante: §23.1-§23.3 e, per la 4e-1, §23.6-§23.8. Il design del pesante, `docs/superpowers/specs/2026-12-11-exoframe-pesante-design.md`: §12.14 e §13 ("chi riapre `PortalArrival`, `SuitTick` o `Handouts`"). Sfondo, con le sigle G, D, A, T, N: `docs/superpowers/specs/ricognizioni/2026-12-25-m4e/`. Le righe di codice citate sono quelle di `d28b361`: se un testo si è spostato si cerca per contenuto. Dove il design tace decide questo piano, in "Decisioni del piano", in fondo.
 
-**Fuori da questa parte (non si toccano):** il movimento della tuta e tutto §23.4-§23.5 (4e-2: vuole il sì del proprietario); il renderer (`SuitDraw`, `SuitRendererImpl`, `SuitBoneRules`, `GlowLayer`) e `SuitView`; `tools/art/`; `SuitTick`, tranne ciò che dice il Task 6; un verso dell'annuncio per l'uscita; `docs/memoria/` e `graphify-out/`, che sono di chi coordina.
+**Fuori da questa parte (non si toccano):** il movimento della tuta e tutto §23.4-§23.5 (4e-2, il pezzo dopo); il renderer (`SuitDraw`, `SuitRendererImpl`, `SuitBoneRules`, `GlowLayer`) e `SuitView`; `tools/art/`; `SuitTick`, tranne ciò che dice il Task 6; un verso dell'annuncio per l'uscita; `docs/memoria/` e `graphify-out/`, che sono di chi coordina.
 
 **Il ramo:** `m4e-primo-istante`, dalla testa di `m4b2-verniciare`.
 
@@ -63,6 +63,7 @@ I percorsi Java sono relativi alla radice dei package della mod; i JUnit sotto `
 | 6 `PortalArrival` | 2 | 3, 4 |
 | 7 sequenza intera, quattro varianti, server | 4, 5, 6 | — |
 | 8 checklist e documenti | 7 | — |
+| 9 il velo della stazione | nulla; prima del 7 | 2-6 |
 
 "Insieme" vuol dire in due cloni, sempre con una sola cosa pesante alla volta; `docs/compat.md` lo toccano in tanti, e chi arriva secondo lo riallinea.
 
@@ -239,11 +240,23 @@ Slide slideOf(ServerPlayer player)                                   // i campi 
 - [ ] **Step 2: I documenti**, ognuno riletto contro il codice. `python3 -I tools/art/names.py` sui file cambiati: nessuna riga nuova.
 - [ ] **Step 3: Commit.**
 
+### Task 9: Il velo sul colore del livello, alla stazione
+
+La risposta del proprietario del 27 dicembre alle due scelte della 4b-2 (design M4 §21.11): "1a 2b". Le caselle dei preset restano come sono. Non dipende dal cancello del Task 1: si fa anche se il resto si ferma, e conviene farlo per primo.
+
+**Files:**
+- Modify: `client/StationPaintPanel.java`, `tools/client/m4b_shots.sh`, `tools/client/README.md` (:183 e la tabella dei controlli), `docs/test-in-gioco/m4b-riparare-verniciare.md` (:48, la tabella degli scatti da :86, il passo con il clic sulla cella, :307)
+
+- [ ] **Step 1: Rosso.** In `m4b_shots.sh` uno scatto nuovo, `cella-scelta`, in creativa: clic sulla cella, il puntatore fuori dalla tavolozza. Il controllo: i pixel diversi da uno scatto con un pezzo scelto e lo stesso telaio, nelle due finestre del colore del livello, `24x20+552+216` e `24x18+552+238` (`StationLayoutTest`), sono almeno la metà di quelli che cambiano in una tinta accesa quando prende il velo. Sul codice di oggi sono 0.
+- [ ] **Step 2: Il codice.** `drawTierColour` riceve se la scelta non ha nulla da dipingere (`!StationPaintRules.paintable(view)`) e, dopo la cornice, disegna `TINTA_SPENTA` nell'angolo di ognuna delle due finestre di `tierColourWindow`. L'anello con il velo non c'è mai: `ring` è già null. Si corregge il commento della classe, che dice il contrario. Nessuna texture e nessun testo cambiano, nessun test in più.
+- [ ] **Step 3: Verde** su `1.21.1-neoforge`, e lo scatto guardato accanto alla A di `anteprime/2026-12-25-m4b2/due-scelte.png`; le altre varianti nel Task 7, dove `m4b` gira già.
+- [ ] **Step 4: I documenti** del blocco Files, con i conti nuovi: ventidue scatti e ventitré controlli. Commit.
+
 ## Fine del pezzo (chi coordina)
 
 1. **Rilettura a fondo e revisione finale di codice e strumenti dopo il Task 6, prima delle corse del Task 7**: una sola ondata di correzioni, con la sua ri-revisione. La revisione dei documenti dopo il Task 8.
 2. **Verifica finale** sull'HEAD esatto: i comandi di fine task; albero pulito; `src/main/resources` e i file dei mixin senza differenze da `main`; nessuna immagine cambiata fuori da `docs/`. Poi la CI verde, l'avanti veloce di `main`, il grafo, la memoria, l'archivio.
-3. **Il messaggio al proprietario**: che cosa si vede di diverso, con due filmati prima e dopo; le mani che scendono all'ingresso e con R; il braccio del pilota che si rivede; la checklist; i limiti; e che il movimento della tuta aspetta la sua scelta fra A e B, se non è ancora arrivata.
+3. **Il messaggio al proprietario**: che cosa si vede di diverso, con due filmati prima e dopo; le mani che scendono all'ingresso e con R; il braccio del pilota che si rivede; la checklist; i limiti; il velo della stazione che aveva chiesto; e che il movimento della tuta, nella versione A che ha scelto, è il pezzo dopo.
 
 ## Decisioni del piano (dove il design tace o va precisato)
 

@@ -20,7 +20,7 @@
 | 2, la casella di uno slot che il preset non tocca: A il tratteggio, B il fondo scuro | **B** | il ramo "slot assente" in `StationPresetPanel` (Task 9): la A disegna 5x8 pixel di `PRESET_VUOTO`, da (381 + 6·i, 153) della texture |
 | il prezzo sul pesante | una tinta per regione, come sul telaio di oggi (12 per la tuta intera, contro 10) | `PaintRegions` e le due chiavi di config |
 
-Se il sì alle due A arriva prima del Task 6 o del 9, il task fa la A; se arriva dopo, è un task a sé di poche righe, con gli scatti di riferimento che ne cambiano.
+Se il sì alle due A arriva prima del Task 6 o del 9, il task fa la A; se arriva dopo, è un task a sé di poche righe, con gli scatti di riferimento che ne cambiano. **Risposta del 27 dicembre: 1 A, 2 B.** Il velo è il Task 9 del piano della 4e-1.
 
 ## Global Constraints
 

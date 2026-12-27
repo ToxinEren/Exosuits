@@ -1259,14 +1259,14 @@ Le tabelle di `prove.md` §2-§5 valgono, con le correzioni di qui.
 
 ### 21.11 Che cosa decide il proprietario
 
-Il 25 dicembre 2026 alle 06:17 UTC ha ricevuto cinque immagini, che stanno in `anteprime/2026-12-25-m4b2/`: la schermata con il telaio di oggi e con il pesante, le due scelte qui sotto ingrandite, i due telai nelle sedici tinte. Il silenzio non vale come sì (la regola del 19 novembre sulla grafica): finché non risponde si costruisce con la B, che è fatta dei disegni approvati al loro posto.
+Il 25 dicembre 2026 alle 06:17 UTC ha ricevuto cinque immagini, che stanno in `anteprime/2026-12-25-m4b2/`: la schermata con il telaio di oggi e con il pesante, le due scelte qui sotto ingrandite, i due telai nelle sedici tinte. **Ha risposto il 27 dicembre: "1a 2b"**, il velo sul predefinito e le caselle scure. La 4b-2 era già uscita con la B in tutti e due i casi, fatta dei disegni approvati al loro posto: il velo entra con la 4e-1.
 
-| | A, consigliata | B, intanto |
+| | A | B |
 |---|---|---|
-| 1. Il predefinito quando la scelta non ha pezzi | il velo delle tinte, due volte, in 194,89 e 194,100 | disegnato come acceso, senza anello; il clic non manda nulla |
-| 2. La casella di uno slot che il preset non tocca | un ritaglio 5x8 del tratteggio di `PRESET_VUOTO`, alla stessa colonna (381 + 6·i, 153 nella texture) | il fondo scuro della striscia |
+| 1. Il predefinito quando la scelta non ha pezzi | **scelta**: il velo delle tinte, due volte, in 194,89 e 194,100 | disegnato come acceso, senza anello; il clic non manda nulla |
+| 2. La casella di uno slot che il preset non tocca | un ritaglio 5x8 del tratteggio di `PRESET_VUOTO`, alla stessa colonna (381 + 6·i, 153 nella texture) | **scelta**: il fondo scuro della striscia |
 
-Passare alla A vuol dire disegnare due rettangoli in più in un caso e uno nell'altro, senza una texture nuova.
+Il velo sta sopra la cornice, come sulle tinte. Il suo disegno pieno è 10x8 in mezzo al ritaglio, quindi sta anche nella finestra bassa, alta nove righe. Nessuna texture nuova.
 
 **Un prezzo diverso sul pesante** lo può volere lui, che i prezzi li ha decisi (§9 domande 3 e 4): intanto una tinta per regione, come sul telaio di oggi.
 
@@ -1310,7 +1310,7 @@ Questa sezione è il progetto della **4e, "Animazioni"** (§6, D7), scritto il 2
 | **4e-2 — La tuta che si apre** | Prima una prova da buttare (§23.5); poi la tuta che compare chiusa al posto del telaio, si apre e si richiude addosso a chi è entrato, sui due telai (ANI-01); il colpo di chiusura; un comando di prova | Le stesse prove della prova da buttare, con il codice vero, sulle quattro varianti; a riposo ogni scatto di riferimento uguale a prima | L'ingresso in terza persona e quello di un altro giocatore |
 
 - **La 4e-1 non ha disegni nuovi e non aspetta risposte**: si unisce a `main` da sola, e vale anche se il movimento non si farà mai.
-- **La 4e-2 comincia, prova da buttare compresa, dopo il sì esplicito del proprietario alle anteprime** (§23.9). Se la 4e-1 è finita e il sì non c'è, si passa alla milestone 5 e la 4e-2 si riprende quando arriva; se la risposta è no, la 4e finisce con la 4e-1.
+- **La 4e-2 aspettava il sì esplicito del proprietario alle anteprime: è arrivato il 27 dicembre**, per la versione sobria, la A, sui due telai (§23.9). Comincia dopo la 4e-1, con la prova da buttare.
 - Resta vero D7: né l'una né l'altra stanno nel "fatta quando" della milestone.
 
 **L'ordine dei task** (il piano lo fissa). Per la 4e-1: gli strumenti per filmare, con la prova che sul codice di oggi i difetti si vedono; il primo istante all'ingresso, all'uscita e alla morte; le mani e il braccio del pilota; `Handouts`; `PortalArrival`; la sequenza `m4e_shots.sh`, le corse, i documenti e la checklist. Per la 4e-2: il disegnatore dei riferimenti con la posa; la prova da buttare; curva e ossa; il disegno; orologio, testa, riquadro, suono e comando; le corse; i documenti.
@@ -1393,9 +1393,9 @@ Il terzo rimedio di quell'elenco, `SuitTick` e il portale che scatta appena lo s
 
 Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se cade anche quella resta C.
 
-**I numeri** sono quelli della tabella di `anteprime/2026-12-25-m4e/README.md`, nella versione scelta dal proprietario: nel gioco entrano quelli e nessun altro. La tabella diventa un file di dati solo in `tools/art/designs/`, che il disegnatore delle anteprime legge (oggi sta fuori dal repository: ci entra con questo pezzo) e un JUnit confronta con le costanti Java: chi approva un movimento deve vedere quello. Per tutte le versioni:
+**I numeri** sono quelli della tabella di `anteprime/2026-12-25-m4e/README.md`, nelle due righe della A, la versione scelta dal proprietario (§23.9): nel gioco entrano quelli e nessun altro. L'elmo di oggi sale soltanto, quello del pesante si inclina soltanto. La tabella diventa un file di dati solo in `tools/art/designs/`, che il disegnatore delle anteprime legge (oggi sta fuori dal repository: ci entra con questo pezzo) e un JUnit confronta con le costanti Java: chi approva un movimento deve vedere quello. Sui due telai:
 
-- parte chiusa, si apre, si richiude; al più 18 tick, uno meno di quanti ne servono a V per uscire (G14); zeri esatti, anche di segno, all'inizio, alla fine e dopo;
+- parte chiusa, si apre, si richiude in 12 tick, meno dei 19 che servono a V per uscire (G14); zeri esatti, anche di segno, all'inizio, alla fine e dopo;
 - aprire e raddrizzare seguono `t²(3−2t)`, l'ultima corsa di ogni pezzo `t²`;
 - si muovono l'elmo e le braccia: le ossa `pieceHelmet_*`, `pieceRightArm_*` e `pieceLeftArm_*`, e nel pesante anche `frameRightArm` e `frameLeftArm`, 39 in tutto. Nel telaio di oggi il braccio intero entrerebbe nel busto, nel pesante sono le piastre da sole a toccare. Mai le ossa `armor*`, mai torso e gambe (N3);
 - i pezzi che mancano non ci sono: si muove ciò che c'è;
@@ -1419,16 +1419,16 @@ Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se
 
 **Il resto del pezzo:**
 
-- **la testa del pilota**: nel telaio di oggi si riaccende solo mentre l'elmo è alzato di più di 2 pixel (`PilotPose.hiddenParts`), perché fino a 2,25 non se ne vede nessun pixel. Legge la posa con lo stesso tempo della tuta: il `partialTick` glielo passa `PlayerRendererMixin`, che ce l'ha già. Nel pesante mai: con il torso montato non si vedrebbe comunque;
-- **il riquadro di scarto** (`SuitSize.cullingBox`), più largo solo mentre si muove: nel telaio di oggi 0,60 blocchi ai lati e in alto con la B, 0,40 ai lati con la A; nel pesante 0,95 e 0,50 ai lati. Senza, al bordo dello schermo la tuta sparisce per qualche fotogramma;
+- **la testa del pilota** resta spenta come oggi, sui due telai: con la A l'elmo di oggi si alza di 2 pixel, e fino a 2,25 non se ne vede nessuno; nel pesante, con il torso montato, non si vedrebbe comunque. `PilotPose` e `PlayerRendererMixin` non cambiano;
+- **il riquadro di scarto** (`SuitSize.cullingBox`), più largo solo mentre si muove: 0,40 blocchi ai lati nel telaio di oggi, 0,50 nel pesante. Senza, al bordo dello schermo la tuta sparisce per qualche fotogramma;
 - **il colpo di chiusura**: lo suona ogni client da sé, sull'ultima corsa dell'elmo. Dal server sarebbe un secondo suono all'ingresso, che `enterAndExitPlayPistonSoundsAndArmorStaysSilent` vieta. Quale suono si decide a orecchio sul PC, fra `NETHERITE_BLOCK_PLACE` e `CHAIN_PLACE`;
 - **il comando di prova** `/exoframe debug opening <0-100, play, off>`, permesso 2, risposte in inglese: ferma l'apertura a una percentuale, la fa correre o la spegne. Agisce su chi lo esegue se ha una tuta, altrimenti sul telaio piazzato più vicino al punto del comando, entro 8 blocchi. Passa da un pacchetto suo, `debug_opening`. Senza, nessuno scatto è ripetibile.
 
-**L'uscita** non si muove, salvo una risposta diversa (§23.9): chi esce le dà le spalle. La strada resta aperta, perché l'inizio si annota per oggetto e non per giocatore.
+**L'uscita** non si muove (§23.9): chi esce le dà le spalle. La strada resta aperta, perché l'inizio si annota per oggetto e non per giocatore.
 
 ### 23.5 La prova da buttare
 
-Dopo la 4e-1, di cui usa l'annuncio, e dopo il sì. In un albero di lavoro a parte, mai committata; resta solo l'esito, in questa sezione. Che cosa si costruisce, le coordinate e le soglie di partenza sono nella proposta, §3. Sei corse: una a movimento fermo su 1.20.1-forge e 1.21.1-neoforge, una filmata su tutte e quattro.
+Dopo la 4e-1, di cui usa l'annuncio. In un albero di lavoro a parte, mai committata; resta solo l'esito, in questa sezione. Che cosa si costruisce, le coordinate e le soglie di partenza sono nella proposta, §3. Sei corse: una a movimento fermo su 1.20.1-forge e 1.21.1-neoforge, una filmata su tutte e quattro.
 
 | | Passa se |
 |---|---|
@@ -1437,7 +1437,7 @@ Dopo la 4e-1, di cui usa l'annuncio, e dopo il sì. In un albero di lavoro a par
 | S3. Pezzi che mancano e usura, a metà | come S2, e nessun osso di un altro stato |
 | S4. Le luci, al buio | nessuna luce fuori posto e nessuna che manca, sui pezzi mossi |
 | S5, S6. Il braccio in prima persona e l'anteprima della stazione, con la propria tuta ferma a metà | 0 pixel diversi dal riposo |
-| S7. Tre ingressi veri per corporatura, filmati | 0,60 o 0,90 secondi secondo la scelta, due fotogrammi in più o in meno; l'ultimo uguale al riposo |
+| S7. Tre ingressi veri per corporatura, filmati | 0,60 secondi, due fotogrammi in più o in meno; l'ultimo uguale al riposo |
 | S8. Due giocatori finti che entrano nello stesso tick, visti dal client | ognuno il suo movimento, al suo posto |
 | S9. L'ingresso in prima persona, come nella 4e-1 | le mani giù dal secondo al quinto tick, poi il braccio della tuta fermo |
 | S10. `debug wear`, un clic sullo slot del petto, rinascita, cambio di dimensione | nulla si muove |
@@ -1449,13 +1449,13 @@ Se cadono S1 o S2 manca un osso o una strada che non scrive gli zeri: si corregg
 | Pezzo | Nuove | Cambiate |
 |---|---|---|
 | 4e-1 | `frame/SuitMotionPacket`, `frame/SuitMotion` (registrazione, annuncio, slot, gestore), il conto dell'inizio in `core/frame/`, `client/SuitHands` | `FrameEntry` (`enter`, `exit`, `onDeath`), `FrameInteractions` (`clientResult`, `enter`, `unmount`), `CellSwapKey`, `FirstPersonArm`, `PilotPose`, `Handouts`, `FrameFitting`, `PortalArrival`; una cucitura per `lerpTo`. Per i test il registratore dei pacchetti (§23.7): `compat/GameTests`, `GameTestsImpl`, `NetImpl` |
-| 4e-2 | `core/frame/SuitOpening`, `compat/client/OpeningBones`, `frame/DebugOpening` e il suo pacchetto, il suono in `client/` | `SuitRenderer`, `SuitRendererImpl`, `ClientCompat` (che smista fra i due renderer), `SuitDraw` e i suoi tre chiamanti (`SuitLayer`, `ExoframeEntityRenderer`, `SuitPreview`), `PilotPose` e la chiamata in `PlayerRendererMixin`, `SuitSize`, `ExoframeEntity.getBoundingBoxForCulling`, `ExoframeCommand` |
+| 4e-2 | `core/frame/SuitOpening`, `compat/client/OpeningBones`, `frame/DebugOpening` e il suo pacchetto, il suono in `client/` | `SuitRenderer`, `SuitRendererImpl`, `ClientCompat` (che smista fra i due renderer), `SuitDraw` e i suoi tre chiamanti (`SuitLayer`, `ExoframeEntityRenderer`, `SuitPreview`), `SuitSize`, `ExoframeEntity.getBoundingBoxForCulling`, `ExoframeCommand` |
 
 I documenti e i Javadoc che diventano falsi sono elencati riga per riga nella proposta, §9. A quelli si aggiungono, per la 4e-1: `docs/test-in-gioco/m3c-giocarci.md:171` e `m3d-braccio.md:42` (le mani), `m4p2-pesante-banco-e-stazione.md:53` (`Handouts`) e `:54` (`PortalArrival`), `docs/compat.md:47` (l'elenco dei canali). Ognuno cambia nel task che lo rende falso. In tutta la 4e nessun mixin nuovo, nessun file `.geo.json`, di texture o di maschera cambiato, nessuna chiave di config, nessun dato salvato.
 
 ### 23.7 Le prove
 
-**JUnit.** 4e-1: il codec dell'annuncio e i valori non finiti; il conto dell'inizio (parte al tick dopo, mai un tempo negativo, un oggetto nuovo non eredita, un secondo ingresso riparte); quando le mani stanno giù (cinque tick all'ingresso; con R solo mentre conta, non dopo l'invio); il braccio del pilota con e senza torso. 4e-2: la curva (zeri esatti, al più 18 tick, nessun salto fra due quarti di tick, massimi della tabella, stessi numeri del file di dati); le 39 ossa esistono nei due file `geo` e nessuna è `armor*`; nel renderer, dopo una tuta aperta una ferma ha tutte le ossa a zero, e le due passate scrivono gli stessi numeri (`SuitRendererImplTest` lo fa già girare senza il gioco); la testa del pilota; i margini del riquadro.
+**JUnit.** 4e-1: il codec dell'annuncio e i valori non finiti; il conto dell'inizio (parte al tick dopo, mai un tempo negativo, un oggetto nuovo non eredita, un secondo ingresso riparte); quando le mani stanno giù (cinque tick all'ingresso; con R solo mentre conta, non dopo l'invio); il braccio del pilota con e senza torso. 4e-2: la curva (zeri esatti, 12 tick, nessun salto fra due quarti di tick, massimi della tabella, stessi numeri del file di dati); le 39 ossa esistono nei due file `geo` e nessuna è `armor*`; nel renderer, dopo una tuta aperta una ferma ha tutte le ossa a zero, e le due passate scrivono gli stessi numeri (`SuitRendererImplTest` lo fa già girare senza il gioco); i margini del riquadro.
 
 **In mondo**, per la 4e-1. Serve prima uno strumento, perché oggi nessun test legge i pacchetti mandati a un giocatore finto: `compat/GameTests` guadagna un **registratore**, una lista sola nell'ordine di partenza, con i pacchetti del gioco (li annota la connessione del giocatore finto, aprendo i gruppi) e quelli della mod (li annota `NetImpl` al punto di invio, prima del controllo del canale: su NeoForge 1.21.1 un giocatore finto non li riceve, T13). Su 1.21.1 il gioco non mostra nulla a chi guarda finché i chunk non sono partiti, e dopo il primo lotto aspetta una conferma che un giocatore finto non manda mai: la dà il test, due tick prima del telaio, e poi richiama `ServerChunkCache.move`, che aggancia chi guarda a chi era già lì. Ogni test comincia controllando che l'arrivo del telaio ci sia: senza, un ordine sbagliato passerebbe a vuoto.
 
@@ -1487,19 +1487,19 @@ Uno script nuovo misura, fotogramma per fotogramma, i pixel della tuta, dipinta 
 - **L'ordine dei pacchetti** fra quelli del gioco e il nostro, è lo stesso su tre varianti. Su 1.21.1-fabric il nostro passa due volte dalla coda del client e gira dopo tutti quelli già arrivati, sempre prima del disegno [fonti delle due librerie]. Di solito non cambia nulla; se per un singhiozzo di rete arrivano insieme più tick, chi è entrato e ha già camminato torna per un attimo al posto del telaio, fino al suo passo dopo o al più per tre secondi. Si dichiara.
 - **Che le mani escano dallo schermo** è un conto, con un margine sottile: il gioco le abbassa di circa 210-320 pixel, ne servono 203 oggi e 168 nel pesante. Se nei filmati ne resta qualche riga, `FirstPersonArm` non disegna il braccio mentre la mano è nel punto più basso.
 - **L'eredità delle ossa** è il rischio della 4e-2: la guardano S2, S5, S6 e un JUnit.
-- **Il renderer si riapre** appena approvato, per meno di un secondo di movimento: è il motivo per cui la 4e-2 aspetta il sì.
-- **Con la B del telaio di oggi**, chi si apre con la testa molto girata entra con uno spigolo dell'elmo nello spallaccio, al più 4,4 pixel del modello: si dichiara, non si corregge prima di averlo visto.
+- **Il renderer si riapre** appena approvato, per meno di un secondo di movimento: per questo la 4e-2 ha aspettato il sì.
+- **Con la testa molto girata** l'elmo del telaio di oggi, aprendosi, entra nello spallaccio, al più 1,8 pixel del modello (proposta §4): si dichiara, non si corregge prima di averlo visto.
 
 ### 23.9 Che cosa decide il proprietario
 
-Il 25 dicembre 2026 alle 11:35 UTC ha ricevuto le anteprime dell'ingresso animato: due video e due fotogrammi, per ciascun telaio la versione sobria (A, 0,6 secondi) e la ricca (B, 0,9). Il silenzio non vale come sì (la regola del 19 novembre sulla grafica).
+Il 25 dicembre 2026 alle 11:35 UTC ha ricevuto le anteprime dell'ingresso animato: due video e due fotogrammi, per ciascun telaio la versione sobria (A, 0,6 secondi) e la ricca (B, 0,9). **Ha risposto il 27 dicembre: "A".** È il sì che chiede la regola del 19 novembre sulla grafica, per quei numeri e basta.
 
-| Domanda | Consiglio | Intanto |
+| Domanda | Consiglio | Risposta |
 |---|---|---|
-| Telaio di oggi A o B, pesante A o B | B per tutti e due: oggi la A mostra solo una fascia scura sotto l'elmo; nel pesante le braccia a 15 gradi da lontano quasi non si leggono, a 25 sì | la 4e-2 non comincia |
-| Si muove anche l'uscita? | dopo, se avanza tempo | no |
+| Telaio di oggi A o B, pesante A o B | B per tutti e due: oggi la A mostra solo una fascia scura sotto l'elmo; nel pesante le braccia a 15 gradi da lontano quasi non si leggono, a 25 sì | **A**, per tutti e due: la domanda era una |
+| Si muove anche l'uscita? | dopo, se avanza tempo | non ne ha parlato: no |
 
-**Da dirgli** con la 4e-1: all'ingresso e nei due secondi di R le mani scendono; con un braccio montato e senza torso, fra le sbarre si vede di nuovo il braccio del pilota. **Già detto** con le anteprime: in prima persona la propria apertura non si vede; il pilota del pesante non si vede mai; lo spigolo dell'elmo nella B di oggi.
+**Da dirgli** con la 4e-1: all'ingresso e nei due secondi di R le mani scendono; con un braccio montato e senza torso, fra le sbarre si vede di nuovo il braccio del pilota. **Già detto** con le anteprime: in prima persona la propria apertura non si vede; il pilota del pesante non si vede mai.
 
 ### 23.10 Fuori da questa parte
 

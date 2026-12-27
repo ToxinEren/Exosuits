@@ -29,7 +29,7 @@ Mandate al proprietario il 25 dicembre 2026 alle 06:17 UTC, con la domanda "1 A 
 1. **Il colore di partenza quando non c'è niente da dipingere** (la cella scelta, uno slot vuoto). A: il velo, come sulle tinte. B: resta acceso, ma il clic non fa niente. Consigliata la A.
 2. **La casella di un pezzo che il preset non tocca.** A: tratteggiata, come la striscia di un preset vuoto. B: scura; accanto a una casella nera non si distingue. Consigliata la A.
 
-**Risposta**: non ancora arrivata. Intanto si costruisce con la B in tutti e due i casi, cioè con i disegni approvati al loro posto e nient'altro. Passare alla A vuol dire disegnare due rettangoli in un caso e uno nell'altro, senza una texture nuova.
+**Risposta, 27 dicembre 2026: "1a 2b".** Il colore di partenza prende il velo (A); le caselle restano scure (B). La 4b-2 era già uscita con la B in tutti e due i casi: il velo, due rettangoli in più senza una texture nuova, entra con la 4e-1.
 
 Sulle sedici tinte non c'è niente da scegliere: sono quelle di Minecraft. Da sapere, guardandole: il grigio è quasi uguale al colore secondario del Rottame; il nero nasconde le crepe dei pezzi rovinati; con il rosso e l'arancione le luci della tuta di giorno si leggono male.
 

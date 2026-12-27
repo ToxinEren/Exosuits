@@ -38,7 +38,7 @@ La tuta compare chiusa al posto del telaio, si apre e si richiude addosso a chi 
 
 Mandate il 25 dicembre 2026 alle 11:35 UTC. Le domande: il telaio di oggi A o B; il pesante A o B; se anche l'uscita deve muoversi. Consigliate: B e B, e l'uscita dopo, se avanza tempo.
 
-**In attesa di risposta.** Fino ad allora il movimento non entra nel gioco.
+**Risposta, 27 dicembre 2026: "A".** La domanda era una per i due telai, quindi vale per tutti e due: nel gioco entrano i numeri delle righe "Oggi, A" e "Pesante, A", e nessun altro. Sull'uscita non ha detto niente: non si muove.
 
 ## Come sono fatte
 
