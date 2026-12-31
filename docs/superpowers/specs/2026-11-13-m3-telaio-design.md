@@ -236,7 +236,7 @@ Forme esatte delle ricette; valori di ritmo del caricatore e soglie di movimento
 2. L'aspetto del telaio viaggia nei dati del segnaposto del torso, non in un pacchetto dedicato.
 3. Slot bloccati per autoriparazione, senza mixin: cliccando lo slot l'oggetto lampeggia per un istante.
 4. Niente GUI in M3: pezzi e cella si montano e smontano a mano sul telaio; lo sblocco per altri giocatori è un comando fino alla stazione.
-5. Ingresso immediato e uscita con `V` tenuto, senza animazioni di apertura: arrivano in M4.
+5. Ingresso immediato e uscita con `V` tenuto, senza animazioni di apertura: arrivano in M4 (design M4 §23). L'ingresso resta immediato: con la parte 4e-1 telaio e tuta si danno il cambio nello stesso istante, con la 4e-2 la tuta si apre e si richiude addosso a chi è entrato. L'uscita non si muove.
 6. In prima persona, dalla parte 3d, al posto del braccio del giocatore si vede il braccio della tuta (§13); fino alla 3c restava quello vanilla, rimandato a M4.
 7. Un solo item per braccio e uno per gamba, validi per entrambi i lati.
 8. Il contenuto di ogni telaio vive in un registro unico sul server e l'entità nel mondo ne è solo la vista: un telaio non si duplica e non si perde per crash, vuoto o comandi; per eliminarlo si raccoglie da vuoto o si usa un comando.
@@ -325,9 +325,9 @@ Cose che la revisione finale della parte 3a (13 novembre) ha trovato e lasciato 
 **Per M4**
 
 - **Arti e testa che attraversano le piastre della tuta.** Le ossa della tuta prendono le rotazioni del giocatore una a una (gambe circa ±69 gradi camminando e ±80 correndo, braccia ±49 e ±57): a ogni passo le gambe entrano nelle parti lombari e, correndo, fino all'alloggiamento della cella; le braccia passano nelle falde laterali del torso; l'elmo gira dentro il collare (misure in `docs/arte/README.md`, da `tools/art/swing.py --part tutto`). Due strade, scelta di Luigi: un passo proprio della tuta (animazione), oppure un'oscillazione ridotta degli arti della tuta nel renderer.
-- **`getInstanceId` da ridefinire in `SuitRendererImpl` prima di qualunque controller di animazione.** In GeckoLib 4.9 l'id predefinito è `(long) Math.pow(idEntità, 7) * -(slot + 1)`, che satura per gli id da 512 in su: su 1.21.1 tutte quelle entità condividerebbero un `AnimatableManager`. Oggi è innocuo perché non ci sono animazioni.
+- **Chiuso senza farlo** (design M4 §23.2, punto 1): la posa dell'apertura la calcola la mod, senza un controller della libreria. **`getInstanceId` da ridefinire in `SuitRendererImpl` prima di qualunque controller di animazione.** In GeckoLib 4.9 l'id predefinito è `(long) Math.pow(idEntità, 7) * -(slot + 1)`, che satura per gli id da 512 in su: su 1.21.1 tutte quelle entità condividerebbero un `AnimatableManager`. Oggi è innocuo perché non ci sono animazioni.
 - **Il contatto della coscia in avanti** con la falda davanti del torso (da 1 grado) e con la pancia (da 29).
-- **Le braccia del pilota allargate dentro le braccia della tuta**, invece di pendere lungo il corpo.
+- **Chiuso senza farlo** (design M4 §23.2, punto 7). **Le braccia del pilota allargate dentro le braccia della tuta**, invece di pendere lungo il corpo.
 - **Il generatore oltre un livello:** i nomi delle ossa non portano il livello, un secondo livello grande come il Rottame non ci sta nelle regioni dei pezzi dell'atlante, e grandezza e regioni dell'atlante sono fisse anche nel test Java (`tools/art/README.md`, "Aggiungere un livello").
 
 **Prima dell'alpha pubblica**
