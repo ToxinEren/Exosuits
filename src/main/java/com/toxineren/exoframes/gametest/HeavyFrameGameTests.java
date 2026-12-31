@@ -27,6 +27,7 @@ import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugWear;
 import com.toxineren.exoframes.frame.FrameEntry;
+import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.FramePlacement;
 import com.toxineren.exoframes.frame.FrameRealign;
 import com.toxineren.exoframes.frame.SlotGuard;
@@ -91,14 +92,14 @@ import net.minecraft.world.phys.Vec3;
  * pesante e l'oggetto che piazza un pesante, con cinque blocchi liberi, anche sulla stazione, e con il proprietario e
  * le bandierine che porta (design exoframe pesante §3.3, §6); la posa, l'uscita e il passo fuori che vedono la testa di
  * un pesante anche quando i suoi piedi stanno nella sezione di entita' di sotto ({@link HeavyUnderABorder}, §12.12);
- * l'arrivo da un'altra dimensione con i piedi dentro il pavimento o a ridosso di un ostacolo (§12.14). Le prove dei
- * segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo
- * {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso del pesante le farebbe passare a vuoto.
- * Infine la portata, che segue la corporatura con i modificatori degli attributi (design exoframe pesante §3.4), e gli
- * oggetti che rifanno un raggio loro dagli occhi, che arrivano lontano come la mira (§14.15). Ogni test mette i suoi
- * giocatori in sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
- * ({@link SlotGuard#tick}, {@link SuitSize#tick}, {@link SuitTick#tick}) si chiamano a mano, come dice
- * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
+ * l'arrivo da un'altra dimensione con i piedi dentro il pavimento o a ridosso di un ostacolo, e lo smontaggio di un
+ * telaio da dentro il suo riquadro, che lascia la mano vuota (§12.14). Le prove dei segnaposto nominano gli id dei due
+ * torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un
+ * predicato che dimenticasse il torso del pesante le farebbe passare a vuoto. Infine la portata, che segue la
+ * corporatura con i modificatori degli attributi (design exoframe pesante §3.4), e gli oggetti che rifanno un raggio
+ * loro dagli occhi, che arrivano lontano come la mira (§14.15). Ogni test mette i suoi giocatori in sopravvivenza e
+ * toglie cio' che ha messo anche se fallisce. I tick della mod ({@link SlotGuard#tick}, {@link SuitSize#tick},
+ * {@link SuitTick#tick}) si chiamano a mano, come dice {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
 public final class HeavyFrameGameTests {
     /** Dove stanno i piedi di un giocatore, relativo alla struttura. */
@@ -198,6 +199,10 @@ public final class HeavyFrameGameTests {
         add(tests, "arrivalBesideAColumnStaysOnTheFloor", HeavyFrameGameTests::arrivalBesideAColumnStaysOnTheFloor);
         add(tests, "arrivalAgainstTheWallOfALowRoomStaysInside",
                 HeavyFrameGameTests::arrivalAgainstTheWallOfALowRoomStaysInside);
+        add(tests, "unmountFromInsideSparesTheHand", HeavyFrameGameTests::unmountFromInsideSparesTheHand);
+        add(tests, "unmountFromInsideFillsTheOtherSlotsFirst",
+                HeavyFrameGameTests::unmountFromInsideFillsTheOtherSlotsFirst);
+        add(tests, "outsideAndStationStillUseTheHand", HeavyFrameGameTests::outsideAndStationStillUseTheHand);
         add(tests, "reachModifiersFollowTheBuild", HeavyFrameGameTests::reachModifiersFollowTheBuild);
         add(tests, "itemsWithTheirOwnRayReachAsFarAsTheAim",
                 HeavyFrameGameTests::itemsWithTheirOwnRayReachAsFarAsTheAim);
@@ -1327,6 +1332,262 @@ public final class HeavyFrameGameTests {
         helper.assertTrue(player.position().equals(from), "premise: the tick in the Nether moved the player from "
                 + from + " to " + player.position());
         player.moveTo(feet.x, feet.y, feet.z, 0f, 0f);
+    }
+
+    /**
+     * Da dentro il suo riquadro un telaio si smonta tutto anche con l'inventario pieno tranne la mano (design exoframe
+     * pesante §12.14): cio' che esce va a terra, e la mano resta vuota fino al telaio. Con un pezzo in mano il clic
+     * dopo lo rimonterebbe, e con uno d'armatura non farebbe nulla. Con le due corporature, con un'armatura custodita e
+     * senza ({@link #assertComesApartSparingTheHand}).
+     */
+    private static void unmountFromInsideSparesTheHand(GameTestHelper helper) {
+        ServerPlayer player = crouchingWhereTheFrameGoes(helper);
+        try {
+            for (FrameBuild build : FrameBuild.values()) {
+                assertComesApartSparingTheHand(helper, player, build, true, List.of());
+                assertComesApartSparingTheHand(helper, player, build, false, List.of());
+            }
+        } finally {
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Lo stesso con tre posti liberi oltre la mano, uno prima di lei e due dopo: i primi tre oggetti vanno li' e gli
+     * altri a terra. E un oggetto che ha gia' una pila uguale con spazio va su quella, anche con la sola mano libera
+     * ({@link #assertJoinsItsPile}).
+     */
+    private static void unmountFromInsideFillsTheOtherSlotsFirst(GameTestHelper helper) {
+        ServerPlayer player = crouchingWhereTheFrameGoes(helper);
+        List<Integer> free = List.of(2, 14, 26);
+        try {
+            for (FrameBuild build : FrameBuild.values()) {
+                assertComesApartSparingTheHand(helper, player, build, true, free);
+                assertComesApartSparingTheHand(helper, player, build, false, free);
+                assertJoinsItsPile(helper, player, build);
+            }
+        } finally {
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Da fuori del riquadro, e dalla stazione dovunque stiano gli occhi, la mano e' ancora l'ultimo posto (design
+     * exoframe pesante §12.14): se e' l'unico libero cio' che si smonta finisce li' e non a terra. Con le due
+     * corporature, su un telaio con il busto e la cella sopra una stazione: accovacciato li' accanto il giocatore li
+     * toglie con due clic a mano; poi, in piedi sulla stazione con gli occhi nel riquadro di un telaio uguale, con i
+     * pulsanti 17 e 22.
+     */
+    private static void outsideAndStationStillUseTheHand(GameTestHelper helper) {
+        ServerPlayer player = player(helper, OTHER_STAND);
+        MinecraftServer server = helper.getLevel().getServer();
+        fillInventory(player, List.of());
+        BlockPos side = placeStation(helper, ITEM_STONE, Direction.NORTH);
+        try {
+            for (FrameBuild build : FrameBuild.values()) {
+                String when = build + " by hand from outside";
+                ExoframeEntity byHand = frameOnStation(helper,
+                        charged(withPieces(player, build, PieceSlot.TORSO)), ITEM_STONE);
+                standFacingNorth(helper, player, OTHER_STAND);
+                player.setShiftKeyDown(true);
+                helper.assertTrue(!eyesInside(player, byHand, build),
+                        when + ": premise: the eyes are inside the frame");
+                double middle = (build.legsTop() + build.headBottom()) / 2.0;
+                Runnable click = () -> click(byHand, player, 0.0, middle, 0.0);
+                assertFillsTheHand(helper, player, click, ModItems.SCRAP_TORSO.get(), when);
+                assertFillsTheHand(helper, player, click, ModItems.REDSTONE_CELL.get(), when);
+                removeFrame(server, byHand);
+
+                when = build + " with the station's buttons from inside";
+                ExoframeEntity byButton = frameOnStation(helper,
+                        charged(withPieces(player, build, PieceSlot.TORSO)), ITEM_STONE);
+                standFacingNorth(helper, player, Vec3.atBottomCenterOf(ITEM_STONE.above()));
+                player.setShiftKeyDown(false);
+                helper.assertTrue(eyesInside(player, byButton, build),
+                        when + ": premise: the eyes are out of the frame");
+                assertFillsTheHand(helper, player, () -> pressStation(helper, player, 17),
+                        ModItems.SCRAP_TORSO.get(), when);
+                assertFillsTheHand(helper, player, () -> pressStation(helper, player, 22),
+                        ModItems.REDSTONE_CELL.get(), when);
+                removeFrame(server, byButton);
+            }
+        } finally {
+            player.closeContainer();
+            cleanUp(player);
+            removeFramesAndDrops(helper);
+            helper.setBlock(ITEM_STONE, Blocks.AIR); // prima la principale: la laterale sparisce senza bottino
+            helper.setBlock(side, Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Un giocatore in sopravvivenza, a piedi e accovacciato in {@link #STAND}, su una pietra: ha gli occhi nel riquadro
+     * di ogni telaio piazzato li'.
+     */
+    private static ServerPlayer crouchingWhereTheFrameGoes(GameTestHelper helper) {
+        helper.setBlock(BlockPos.containing(STAND).below(), Blocks.STONE);
+        ServerPlayer player = player(helper, STAND);
+        player.setShiftKeyDown(true);
+        player.setPose(Pose.CROUCHING);
+        return player;
+    }
+
+    /**
+     * Un telaio intero attorno al giocatore, con la cella e, se {@code armored}, con quattro pezzi d'armatura
+     * custoditi, si smonta tenendo premuto il tasto destro: un clic ogni quattro tick ({@link #holdTheButton}), nel
+     * punto degli occhi, dove li manda il client. Nell'inventario sono liberi la mano e i posti {@code free}. Dopo ogni
+     * clic tranne l'ultimo la mano e' vuota, e cio' che e' uscito finora (il primo clic da' l'armatura, tutta insieme)
+     * sta nei posti liberi finche' ce n'e', e il resto a terra. L'ultimo, il nono, l'ottavo senza l'armatura, da' il
+     * telaio, in mano. Alla fine ogni oggetto c'e' una volta sola con i suoi dati, quelli a terra fermi ai piedi, e
+     * nella struttura non resta nulla.
+     */
+    private static void assertComesApartSparingTheHand(GameTestHelper helper, ServerPlayer player, FrameBuild build,
+            boolean armored, List<Integer> free) {
+        String when = build + (armored ? " with stowed armor, " : ", ") + free.size() + " free slots besides the hand";
+        List<StowedStack> armor = !armored ? List.of() : List.of(
+                new StowedStack(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)),
+                new StowedStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE)),
+                new StowedStack(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS)),
+                new StowedStack(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS)));
+        FrameState state = scrapState(player, 3_000, build);
+        List<ItemStack> missing = new ArrayList<>(List.of(cell(3_000)));
+        armor.forEach(entry -> missing.add(entry.stack().copy()));
+        state.pieces().forEach((slot, piece) -> {
+            piece.damage(10 + slot.ordinal()); // una durata per pezzo: ogni oggetto e' unico
+            missing.add(FrameInteractions.pieceStack(state, slot));
+        });
+        ExoframeEntity frame = placeFrameHolding(helper, player, state, armor);
+        fillInventory(player, free);
+        List<ItemStack> items = player.getInventory().items;
+        helper.assertTrue(eyesInside(player, frame, build), when + ": premise: the eyes are out of the frame");
+
+        int last = armored ? 9 : 8;
+        for (int i = 1; i < last; i++) {
+            clickAtTheEyes(frame, player);
+            int out = armored ? i + 3 : i;
+            long kept = free.stream().filter(slot -> !items.get(slot).isEmpty()).count();
+            int dropped = itemsIn(helper).size();
+            helper.assertTrue(player.getMainHandItem().isEmpty() && kept == Math.min(out, free.size())
+                    && kept + dropped == out, when + ": after click " + i + " the hand holds "
+                            + player.getMainHandItem() + ", " + kept + " items are in the free slots and " + dropped
+                            + " on the ground, expected an empty hand and " + out + " items, the slots first");
+            holdTheButton(helper, player);
+        }
+        clickAtTheEyes(frame, player);
+        helper.assertTrue(player.getMainHandItem().is(ModItems.frameItem(build).get()) && frame.isRemoved()
+                && Compat.frameState().placed(helper.getLevel().getServer(), frame.frameId()).isEmpty(),
+                when + ": after click " + last + " the hand holds " + player.getMainHandItem() + " and the frame has "
+                        + state.pieces().keySet() + " and the cell " + state.cell()
+                        + ", expected the frame itself in the hand");
+
+        List<ItemStack> extra = new ArrayList<>();
+        free.forEach(slot -> extra.add(items.get(slot)));
+        for (ItemEntity drop : itemsIn(helper)) {
+            helper.assertTrue(drop.position().distanceTo(player.position()) < 1e-6, when + ": " + drop.getItem()
+                    + " is not lying at the feet: " + drop.position() + ", feet " + player.position());
+            extra.add(drop.getItem());
+        }
+        extra.removeIf(stack -> missing.removeIf(expected -> ItemStack.matches(expected, stack)));
+        helper.assertTrue(missing.isEmpty() && extra.isEmpty(), when + ": of what the frame had " + missing
+                + " is missing, and there is also " + extra);
+        helper.assertTrue(countInMainInventory(player, Items.DIRT) == (items.size() - 1 - free.size()) * 64,
+                when + ": the other slots changed: " + countInMainInventory(player, Items.DIRT) + " dirt");
+        removeFramesAndDrops(helper);
+    }
+
+    /**
+     * Con la sola mano libera e cinque zucche intagliate in un posto dell'inventario, un clic da dentro un telaio che
+     * ne custodisce una per la testa la mette con le altre: la mano resta vuota, e a terra non cade nulla.
+     */
+    private static void assertJoinsItsPile(GameTestHelper helper, ServerPlayer player, FrameBuild build) {
+        ExoframeEntity frame = placeFrameHolding(helper, player, ownedBy(player, build),
+                List.of(new StowedStack(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN))));
+        fillInventory(player, List.of());
+        player.getInventory().setItem(20, new ItemStack(Items.CARVED_PUMPKIN, 5));
+        clickAtTheEyes(frame, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty() && itemsIn(helper).isEmpty()
+                && player.getInventory().getItem(20).getCount() == 6, build + ": with a pile of five pumpkins the "
+                        + "stowed one left " + player.getInventory().getItem(20) + ", the hand with "
+                        + player.getMainHandItem() + " and " + itemsIn(helper).size()
+                        + " items on the ground, expected a pile of six, an empty hand and none");
+        removeFramesAndDrops(helper);
+    }
+
+    /**
+     * Un telaio con lo stato dato, piazzato in {@link #STAND}, che custodisce {@code armor} (anche nulla), come dopo
+     * una morte: il giocatore entra dal registro, stiva ed esce; poi l'entita', del tipo della corporatura.
+     */
+    private static ExoframeEntity placeFrameHolding(GameTestHelper helper, ServerPlayer player, FrameState state,
+            List<StowedStack> armor) {
+        ServerLevel level = helper.getLevel();
+        FrameStateAccess frames = Compat.frameState();
+        Vec3 feet = helper.absoluteVec(STAND);
+        UUID frameId = frames.place(level, state, feet, 0f);
+        helper.assertTrue(frameId != null && frames.enter(player, frameId), "place or enter refused");
+        frames.stow(player, armor);
+        helper.assertTrue(frames.exit(player, level, feet, 0f).isPresent(), "exit refused");
+        return spawnFrame(level, frameId, feet, 0f, state.build());
+    }
+
+    /**
+     * L'inventario principale del giocatore pieno di terra, tranne i posti {@code free} e la mano, che sta a meta'
+     * della barra: un posto libero puo' venire anche prima di lei.
+     */
+    private static void fillInventory(ServerPlayer player, List<Integer> free) {
+        Inventory inventory = player.getInventory();
+        inventory.selected = 4;
+        for (int slot = 0; slot < inventory.items.size(); slot++) {
+            inventory.setItem(slot, slot == inventory.selected || free.contains(slot) ? ItemStack.EMPTY
+                    : new ItemStack(Items.DIRT, 64));
+        }
+    }
+
+    /** Vero se gli occhi del giocatore stanno nel riquadro in piedi del telaio, della corporatura data. */
+    private static boolean eyesInside(ServerPlayer player, ExoframeEntity frame, FrameBuild build) {
+        return SuitSize.standingBox(build, frame.position()).contains(player.getEyePosition());
+    }
+
+    /** Un clic a mano sul telaio nel punto degli occhi del giocatore, dove lo manda il client di chi ci sta dentro. */
+    private static void clickAtTheEyes(ExoframeEntity frame, ServerPlayer player) {
+        Vec3 hit = player.getEyePosition().subtract(frame.position());
+        click(frame, player, hit.x, hit.y, hit.z);
+    }
+
+    /**
+     * I quattro tick che passano fra due clic di chi tiene premuto il tasto destro, dati a mano nell'ordine del gioco:
+     * gli oggetti a terra, e poi il giocatore, che raccoglie quelli il cui ritardo di raccolta e' finito.
+     */
+    private static void holdTheButton(GameTestHelper helper, ServerPlayer player) {
+        for (int tick = 0; tick < 4; tick++) {
+            itemsIn(helper).forEach(Entity::tick);
+            player.doTick();
+        }
+    }
+
+    /**
+     * Il giocatore apre la stazione in {@link #ITEM_STONE} e preme il pulsante. Un menu per pulsante: ognuno fa una
+     * sola azione che scrive per tick.
+     */
+    private static void pressStation(GameTestHelper helper, ServerPlayer player, int button) {
+        pressButton(player, openStation(helper, player, ITEM_STONE).containerId, button);
+    }
+
+    /**
+     * {@code take} toglie al telaio un {@code item}, che finisce nella mano, vuota e unico posto libero, e non a terra.
+     * Poi la mano torna vuota.
+     */
+    private static void assertFillsTheHand(GameTestHelper helper, ServerPlayer player, Runnable take, Item item,
+            String when) {
+        take.run();
+        ItemStack held = player.getMainHandItem();
+        helper.assertTrue(held.is(item) && itemsIn(helper).isEmpty(), when + ": the hand holds " + held + " and "
+                + itemsIn(helper).size() + " items are on the ground, expected " + item + " in the hand and none");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     /**

@@ -20,26 +20,48 @@ public final class Handouts {
     /** Il ritardo di raccolta, in tick, che {@code Player.drop} da' a un oggetto lanciato (40 su 1.20.1 e 1.21.1). */
     public static final int PICKUP_DELAY = 40;
 
+    /**
+     * Quali slot liberi dell'inventario principale puo' prendere cio' che si consegna
+     * ({@link #give(ServerPlayer, ItemStack, Room)}). Una pila uguale con spazio vale sempre, dovunque sia.
+     */
+    public enum Room {
+        /** Ogni slot libero, quello in mano per ultimo. */
+        ANY_SLOT,
+        /**
+         * Mai quello in mano: se e' l'unico libero, cio' che si consegna va a terra e la mano resta vuota. E' per chi
+         * smonta un telaio stando nel suo riquadro, da dove puo' non riuscire a spostarsi per fare posto: un pezzo in
+         * mano il clic dopo lo rimonterebbe (design exoframe pesante §12.14).
+         */
+        NOT_THE_HAND
+    }
+
     private Handouts() {
+    }
+
+    /** {@link #give(ServerPlayer, ItemStack, Room)} con ogni slot libero, anche quello in mano. */
+    public static void give(ServerPlayer player, ItemStack stack) {
+        give(player, stack, Room.ANY_SLOT);
     }
 
     /**
      * Mette lo stack nell'inventario del giocatore, prima sulle pile uguali che hanno spazio e poi negli slot liberi
-     * (quello in mano per ultimo: la mano vuota resta vuota finche' si puo', cosi' il clic dopo smonta ancora invece di
-     * rimontare cio' che e' appena tornato), e cio' che non entra lo lascia a terra ai piedi del giocatore, fermo (non
-     * lanciato). Lo stack conserva i suoi dati; quello passato non si tocca. Uno stack vuoto non fa nulla.
+     * che {@code room} concede (quello in mano per ultimo, o mai: la mano vuota resta vuota finche' si puo', cosi' il
+     * clic dopo smonta ancora invece di rimontare cio' che e' appena tornato), e cio' che non entra lo lascia a terra
+     * ai piedi del giocatore, fermo (non lanciato). Lo stack conserva i suoi dati; quello passato non si tocca. Uno
+     * stack vuoto non fa nulla.
      * <p>
      * Non usa {@code Inventory.add}: in creativa cancella cio' che non entra.
      */
-    public static void give(ServerPlayer player, ItemStack stack) {
+    public static void give(ServerPlayer player, ItemStack stack, Room room) {
         Objects.requireNonNull(player, "player must not be null");
         Objects.requireNonNull(stack, "stack must not be null");
+        Objects.requireNonNull(room, "room must not be null");
         if (stack.isEmpty()) {
             return;
         }
         ItemStack rest = stack.copy();
         Inventory inventory = player.getInventory();
-        while (!rest.isEmpty() && fillOneSlot(inventory, rest)) {
+        while (!rest.isEmpty() && fillOneSlot(inventory, rest, room)) {
             // ogni giro sposta almeno un oggetto in uno slot
         }
         inventory.setChanged();
@@ -72,19 +94,19 @@ public final class Handouts {
      * Sposta parte di {@code rest} in uno slot: una pila uguale con spazio, altrimenti uno slot libero
      * dell'inventario principale ({@link #freeSlot}). Falso se non c'e' posto.
      */
-    private static boolean fillOneSlot(Inventory inventory, ItemStack rest) {
+    private static boolean fillOneSlot(Inventory inventory, ItemStack rest, Room room) {
         int partial = inventory.getSlotWithRemainingSpace(rest);
         if (partial >= 0) {
             ItemStack there = inventory.getItem(partial);
-            int room = Math.min(there.getMaxStackSize(), inventory.getMaxStackSize()) - there.getCount();
-            int moved = Math.min(room, rest.getCount());
+            int space = Math.min(there.getMaxStackSize(), inventory.getMaxStackSize()) - there.getCount();
+            int moved = Math.min(space, rest.getCount());
             if (moved > 0) {
                 there.grow(moved);
                 rest.shrink(moved);
                 return true;
             }
         }
-        int free = freeSlot(inventory);
+        int free = freeSlot(inventory, room);
         if (free < 0) {
             return false;
         }
@@ -92,13 +114,16 @@ public final class Handouts {
         return true;
     }
 
-    /** Il primo slot vuoto dell'inventario principale che non e' quello in mano; quello in mano se e' l'unico; -1. */
-    private static int freeSlot(Inventory inventory) {
+    /**
+     * Il primo slot vuoto dell'inventario principale che non e' quello in mano; quello in mano se e' l'unico e
+     * {@code room} lo concede; altrimenti -1.
+     */
+    private static int freeSlot(Inventory inventory, Room room) {
         for (int i = 0; i < inventory.items.size(); i++) {
             if (i != inventory.selected && inventory.items.get(i).isEmpty()) {
                 return i;
             }
         }
-        return inventory.getFreeSlot();
+        return room == Room.NOT_THE_HAND ? -1 : inventory.getFreeSlot();
     }
 }

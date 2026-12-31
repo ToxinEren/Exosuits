@@ -131,16 +131,26 @@ public final class FrameFitting {
     }
 
     /**
+     * {@link #unmountPiece(ServerPlayer, PlacedFrame, PieceSlot, Handouts.Room)} con ogni slot libero, quello in mano
+     * per ultimo: cosi' smonta la stazione.
+     */
+    public static Result unmountPiece(ServerPlayer player, PlacedFrame frame, PieceSlot slot) {
+        return unmountPiece(player, frame, slot, Handouts.Room.ANY_SLOT);
+    }
+
+    /**
      * Smonta il pezzo dello slot e lo da' al giocatore come oggetto, con durata, moduli e aspetto dello slot
      * ({@link FrameInteractions#pieceStack}). Uno slot vuoto da' {@link Result#REFUSED}; un pezzo di un livello senza
      * oggetto resta montato, con un avviso nel log, e da' {@link Result#REFUSED}.
      *
      * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
+     * @param room gli slot liberi in cui il pezzo puo' andare
      */
-    public static Result unmountPiece(ServerPlayer player, PlacedFrame frame, PieceSlot slot) {
+    public static Result unmountPiece(ServerPlayer player, PlacedFrame frame, PieceSlot slot, Handouts.Room room) {
         Objects.requireNonNull(player, "player must not be null");
         Objects.requireNonNull(frame, "frame must not be null");
         Objects.requireNonNull(slot, "slot must not be null");
+        Objects.requireNonNull(room, "room must not be null");
         FrameState state = frame.state();
         if (!state.pieces().containsKey(slot)) {
             return Result.REFUSED;
@@ -156,19 +166,29 @@ public final class FrameFitting {
         if (!Compat.frameState().updatePlaced(player.getServer(), frame.frameId(), s -> s.unmount(slot))) {
             return Result.FAILED;
         }
-        Handouts.give(player, stack);
+        Handouts.give(player, stack, room);
         changed(player, frame, FrameSounds.Sound.UNMOUNT);
         return Result.DONE;
+    }
+
+    /**
+     * {@link #removeCell(ServerPlayer, PlacedFrame, Handouts.Room)} con ogni slot libero, quello in mano per ultimo:
+     * cosi' smonta la stazione.
+     */
+    public static Result removeCell(ServerPlayer player, PlacedFrame frame) {
+        return removeCell(player, frame, Handouts.Room.ANY_SLOT);
     }
 
     /**
      * Smonta la cella e la da' al giocatore con la sua carica; senza cella {@link Result#REFUSED}.
      *
      * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
+     * @param room gli slot liberi in cui la cella puo' andare
      */
-    public static Result removeCell(ServerPlayer player, PlacedFrame frame) {
+    public static Result removeCell(ServerPlayer player, PlacedFrame frame, Handouts.Room room) {
         Objects.requireNonNull(player, "player must not be null");
         Objects.requireNonNull(frame, "frame must not be null");
+        Objects.requireNonNull(room, "room must not be null");
         EnergyCell cell = frame.state().cell();
         if (cell == null) {
             return Result.REFUSED;
@@ -177,7 +197,7 @@ public final class FrameFitting {
         if (!Compat.frameState().updatePlaced(player.getServer(), frame.frameId(), FrameState::removeCell)) {
             return Result.FAILED;
         }
-        Handouts.give(player, stack);
+        Handouts.give(player, stack, room);
         changed(player, frame, FrameSounds.Sound.UNMOUNT);
         return Result.DONE;
     }

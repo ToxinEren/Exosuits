@@ -219,30 +219,37 @@ public final class FrameInteractions {
      * nel riquadro del telaio ({@link FrameEntry#eyesInside}, design exoframe pesante §12.14) toglie il primo: puo'
      * essere chiuso in un pozzo con un altro telaio addosso, dove la mira prende solo questo e la fascia delle gambe e'
      * troppo in basso, e finche' non lo ha raccolto non esce. Per chi sta fuori nulla.
+     * <p>
+     * Per la stessa ragione a chi sta dentro la mano resta vuota ({@link Handouts.Room#NOT_THE_HAND}): l'armatura, il
+     * pezzo e la cella vanno negli altri posti liberi o, se non ce ne sono, a terra ai suoi piedi, e il clic dopo
+     * smonta ancora. Solo il telaio, che e' l'ultimo, puo' finirgli in mano. Per chi sta fuori la mano fa ancora da
+     * ultimo posto.
      */
     private static InteractionResult unmount(ServerPlayer player, ExoframeEntity frame, PlacedFrame record,
             double height, double right) {
         MinecraftServer server = player.getServer();
         FrameStateAccess frames = Compat.frameState();
+        FrameState state = record.state();
+        boolean inside = FrameEntry.eyesInside(player, state.build(), record.position());
+        Handouts.Room room = inside ? Handouts.Room.NOT_THE_HAND : Handouts.Room.ANY_SLOT;
         if (record.hasStowed()) {
             List<StowedStack> stowed = frames.takeStowedOfPlaced(server, record.frameId());
             if (stowed.isEmpty()) {
                 return InteractionResult.CONSUME;
             }
             for (StowedStack entry : stowed) {
-                Handouts.give(player, entry.stack());
+                Handouts.give(player, entry.stack(), room);
             }
             play(player, frame, FrameSounds.Sound.UNMOUNT);
             return InteractionResult.SUCCESS;
         }
-        FrameState state = record.state();
         for (PieceSlot slot : ClickZones.bandNearestFirst(state.build(), height, right)) {
             if (state.pieces().containsKey(slot)) {
-                return result(player, FrameFitting.unmountPiece(player, record, slot));
+                return result(player, FrameFitting.unmountPiece(player, record, slot, room));
             }
         }
         if (state.cell() != null) {
-            return result(player, FrameFitting.removeCell(player, record));
+            return result(player, FrameFitting.removeCell(player, record, room));
         }
         if (state.pieces().isEmpty()) {
             ItemStack item = ExoframeItem.pickedUp(state, player.getUUID());
@@ -254,8 +261,9 @@ public final class FrameInteractions {
             Handouts.give(player, item);
             return InteractionResult.SUCCESS;
         }
-        if (FrameEntry.eyesInside(player, state.build(), record.position())) {
-            return result(player, FrameFitting.unmountPiece(player, record, state.pieces().keySet().iterator().next()));
+        if (inside) {
+            return result(player, FrameFitting.unmountPiece(player, record, state.pieces().keySet().iterator().next(),
+                    room));
         }
         return InteractionResult.CONSUME;
     }
