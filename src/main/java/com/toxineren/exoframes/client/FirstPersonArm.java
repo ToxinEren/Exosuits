@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.toxineren.exoframes.compat.client.ClientCompat;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.frame.SuitMotion;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -212,16 +213,18 @@ public final class FirstPersonArm {
      * la tuta disegna al suo posto il braccio della tuta di quel lato, con K, spostamento e palmo della corporatura
      * della vista ({@link BuildLook#of}, con la corporatura che il client legge dal segnaposto del torso, design
      * exoframe pesante §2.4), e restituisce true: il chiamante interrompe il metodo di base, che non disegna ne' il
-     * braccio ne' la manica. Altrimenti restituisce false e il gioco disegna il suo braccio. Non lancia:
-     * {@code RuntimeException} e {@code LinkageError} vanno nel log una volta per caricamento dei renderer
-     * ({@link SuitDraw#logFailureOnce}), il gioco disegna il suo braccio (se l'errore arriva dopo il disegno del
-     * braccio della tuta, per esempio nella passata delle luci, si vedono i due) e {@code pose} resta com'era.
-     * {@code partialTick} e' 0: {@code renderHand} non ne ha uno e la tuta non ha animazioni.
+     * braccio ne' la manica. Altrimenti restituisce false e il gioco disegna il suo braccio; lo fa anche con la tuta,
+     * nel primo tick di un ingresso: la mano che si aveva scende, e sale il braccio della tuta ({@link SuitHands},
+     * design M4 §23.3). Non lancia: {@code RuntimeException} e {@code LinkageError} vanno nel log una volta per
+     * caricamento dei renderer ({@link SuitDraw#logFailureOnce}), il gioco disegna il suo braccio (se l'errore arriva
+     * dopo il disegno del braccio della tuta, per esempio nella passata delle luci, si vedono i due) e {@code pose}
+     * resta com'era. {@code partialTick} e' 0, perche' {@code renderHand} non ne ha uno e non serve: il braccio della
+     * tuta si muove solo con quello del gioco, e il conto dell'ingresso sta sotto 1 per tutto il primo tick comunque.
      */
     public static boolean onHandPrepared(AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
             ModelPart arm, PoseStack pose, MultiBufferSource buffers, int packedLight) {
         SuitView view = SuitLayer.suitView(player); // non lancia; null: senza tuta, disegna il gioco
-        if (view == null) {
+        if (view == null || SuitHands.gameHand(SuitMotion.sinceEntry(player, 0f))) {
             return false;
         }
         try {

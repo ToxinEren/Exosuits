@@ -6,7 +6,8 @@ esce. Di ogni fotogramma si prendono i pixel magenta con i loro bordi sinistro e
 tuta, e i pixel rosso lampada, le luci della schiena, con il loro centro orizzontale, che dice se la tuta e' dritta: i
 bordi non lo dicono, perche' le braccia a riposo li spostano di una decina di pixel. I due colori sono quelli delle
 misure magenta e luci di arm_measure.sh. In verticale non si misura nulla: entrando e uscendo la telecamera sale o
-scende per qualche tick. Conta, non giudica.
+scende per qualche tick. In un film in prima persona, invece, si prendono i pixel del braccio, che scende e risale
+(design M4 §23.3; mani, qui sotto). Conta, non giudica.
 
   python3 -I tools/client/film.py ingresso <film> <riferimento.png> <centro>
       <nome> fotogrammi=<N> prima=<N> dopo=<N> vuoti=<N> altri=<N>
@@ -14,6 +15,9 @@ scende per qualche tick. Conta, non giudica.
       centro delle luci puo' stare lontano dal suo.
   python3 -I tools/client/film.py uscita <film>
       La stessa riga; il riferimento e' l'ultimo fotogramma, dove il telaio e' rimasto solo.
+  python3 -I tools/client/film.py mani <film> <riposo.png> ingresso|percentuale
+      <nome> fotogrammi=<N> prima=<pixel> giu=<pixel> su=<pixel> riposo=<pixel>
+      <riposo.png> e' uno scatto del braccio della tuta, fermo, nello stesso posto.
   python3 -I tools/client/film.py --selftest
       OK film
       Misura film di pochi fotogrammi, disegnati e scritti al momento in una cartella temporanea.
@@ -29,10 +33,25 @@ La classe di un fotogramma e' la prima che vale, in quest'ordine:
 Accanto al film scrive <nome>.csv, con una riga per fotogramma: il numero, da 0, i pixel magenta, i loro due bordi, i
 pixel delle luci, il loro centro e la classe; un bordo o un centro che non c'e' resta vuoto.
 
+La misura mani vuole un film di 960x540, in prima persona con l'interfaccia visibile (senza, il gioco non disegna ne' la
+mano ne' la percentuale) e lo sguardo in giu' di 15 gradi. Un pixel e' del braccio se il verde non e' il suo canale piu'
+alto, nel riquadro 290x300+670+240, dove senza braccio c'e' solo erba. La riga ne dice quanti sono:
+  prima   nel primo fotogramma
+  giu     quando le mani devono essere giu', nel fotogramma che ne ha di piu': ingresso, da 100 a 200 ms dopo il primo
+          fotogramma senza un pixel magenta nel quadrato di 40 pixel al centro, dove prima c'e' il telaio dipinto;
+          percentuale, da 100 ms dopo il primo fotogramma con la percentuale fino all'ultimo che ce l'ha. La percentuale
+          c'e' se sulla barra delle azioni, 300x20+330+394, i pixel bianchi sono almeno 500
+  su      quando devono essere di nuovo su, nel fotogramma che ne ha di meno: ingresso, 600 ms dopo quello stesso
+          fotogramma; percentuale, da 300 a 600 ms dopo l'ultimo che ce l'ha
+  riposo  nello scatto
+Contano gli istanti del film, non i numeri dei fotogrammi, che dove la ripresa ha un buco non vanno insieme. Le colonne
+del .csv sono qui il numero, i millisecondi, i pixel del braccio, quelli magenta al centro, quelli bianchi della barra e
+per che cosa il fotogramma conta, giu o su.
+
 Uscite: 0 con una riga su stdout; 1 il file .csv che non si scrive o una prova del selftest non riuscita; 2 uso
 sbagliato, un film o un riferimento che non si legge, di due misure diverse, o senza cio' con cui si confronta (il
-magenta e, negli ingressi, le luci), numpy o ffmpeg (ffmpeg e ffprobe) che mancano. Ogni errore stampa su stderr una
-riga "ERRORE: ...".
+magenta e, negli ingressi, le luci; il braccio), un film delle mani senza cio' che si cerca o che finisce prima, numpy o
+ffmpeg (ffmpeg e ffprobe) che mancano. Ogni errore stampa su stderr una riga "ERRORE: ...".
 """
 import os
 import re
@@ -52,10 +71,19 @@ except ImportError:
 USAGE = """\
 Uso: python3 -I tools/client/film.py ingresso <film> <riferimento.png> <centro>
      python3 -I tools/client/film.py uscita <film>
+     python3 -I tools/client/film.py mani <film> <riposo.png> ingresso|percentuale
      python3 -I tools/client/film.py --selftest"""
 
 SIDE = 14  # quanti pixel un bordo puo' stare lontano da quello del riferimento, o del primo fotogramma
 CLASSES = {'prima': 'prima', 'dopo': 'dopo', 'vuoto': 'vuoti', 'altro': 'altri'}  # la classe, e come si conta
+
+# I riquadri delle mani, righe e colonne: valgono solo per uno schermo di questa misura
+SCREEN = (960, 540)
+ARM = np.s_[240:540, 670:960]    # 290x300+670+240, dove sta il braccio destro
+AHEAD = np.s_[250:290, 460:500]  # il quadrato di 40 pixel al centro
+BAR = np.s_[394:414, 330:630]    # 300x20+330+394, il testo della barra delle azioni
+WHITE = 250                      # quanto ha almeno ogni canale di un pixel bianco: il gioco scrive a 252
+WRITTEN = 500                    # quanti pixel bianchi ha almeno la percentuale (misurati 1024)
 
 
 class Failure(Exception):
@@ -92,6 +120,20 @@ def measure(image):
     return Scene(int(painted.sum()), left, right, lights, centre)
 
 
+class Hands(NamedTuple):
+    """Cio' che si prende di un fotogramma in prima persona."""
+    arm: int
+    ahead: int
+    white: int
+
+
+def measure_hands(image):
+    """I pixel del braccio, quelli magenta al centro e quelli bianchi della barra delle azioni."""
+    arm = image[ARM]
+    return Hands(int((arm[:, :, 1] <= np.maximum(arm[:, :, 0], arm[:, :, 2])).sum()), measure(image[AHEAD]).magenta,
+                 int((image[BAR] >= WHITE).all(axis=2).sum()))
+
+
 # --- il film -----------------------------------------------------------------------------------------------
 
 def size_of(path, what):
@@ -104,16 +146,16 @@ def size_of(path, what):
     return int(found[1]), int(found[2])
 
 
-def scenes(path, what, width, height):
-    """La misura di ogni fotogramma di un film, o dell'unico di uno scatto. I fotogrammi arrivano da un tubo, uno alla
-    volta: tutti insieme sarebbero centinaia di megabyte. Con -fps_mode passthrough sono quelli del film; senza, ffmpeg
-    terrebbe un passo costante, e dove la ripresa ha un buco ne rifarebbe uno uguale a quello prima."""
+def scenes(path, what, width, height, take=measure):
+    """La misura take di ogni fotogramma di un film, o dell'unico di uno scatto. I fotogrammi arrivano da un tubo, uno
+    alla volta: tutti insieme sarebbero centinaia di megabyte. Con -fps_mode passthrough sono quelli del film; senza,
+    ffmpeg terrebbe un passo costante, e dove la ripresa ha un buco ne rifarebbe uno uguale a quello prima."""
     size = width * height * 3
     measured = []
     with subprocess.Popen(['ffmpeg', '-nostdin', '-v', 'quiet', '-i', f'file:{path}', '-fps_mode', 'passthrough',
                            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE) as pipe:
         while len(data := pipe.stdout.read(size)) == size:
-            measured.append(measure(np.frombuffer(data, np.uint8).reshape(height, width, 3)))
+            measured.append(take(np.frombuffer(data, np.uint8).reshape(height, width, 3)))
     if pipe.returncode or data or not measured:
         raise Failure(f"{what} '{path}' non si legge fino in fondo")
     return measured
@@ -137,8 +179,75 @@ def class_of(scene, first, reference, reach):
     return 'altro'
 
 
+def write_rows(film, header, rows):
+    """Scrive accanto al film il suo .csv, una riga per fotogramma; un valore che non c'e' resta vuoto."""
+    path = f'{os.path.splitext(film)[0]}.csv'
+    try:
+        with open(path, 'w', encoding='ascii') as out:
+            print(header, file=out)
+            for row in rows:
+                print(*('' if value is None else value for value in row), sep=',', file=out)
+    except OSError as error:
+        raise Failure(f"il file '{path}' non si scrive: {error.strerror}", code=1) from error
+
+
+def instants(path):
+    """Quando comincia ogni fotogramma di un film, in millisecondi."""
+    done = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time',
+                           '-of', 'csv=p=0', f'file:{path}'], capture_output=True, text=True, check=False)
+    return [round(1000 * float(seconds)) for seconds in re.findall(r'^[0-9]+\.[0-9]+', done.stdout, re.MULTILINE)]
+
+
+def down_and_up(film, how, shown, when):
+    """I fotogrammi in cui le mani devono essere giu' e quelli in cui devono essere di nuovo su, per numero."""
+    def between(first, last):
+        return [number for number, at in enumerate(when) if first <= at <= last]
+
+    if how == 'ingresso':
+        if not shown[0].ahead:
+            raise Failure(f"il primo fotogramma di '{film}' non ha un pixel magenta al centro: il telaio non e' li'")
+        gone = next((at for at, scene in zip(when, shown) if not scene.ahead), None)
+        if gone is None:
+            raise Failure(f"in '{film}' il telaio resta al centro fino in fondo")
+        end = gone + 600
+        down, up = between(gone + 100, gone + 200), between(end, when[-1])[:1]
+    else:
+        written = [at for at, scene in zip(when, shown) if scene.white >= WRITTEN]
+        if not written:
+            raise Failure(f"in '{film}' la percentuale non c'e' mai")
+        end = written[-1] + 600
+        down, up = between(written[0] + 100, written[-1]), between(written[-1] + 300, end)
+    if not down or when[-1] < end:
+        raise Failure(f"'{film}' non arriva a quando le mani devono essere giu', e poi di nuovo su")
+    return down, up
+
+
+def hands_report(film, shot, how):
+    """La riga della misura mani; accanto al film scrive il suo .csv."""
+    for path, what in ((film, 'il film'), (shot, 'lo scatto')):
+        size = size_of(path, what)
+        if size != SCREEN:
+            raise Failure(f"{what} '{path}' e' {size[0]}x{size[1]}, e la misura mani vuole {SCREEN[0]}x{SCREEN[1]}")
+    rest = scenes(shot, 'lo scatto', *SCREEN, measure_hands)[0].arm
+    if not rest:
+        raise Failure(f"lo scatto '{shot}' non ha un pixel del braccio")
+    shown = scenes(film, 'il film', *SCREEN, measure_hands)
+    when = instants(film)
+    if len(when) != len(shown):
+        raise Failure(f"il film '{film}' ha {len(shown)} fotogrammi e {len(when)} istanti")
+    down, up = down_and_up(film, how, shown, when)
+    write_rows(film, 'fotogramma,ms,braccio,centro,bianchi,mani',
+               ((number, at, *scene, 'giu' if number in down else 'su' if number in up else None)
+                for number, (at, scene) in enumerate(zip(when, shown))))
+    lowest, highest = max(shown[number].arm for number in down), min(shown[number].arm for number in up)
+    return f'{os.path.splitext(os.path.basename(film))[0]} fotogrammi={len(shown)} prima={shown[0].arm}' \
+           f' giu={lowest} su={highest} riposo={rest}'
+
+
 def report(words):
     """La riga di un comando; accanto al film scrive il suo .csv."""
+    if len(words) == 4 and words[0] == 'mani' and words[3] in ('ingresso', 'percentuale'):
+        return hands_report(*words[1:])
     if len(words) == 4 and words[0] == 'ingresso':
         film, shot = words[1:3]
         if not re.fullmatch(r'[0-9]+(\.[0-9]+)?', words[3]):
@@ -163,17 +272,11 @@ def report(words):
         raise Failure(f'{called} non ha un pixel rosso lampada')
 
     found = [class_of(scene, measured[0], reference, reach) for scene in measured]
-    base = os.path.splitext(film)[0]
-    try:
-        with open(f'{base}.csv', 'w', encoding='ascii') as rows:
-            print('fotogramma,magenta,sinistra,destra,luci,centro,classe', file=rows)
-            for number, (scene, kind) in enumerate(zip(measured, found)):
-                values = (number, *scene[:4], scene.centre and f'{scene.centre:.1f}', kind)
-                print(*('' if value is None else value for value in values), sep=',', file=rows)
-    except OSError as error:
-        raise Failure(f"il file '{base}.csv' non si scrive: {error.strerror}", code=1) from error
+    write_rows(film, 'fotogramma,magenta,sinistra,destra,luci,centro,classe',
+               ((number, *scene[:4], scene.centre and f'{scene.centre:.1f}', kind)
+                for number, (scene, kind) in enumerate(zip(measured, found))))
     counts = ' '.join(f'{many}={found.count(kind)}' for kind, many in CLASSES.items())
-    return f'{os.path.basename(base)} fotogrammi={len(found)} {counts}'
+    return f'{os.path.splitext(os.path.basename(film))[0]} fotogrammi={len(found)} {counts}'
 
 
 # --- prova (--selftest) ------------------------------------------------------------------------------------
@@ -182,6 +285,8 @@ def report(words):
 WIDTH, HEIGHT = 320, 180
 SKY, GREY, PAINT, LAMP = (120, 170, 230), (110, 110, 120), (200, 0, 200), (200, 40, 30)
 STRAIGHT = 159.5
+# Quelli delle mani sono di 960x540, un fotogramma ogni 50 ms: un prato con il braccio, che a riposo ha 4000 pixel.
+GRASS, SKIN, TEXT = (90, 130, 50), (190, 140, 110), (252, 252, 252)
 
 
 def draw(left=100, right=219, centre=STRAIGHT, lights=40, top=60, onto=None):
@@ -195,10 +300,26 @@ def draw(left=100, right=219, centre=STRAIGHT, lights=40, top=60, onto=None):
     return image
 
 
-def write_film(path, images, *options):
+def spill(box, many, colour):
+    """Colora many pixel di un riquadro, dalla riga piu' bassa in su."""
+    rows, rest = divmod(many, box.shape[1])
+    box[box.shape[0] - rows:] = colour
+    if rest:
+        box[box.shape[0] - rows - 1, :rest] = colour
+
+
+def draw_hands(arm=0, ahead=0, text=0):
+    """Un fotogramma in prima persona: i pixel del braccio, del telaio dipinto al centro, della barra delle azioni."""
+    image = np.full((SCREEN[1], SCREEN[0], 3), GRASS, np.uint8)
+    for box, many, colour in ((ARM, arm, SKIN), (AHEAD, ahead, PAINT), (BAR, text, TEXT)):
+        spill(image[box], many, colour)
+    return image
+
+
+def write_film(path, images, *options, rate=60):
     """Scrive i fotogrammi in un film senza perdita, a 60 al secondo come quelli di client_shot.sh."""
     subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s',
-                    f'{images[0].shape[1]}x{images[0].shape[0]}', '-r', '60', '-i', '-', *options, '-c:v', 'ffv1',
+                    f'{images[0].shape[1]}x{images[0].shape[0]}', '-r', str(rate), '-i', '-', *options, '-c:v', 'ffv1',
                     '-pix_fmt', 'bgr0', path], input=b''.join(image.tobytes() for image in images), check=True)
 
 
@@ -328,10 +449,89 @@ def selftest():
                                     '2,3200,100,219,800,139.5,altro', '3,3200,100,219,800,159.5,dopo'],
                    rows.read().splitlines())
 
+        def hands(name, how, want, arms, *options):
+            """Un film delle mani: di ogni fotogramma i pixel del braccio, o una terna, come la vuole draw_hands."""
+            write_film(path('mani.mkv'), [draw_hands(*(arm if isinstance(arm, tuple) else (arm,))) for arm in arms],
+                       *options, rate=20)
+            expect(name, want, run('mani', 'mani.mkv', 'riposo.png', how))
+
+        def written(*arms, white=928):
+            """I fotogrammi con la percentuale."""
+            return [(arm, 0, white) for arm in arms]
+
+        write_shot(path('riposo.png'), draw_hands(4000))
+        facing = [(1800, 700)] * 2         # davanti al telaio, con la mano del gioco
+        rising = [500, 2500] + [4000] * 6  # il braccio della tuta che sale, da 300 a 650 ms dopo l'ingresso
+        for name, how, down, up, arms in (
+                ('un ingresso: scende la mano, sale il braccio della tuta', 'ingresso', 0, 4000,
+                 (*facing, 1800, 900, 0, 0, 0, 0, *rising)),
+                ('il braccio della tuta che compare di colpo', 'ingresso', 4000, 4000, (*facing, *[4000] * 14)),
+                ('un ingresso con le mani che non risalgono', 'ingresso', 0, 0, (*facing, 1800, 900, *[0] * 12)),
+                ('dall\'ingresso contano da 100 ms', 'ingresso', 3, 4000, (*facing, 1800, 900, 3, 0, 0, 0, *rising)),
+                ('fino a 200', 'ingresso', 5, 4000, (*facing, 1800, 900, 0, 0, 5, 800, *rising)),
+                ('e poi a 600', 'ingresso', 0, 2345, (*facing, 1800, 900, *[0] * 10, 2345, 1000)),
+                ('R tenuto: giu\' finche\' c\'e\' la percentuale', 'percentuale', 0, 4000,
+                 (4000, 4000, *written(2000, 100, 0, 0, 0), 300, 2000, *[4000] * 12)),
+                ('le mani che restano giu\' con il tasto', 'percentuale', 0, 0,
+                 (4000, 4000, *written(2000, 100, 0, 0, 0), *[0] * 14)),
+                ('dalla prima percentuale contano da 100 ms', 'percentuale', 2, 4000,
+                 (4000, 4000, *written(2000, 100, 2, 0, 0), *[4000] * 14)),
+                ('fino all\'ultima', 'percentuale', 6, 4000,
+                 (4000, 4000, *written(2000, 100, 0, 0, 6), *[4000] * 14)),
+                ('e poi da 300 dopo', 'percentuale', 0, 1234,
+                 (4000, 4000, *written(2000, 100, 0, 0, 0), *[0] * 5, 1234, *[4000] * 8)),
+                ('fino a 600', 'percentuale', 0, 1111,
+                 (4000, 4000, *written(2000, 100, 0, 0, 0), *[4000] * 11, 1111, *[0] * 2)),
+                ('500 pixel bianchi sono la percentuale', 'percentuale', 9, 4000,
+                 (4000, 4000, *written(2000, 100, 9, 0, 0, white=500), *[4000] * 14))):
+            first = arms[0][0] if isinstance(arms[0], tuple) else arms[0]
+            hands(name, how, f'mani fotogrammi={len(arms)} prima={first} giu={down} su={up} riposo=4000', arms)
+        hands('contano gli istanti, non i numeri dei fotogrammi: ne mancano due', 'ingresso',
+              'mani fotogrammi=14 prima=1800 giu=7 su=4000 riposo=4000',
+              (*facing, 1800, 900, 900, 7, 0, 800, *rising),
+              '-vf', 'select=lt(n\\,3)+gt(n\\,4)', '-fps_mode', 'passthrough')
+
+        # I riquadri e i colori delle mani, in un fotogramma solo: attorno a ogni riquadro un bordo di un pixel del suo
+        # colore, che non conta; nei suoi quattro angoli un pixel che conta; nel mezzo i colori al limite
+        edges = draw_hands()
+        for left, top, wide, high, colour in ((670, 240, 290, 300, SKIN), (460, 250, 40, 40, PAINT),
+                                              (330, 394, 300, 20, TEXT)):
+            edges[top - 1:top + high + 1, left - 1:left + wide + 1] = colour
+            edges[top:top + high, left:left + wide] = GRASS
+            for row, column in ((top, left), (top, left + wide - 1), (top + high - 1, left),
+                                (top + high - 1, left + wide - 1)):
+                edges[row, column] = colour
+        for row, colour in ((341, (100, 100, 50)), (343, (50, 60, 60)), (345, (30, 30, 30)), (347, (100, 101, 100)),
+                            (349, (60, 61, 50))):
+            edges[row, 700:710] = colour
+        edges[400, 400:410] = (250, 250, 250)
+        edges[402, 400:410] = (252, 249, 252)
+        write_film(path('mani.mkv'), [draw_hands(0, 700), draw_hands(0, 700), edges, *[draw_hands(4000)] * 13], rate=20)
+        run('mani', 'mani.mkv', 'riposo.png', 'ingresso')
+        with open(path('mani.csv'), encoding='ascii') if os.path.exists(path('mani.csv')) \
+                else open(os.devnull, encoding='ascii') as rows:
+            expect('i riquadri e i colori delle mani, e il loro .csv',
+                   ['fotogramma,ms,braccio,centro,bianchi,mani', '0,0,0,700,0,', '1,50,0,700,0,', '2,100,34,4,14,',
+                    '3,150,4000,0,0,', '4,200,4000,0,0,'], rows.read().splitlines()[:6])
+
         # Gli errori, con l'uscita 2 e che cosa non va
+        early = "'mani.mkv' non arriva a quando le mani devono essere giu', e poi di nuovo su"
+        for name, how, want, arms in (
+                ('un ingresso che non comincia davanti al telaio', 'ingresso',
+                 "il primo fotogramma di 'mani.mkv' non ha un pixel magenta al centro: il telaio non e' li'", (0, 0)),
+                ('un ingresso che non c\'e\' stato', 'ingresso',
+                 "in 'mani.mkv' il telaio resta al centro fino in fondo", facing),
+                ('un ingresso con meno di 600 ms dopo', 'ingresso', early, (*facing, *[0] * 12)),
+                ('499 pixel bianchi non sono la percentuale', 'percentuale',
+                 "in 'mani.mkv' la percentuale non c'e' mai", (*written(4000, 0, 0, 0, white=499), 4000)),
+                ('una percentuale con meno di 600 ms dopo', 'percentuale', early,
+                 (4000, *written(0, 0, 0), *[4000] * 11)),
+                ('una percentuale di meno di 100 ms', 'percentuale', early, (4000, *written(0, 0), *[4000] * 15))):
+            hands(name, how, f'ERRORE: {want} (uscita 2)', arms)
         write_shot(path('piccolo.png'), suit[:90])
         write_shot(path('spenta.png'), draw(lights=0))
         write_shot(path('cielo.png'), empty)
+        write_shot(path('prato.png'), draw_hands())
         write_film(path('cielo.mkv'), [suit, empty])
         with open(path('rotto.mkv'), 'w', encoding='ascii') as out:
             out.write('non e\' un film')
@@ -351,6 +551,15 @@ def selftest():
                 ('un <centro> che non e\' un numero', "<centro> 'dieci': vuole un numero di pixel, per esempio 10",
                  ('ingresso', 'film.mkv', 'tuta.png', 'dieci')),
                 ('un ingresso senza riferimento', 'argomenti sbagliati', ('ingresso', 'film.mkv')),
+                ('le mani in un film di un\'altra misura',
+                 "il film 'film.mkv' e' 320x180, e la misura mani vuole 960x540",
+                 ('mani', 'film.mkv', 'riposo.png', 'ingresso')),
+                ('le mani con uno scatto di un\'altra misura',
+                 "lo scatto 'tuta.png' e' 320x180, e la misura mani vuole 960x540",
+                 ('mani', 'mani.mkv', 'tuta.png', 'ingresso')),
+                ('uno scatto senza il braccio', "lo scatto 'prato.png' non ha un pixel del braccio",
+                 ('mani', 'mani.mkv', 'prato.png', 'ingresso')),
+                ('le mani di che cosa', 'argomenti sbagliati', ('mani', 'mani.mkv', 'riposo.png', 'uscita')),
                 ('una misura che non c\'e\'', 'argomenti sbagliati', ('entrata', 'film.mkv')),
                 ('nessun argomento', 'argomenti sbagliati', ())):
             expect(name, f'ERRORE: {want} (uscita 2)', run(*words))

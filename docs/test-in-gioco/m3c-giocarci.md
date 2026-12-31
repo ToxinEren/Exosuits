@@ -168,7 +168,7 @@ Le quattro risposte di `/exoframe debug energy`, in chat:
 ## Cosa non c'è ancora (non è un errore)
 
 - **La riparazione dei pezzi**: un pezzo consumato o rotto resta così (arriva con la stazione, milestone 4).
-- **L'animazione del cambio cella**: il cambio si vede solo dall'avanzamento sulla barra delle azioni, dal suono e dalla riga dell'energia; la tuta non si muove.
+- **L'animazione del cambio cella**: il cambio si vede dall'avanzamento sulla barra delle azioni, dal suono e dalla riga dell'energia; con i jar della parte 4e-1 e di dopo, in prima persona, anche le mani scendono finché si vede la percentuale, e poi risalgono, anche con `R` ancora premuto. La cella non si vede uscire né entrare, e la tuta vista da fuori non si muove.
 - **Una tuta senza cella**: per entrare serve una cella carica, `/exoframe debug wear` mette sempre una cella carica e il cambio cella mette sempre una cella al posto della vecchia; quindi la riga "Energia: nessuna cella" e la risposta "Il telaio che indossi non ha una cella" non compaiono mai, nemmeno con il caricatore e le ricette.
 - **L'HUD vero** (arriva con la milestone 4): la riga dell'energia è l'unica cosa disegnata sullo schermo.
 - Dentro la tuta non valgono gli incantesimi dell'armatura né le regole dei mob legate all'armatura (piglin e oro, neve polverosa e stivali di cuoio, Respirazione): negli slot ci sono i segnaposto. Arriva con la milestone 5.

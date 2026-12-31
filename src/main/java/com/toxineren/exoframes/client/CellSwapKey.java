@@ -18,10 +18,10 @@ import org.lwjgl.glfw.GLFW;
  * ({@code energy.cellSwapSeconds} ricevuto con {@code client_rules}, {@link ClientRules#cellSwapSeconds()}; prima del
  * pacchetto quelli della config locale), senza schermate aperte e con la tuta del giocatore locale disegnata
  * ({@link SuitLayer#wearsSuit}), manda al server una volta {@link CellSwapPacket}; intanto la barra delle azioni mostra
- * l'avanzamento. La decisione e' quella del tasto di uscita, {@link ExitHold}, con un'istanza propria. Con il tasto di
- * uscita giu' il cambio non conta: il suo conteggio riparte da zero e l'avanzamento mostrato si toglie, e vince
- * l'uscita. Il server decide da solo, sul suo registro e sull'inventario, se e che cosa cambiare
- * ({@code frame/CellSwap}). Solo client.
+ * l'avanzamento, e le mani stanno giu' ({@link SuitHands}, design M4 §23.3). La decisione e' quella del tasto di
+ * uscita, {@link ExitHold}, con un'istanza propria. Con il tasto di uscita giu' il cambio non conta: il suo conteggio
+ * riparte da zero e l'avanzamento mostrato si toglie, e vince l'uscita. Il server decide da solo, sul suo registro e
+ * sull'inventario, se e che cosa cambiare ({@code frame/CellSwap}). Solo client.
  */
 public final class CellSwapKey {
     /** Il nome del tasto nelle impostazioni dei controlli. */
@@ -34,6 +34,9 @@ public final class CellSwapKey {
     /** La decisione del tasto: conteggio, invio, avanzamento mostrato. Solo sul thread del client. */
     private static final ExitHold HOLD = new ExitHold();
 
+    /** Vero se il passo dell'ultimo tick e' {@link ExitHold.Step#SHOW_PROGRESS}. Solo sul thread del client. */
+    private static boolean counting;
+
     private CellSwapKey() {
     }
 
@@ -41,18 +44,32 @@ public final class CellSwapKey {
     static void register() {
         KeyMappingRegistry.register(KEY);
         ClientTickEvent.CLIENT_POST.register(CellSwapKey::tick);
-        ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> HOLD.reset());
+        ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> {
+            HOLD.reset();
+            counting = false;
+        });
+    }
+
+    /**
+     * Vero se il tasto sta contando, cioe' se in questo tick la barra delle azioni mostra la percentuale. Non basta il
+     * tasto giu': dopo l'invio, con una schermata aperta o fuori dalla tuta non conta piu', anche se resta premuto.
+     */
+    static boolean counting() {
+        return counting;
     }
 
     private static void tick(Minecraft minecraft) {
         LocalPlayer player = minecraft.player;
         if (player == null) {
+            counting = false;
             return;
         }
         boolean keyDown = KEY.isDown();
         boolean canCount = keyDown && minecraft.screen == null && SuitLayer.wearsSuit(player) && !ExitKey.keyDown();
         int needed = ExitHold.ticksNeeded(ClientRules.cellSwapSeconds());
-        switch (HOLD.tick(keyDown, canCount, needed)) {
+        ExitHold.Step step = HOLD.tick(keyDown, canCount, needed);
+        counting = step == ExitHold.Step.SHOW_PROGRESS;
+        switch (step) {
             case SHOW_PROGRESS -> player.displayClientMessage(Component.translatable(HOLD_MESSAGE, HOLD.percent()),
                     true);
             case CLEAR_PROGRESS -> player.displayClientMessage(Component.empty(), true);

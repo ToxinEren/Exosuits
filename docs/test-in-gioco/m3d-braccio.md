@@ -39,7 +39,7 @@ Dalla parte 3d chi indossa la tuta vede in prima persona **il braccio della tuta
 
 ## Cosa non c'è ancora (non è un errore)
 
-- **Animazioni proprie del braccio:** il braccio della tuta si muove solo come quello del gioco base (il colpo, l'ondeggiare camminando, il cambio d'oggetto); niente movimenti suoi.
+- **Animazioni proprie del braccio:** il braccio della tuta si muove solo come quello del gioco base (il colpo, l'ondeggiare camminando, il cambio d'oggetto); niente movimenti suoi. Con i jar della parte 4e-1 e di dopo il gesto del cambio d'oggetto lo fa anche entrando in un telaio (scende la mano che avevi, sale il braccio della tuta) e mentre tieni `R`, finché si vede la percentuale.
 - **Le decalcomanie** sulla tuta: restano nascoste, in terza persona come in prima.
 
 ## Già verificato nella sessione cloud (17 novembre 2026)

@@ -203,7 +203,7 @@ Dalla ricognizione, opzione (a): un `RenderLayer` vanilla sul renderer del gioca
 - Sincronizzazione al proprietario: subito ai cambi di struttura (pezzo, cella, stato dell'energia), altrimenti al massimo 4 volte al secondo quando l'energia è cambiata (la regola completa, con la condizione dei pezzi e gli effetti, è in §12.4).
 - Attributi: `FrameAttributes.apply` diventa idempotente (non tocca il modificatore se valore e operazione sono già quelli) e viene chiamata quando cambiano gli effetti, al login e alla rinascita (cioè al primo tick di ogni oggetto giocatore nuovo, §12.5).
 - Effetti non numerici: danno da caduta annullato in `LIVING_HURT`; scatto spento sotto il 10 % su server e client; in acqua niente nuoto, si affonda e si cammina sul fondo (con un mixin comune ai due lati, provato con il client vero: §12.6).
-- Cambio cella: tasto dedicato, 2 s di attesa lato client con indicatore nella barra delle azioni, poi C2S `cell_swap`; il server scambia la cella inserita con la cella più carica fra quelle che ne hanno più di lei (non la prima cella carica: §12.10). Animazione rimandata.
+- Cambio cella: tasto dedicato, 2 s di attesa lato client con indicatore nella barra delle azioni, poi C2S `cell_swap`; il server scambia la cella inserita con la cella più carica fra quelle che ne hanno più di lei (non la prima cella carica: §12.10). Con la 4e-1, in prima persona, le mani stanno giù finché si vede l'avanzamento (design M4 §23.3); la cella che esce ed entra resta fuori (design M4 §23.10).
 
 ### 5.7 Danno (3c)
 
