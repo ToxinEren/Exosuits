@@ -10,12 +10,12 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (31/12, 20:06 UTC)
+## Dove siamo (31/12, 21:28 UTC)
 
 **In corso: la 4e-1 "Il primo istante"**, sul ramo `m4e-primo-istante` (nato da `m4b2-verniciare` a `db465a4`). Il proprietario ha scritto "riprendi" il 31/12 verso le 17:10 UTC.
 
 - Registro: `.superpowers/sdd/2026-12-25-m4e1-primo-istante/progress.md`, con gli script e i modelli di incarico in `modelli/`. I cloni di lavoro sono in `<scratchpad>/m4e1/cloni/`.
-- **Chiusi**, con la revisione: il Task 9 (il velo della stazione, `5bfce01`), l'1 (filmare e misurare: **il cancello è passato**, `cc0e9e2`..`d046082`), il 6 (chi arriva da un portale, `70a2880`), il 2 (slot nello stesso tick e telaio che nasce dritto, `d04be16`..`d64d204`: nei filmati le 24 uscite sono pulite) e il 5 (smontare da dentro, con dieci secondi prima di poter raccogliere ciò che cade: Ruling P6, `655452a`..`3789d71`). **In corso** il 3 (annuncio, gestore, clic; clone `annuncio`: codice fatto, girano i filmati) e il 4 (mani e braccio del pilota; clone `mani`, sopra il codice del 3: Ruling P7). Poi la revisione finale del codice; il 7; l'8. I minori rimandati, con il task a cui vanno, sono nel registro.
+- **Tutto il codice è sul ramo**: i Task 9 (il velo della stazione), 1 (filmare e misurare: **il cancello è passato**), 6 (chi arriva da un portale), 2 (slot nello stesso tick, telaio che nasce dritto), 5 (smontare da dentro: Ruling P6), 3 (annuncio, gestore, clic) e 4 (mani e braccio del pilota), fino a `97c6d34`; 600 JUnit e 369 test in mondo. Nei filmati 36 ingressi e 36 uscite senza un fotogramma sbagliato, su tre varianti. **In corso, insieme**: la revisione del Task 4 e l'ultima revisione, una sul codice e una sugli strumenti (`finale/` nel registro). Poi una sola ondata di correzioni; il Task 7 (quattro varianti, server dedicati); l'8 (checklist, documenti); `main`. I minori rimandati, con il task a cui vanno, sono nel registro.
 - Ultracode è spento (27/12): agenti singoli, niente Workflow senza una richiesta del proprietario.
 
 **La 4b-2 "Verniciare" è finita e sta su `main`** (`9e1bc38`, 25/12, 16:25 UTC; CI verde, corsa 51814202414, con i jar). L'ultima richiesta di lavoro del proprietario è del 25/12, 09:21 UTC: "Lavora fino al 80% sta settimana".
