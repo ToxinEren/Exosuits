@@ -108,12 +108,13 @@ public final class FrameEntry {
      * entrare non consegna nulla e nulla cade a terra; l'armatura indossata che non e' un segnaposto si stiva nel
      * record con il suo slot (accanto a quella gia' stivata: due voci per lo stesso slot vanno bene) e solo dopo lascia
      * gli slot; {@link #dress} con la corporatura e il riassunto dello stato; il giocatore scende da cio' che cavalca e
-     * va nel punto del telaio con il suo yaw (il pitch resta il suo); l'entita' si elimina; il punto del telaio diventa
-     * la prima posizione sicura del giocatore ({@link SafeSpots}); infine {@link WornState#changed} (evento "entered"),
-     * dopo il teletrasporto, cosi' l'ingombro si calcola nel punto del telaio; il suono dell'ingresso
-     * ({@link FrameSounds.Sound#ENTER}, design §12.13); per ultima, al primo ingresso della sessione, la riga dei tasti
-     * in chat ({@link EntryHints#onEntered}). Gli slot armatura cambiano in silenzio
-     * ({@link Placeholders#setArmorSlot}).
+     * va nel punto del telaio con il suo yaw (il pitch resta il suo); i quattro slot partono subito, per lui e per chi
+     * lo vede ({@link SuitMotion#sendArmor}), e solo dopo l'entita' si elimina: fra il telaio e la tuta non resta un
+     * attimo vuoto (design M4 §23.3); il punto del telaio diventa la prima posizione sicura del giocatore
+     * ({@link SafeSpots}); infine {@link WornState#changed} (evento "entered"), dopo il teletrasporto, cosi' l'ingombro
+     * si calcola nel punto del telaio; il suono dell'ingresso ({@link FrameSounds.Sound#ENTER}, design §12.13); per
+     * ultima, al primo ingresso della sessione, la riga dei tasti in chat ({@link EntryHints#onEntered}). Gli slot
+     * armatura cambiano in silenzio ({@link Placeholders#setArmorSlot}).
      *
      * @return true se il giocatore e' entrato
      */
@@ -164,6 +165,7 @@ public final class FrameEntry {
         dress(player, build, SuitSummary.of(record.state()));
         player.stopRiding();
         player.teleportTo(level, spot.x, spot.y, spot.z, record.yaw(), player.getXRot());
+        SuitMotion.sendArmor(player); // la tuta compare al posto del telaio, e solo dopo il telaio sparisce
         frame.discard();
         SafeSpots.remember(player, level.dimension(), spot);
         WornState.changed(player, "entered", record.frameId(), level, spot);
@@ -192,13 +194,16 @@ public final class FrameEntry {
      * [-180, 180) come per l'oggetto telaio ({@link FrameStateAccess#exit});</li>
      * <li>l'entita' del record piazzato ({@link FramePlacement#spawnView}), se il chunk del punto ha le entita'
      * caricate (altrimenti la crea il riallineamento quando si carica), poi {@link WornState#changed};</li>
+     * <li>i quattro slot dell'armatura, com'erano prima della tuta, partono subito, per il giocatore e per chi lo vede
+     * ({@link SuitMotion#sendArmor}): dopo il telaio che compare, cosi' non c'e' un attimo senza ne' l'uno ne' l'altra,
+     * e prima del passo fuori, cosi' la tuta non si sposta con chi e' uscito (design M4 §23.3);</li>
      * <li>se gli occhi del giocatore stanno nel riquadro del telaio appena lasciato, della sua corporatura, il
      * giocatore fa un passo fuori ({@link #stepOut}); altrimenti, e se non c'e' un posto libero accanto, resta
      * dov'e';</li>
      * <li>il suono dell'uscita ({@link FrameSounds.Sound#EXIT}, design §12.13) dove il giocatore e' arrivato.</li>
      * </ol>
-     * Se {@link FrameStateAccess#exit} rifiuta (non dovrebbe: il giocatore indossa un telaio) non succede altro, il
-     * giocatore tiene cio' che ha riavuto, e il risultato e' falso.
+     * Se {@link FrameStateAccess#exit} rifiuta (non dovrebbe: il giocatore indossa un telaio) non succede altro (gli
+     * slot li manda il gioco al tick dopo), il giocatore tiene cio' che ha riavuto, e il risultato e' falso.
      *
      * @return true se il giocatore e' uscito e il telaio e' piazzato
      */
@@ -221,6 +226,7 @@ public final class FrameEntry {
         if (left.isEmpty()) {
             return false;
         }
+        SuitMotion.sendArmor(player); // il telaio e' comparso: adesso la tuta sparisce, prima del passo fuori
         stepOut(player, left.get(), build);
         FrameSounds.play(player.serverLevel(), player.position(), FrameSounds.Sound.EXIT);
         return true;
@@ -234,7 +240,9 @@ public final class FrameEntry {
      * morto, e con {@code keepInventory} non passano al giocatore rinato); l'armatura stivata resta nel record; il
      * record diventa piazzato nel punto di riposo del telaio ({@link #restingSpot}) e l'entita' nasce li' se il chunk
      * ha le entita' caricate, anche se li' c'e' gia' un altro telaio (la morte non si rifiuta, e cosi' nulla si perde).
-     * Non annulla mai la morte e non lancia: un errore si scrive nel log e la morte prosegue. Alla morte nessun suono.
+     * Se il telaio e' stato lasciato, come in {@link #exit} i quattro slot partono subito dopo
+     * ({@link SuitMotion#sendArmor}, design M4 §23.3): un errore nell'invio trova il telaio gia' al sicuro. Non annulla
+     * mai la morte e non lancia: un errore si scrive nel log e la morte prosegue. Alla morte nessun suono.
      */
     public static void onDeath(ServerPlayer player) {
         try {
@@ -243,7 +251,9 @@ public final class FrameEntry {
                 return;
             }
             Placeholders.removeAll(player);
-            leaveFrame(player, frames, "left at death", restingSpot(player));
+            if (leaveFrame(player, frames, "left at death", restingSpot(player)).isPresent()) {
+                SuitMotion.sendArmor(player);
+            }
         } catch (RuntimeException e) {
             RedstoneExoframes.LOGGER.error("Could not leave the frame of player {} at death", player.getUUID(), e);
         }
