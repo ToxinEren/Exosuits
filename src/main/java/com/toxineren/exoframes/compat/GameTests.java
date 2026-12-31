@@ -75,6 +75,30 @@ public interface GameTests {
     List<Component> messagesTo(ServerPlayer player);
 
     /**
+     * I pacchetti mandati a un giocatore finto di {@link #mockServerPlayer} o di {@link #operatorPlayer}, in una lista
+     * sola e nell'ordine di partenza, dalla sua creazione o dall'ultimo {@link #forgetPackets}; vuota per un altro
+     * giocatore (design M4 §23.7). Solo quelli che {@link Kind} nomina: del gioco uno per uno, anche quando partono in
+     * gruppo; della mod al punto di invio ({@link Net#sendToPlayer}), anche quelli che poi il loader non spedisce (su
+     * NeoForge 1.21.1 il giocatore finto non ha il canale). Esiste solo per i test.
+     */
+    List<Sent> packetsTo(ServerPlayer player);
+
+    /**
+     * Dimentica i pacchetti di {@link #packetsTo} mandati finora a un giocatore finto: un test lo chiama subito prima
+     * di cio' che prova, e poi legge solo quello. Per un altro giocatore non fa nulla. Esiste solo per i test.
+     */
+    void forgetPackets(ServerPlayer player);
+
+    /**
+     * Conferma i chunk arrivati, come fa da se' il client di un giocatore vero: su 1.21.1 il gioco non manda a un
+     * giocatore le entita' di un chunk che non gli ha ancora spedito, e dopo il primo gruppo di chunk aspetta questa
+     * conferma, che un giocatore finto non manda mai; su 1.20.1 il gioco non aspetta nulla, e qui non succede nulla. I
+     * chunk attorno a un giocatore appena spostato partono alla fine del tick dopo: chi lo sposta e conferma aspetta
+     * due tick prima di contare su cio' che vede. Esiste solo per i test.
+     */
+    void acknowledgeChunks(ServerPlayer player);
+
+    /**
      * Scrive {@code root} cosi' com'e', senza validarlo, come tag radice {@link NbtKeys#ROOT} dello stack, nello stesso
      * punto in cui lo legge {@link ItemDataAccess} (tag dello stack su 1.20.1, custom_data su 1.21.1); su uno stack
      * vuoto non fa nulla. Esiste solo per i test: simula dati scritti da altre mod, da {@code /give} o da versioni
@@ -272,6 +296,33 @@ public interface GameTests {
     interface Refusal extends AutoCloseable {
         @Override
         void close();
+    }
+
+    /** Quali pacchetti annota {@link #packetsTo}. */
+    enum Kind {
+        /** Un'entita' compare ({@code ClientboundAddEntityPacket}). */
+        ADD_ENTITY,
+        /** Un'entita' sparisce ({@code ClientboundRemoveEntitiesPacket}: una voce per ogni entita' che toglie). */
+        REMOVE_ENTITY,
+        /** Che cosa un'entita' indossa e tiene in mano ({@code ClientboundSetEquipmentPacket}). */
+        EQUIPMENT,
+        /** Il server sposta il giocatore a cui scrive ({@code ClientboundPlayerPositionPacket}). */
+        POSITION,
+        /** Un messaggio della mod ({@link Net#sendToPlayer}). */
+        MOD
+    }
+
+    /**
+     * Un pacchetto di {@link #packetsTo}.
+     *
+     * @param kind che pacchetto e'
+     * @param entityId l'entita' di cui parla; per {@link Kind#POSITION} il giocatore a cui va; per {@link Kind#MOD} -1:
+     * l'entita', se c'e', sta nel messaggio
+     * @param detail per {@link Kind#EQUIPMENT} una {@code Map<EquipmentSlot, ItemStack>} con gli slot mandati, copie di
+     * quel momento; per {@link Kind#MOD} il messaggio; altrimenti null
+     * @param gameTime il tempo del mondo all'invio: uguale in due pacchetti dello stesso tick
+     */
+    record Sent(Kind kind, int entityId, Object detail, long gameTime) {
     }
 
     /** Il contatore di {@link #countEquipEvents}; {@link #close} smette di ascoltare. */

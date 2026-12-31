@@ -22,7 +22,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -88,7 +90,7 @@ import net.neoforged.neoforge.gametest.GameTestHooks;
  * modalita' di gioco: quello vanilla dice sempre falso, e i test dello spettatore non si potrebbero fare. Il giocatore
  * finto operatore ({@link #operatorPlayer}) e' lo stesso, con il livello di permesso 2 (ridefinendo
  * {@code getPermissionLevel()}, senza la lista degli operatori) e con {@code isCreative()} che segue la modalita' di
- * gioco.
+ * gioco. La loro connessione annota in {@link PacketRecorder} cio' che il server manda ({@link #packetsTo}).
  */
 public final class GameTestsImpl implements GameTests {
     /**
@@ -146,7 +148,8 @@ public final class GameTestsImpl implements GameTests {
         /*MockPlayer player = new MockPlayer(helper.getLevel().getServer(), helper.getLevel(), profile,
                 permissionLevel, alwaysCreative);*/
         //?}
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        PacketRecorder.enrol(player);
+        Connection connection = new RecordedConnection(player);
         new EmbeddedChannel(connection); // channelActive imposta il canale della connessione
         //? if >=1.21 {
         helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
@@ -169,6 +172,28 @@ public final class GameTestsImpl implements GameTests {
     @Override
     public List<Component> messagesTo(ServerPlayer player) {
         return player instanceof MockPlayer mock ? List.copyOf(mock.messages) : List.of();
+    }
+
+    @Override
+    public List<Sent> packetsTo(ServerPlayer player) {
+        return PacketRecorder.sentTo(player);
+    }
+
+    @Override
+    public void forgetPackets(ServerPlayer player) {
+        PacketRecorder.forget(player);
+    }
+
+    /**
+     * Su 1.21.1 il gioco manda un gruppo di chunk e poi aspetta la conferma del client
+     * ({@code PlayerChunkSender.onChunkBatchReceivedByClient}, con quanti chunk per tick vuole: qui 64, il massimo), e
+     * intanto {@code ChunkMap.isChunkTracked} dice di no per i chunk ancora da mandare.
+     */
+    @Override
+    public void acknowledgeChunks(ServerPlayer player) {
+        //? if >=1.21 {
+        player.connection.chunkSender.onChunkBatchReceivedByClient(64.0F);
+        //?}
     }
 
     /**
@@ -214,6 +239,33 @@ public final class GameTestsImpl implements GameTests {
             messages.add(message);
             super.sendSystemMessage(message, overlay);
         }
+    }
+
+    /**
+     * La connessione del giocatore finto: ogni pacchetto che il server gli manda passa da qui, e {@link PacketRecorder}
+     * lo annota prima che parta. Il metodo ridefinito e' quello a cui arrivano tutti gli altri {@code send}.
+     */
+    private static final class RecordedConnection extends Connection {
+        private final ServerPlayer player;
+
+        RecordedConnection(ServerPlayer player) {
+            super(PacketFlow.SERVERBOUND);
+            this.player = player;
+        }
+
+        //? if >=1.21 {
+        @Override
+        public void send(Packet<?> packet, PacketSendListener listener, boolean flush) {
+            PacketRecorder.packet(player, packet);
+            super.send(packet, listener, flush);
+        }
+        //?} else {
+        /*@Override
+        public void send(Packet<?> packet, PacketSendListener listener) {
+            PacketRecorder.packet(player, packet);
+            super.send(packet, listener);
+        }*/
+        //?}
     }
 
     @Override

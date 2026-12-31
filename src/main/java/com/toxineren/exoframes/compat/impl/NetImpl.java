@@ -91,6 +91,7 @@ public final class NetImpl implements Net {
     @Override
     public <T> void sendToPlayer(ServerPlayer player, ResourceLocation id, T msg) {
         Channel<T> channel = lookup(id, msg, true);
+        PacketRecorder.message(player, msg); // solo per i giocatori finti dei test, anche se poi l'invio si salta
         //? if >=1.21 && neoforge {
         if (!NetworkManager.canPlayerReceive(player, channel.payloadType)) {
             if (skipped.add(id)) {
