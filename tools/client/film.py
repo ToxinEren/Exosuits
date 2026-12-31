@@ -79,8 +79,8 @@ class Scene(NamedTuple):
 
 
 def measure(image):
-    """I pixel magenta e quelli rosso lampada di un fotogramma. Le regole sono quelle di arm_measure.sh, in interi da 0 a
-    255: 0,2 e' 51, 0,30 sono 3 decimi, 0,45 sono 9 ventesimi."""
+    """I pixel magenta e quelli rosso lampada di un fotogramma. Le regole sono quelle di arm_measure.sh, in interi da 0
+    a 255: 0,2 e' 51, 0,30 sono 3 decimi, 0,45 sono 9 ventesimi."""
     red, green, blue = (image[:, :, channel].astype(np.int32) for channel in range(3))
     painted = (red > 51) & (blue > 51) & (10 * green < 3 * red) & (10 * green < 3 * blue)
     lit = (red > 51) & (20 * green < 9 * red) & (20 * blue < 9 * red)
@@ -272,7 +272,8 @@ def selftest():
                 (1, draw(60, 179, centre=119.5)), (2, draw(60, 179, centre=139.5)), (2, draw(160, 279, lights=0)),
                 (1, beside))
 
-        leaving('una scena che non cambia mai e\' tutta dopo', 'fotogrammi=4 prima=0 dopo=4 vuoti=0 altri=0', (4, beside))
+        leaving('una scena che non cambia mai e\' tutta dopo', 'fotogrammi=4 prima=0 dopo=4 vuoti=0 altri=0',
+                (4, beside))
 
         # I limiti, ciascuno dai due lati. Il primo fotogramma ha bordi lontani da tutti gli altri.
         far = draw(20, 299, centre=130.5, lights=8)
@@ -323,8 +324,9 @@ def selftest():
         with open(path('film.csv'), encoding='ascii') if os.path.exists(path('film.csv')) \
                 else open(os.devnull, encoding='ascii') as rows:
             expect('il file .csv', ['fotogramma,magenta,sinistra,destra,luci,centro,classe',
-                                    '0,3200,108,211,160,140.5,prima', '1,0,,,0,,vuoto', '2,3200,100,219,800,139.5,altro',
-                                    '3,3200,100,219,800,159.5,dopo'], rows.read().splitlines())
+                                    '0,3200,108,211,160,140.5,prima', '1,0,,,0,,vuoto',
+                                    '2,3200,100,219,800,139.5,altro', '3,3200,100,219,800,159.5,dopo'],
+                   rows.read().splitlines())
 
         # Gli errori, con l'uscita 2 e che cosa non va
         write_shot(path('piccolo.png'), suit[:90])
