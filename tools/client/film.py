@@ -37,10 +37,10 @@ La misura mani vuole un film di 960x540, in prima persona con l'interfaccia visi
 mano ne' la percentuale) e lo sguardo in giu' di 15 gradi. Un pixel e' del braccio se il verde non e' il suo canale piu'
 alto, nel riquadro 290x300+670+240, dove senza braccio c'e' solo erba. La riga ne dice quanti sono:
   prima   nel primo fotogramma
-  giu     quando le mani devono essere giu', nel fotogramma che ne ha di piu': ingresso, da 100 a 200 ms dopo il primo
-          fotogramma senza un pixel magenta nel quadrato di 40 pixel al centro, dove prima c'e' il telaio dipinto;
-          percentuale, da 100 ms dopo il primo fotogramma con la percentuale fino all'ultimo che ce l'ha. La percentuale
-          c'e' se sulla barra delle azioni, 300x20+330+394, i pixel bianchi sono almeno 500
+  giu     quando le mani devono essere giu', nel fotogramma che ne ha di piu': ingresso, da 100 a 200 ms (esclusi) dopo
+          il primo fotogramma senza un pixel magenta nel quadrato di 40 pixel al centro, dove prima c'e' il telaio
+          dipinto; percentuale, da 100 ms dopo il primo fotogramma con la percentuale fino all'ultimo che ce l'ha. La
+          percentuale c'e' se sulla barra delle azioni, 300x20+330+394, i pixel bianchi sono almeno 500
   su      quando devono essere di nuovo su, nel fotogramma che ne ha di meno: ingresso, 600 ms dopo quello stesso
           fotogramma; percentuale, da 300 a 600 ms dopo l'ultimo che ce l'ha
   riposo  nello scatto
@@ -83,7 +83,7 @@ ARM = np.s_[240:540, 670:960]    # 290x300+670+240, dove sta il braccio destro
 AHEAD = np.s_[250:290, 460:500]  # il quadrato di 40 pixel al centro
 BAR = np.s_[394:414, 330:630]    # 300x20+330+394, il testo della barra delle azioni
 WHITE = 250                      # quanto ha almeno ogni canale di un pixel bianco: il gioco scrive a 252
-WRITTEN = 500                    # quanti pixel bianchi ha almeno la percentuale (misurati 1024)
+WRITTEN = 500                    # quanti pixel bianchi ha almeno la percentuale (misurati da 928 a 1024)
 
 
 class Failure(Exception):
@@ -210,7 +210,9 @@ def down_and_up(film, how, shown, when):
         if gone is None:
             raise Failure(f"in '{film}' il telaio resta al centro fino in fondo")
         end = gone + 600
-        down, up = between(gone + 100, gone + 200), between(end, when[-1])[:1]
+        # A 200 no: il gioco rialza la mano 250 ms dopo il primo tick dell'ingresso, e il primo fotogramma senza telaio
+        # puo' essere gia' di un tick dopo
+        down, up = between(gone + 100, gone + 199), between(end, when[-1])[:1]
     else:
         written = [at for at, scene in zip(when, shown) if scene.white >= WRITTEN]
         if not written:
@@ -239,9 +241,9 @@ def hands_report(film, shot, how):
     write_rows(film, 'fotogramma,ms,braccio,centro,bianchi,mani',
                ((number, at, *scene, 'giu' if number in down else 'su' if number in up else None)
                 for number, (at, scene) in enumerate(zip(when, shown))))
-    lowest, highest = max(shown[number].arm for number in down), min(shown[number].arm for number in up)
+    worst_down, worst_up = max(shown[number].arm for number in down), min(shown[number].arm for number in up)
     return f'{os.path.splitext(os.path.basename(film))[0]} fotogrammi={len(shown)} prima={shown[0].arm}' \
-           f' giu={lowest} su={highest} riposo={rest}'
+           f' giu={worst_down} su={worst_up} riposo={rest}'
 
 
 def report(words):
@@ -468,7 +470,7 @@ def selftest():
                 ('il braccio della tuta che compare di colpo', 'ingresso', 4000, 4000, (*facing, *[4000] * 14)),
                 ('un ingresso con le mani che non risalgono', 'ingresso', 0, 0, (*facing, 1800, 900, *[0] * 12)),
                 ('dall\'ingresso contano da 100 ms', 'ingresso', 3, 4000, (*facing, 1800, 900, 3, 0, 0, 0, *rising)),
-                ('fino a 200', 'ingresso', 5, 4000, (*facing, 1800, 900, 0, 0, 5, 800, *rising)),
+                ('fino a 200, esclusi', 'ingresso', 5, 4000, (*facing, 1800, 900, 0, 5, 700, 800, *rising)),
                 ('e poi a 600', 'ingresso', 0, 2345, (*facing, 1800, 900, *[0] * 10, 2345, 1000)),
                 ('R tenuto: giu\' finche\' c\'e\' la percentuale', 'percentuale', 0, 4000,
                  (4000, 4000, *written(2000, 100, 0, 0, 0), 300, 2000, *[4000] * 12)),
@@ -512,7 +514,8 @@ def selftest():
                 else open(os.devnull, encoding='ascii') as rows:
             expect('i riquadri e i colori delle mani, e il loro .csv',
                    ['fotogramma,ms,braccio,centro,bianchi,mani', '0,0,0,700,0,', '1,50,0,700,0,', '2,100,34,4,14,',
-                    '3,150,4000,0,0,', '4,200,4000,0,0,'], rows.read().splitlines()[:6])
+                    *(f'{n},{50 * n},4000,0,0,{"giu" if n in (5, 6) else "su" if n == 15 else ""}'
+                      for n in range(3, 16))], rows.read().splitlines())
 
         # Gli errori, con l'uscita 2 e che cosa non va
         early = "'mani.mkv' non arriva a quando le mani devono essere giu', e poi di nuovo su"

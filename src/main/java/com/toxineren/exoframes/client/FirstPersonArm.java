@@ -16,7 +16,8 @@ import org.joml.Quaternionf;
  * del giocatore (la mano principale vuota; il braccio o le braccia che reggono una mappa), chi indossa la tuta vede al
  * suo posto il braccio della tuta di quel lato: il braccio del telaio sempre, e il pezzo del braccio montato su quel
  * lato con lo stato e i colori che mostra la terza persona. Il braccio del pilota e la sua manica non si disegnano.
- * Senza la tuta, e con un altro oggetto in mano, non cambia nulla.
+ * Senza la tuta, con un altro oggetto in mano e nel primo tick di un ingresso ({@link #onHandPrepared}) non cambia
+ * nulla.
  * <p>
  * <b>Grandezza e posto.</b> Il braccio si disegna K volte la sua misura di modello, messo in modo che il centro del
  * palmo della tuta cada sul centro della mano del gioco base, spostato di s pixel lungo {@link #sideDirection}. K, s e

@@ -54,8 +54,8 @@
 #                     insieme; il telaio che compare girato; un'uscita che non c'e' stata, che non ha nessun "prima"
 #   oggi/mani-ingresso  film.py mani, ingresso, contro mani-riposo, che ha almeno REST_MIN pixel del braccio: nel primo
 #                     fotogramma ce ne sono almeno un decimo, senno' lo zero non direbbe nulla; fra 100 e 200 ms
-#                     dall'ingresso nemmeno uno; a 600 almeno la meta'. Rifiuta il braccio della tuta che compare di
-#                     colpo, una mano che si ferma a meta', le mani che non risalgono
+#                     dall'ingresso (200 esclusi) nemmeno uno; a 600 almeno la meta'. Rifiuta il braccio della tuta
+#                     che compare di colpo, una mano che si ferma a meta', le mani che non risalgono
 #   oggi/mani-r       film.py mani, percentuale, contro lo stesso scatto: nemmeno un pixel da 100 ms dopo la prima
 #                     percentuale fino all'ultima, e fra 300 e 600 ms dopo almeno la meta', con R ancora giu'. Rifiuta
 #                     anche le mani che restano giu' finche' lo e' il tasto
