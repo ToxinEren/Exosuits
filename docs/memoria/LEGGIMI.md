@@ -10,12 +10,12 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (31/12, 18:47 UTC)
+## Dove siamo (31/12, 19:34 UTC)
 
 **In corso: la 4e-1 "Il primo istante"**, sul ramo `m4e-primo-istante` (nato da `m4b2-verniciare` a `db465a4`). Il proprietario ha scritto "riprendi" il 31/12 verso le 17:10 UTC.
 
 - Registro: `.superpowers/sdd/2026-12-25-m4e1-primo-istante/progress.md`, con gli script e i modelli di incarico in `modelli/`. I cloni di lavoro sono in `<scratchpad>/m4e1/cloni/`.
-- **Chiuso il Task 9**, il velo della stazione (`5bfce01`). **Il cancello è passato** (Task 1, strumenti per filmare, `cc0e9e2`..`d046082`): sul codice di oggi la tuta entra storta in 24 ingressi su 24 e si vedono l'attimo vuoto e quello doppio; in più il telaio appena nato si disegna girato per un fotogramma (Ruling P3: lo corregge il Task 2). Consegnato anche il Task 6, chi arriva da un portale (`70a2880`). L'1 e il 6 sono in revisione; il Task 2 (slot nello stesso tick) è in corso nel clone `slot`. Poi 3; 4 con 5; la revisione finale del codice; 7; 8.
+- **Chiusi** il Task 9 (il velo della stazione, `5bfce01`), l'1 (filmare e misurare: **il cancello è passato**, `cc0e9e2`..`d046082`) e il 6 (chi arriva da un portale, `70a2880`). **Consegnato il 2** (slot nello stesso tick e telaio che nasce dritto, `d04be16`..`d64d204`, in revisione): nei filmati le 24 uscite sono pulite e negli ingressi non c'è più l'attimo vuoto. **In corso** il 3 (annuncio, gestore, clic; clone `annuncio`) e il 5 (smontare da dentro; clone `smonta`). Poi il 4; la revisione finale del codice; il 7; l'8. I minori rimandati, con il task a cui vanno, sono nel registro.
 - Ultracode è spento (27/12): agenti singoli, niente Workflow senza una richiesta del proprietario.
 
 **La 4b-2 "Verniciare" è finita e sta su `main`** (`9e1bc38`, 25/12, 16:25 UTC; CI verde, corsa 51814202414, con i jar). L'ultima richiesta di lavoro del proprietario è del 25/12, 09:21 UTC: "Lavora fino al 80% sta settimana".
