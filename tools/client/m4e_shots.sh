@@ -22,9 +22,10 @@
 #   1. ferma      "@attendi 12" (tools/client/README.md, regole degli scatti misurati); "exoframe debug wear [heavy]
 #                 scrap 0 FF00FF FF00FF" in F; tre clic sinistri a vuoto raddrizzano il corpo, che il tp non gira (ogni
 #                 colpo lo porta verso lo sguardo del 30 % a tick per cinque tick; per questo fra l'uno e l'altro c'e'
-#                 mezzo secondo); F5 porta la telecamera alle spalle e F1 toglie l'interfaccia, i cui cuori sono rossi
-#                 come le luci. riferimento e' lo scatto della tuta ferma e dritta nel posto del telaio, e fermo un film
-#                 di 4 s della stessa scena, piu' lungo dell'ondeggiata delle braccia (70 tick, 3,5 s)
+#                 mezzo secondo); F5 porta la telecamera alle spalle e F1 toglie l'interfaccia: la cella dell'HUD della
+#                 tuta (e in sopravvivenza i cuori) e' rossa come le luci, e ne sposterebbe il centro. riferimento e' lo
+#                 scatto della tuta ferma e dritta nel posto del telaio, e fermo un film di 4 s della stessa scena, piu'
+#                 lungo dell'ondeggiata delle braccia (70 tick, 3,5 s)
 #   2. fuori      V tenuto 2 s: il telaio dipinto resta in F ("debug place" non prende colori)
 #   3. sei giri   tp in D, un secondo, @filma ingresso-<n> 3, clic destro sul telaio; poi la pietra, @filma
 #                 uscita-<n> 3, V tenuto 2 s, e via la pietra. Un film finisce sempre prima del passo che cambia la
