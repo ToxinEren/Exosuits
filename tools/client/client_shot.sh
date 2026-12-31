@@ -9,15 +9,15 @@
 # RCON (senza la barra iniziale; il giocatore si chiama come EXO_SHOT_USER, di default Exo) e salva nella cartella
 # back.png (da dietro), front.png (davanti), quarter.png (da dietro a tre quarti) con l'interfaccia nascosta, piu'
 # i log: gradle-server.log e gradle-client.log (uscita di Gradle e del gioco), server.log e client.log (latest.log
-# delle due cartelle di esecuzione), rcon.log (comandi e risposte), xvfb.log (uscita di Xvfb), log-check.txt
-# (avvisi ed errori del mod o dei mixin nei due log fuori da tools/log_allowlist.txt, vuoto se non ce ne sono: se non
-# e' vuoto, o se tools/check_log.py non riesce e il file non c'e', l'esecuzione esce con 1) e
-# redstone_exoframes-client.json (il file delle preferenze del client com'e' dopo i tre scatti finali, se il client ne
-# ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con EXO_SHOT_CLIENT_PREFS) e
-# redstone_exoframes_presets.dat (il file dei preset di colori del mondo, se il mondo ne ha uno, com'e' dopo il
-# salvataggio: lo legge preset_file.py). I log li legge dopo i tre scatti e dopo aver fatto salvare il mondo al server
-# (save-all flush). Prima di cominciare cancella dalla cartella solo questi file, per nome (e gli scatti dei passi
-# @scatto). Alla fine chiude server, client e Xvfb, anche dopo un errore o Ctrl-C.
+# delle due cartelle di esecuzione), rcon.log (comandi e risposte), xvfb.log (uscita di Xvfb), ffmpeg.log (uscita di
+# ffmpeg, solo con un passo @filma), log-check.txt (avvisi ed errori del mod o dei mixin nei due log fuori da
+# tools/log_allowlist.txt, vuoto se non ce ne sono: se non e' vuoto, o se tools/check_log.py non riesce e il file non
+# c'e', l'esecuzione esce con 1) e redstone_exoframes-client.json (il file delle preferenze del client com'e' dopo i tre
+# scatti finali, se il client ne ha uno: una sequenza lo controlla, e lo puo' ridare a un'esecuzione dopo con
+# EXO_SHOT_CLIENT_PREFS) e redstone_exoframes_presets.dat (il file dei preset di colori del mondo, se il mondo ne ha
+# uno, com'e' dopo il salvataggio: lo legge preset_file.py). I log li legge dopo i tre scatti e dopo aver fatto salvare
+# il mondo al server (save-all flush). Prima di cominciare cancella dalla cartella solo questi file, per nome (e gli
+# scatti e i film dei passi). Alla fine chiude server, client e Xvfb, anche dopo un errore o Ctrl-C.
 #
 # Fra i comandi possono stare passi del client, che cominciano con @ e si eseguono nello stesso ordine:
 #   @click destro|sinistro [maiuscole] un clic del mouse dove punta il mirino; con maiuscole il giocatore e'
@@ -29,6 +29,13 @@
 #                                      con <nome> e <dopo> salva <nome>.png <dopo> secondi dopo la pressione, a tasto
 #                                      ancora premuto (<dopo> minore di <secondi>)
 #   @scatto <nome>                     salva <nome>.png subito, con l'interfaccia com'e' in quel momento
+#   @filma <nome> <secondi>            riprende lo schermo in <nome>.mkv, senza perdita e a 60 fotogrammi al secondo,
+#                                      per quei secondi, al piu' 30 (design M4 §23.7). Torna quando ci sono i primi
+#                                      fotogrammi, e la ripresa va avanti in sottofondo: cio' che fanno i passi e i
+#                                      comandi dopo finisce nel film, finche' dura. Una ripresa alla volta: un altro
+#                                      @filma e i tre scatti finali aspettano la fine di quella in corso, e se ffmpeg
+#                                      esce con un errore, ha perso un fotogramma o ne ha ripresi meno di 58 al secondo
+#                                      lo script si ferma. I film li misura film.py
 #   @attendi <secondi>                 aspetta
 #   @punta <x> <y>                     porta il puntatore nel punto
 #   @clic <x> <y> [sinistro|destro] [maiuscole]
@@ -46,9 +53,10 @@
 #
 # Per provare i passi senza avviare nulla: EXO_SHOT_STEPS_ONLY=true controlla variante, cartella, passi e coordinate,
 # stampa "OK passi: <N>" (N passi) ed esce con 0, prima di guardare sistema, programmi ed EULA e senza creare la
-# cartella; bash tools/client/client_shot.sh --selftest lo fa su una lista di passi giusti e sbagliati, prova che un
-# file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di EXO_SHOT_PRESET_FILE che lo script toglierebbe si
-# rifiuta, e stampa "OK passi" (uscita 0) o una riga "FAIL:" per caso (uscita 1).
+# cartella; bash tools/client/client_shot.sh --selftest lo fa su una lista di passi giusti e sbagliati, prova che senza
+# ffmpeg si ferma solo chi ha un passo @filma e che un file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di
+# EXO_SHOT_PRESET_FILE che lo script toglierebbe si rifiuta, e stampa "OK passi" (uscita 0) o una riga "FAIL:" per caso
+# (uscita 1).
 #
 # Lavora sul checkout in cui si trova, in cartelle di esecuzione proprie (versions/<variante>/run-shot-client e
 # run-shot-server, ignorate da git), senza toccare run/ e run-gametest/. Il mondo del server si ricrea ogni volta: con
@@ -129,14 +137,14 @@
 #                     qualunque cosa
 #
 # Uscite: 0 scatti e mondo salvati e log puliti; 1 errore durante l'esecuzione (build, avvio, ingresso, comando
-# rifiutato, passo non riuscito, server o client fermo prima di un passo o di uno scatto, scatto, mondo o giocatore che
-# dopo gli scatti non si salva, file di EXO_SHOT_PRESET_FILE che il mondo non ha piu', avvisi del mod fuori elenco in
-# log-check.txt, controllo dei log non riuscito); 2 uso o ambiente sbagliati (variante, passo sconosciuto o scritto
-# male, tasto sconosciuto, programmi mancanti, EULA, file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di
-# EXO_SHOT_PRESET_FILE che manca o che lo script toglierebbe, EXO_SHOT_MAIN_HAND che non e' left ne' right,
-# EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non
-# parte o non risponde, OpenGL core 3.2 assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga
-# "ERRORE: ..." che dice cosa non e' andato.
+# rifiutato, passo non riuscito, film a cui mancano fotogrammi, server o client fermo prima di un passo o di uno scatto,
+# scatto, mondo o giocatore che dopo gli scatti non si salva, file di EXO_SHOT_PRESET_FILE che il mondo non ha piu',
+# avvisi del mod fuori elenco in log-check.txt, controllo dei log non riuscito); 2 uso o ambiente sbagliati (variante,
+# passo sconosciuto o scritto male, tasto sconosciuto, programmi mancanti, ffmpeg solo se c'e' un passo @filma, EULA,
+# file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di EXO_SHOT_PRESET_FILE che manca o che lo script
+# toglierebbe, EXO_SHOT_MAIN_HAND che non e' left ne' right, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS o
+# EXO_SHOT_AIM_LOG che non e' true ne' false, porta occupata, Xvfb che non parte o non risponde, OpenGL core 3.2
+# assente); 130 Ctrl-C; 143 TERM. Ogni errore stampa su stderr una riga "ERRORE: ..." che dice cosa non e' andato.
 # Istruzioni complete in tools/client/README.md.
 set -u
 
@@ -146,11 +154,12 @@ variants=(1.20.1-forge 1.20.1-fabric 1.21.1-fabric 1.21.1-neoforge)
 
 # --- prova dei passi (--selftest) -----------------------------------------------------------------------------------
 # Lo script richiama se stesso con EXO_SHOT_STEPS_ONLY=true, un caso alla volta, su passi giusti (uscita 0 e
-# "OK passi: 1") e sbagliati (uscita 2 e una riga ERRORE: che nomina il passo), con la finestra di 960x540 e senza
-# EXO_ACCEPT_EULA, quindi senza avviare nulla anche se il controllo dei soli passi mancasse. Poi prova che un file di
-# EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di EXO_SHOT_PRESET_FILE che lo script toglierebbe prima di copiarlo
-# si rifiuta (uscita 2 e una riga ERRORE:) e resta dov'e'. Stampa "OK passi" (uscita 0) oppure una riga "FAIL:" per caso
-# (uscita 1).
+# "OK passi: <N>") e sbagliati (uscita 2 e una riga ERRORE: che nomina il passo), con la finestra di 960x540 e senza
+# EXO_ACCEPT_EULA, quindi senza avviare nulla anche se il controllo dei soli passi mancasse. Un caso puo' avere piu'
+# passi, separati da |: quello sbagliato e' l'ultimo. Poi prova che senza ffmpeg si ferma chi ha un passo @filma, e
+# solo lui; e che un file di EXO_SHOT_SERVER_CONFIG, di EXO_SHOT_CLIENT_PREFS o di EXO_SHOT_PRESET_FILE che lo script
+# toglierebbe prima di copiarlo si rifiuta (uscita 2 e una riga ERRORE:) e resta dov'e'. Stampa "OK passi" (uscita 0)
+# oppure una riga "FAIL:" per caso (uscita 1).
 if [ "${1:-}" = --selftest ]; then
     if [ "$#" -ne 1 ]; then
         echo "ERRORE: --selftest non vuole altri argomenti" >&2
@@ -161,25 +170,30 @@ if [ "${1:-}" = --selftest ]; then
     good=("@punta 0 0" "@punta 959 539" "@clic 10 20" "@clic 10 20 destro" "@clic 10 20 maiuscole"
         "@clic 10 20 sinistro maiuscole" "@trascina 1 2 3 4" "@click destro" "@click destro maiuscole"
         "@click sinistro maiuscole" "@tieni v 1" "@tieni h 1" "@tieni j 1" "@tieni t 0.2" "@tieni F5 0.2"
-        "@tieni F3+t 0.3" "@tieni w 0.8" "@scatto a" "@attendi 0.5")
+        "@tieni F3+t 0.3" "@tieni w 0.8" "@scatto a" "@attendi 0.5" "@filma a 2" "@filma a 2.5" "@filma a 30"
+        "@filma a 2|@filma b 2|@scatto c")
     bad=("@punta 960 0" "@punta 0 540" "@punta -1 0" "@punta 1" "@punta a b" "@clic 10" "@clic 10 20 medio"
         "@clic 10 20 maiuscole destro" "@trascina 1 2 3" "@trascina 1 2 3 999" "@click maiuscole"
-        "@click destro shift" "@click destro maiuscole 1" "@scatto a b")
+        "@click destro shift" "@click destro maiuscole 1" "@scatto a b" "@filma a" "@filma a zero" "@filma a 31"
+        "@filma a 30.5" "@filma a 2 3" "@filma front 2" "@filma a 2|@filma a 2" "@filma a 2|@scatto a"
+        "@scatto a|@filma a 2")
     failed=0
-    steps_only() { # passo: l'uscita in code, quello che stampa in got
+    steps_only() { # caso: i suoi passi in list, l'uscita in code, quello che stampa in got
+        IFS='|' read -r -a list <<<"$1"
         got=$(env -u EXO_ACCEPT_EULA -u EXO_SHOT_W -u EXO_SHOT_H EXO_SHOT_STEPS_ONLY=true \
-            bash "$0" 1.21.1-neoforge "$tmp/scatti" "$1" 2>&1)
+            bash "$0" 1.21.1-neoforge "$tmp/scatti" "${list[@]}" 2>&1)
         code=$?
     }
     for s in "${good[@]}"; do
         steps_only "$s"
-        [ "$code" -eq 0 ] && [ "$got" = "OK passi: 1" ] && continue
-        echo "FAIL: \"$s\": atteso uscita 0 e \"OK passi: 1\", avuto uscita $code: $(head -n 1 <<<"$got")" >&2
+        [ "$code" -eq 0 ] && [ "$got" = "OK passi: ${#list[@]}" ] && continue
+        echo "FAIL: \"$s\": atteso uscita 0 e \"OK passi: ${#list[@]}\", avuto uscita $code:" \
+            "$(head -n 1 <<<"$got")" >&2
         failed=1
     done
     for s in "${bad[@]}"; do
         steps_only "$s"
-        [ "$code" -eq 2 ] && grep -F "ERRORE:" <<<"$got" | grep -qF "$s" && continue
+        [ "$code" -eq 2 ] && grep -F "ERRORE:" <<<"$got" | grep -qF "passo \"${list[-1]}\"" && continue
         echo "FAIL: \"$s\": atteso uscita 2 e una riga ERRORE: con il passo, avuto uscita $code:" \
             "$(head -n 1 <<<"$got")" >&2
         failed=1
@@ -200,6 +214,19 @@ if [ "${1:-}" = --selftest ]; then
     printf '#!/bin/sh\necho Linux\n' >"$tmp/programmi/uname"
     chmod +x "$tmp/programmi"/*
     cp "$0" "$tmp/radice/tools/client/client_shot.sh"
+    # Senza ffmpeg si ferma solo chi ha un passo @filma; l'altro arriva fino all'EULA, che qui nessuno ha accettato. Nel
+    # PATH, con i comandi vuoti, ci sono solo i programmi veri che servono fin li'.
+    mkdir "$tmp/veri"
+    for s in bash dirname awk python3; do ln -s "$(command -v "$s")" "$tmp/veri/$s"; done
+    for s in "@filma a 2|programmi mancanti: ffmpeg (" "@attendi 2|EXO_ACCEPT_EULA=true"; do
+        got=$(env -u EXO_ACCEPT_EULA PATH="$tmp/programmi:$tmp/veri" \
+            bash "$tmp/radice/tools/client/client_shot.sh" 1.21.1-neoforge "$tmp/scatti" "${s%%|*}" 2>&1)
+        code=$?
+        [ "$code" -eq 2 ] && grep -qF "${s#*|}" <<<"$got" && continue
+        echo "FAIL: \"${s%%|*}\" senza ffmpeg: atteso uscita 2 e \"${s#*|}\", avuto uscita $code:" \
+            "$(head -n 1 <<<"$got")" >&2
+        failed=1
+    done
     runs=radice/versions/1.21.1-neoforge
     for s in EXO_SHOT_PRESET_FILE=scatti/redstone_exoframes_presets.dat \
         "EXO_SHOT_PRESET_FILE=$runs/run-shot-server/world/data/redstone_exoframes_presets.dat" \
@@ -271,16 +298,20 @@ check_point() { # passo x y
             "y intero da 0 a $((height - 1)))"
 }
 reserved=(back front quarter)
-step_names=() # scatti dei passi, in ordine
+step_names=() # scatti e film dei passi, in ordine: un nome vale una volta sola, anche fra gli uni e gli altri
+step_files=() # i loro file
 step_keys=()  # tasti dei passi @tieni, da provare quando c'e' lo schermo virtuale
 step_count=0  # quanti passi
-add_shot_name() { # nome passo
+films=0       # quanti di questi sono @filma
+add_shot_name() { # nome passo [estensione]
     local r
-    is_name "$1" || fatal "passo \"$2\": nome di scatto non valido '$1' (lettere, cifre, _ e -)"
+    is_name "$1" || fatal "passo \"$2\": nome non valido '$1' (lettere, cifre, _ e -)"
     for r in "${reserved[@]}" "${step_names[@]}"; do
-        [ "$r" = "$1" ] && fatal "passo \"$2\": lo scatto '$1' esiste gia' (o e' uno dei tre scatti finali)"
+        [ "$r" = "$1" ] \
+            && fatal "passo \"$2\": il nome '$1' e' gia' di un altro scatto o film (o di uno dei tre scatti finali)"
     done
     step_names+=("$1")
+    step_files+=("$1.${3:-png}")
 }
 for c in "$@"; do
     case "$c" in @*) ;; *) continue ;; esac
@@ -305,6 +336,11 @@ for c in "$@"; do
         @scatto)
             [ "${#w[@]}" -eq 2 ] || fatal "passo \"$c\": si scrive @scatto <nome>"
             add_shot_name "${w[1]}" "$c" ;;
+        @filma)
+            [ "${#w[@]}" -eq 3 ] && is_seconds "${w[2]}" && awk -v s="${w[2]}" 'BEGIN { exit !(s <= 30) }' \
+                || fatal "passo \"$c\": si scrive @filma <nome> <secondi> (numero maggiore di 0, al piu' 30)"
+            add_shot_name "${w[1]}" "$c" mkv
+            films=$((films + 1)) ;;
         @attendi)
             [ "${#w[@]}" -eq 2 ] && is_seconds "${w[1]}" \
                 || fatal "passo \"$c\": si scrive @attendi <secondi> (numero maggiore di 0)" ;;
@@ -323,8 +359,8 @@ for c in "$@"; do
             [ "${#w[@]}" -eq 5 ] || fatal "passo \"$c\": si scrive @trascina <x1> <y1> <x2> <y2>"
             check_point "$c" "${w[1]}" "${w[2]}"
             check_point "$c" "${w[3]}" "${w[4]}" ;;
-        *) fatal "passo sconosciuto \"$c\" (passi: @click, @tieni, @scatto, @attendi, @punta, @clic, @trascina; vedi" \
-                 "tools/client/README.md)" ;;
+        *) fatal "passo sconosciuto \"$c\" (passi: @click, @tieni, @scatto, @filma, @attendi, @punta, @clic," \
+                 "@trascina; vedi tools/client/README.md)" ;;
     esac
     step_count=$((step_count + 1))
 done
@@ -336,13 +372,15 @@ fi
 # --- ambiente -------------------------------------------------------------------------------------------------------
 [ "$(uname -s)" = Linux ] || fatal "lo strumento funziona solo su Linux (Xvfb); sul PC Windows segui la checklist"
 
+programs=(Xvfb xdotool import identify convert glxinfo python3 java flock)
+[ "$films" -eq 0 ] || programs+=(ffmpeg)
 missing=()
-for prog in Xvfb xdotool import identify convert glxinfo python3 java flock; do
+for prog in "${programs[@]}"; do
     command -v "$prog" >/dev/null 2>&1 || missing+=("$prog")
 done
 if [ "${#missing[@]}" -gt 0 ]; then
     fatal "programmi mancanti: ${missing[*]} (su Debian/Ubuntu: apt-get install -y xvfb xdotool imagemagick" \
-          "mesa-utils libgl1-mesa-dri, piu' un JDK 21; vedi tools/client/README.md)"
+          "mesa-utils libgl1-mesa-dri, piu' un JDK 21 e, per i passi @filma, ffmpeg; vedi tools/client/README.md)"
 fi
 
 if [ "${EXO_ACCEPT_EULA:-}" != true ]; then
@@ -457,7 +495,7 @@ flock -n 9 || fatal "un'altra esecuzione di client_shot.sh usa gia' la variante 
 
 # Si tolgono solo i file che lo script scrive, per nome: la cartella e' dell'utente e puo' contenere altro.
 for f in back.png front.png quarter.png gradle-server.log gradle-client.log server.log client.log rcon.log xvfb.log \
-        log-check.txt redstone_exoframes-client.json redstone_exoframes_presets.dat "${step_names[@]/%/.png}"; do
+        ffmpeg.log log-check.txt redstone_exoframes-client.json redstone_exoframes_presets.dat "${step_files[@]}"; do
     rm -f "$out/$f"
 done
 
@@ -557,6 +595,7 @@ fi
 xpid=""
 held_key=""    # il tasto che un passo @tieni, @clic o @click tiene premuto in questo momento
 held_button="" # il pulsante del mouse che un passo @trascina tiene premuto in questo momento
+film_pid=""    # ffmpeg, finche' riprende il film di un passo @filma
 spid=""
 cpid=""
 # Chiusura, su ogni uscita: "stop" via RCON al server, TERM ai due processi Gradle dello script (il client di Gradle
@@ -578,6 +617,16 @@ cleanup() {
     if [ -n "$held_key" ] && [ -n "$xpid" ] && kill -0 "$xpid" 2>/dev/null; then
         xdotool keyup "$held_key" 2>/dev/null && echo "tasto $held_key rilasciato" >&2
         held_key=""
+    fi
+    # la ripresa in corso si ferma ben prima di Xvfb, che le toglierebbe lo schermo: ffmpeg chiude il film com'e'
+    if [ -n "$film_pid" ] && kill -TERM "$film_pid" 2>/dev/null; then
+        for _ in $(seq 20); do
+            kill -0 "$film_pid" 2>/dev/null || break
+            sleep 0.1
+        done
+        kill -KILL "$film_pid" 2>/dev/null
+        wait "$film_pid" 2>/dev/null
+        echo "ripresa del film $film interrotta" >&2
     fi
     if [ -n "$spid" ] && kill -0 "$spid" 2>/dev/null; then
         EXO_RCON_PASSWORD="$rpass" python3 "$here/rcon.py" --no-check "$rport" stop >/dev/null 2>&1
@@ -757,6 +806,55 @@ xdo() { # passo argomenti...
     err=$(xdotool "$@" 2>&1) && [ -z "$err" ] || fail "passo \"$step\": xdotool $* non riuscito: $err"
 }
 now() { date +%s.%N; }
+# La ripresa di un passo @filma (design M4 §23.7): ffmpeg in sottofondo, una alla volta, che scrive in film_progress a
+# che punto e'. Due opzioni servono a non perdere fotogrammi: con -fpsprobesize 0 ffmpeg non ne legge tre per indovinare
+# quanti sono al secondo, che lo sa gia', per poi fermarsi ad aprire il film; con -thread_queue_size 64 ne tiene in
+# coda fino a un secondo, e continua a riprendere anche mentre la compressione e' indietro. Senza, quasi ogni film
+# comincia con un buco dopo il terzo fotogramma (misurato). Con -draw_mouse 0 il puntatore non c'e', come negli scatti.
+film_progress="$sdir/.film-progress"
+film=""         # il nome del film in corso, o dell'ultimo
+film_seconds="" # i suoi secondi
+# L'ultimo valore scritto da ffmpeg per una voce, o 0 se non ce n'e' ancora uno.
+film_value() { # voce
+    local v
+    v=$(sed -n "s/^$1=//p" "$film_progress" 2>/dev/null | tail -n 1)
+    echo "${v:-0}"
+}
+# Comincia la ripresa e torna quando ci sono almeno tre fotogrammi, al piu' dopo 5 s.
+start_film() { # passo nome secondi
+    local running=1
+    film=$2
+    film_seconds=$3
+    rm -f "$film_progress"
+    ffmpeg -nostdin -y -hide_banner -nostats -stats_period 0.1 -progress "$film_progress" \
+        -f x11grab -framerate 60 -video_size "${width}x$height" -draw_mouse 0 -fpsprobesize 0 -thread_queue_size 64 \
+        -i "$DISPLAY" -t "$film_seconds" -c:v ffv1 "$out/$film.mkv" >>"$out/ffmpeg.log" 2>&1 &
+    film_pid=$!
+    for _ in $(seq 50); do
+        # prima guarda se ffmpeg e' vivo e poi legge il conto: cosi', se e' appena finito, il conto e' l'ultimo
+        kill -0 "$film_pid" 2>/dev/null || running=0
+        [ "$(film_value frame)" -ge 3 ] && return 0
+        [ "$running" -eq 1 ] || break
+        sleep 0.1
+    done
+    fail "passo \"$1\": in 5 s ffmpeg non ha ripreso tre fotogrammi, o si e' fermato prima (vedi $out/ffmpeg.log)"
+}
+# Aspetta la fine della ripresa in corso, se ce n'e' una, e controlla che il film sia intero: l'istante che si cerca
+# dura un fotogramma del gioco, e un film con dei buchi potrebbe non averlo.
+end_film() {
+    [ -n "$film_pid" ] || return 0
+    local code frames lost
+    wait "$film_pid"
+    code=$?
+    film_pid=""
+    frames=$(film_value frame)
+    lost=$(film_value drop_frames)
+    [ "$code" -eq 0 ] || fail "film $film: ffmpeg e' uscito con $code (vedi $out/ffmpeg.log)"
+    [ "$lost" -eq 0 ] || fail "film $film: persi $lost fotogrammi, ripresi $frames: la macchina non sta al passo"
+    awk -v n="$frames" -v s="$film_seconds" 'BEGIN { exit !(n >= 58 * s) }' \
+        || fail "film $film: $frames fotogrammi in $film_seconds s, meno di 58 al secondo: la macchina non sta al passo"
+    log "salvato $film.mkv: $frames fotogrammi in $film_seconds s, nessuno perso"
+}
 # Un passo del client, gia' controllato all'inizio.
 run_step() {
     local w t0s rest a button shifted x1 y1 x2 y2 i
@@ -821,6 +919,9 @@ run_step() {
             xdo "$1" keyup "${w[1]}"
             held_key="" ;;
         @scatto) shot "${w[1]}" ;;
+        @filma)
+            end_film
+            start_film "$1" "${w[1]}" "${w[2]}" ;;
         @attendi) sleep "${w[1]}" ;;
     esac
 }
@@ -835,6 +936,7 @@ for c in "$@"; do
     esac
 done
 sleep "$settle" # i chunk si costruiscono piano col rendering software, e il corpo si gira dietro la testa
+end_film        # l'ultima ripresa finisce prima che la vista cambi, e prima della chiusura
 
 # I tre scatti finali partono dalla prima persona con l'interfaccia visibile: chi con i passi lascia la telecamera in
 # terza persona (F5) o l'interfaccia nascosta (F1) li cambia.
