@@ -11,12 +11,12 @@ import net.minecraft.world.entity.player.Player;
  * 1.21.1 e Forge 1.20.1 la portata del pesante.
  * <p>
  * I modificatori sono transitori (non salvati con l'entita') e hanno id stabili: un oggetto giocatore nuovo (ingresso
- * nel server, rinascita, ritorno dall'End) ha i soli valori base degli attributi. Li applica il tick dell'energia
- * ({@code frame/SuitTick}) alla prima valutazione di ogni oggetto giocatore nuovo e quando gli effetti cambiano, mai
- * l'aggancio di {@code hurtArmor}; li toglie {@code frame/WornState} quando lo stato indossato finisce. Un semplice
- * cambio di dimensione conserva l'entita' e i modificatori e non richiede nulla. Ogni applicazione sostituisce la
- * precedente invece di sommarsi, e tocca un modificatore solo se importo o operazione cambiano. Corsa, nuoto e
- * immunita' al danno da caduta non sono attributi e non passano da qui.
+ * nel server, rinascita, ritorno dall'End, su 1.21.1 solo il primo) ha i soli valori base degli attributi. Li applica
+ * il tick dell'energia ({@code frame/SuitTick}) alla prima valutazione di ogni oggetto giocatore nuovo e quando gli
+ * effetti cambiano, mai l'aggancio di {@code hurtArmor}; li toglie {@code frame/WornState} quando lo stato indossato
+ * finisce. Un semplice cambio di dimensione conserva l'entita' e i modificatori e non richiede nulla. Ogni applicazione
+ * sostituisce la precedente invece di sommarsi, e tocca un modificatore solo se importo o operazione cambiano. Corsa,
+ * nuoto e immunita' al danno da caduta non sono attributi e non passano da qui.
  * <p>
  * Il gradino: su 1.21.1 e' il quinto modificatore di {@link #apply} ({@code frame_step}, +0,4 su
  * {@code generic.step_height}), che il client riceve con gli attributi; su 1.20.1 il passo e' un campo dell'entita',
