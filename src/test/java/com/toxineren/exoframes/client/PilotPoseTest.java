@@ -97,8 +97,8 @@ class PilotPoseTest {
     void eachMountedPieceHidesItsPart() {
         assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.HEAD), hidden(PieceSlot.HELMET, INTACT));
         assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.BODY), hidden(PieceSlot.TORSO, INTACT));
-        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.LEFT_ARM), hidden(PieceSlot.LEFT_ARM, INTACT));
-        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.RIGHT_ARM), hidden(PieceSlot.RIGHT_ARM, INTACT));
+        assertEquals(EnumSet.of(BodyPart.LEGS), hidden(PieceSlot.LEFT_ARM, INTACT));
+        assertEquals(EnumSet.of(BodyPart.LEGS), hidden(PieceSlot.RIGHT_ARM, INTACT));
         // i pezzi delle gambe coprono parti gia' nascoste comunque
         assertEquals(EnumSet.of(BodyPart.LEGS), hidden(PieceSlot.LEFT_LEG, INTACT));
         assertEquals(EnumSet.of(BodyPart.LEGS), hidden(PieceSlot.RIGHT_LEG, INTACT));
@@ -108,6 +108,28 @@ class PilotPoseTest {
             all.put(slot, INTACT);
         }
         assertEquals(EnumSet.allOf(BodyPart.class), PilotPose.hiddenParts(new SuitView(all)));
+    }
+
+    /**
+     * Nel telaio di oggi un braccio del pilota si spegne solo con il suo pezzo e con il torso (design M4 §23.3): senza
+     * il torso si vede fra le sbarre anche con il pezzo montato. Un pezzo rotto copre come uno integro. Nel pesante
+     * decide il solo torso ({@link #heavyHidesTheHeadBodyAndArmsOnlyWithTheTorso}).
+     */
+    @Test
+    void armNeedsItsPieceAndTheTorso() {
+        assertEquals(EnumSet.of(BodyPart.LEGS), standard(Map.of(PieceSlot.RIGHT_ARM, INTACT)),
+                "standard frame with only the right arm");
+        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.BODY, BodyPart.RIGHT_ARM),
+                standard(Map.of(PieceSlot.RIGHT_ARM, INTACT, PieceSlot.TORSO, INTACT)),
+                "standard frame with the right arm and the torso");
+        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.BODY, BodyPart.LEFT_ARM),
+                standard(Map.of(PieceSlot.LEFT_ARM, BROKEN, PieceSlot.TORSO, INTACT)),
+                "standard frame with a broken left arm and the torso");
+        Map<PieceSlot, PieceView> all = new EnumMap<>(PieceSlot.class);
+        for (PieceSlot slot : PieceSlot.values()) {
+            all.put(slot, INTACT);
+        }
+        assertEquals(EnumSet.allOf(BodyPart.class), standard(all), "standard frame with every piece");
     }
 
     /**
@@ -138,8 +160,8 @@ class PilotPoseTest {
     void brokenPieceStillHidesItsPart() {
         assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.HEAD), hidden(PieceSlot.HELMET, BROKEN));
         assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.BODY), hidden(PieceSlot.TORSO, BROKEN));
-        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.LEFT_ARM), hidden(PieceSlot.LEFT_ARM, BROKEN));
-        assertEquals(EnumSet.of(BodyPart.LEGS, BodyPart.RIGHT_ARM), hidden(PieceSlot.RIGHT_ARM, BROKEN));
+        assertEquals(EnumSet.of(BodyPart.LEGS), hidden(PieceSlot.LEFT_ARM, BROKEN));
+        assertEquals(EnumSet.of(BodyPart.LEGS), hidden(PieceSlot.RIGHT_ARM, BROKEN));
     }
 
     @Test
@@ -451,6 +473,10 @@ class PilotPoseTest {
 
     private static Set<BodyPart> hidden(PieceSlot slot, PieceView piece) {
         return PilotPose.hiddenParts(new SuitView(Map.of(slot, piece)));
+    }
+
+    private static Set<BodyPart> standard(Map<PieceSlot, PieceView> pieces) {
+        return PilotPose.hiddenParts(new SuitView(pieces).withBuild(FrameBuild.STANDARD));
     }
 
     private static Set<BodyPart> heavy(Map<PieceSlot, PieceView> pieces) {

@@ -164,7 +164,7 @@ Rispetto al box di collisione in piedi in scala (0,6S × 1,8S = 0,84 × 2,52 blo
 
 **Somiglianze.** Pilota in un telaio aperto con spalle alte e una fonte d'energia sulla schiena è l'idea generica dell'armatura potenziata, che era la richiesta. Niente volantino a raggiera (la cella è una finestra rettangolare dietro barre dritte), niente emblema rotondo sul petto (il petto è una gabbia di barre), niente elmo chiuso, niente scritte o loghi.
 
-**Da sapere per l'animazione.** Le braccia della tuta ruotano attorno a (±5, 22), quelle del pilota circa attorno a (±3,6, 22,6): con l'oscillazione la mano del pilota si sposta un po' sull'impugnatura. Testa del pilota e testa della tuta condividono il perno (0, 24, 0). Il sedile (osso del busto) e le prese delle cosce (ossa delle gambe), come la mascella (testa) e il giogo (busto), si compenetrano da fermi: con le gambe o la testa in movimento si separano un poco. La luce dipinta e l'occlusione presuppongono la posa a riposo.
+**Da sapere per l'animazione.** Le braccia della tuta ruotano attorno a (±5, 22), quelle del pilota circa attorno a (±3,0, 22,8): con l'oscillazione la mano del pilota si sposta un po' sull'impugnatura. Testa del pilota e testa della tuta condividono il perno (0, 24, 0). Il sedile (osso del busto) e le prese delle cosce (ossa delle gambe), come la mascella (testa) e il giogo (busto), si compenetrano da fermi: con le gambe o la testa in movimento si separano un poco. La luce dipinta e l'occlusione presuppongono la posa a riposo.
 
 ## Primo telaio (13 novembre 2026, sostituito dal telaio v2)
 

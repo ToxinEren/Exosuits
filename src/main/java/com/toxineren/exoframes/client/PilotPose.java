@@ -19,10 +19,11 @@ import net.minecraft.world.entity.LivingEntity;
  * Il pilota dentro la tuta (design, par. 4.7 e 5.2): il disegno del giocatore che indossa la tuta si solleva del
  * sollevamento della corporatura della tuta ({@link BuildLook#pilotRaisePx}: {@link SuitScale#PILOT_RAISE_PX} pixel del
  * modello nel telaio di oggi, 36 nel pesante, design exoframe pesante §3.1), perde le gambe (sempre) e le parti che la
- * regola della corporatura copre ({@link #hiddenParts}: nel telaio di oggi ogni pezzo montato la sua, nel pesante il
- * torso tutto il pilota, design exoframe pesante §3.2), e l'oggetto impugnato passa nella mano della tuta, ingrandito
- * della scala della corporatura ({@link BuildLook#scale}: {@link SuitScale#S} nel telaio di oggi, 3 nel pesante),
- * con l'impugnatura della sua mano ({@link #handOffsetPx(BuildLook, boolean)}, design exoframe pesante §3.5, §10.4).
+ * regola della corporatura copre ({@link #hiddenParts}: nel telaio di oggi ogni pezzo montato la sua, ma un braccio
+ * solo insieme al torso; nel pesante il torso tutto il pilota, design exoframe pesante §3.2), e l'oggetto impugnato
+ * passa nella mano della tuta, ingrandito della scala della corporatura ({@link BuildLook#scale}: {@link SuitScale#S}
+ * nel telaio di oggi, 3 nel pesante), con l'impugnatura della sua mano ({@link #handOffsetPx(BuildLook, boolean)},
+ * design exoframe pesante §3.5, §10.4).
  * <p>
  * Il sollevamento e' nello spazio del modello, dopo le rotazioni della posa (sdraiato, nuoto, caduta della morte) e
  * dopo l'attributo {@code scale} di 1.21.1: pilota e tuta (che lo annulla in {@link SuitLayer}, nello stesso spazio)
@@ -76,8 +77,9 @@ public final class PilotPose {
     /**
      * Le parti del pilota da non disegnare, con la regola della corporatura della vista ({@link SuitView#build}, che il
      * client legge dal segnaposto del torso, design exoframe pesante §2.4). Le gambe sempre. Nel telaio di oggi la
-     * testa con l'elmo, il busto con il torso, ogni braccio con il suo pezzo. Nel pesante testa, busto e tutte e due le
-     * braccia solo con il torso montato, perche' elmo e braccia non coprono il pilota: senza torso si vede dalla
+     * testa con l'elmo, il busto con il torso, ogni braccio con il suo pezzo e il torso insieme: senza il torso si vede
+     * fra le sbarre del petto, anche con il suo pezzo montato (design M4 §23.3). Nel pesante testa, busto e tutte e due
+     * le braccia solo con il torso montato, perche' elmo e braccia non coprono il pilota: senza torso si vede dalla
      * finestra, anche con l'elmo e le braccia montati (design exoframe pesante §3.2; il proprietario lo vuole cosi',
      * domanda 6 di §3.12). Conta solo la presenza del pezzo, non la sua condizione: un pezzo rotto copre come uno
      * integro. L'insieme restituito non si modifica.
@@ -93,12 +95,12 @@ public final class PilotPose {
                 }
                 if (pieces.containsKey(PieceSlot.TORSO)) {
                     covered.add(BodyPart.BODY);
-                }
-                if (pieces.containsKey(PieceSlot.LEFT_ARM)) {
-                    covered.add(BodyPart.LEFT_ARM);
-                }
-                if (pieces.containsKey(PieceSlot.RIGHT_ARM)) {
-                    covered.add(BodyPart.RIGHT_ARM);
+                    if (pieces.containsKey(PieceSlot.LEFT_ARM)) {
+                        covered.add(BodyPart.LEFT_ARM);
+                    }
+                    if (pieces.containsKey(PieceSlot.RIGHT_ARM)) {
+                        covered.add(BodyPart.RIGHT_ARM);
+                    }
                 }
                 yield covered;
             }
