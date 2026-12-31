@@ -40,10 +40,10 @@ import net.minecraft.world.phys.Vec3;
  * server non manda l'evento ai giocatori finti: i test chiamano {@link #tick} a mano.
  * <p>
  * <b>Il record.</b> Uno per oggetto {@code ServerPlayer}, con chiavi deboli confrontate per identita' come
- * {@code SuitSize.LAST_SEEN}: un oggetto nuovo (ingresso nel server, rinascita, ritorno dall'End) non ha record e
- * riparte da zero al suo primo tick con un telaio indossato. Lo scarta {@link WornState#changed} quando lo stato
- * indossato finisce; all'uscita dal server se ne va con l'oggetto. Il riporto del contatore (millesimi di RE, al piu'
- * 1 RE) non si salva: si perde con il record.
+ * {@code SuitSize.LAST_SEEN}: un oggetto nuovo (ingresso nel server, rinascita, ritorno dall'End, su 1.21.1 solo il
+ * primo) non ha record e riparte da zero al suo primo tick con un telaio indossato. Lo scarta {@link WornState#changed}
+ * quando lo stato indossato finisce; all'uscita dal server se ne va con l'oggetto. Il riporto del contatore (millesimi
+ * di RE, al piu' 1 RE) non si salva: si perde con il record.
  * <p>
  * <b>Il tempo.</b> {@code now} entra solo dall'ascoltatore ({@code server.getTickCount()}) o dai test: il record non
  * legge mai {@code getTickCount()}. Un {@code now} minore dell'ultimo visto (contatore ripartito) fa ripartire la
@@ -125,12 +125,13 @@ public final class SuitTick {
     /**
      * Un tick dell'energia del giocatore, passi 1-9 di §12.3: senza telaio indossato scarta il record e toglie gli
      * attributi; altrimenti crea il record se manca, fa scendere un passeggero, in una dimensione nuova fa ripartire la
-     * finestra dell'attivita' e, se sono cambiate anche le coordinate, tira fuori dal pavimento chi un portale ci ha
-     * messo dentro ({@link PortalArrival#settle}, design exoframe pesante §12.14), calcola attivita' e salto e, fuori
-     * da creativa e spettatore, consuma con {@link FrameRules#tick} e {@link FrameRules#jump} in un solo
-     * {@code mutate}; poi valuta gli effetti, applica gli attributi e dice le transizioni, spegne la corsa senza
-     * scatto, sincronizza il proprietario con la regola di §12.4 e, al primo contatto con l'acqua del record, manda il
-     * suggerimento {@link SuitMovement#WATER_HINT} (non a uno spettatore).
+     * finestra dell'attivita' e, se sono cambiate anche le coordinate, porta nel posto libero piu' vicino chi e'
+     * arrivato dentro il pavimento o a ridosso di un ostacolo ({@link PortalArrival#settle}, design exoframe pesante
+     * §12.14), senza contare lo spostamento come un passo; calcola attivita' e salto e, fuori da creativa e spettatore,
+     * consuma con {@link FrameRules#tick} e {@link FrameRules#jump} in un solo {@code mutate}; poi valuta gli effetti,
+     * applica gli attributi e dice le transizioni, spegne la corsa senza scatto, sincronizza il proprietario con la
+     * regola di §12.4 e, al primo contatto con l'acqua del record, manda il suggerimento
+     * {@link SuitMovement#WATER_HINT} (non a uno spettatore).
      *
      * @param now il tick del server ({@code server.getTickCount()})
      */
@@ -172,10 +173,10 @@ public final class SuitTick {
                 // con le coordinate del tick prima la destinazione deve ancora arrivare, con la conferma del client, e
                 // uno spostamento adesso la cancellerebbe
                 if (!pos.equals(r.lastPos)) {
-                    PortalArrival.settle(player); // cambia solo l'altezza: x e z restano quelle di pos
+                    PortalArrival.settle(player); // puo' spostarlo anche di lato
                 }
             }
-            r.lastPos = pos;
+            r.lastPos = player.position(); // dopo settle: dal posto nuovo, o il tick dopo conterebbe un passo mai fatto
             Activity activity = r.activity.next(distance, player.isSprinting(), passenger);
             boolean jumped = jumps > r.jumpBase && player.hurtTime == 0; // [0, 1]; in calo = nuova base
             r.jumpBase = jumps; // a ogni tick, pagato o no

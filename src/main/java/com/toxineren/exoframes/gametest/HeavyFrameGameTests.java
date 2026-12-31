@@ -20,6 +20,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.energy.ActivityRule;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
@@ -90,12 +91,12 @@ import net.minecraft.world.phys.Vec3;
  * pesante e l'oggetto che piazza un pesante, con cinque blocchi liberi, anche sulla stazione, e con il proprietario e
  * le bandierine che porta (design exoframe pesante §3.3, §6); la posa, l'uscita e il passo fuori che vedono la testa di
  * un pesante anche quando i suoi piedi stanno nella sezione di entita' di sotto ({@link HeavyUnderABorder}, §12.12);
- * l'arrivo da un portale con i piedi dentro il pavimento (§12.14). Le prove dei segnaposto nominano gli id dei due
- * torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo {@code Placeholders.isPlaceholder}: un
- * predicato che dimenticasse il torso del pesante le farebbe passare a vuoto. Infine la portata, che segue la
- * corporatura con i modificatori degli attributi (design exoframe pesante §3.4), e gli oggetti che rifanno un raggio
- * loro dagli occhi, che arrivano lontano come la mira (§14.15). Ogni test mette i suoi giocatori in
- * sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
+ * l'arrivo da un'altra dimensione con i piedi dentro il pavimento o a ridosso di un ostacolo (§12.14). Le prove dei
+ * segnaposto nominano gli id dei due torsi ({@code exoframe_torso} ed {@code exoframe_heavy_torso}), non solo
+ * {@code Placeholders.isPlaceholder}: un predicato che dimenticasse il torso del pesante le farebbe passare a vuoto.
+ * Infine la portata, che segue la corporatura con i modificatori degli attributi (design exoframe pesante §3.4), e gli
+ * oggetti che rifanno un raggio loro dagli occhi, che arrivano lontano come la mira (§14.15). Ogni test mette i suoi
+ * giocatori in sopravvivenza e toglie cio' che ha messo anche se fallisce. I tick della mod
  * ({@link SlotGuard#tick}, {@link SuitSize#tick}, {@link SuitTick#tick}) si chiamano a mano, come dice
  * {@link GameTestKit}, dove stanno anche gli aiuti comuni.
  */
@@ -194,6 +195,9 @@ public final class HeavyFrameGameTests {
         add(tests, "steppingOutOfAHeavyInTheAirUsesItsBox",
                 HeavyFrameGameTests::steppingOutOfAHeavyInTheAirUsesItsBox);
         add(tests, "arrivalInsideTheFloorIsLiftedOntoIt", HeavyFrameGameTests::arrivalInsideTheFloorIsLiftedOntoIt);
+        add(tests, "arrivalBesideAColumnStaysOnTheFloor", HeavyFrameGameTests::arrivalBesideAColumnStaysOnTheFloor);
+        add(tests, "arrivalAgainstTheWallOfALowRoomStaysInside",
+                HeavyFrameGameTests::arrivalAgainstTheWallOfALowRoomStaysInside);
         add(tests, "reachModifiersFollowTheBuild", HeavyFrameGameTests::reachModifiersFollowTheBuild);
         add(tests, "itemsWithTheirOwnRayReachAsFarAsTheAim",
                 HeavyFrameGameTests::itemsWithTheirOwnRayReachAsFarAsTheAim);
@@ -1102,11 +1106,14 @@ public final class HeavyFrameGameTests {
      * soffitto, e nello stesso tick il gioco gli toglierebbe mezzo cuore. A carponi lo lascia anche il tick del gioco,
      * e sulla cima resta alla fine del tick della connessione, dove il gioco rimette il giocatore dov'era all'inizio se
      * nessuno gli dice che si e' spostato; senza il soffitto il tick del gioco lo rimette in piedi. Con un tappeto che
-     * tocca di lato il suo riquadro a carponi sta un blocco piu' su, da 1,95 e da 2 esatti sotto la cima.
+     * tocca di lato il suo riquadro a carponi sta sulla cima lo stesso, 0,1 piu' in la', da 1,95 e da 2 esatti sotto.
+     * Una barca lasciata li' la ricerca non la vede: ci finisce dentro, sulla cima, a carponi anche se i piedi c'erano
+     * gia', e il tick del gioco, che dentro la barca non trova una posa che ci entri, lo lascia cosi'.
      * <p>
      * Non lo muove lo stesso cambio con i piedi gia' sul pavimento, ne' a mezz'aria sopra il pavimento, ne' cosi' in
-     * basso che la cima e' oltre i tre posti che si provano; ne', dentro il pavimento, un cambio visto alle stesse
-     * coordinate del tick prima, con la destinazione che deve ancora arrivare, o da spettatore.
+     * basso che la cima e' oltre i tre blocchi in cui si cerca; ne', dentro il pavimento, un cambio visto alle stesse
+     * coordinate del tick prima, con la destinazione che deve ancora arrivare, o da spettatore. I posti dove lo porta
+     * si confrontano a meno di un milionesimo di blocco: la ricerca del gioco non torna numeri esatti.
      */
     private static void arrivalInsideTheFloorIsLiftedOntoIt(GameTestHelper helper) {
         ServerPlayer player = player(helper, STAND);
@@ -1131,19 +1138,19 @@ public final class HeavyFrameGameTests {
                     + "from " + inTheFloor + " to " + player.position());
 
             Vec3 arrived = arriveFromTheNether(helper, player, portal, inTheFloor, t0 + 1);
-            helper.assertTrue(arrived.equals(floor), "arrived with the feet 1.95 below the floor at " + floor
+            helper.assertTrue(arrived.distanceTo(floor) < 1e-6, "arrived with the feet 1.95 below the floor at " + floor
                     + ", the player is at " + arrived);
             helper.assertTrue(player.getPose() == Pose.SWIMMING && !player.isInWall(), "as soon as he is lifted the "
                     + "heavy is not crawling with his eyes out of the ceiling: " + size(player) + ", in a wall "
                     + player.isInWall());
             player.doTick();
-            helper.assertTrue(player.getPose() == Pose.SWIMMING && player.position().equals(floor),
+            helper.assertTrue(player.getPose() == Pose.SWIMMING && player.position().distanceTo(floor) < 1e-6,
                     "the heavy lifted onto the floor is not crawling on it: " + size(player) + " at "
                             + player.position());
 
             returnFromTheNether(helper, player, portal, inTheFloor, t0 + 3);
             player.connection.tick();
-            helper.assertTrue(player.getPose() == Pose.SWIMMING && player.position().equals(floor),
+            helper.assertTrue(player.getPose() == Pose.SWIMMING && player.position().distanceTo(floor) < 1e-6,
                     "after the tick of his connection the heavy who arrived 1.95 below the floor at " + floor
                             + " is at " + player.position() + ": " + size(player));
 
@@ -1151,11 +1158,29 @@ public final class HeavyFrameGameTests {
             helper.setBlock(beside, Blocks.WHITE_CARPET);
             for (double height : new double[] {-1.95, -2.0}) {
                 arrived = arriveFromTheNether(helper, player, portal, floor.add(0.0, height, 0.0), t0 + 5);
-                helper.assertTrue(arrived.equals(floor.add(0.0, 1.0, 0.0)), "arrived with the feet " + height
+                helper.assertTrue(arrived.distanceTo(floor.add(0.1, 0.0, 0.0)) < 1e-6, "arrived with the feet " + height
                         + " from the floor at " + floor + " beside a carpet, the player is at " + arrived
-                        + ", expected one block above the floor");
+                        + ", expected on the floor, 0.1 away from the carpet");
             }
             helper.setBlock(beside, Blocks.AIR);
+
+            Boat boat = new Boat(helper.getLevel(), floor.x, floor.y, floor.z);
+            helper.getLevel().addFreshEntity(boat);
+            try {
+                for (double height : new double[] {-1.95, 0.0}) {
+                    player.setPose(Pose.STANDING);
+                    arrived = arriveFromTheNether(helper, player, portal, floor.add(0.0, height, 0.0), t0 + 5);
+                    Pose pose = player.getPose();
+                    player.doTick();
+                    helper.assertTrue(arrived.distanceTo(floor) < 1e-6 && pose == Pose.SWIMMING
+                            && player.getPose() == Pose.SWIMMING && !player.isInWall(), "arrived with the feet "
+                                    + height + " from the floor at " + floor + " inside a boat, the player is at "
+                                    + arrived + " in " + pose + " and after the game's tick: " + size(player)
+                                    + ", in a wall " + player.isInWall() + ", expected crawling on the floor");
+                }
+            } finally {
+                boat.discard();
+            }
 
             for (double height : new double[] {0.0, 0.4, -3.95}) {
                 Vec3 feet = floor.add(0.0, height, 0.0);
@@ -1178,14 +1203,97 @@ public final class HeavyFrameGameTests {
             arrived = arriveFromTheNether(helper, player, portal, inTheFloor, t0 + 5);
             Pose lifted = player.getPose();
             player.doTick();
-            helper.assertTrue(arrived.equals(floor) && lifted == Pose.SWIMMING && player.getPose() == Pose.STANDING
-                    && player.position().equals(floor), "under the open sky the heavy was lifted to " + arrived + " in "
-                            + lifted + " and after the game's tick he is at " + player.position() + ": " + size(player)
+            helper.assertTrue(arrived.distanceTo(floor) < 1e-6 && lifted == Pose.SWIMMING
+                    && player.getPose() == Pose.STANDING && player.position().distanceTo(floor) < 1e-6,
+                    "under the open sky the heavy was lifted to " + arrived + " in " + lifted
+                            + " and after the game's tick he is at " + player.position() + ": " + size(player)
                             + ", expected standing on the floor at " + floor);
         } finally {
             cleanUp(player);
         }
         helper.succeed();
+    }
+
+    /**
+     * Chi arriva da un'altra dimensione con i piedi sul pavimento, a 0,3 da una colonna alta due, resta sul pavimento e
+     * non ci sale sopra (design exoframe pesante §12.14): il riquadro a carponi, largo 0,8, la tocca, e il posto libero
+     * piu' vicino e' 0,1 piu' in la' ({@link #assertArrivesAside}). Sopra c'e' il cielo, e il tick del gioco lo rimette
+     * in piedi li' accanto.
+     */
+    private static void arrivalBesideAColumnStaysOnTheFloor(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        try {
+            stones(helper, new BlockPos(2, 0, 2), new BlockPos(4, 0, 4)); // il pavimento
+            stones(helper, new BlockPos(2, 1, 3), new BlockPos(2, 2, 3)); // la colonna, fino a x 3
+            assertArrivesAside(helper, player, new Vec3(3.3, 1.0, 3.5), Pose.STANDING);
+        } finally {
+            cleanUp(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Lo stesso contro il muro di una stanza alta due, con il soffitto spesso un blocco (design exoframe pesante
+     * §12.14): si resta dentro, sul pavimento e 0,1 piu' in la' ({@link #assertArrivesAside}), e non ci si ritrova sul
+     * tetto. In una stanza alta due le due corporature stanno solo a carponi: il tick del gioco le lascia cosi', con
+     * gli occhi sotto il soffitto.
+     */
+    private static void arrivalAgainstTheWallOfALowRoomStaysInside(GameTestHelper helper) {
+        ServerPlayer player = player(helper, STAND);
+        try {
+            stones(helper, new BlockPos(2, 0, 2), new BlockPos(4, 0, 4)); // il pavimento
+            stones(helper, new BlockPos(2, 1, 2), new BlockPos(2, 2, 4)); // il muro, fino a x 3
+            stones(helper, new BlockPos(2, 3, 2), new BlockPos(4, 3, 4)); // il soffitto
+            assertArrivesAside(helper, player, new Vec3(3.3, 1.0, 3.5), Pose.SWIMMING);
+        } finally {
+            cleanUp(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Con le due corporature: chi arriva dal Nether in piedi, con i piedi in {@code relativeFeet} (relativo alla
+     * struttura) e un ostacolo a 0,3 verso le x minori, finisce 0,1 piu' in la' alla stessa altezza, gia' a carponi e
+     * con gli occhi fuori dai blocchi. Lo spostamento non e' cammino: i quattro tick dopo, da fermo, consumano come
+     * sempre (con i due del viaggio 600 millesimi di RE con il telaio di oggi e 1800 con il pesante; quattro tick di
+     * cammino al loro posto ne farebbero 1800 e 5400). Il tick del gioco non lo sposta, gli da' la posa {@code after}
+     * e gli lascia gli occhi fuori dai blocchi.
+     */
+    private static void assertArrivesAside(GameTestHelper helper, ServerPlayer player, Vec3 relativeFeet,
+            Pose after) {
+        long t0 = now(helper);
+        Vec3 feet = helper.absoluteVec(relativeFeet);
+        Vec3 aside = feet.add(0.1, 0.0, 0.0);
+        for (FrameBuild build : FrameBuild.values()) {
+            DebugWear.wear(player, build, sixScrapPieces());
+            SuitSize.tick(player);
+            player.setPose(Pose.STANDING);
+            int charge = stored(player);
+            Vec3 arrived = arriveFromTheNether(helper, player, feet.add(4.0, 0.0, 0.0), feet, t0);
+            helper.assertTrue(arrived.distanceTo(aside) < 1e-6, build + " arrived with the feet on the floor at " + feet
+                    + ", 0.3 from an obstacle: the player is at " + arrived + ", expected " + aside);
+            helper.assertTrue(player.getPose() == Pose.SWIMMING && !player.isInWall(), build + " as soon as he is "
+                    + "moved aside is not crawling with his eyes out of the blocks: " + size(player) + ", in a wall "
+                    + player.isInWall());
+            for (int i = 2; i < 2 + ActivityRule.WINDOW; i++) {
+                SuitTick.tick(player, t0 + i);
+            }
+            int drained = charge - stored(player);
+            helper.assertTrue(drained == (build == FrameBuild.HEAVY ? 1 : 0), build + " drained " + drained
+                    + " RE standing still where he arrived: the move aside was counted as walking");
+            player.doTick();
+            helper.assertTrue(player.position().distanceTo(aside) < 1e-6 && player.getPose() == after
+                    && !player.isInWall(), build + " after the game's tick is at " + player.position() + ": "
+                            + size(player) + ", in a wall " + player.isInWall() + ", expected " + after + " at "
+                            + aside);
+        }
+    }
+
+    /** Pietre in tutti i blocchi fra i due angoli compresi, relativi alla struttura. */
+    private static void stones(GameTestHelper helper, BlockPos from, BlockPos to) {
+        for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
     }
 
     /**
