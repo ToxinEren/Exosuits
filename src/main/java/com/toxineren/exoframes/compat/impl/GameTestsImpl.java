@@ -196,6 +196,14 @@ public final class GameTestsImpl implements GameTests {
         //?}
     }
 
+    @Override
+    public Slide slideOf(ServerPlayer player) {
+        if (player instanceof MockPlayer mock) {
+            return mock.slide();
+        }
+        throw new IllegalArgumentException("not a mock player: " + player);
+    }
+
     /**
      * Il giocatore finto di {@link #mockServerPlayer} e di {@link #operatorPlayer}: e' spettatore secondo la sua
      * modalita' di gioco, ricorda i messaggi di sistema che riceve ({@link #messagesTo}) e ha almeno il livello di
@@ -238,6 +246,16 @@ public final class GameTestsImpl implements GameTests {
         public void sendSystemMessage(Component message, boolean overlay) {
             messages.add(message);
             super.sendSystemMessage(message, overlay);
+        }
+
+        /** I campi protetti di {@code LivingEntity} per {@link #slideOf}; quello dello yaw della testa cambia nome. */
+        Slide slide() {
+            //? if >=1.21 {
+            double headYaw = lerpYHeadRot;
+            //?} else {
+            /*double headYaw = lyHeadRot;*/
+            //?}
+            return new Slide(lerpSteps, new Vec3(lerpX, lerpY, lerpZ), lerpHeadSteps, (float) headYaw);
         }
     }
 

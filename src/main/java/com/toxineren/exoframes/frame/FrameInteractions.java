@@ -124,11 +124,16 @@ public final class FrameInteractions {
      * Il risultato del clic sul client, che non tocca nessuno stato: dice solo se il server fara' qualcosa con
      * quello che c'e' in mano, cosi' il gioco non passa all'altra mano ne' all'uso dell'oggetto. Con il kit da
      * campo e' {@code SUCCESS} anche durante la sua attesa, quando il server non fara' nulla: cosi' il client non cade
-     * sull'uso dell'oggetto, ne' del kit ne' di quello dell'altra mano (design M4 §19.4, scelte 12 e 13).
+     * sull'uso dell'oggetto, ne' del kit ne' di quello dell'altra mano (design M4 §19.4, scelte 12 e 13). Il solo clic
+     * d'ingresso e' {@code CONSUME}: consuma come {@code SUCCESS}, ma il gioco non muove il braccio, e la tuta non
+     * compare con il braccio alzato (design M4 §23.3).
      */
     public static InteractionResult clientResult(Player player, InteractionHand hand) {
-        Action action = action(player, hand);
-        return action == Action.NONE ? InteractionResult.PASS : InteractionResult.SUCCESS;
+        return switch (action(player, hand)) {
+            case NONE -> InteractionResult.PASS;
+            case ENTER -> InteractionResult.CONSUME;
+            case MOUNT_PIECE, INSERT_CELL, UNMOUNT, REPAIR_KIT -> InteractionResult.SUCCESS;
+        };
     }
 
     /**
@@ -205,9 +210,14 @@ public final class FrameInteractions {
         return result(player, FrameFitting.insertCell(player, record, player.getMainHandItem()));
     }
 
-    /** Mano vuota, in piedi: il giocatore entra nel telaio ({@link FrameEntry#enter}); il clic si consuma comunque. */
+    /**
+     * Mano vuota, in piedi: il giocatore entra nel telaio ({@link FrameEntry#enter}). Che entri o che sia rifiutato, il
+     * clic si consuma e non muove il braccio, come sul client ({@link #clientResult}): con {@code SUCCESS} il server
+     * lo muoverebbe per chi guarda.
+     */
     private static InteractionResult enter(ServerPlayer player, ExoframeEntity frame, PlacedFrame record) {
-        return FrameEntry.enter(player, frame) ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+        FrameEntry.enter(player, frame);
+        return InteractionResult.CONSUME;
     }
 
     /**

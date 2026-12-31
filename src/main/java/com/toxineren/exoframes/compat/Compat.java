@@ -2,6 +2,7 @@ package com.toxineren.exoframes.compat;
 
 import com.toxineren.exoframes.compat.impl.ArmorMaterialsImpl;
 import com.toxineren.exoframes.compat.impl.DamageClassifierImpl;
+import com.toxineren.exoframes.compat.impl.EntityMotionImpl;
 import com.toxineren.exoframes.compat.impl.FrameAttributesImpl;
 import com.toxineren.exoframes.compat.impl.FrameStateAccessImpl;
 import com.toxineren.exoframes.compat.impl.GameTestsImpl;
@@ -59,6 +60,10 @@ public final class Compat {
         return PresetsHolder.INSTANCE;
     }
 
+    public static EntityMotion entityMotion() {
+        return EntityMotionHolder.INSTANCE;
+    }
+
     private static final class PlatformHolder {
         static final Platform INSTANCE = new PlatformImpl();
     }
@@ -97,5 +102,9 @@ public final class Compat {
 
     private static final class PresetsHolder {
         static final PresetAccess INSTANCE = new PresetAccessImpl();
+    }
+
+    private static final class EntityMotionHolder {
+        static final EntityMotion INSTANCE = new EntityMotionImpl();
     }
 }

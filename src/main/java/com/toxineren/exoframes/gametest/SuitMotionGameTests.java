@@ -7,16 +7,25 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.GameTests.Kind;
 import com.toxineren.exoframes.compat.GameTests.Sent;
+import com.toxineren.exoframes.compat.GameTests.Slide;
 import com.toxineren.exoframes.content.ModEntities;
+import com.toxineren.exoframes.content.ModItems;
+import com.toxineren.exoframes.core.armor.Appearance;
+import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameEntry;
+import com.toxineren.exoframes.frame.FrameInteractions;
+import com.toxineren.exoframes.frame.SlotGuard;
+import com.toxineren.exoframes.frame.SuitMotion;
+import com.toxineren.exoframes.frame.SuitMotionPacket;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -25,8 +34,11 @@ import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -36,9 +48,10 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Il primo istante dentro e fuori dal telaio (design M4 §23.3, §23.7). Telaio e tuta si danno il cambio nello stesso
  * tick, e prima arriva cio' che compare, poi sparisce cio' che c'era: l'ordine si legge nei pacchetti che partono per
- * chi entra, esce o muore e per chi lo guarda ({@link GameTests#packetsTo}). Che cosa se ne vede sullo schermo lo
- * guardano i filmati di {@code tools/client/m4e_shots.sh}. Le regole comuni a tutte le classi di test e gli aiuti
- * stanno in {@link GameTestKit}.
+ * chi entra, esce o muore e per chi lo guarda ({@link GameTests#packetsTo}). Il gestore dell'annuncio nel gioco gira
+ * sul client; e' codice comune, e qui lo si chiama sul server con un giocatore finto. Che cosa si vede sullo schermo
+ * lo guardano i filmati di {@code tools/client/m4e_shots.sh}; che cosa vede un altro giocatore, nessuno dei due. Le
+ * regole comuni a tutte le classi di test e gli aiuti stanno in {@link GameTestKit}.
  */
 public final class SuitMotionGameTests {
     /** Dove sta il telaio, relativo alla struttura: in mezzo al pavimento di {@link #onStage}. */
@@ -47,6 +60,11 @@ public final class SuitMotionGameTests {
     private static final Vec3 OUTSIDE = new Vec3(3.5, 1.0, 1.5);
     /** Dove sta chi guarda. */
     private static final Vec3 LOOKOUT = new Vec3(6.5, 1.0, 6.5);
+    /** La barca da cui scende chi riceve un annuncio, a cinque blocchi dal posto dell'annuncio, {@link #LOOKOUT}. */
+    private static final Vec3 MOORING = new Vec3(2.5, 1.0, 3.5);
+    /** Lo yaw dell'annuncio, e quello di chi lo riceve: girato di 180 gradi. */
+    private static final float STRAIGHT = 90f;
+    private static final float ASKEW = -90f;
 
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public SuitMotionGameTests() {
@@ -59,31 +77,51 @@ public final class SuitMotionGameTests {
         add(tests, "exitSendsTheFrameBeforeTheSlots", SuitMotionGameTests::exitSendsTheFrameBeforeTheSlots);
         add(tests, "deathSendsTheFrameBeforeTheSlots", SuitMotionGameTests::deathSendsTheFrameBeforeTheSlots);
         add(tests, "newbornFrameStandsStraight", SuitMotionGameTests::newbornFrameStandsStraight);
+        add(tests, "enterAnnouncesOnceWithinRange", SuitMotionGameTests::enterAnnouncesOnceWithinRange);
+        add(tests, "refusedEnterAnnouncesNothing", SuitMotionGameTests::refusedEnterAnnouncesNothing);
+        add(tests, "debugWearAnnouncesNothing", SuitMotionGameTests::debugWearAnnouncesNothing);
+        add(tests, "slotRepairAnnouncesNothing", SuitMotionGameTests::slotRepairAnnouncesNothing);
+        add(tests, "announcedPlayerStandsStraightInTheFrame",
+                SuitMotionGameTests::announcedPlayerStandsStraightInTheFrame);
+        add(tests, "announcedLocalPlayerMovesOnlyFromAVehicle",
+                SuitMotionGameTests::announcedLocalPlayerMovesOnlyFromAVehicle);
+        add(tests, "enterClickDoesNotSwing", SuitMotionGameTests::enterClickDoesNotSwing);
         return tests;
     }
 
     /**
-     * Entrando, nello stesso tick e una volta sola, a chi entra e a chi guarda: prima i quattro slot di chi entra, con
-     * i segnaposto che indossa, poi il telaio sparisce. A chi entra gli slot arrivano quando il server lo ha gia' messo
-     * al posto del telaio, cosi' la tuta non compare dove ha cliccato.
+     * Entrando, nello stesso tick e una volta sola, a chi entra e a chi guarda: l'annuncio, con il posto e lo yaw del
+     * telaio, poi i quattro slot di chi entra, con i segnaposto che indossa, e solo dopo il telaio sparisce. A chi
+     * entra tutto arriva quando il server lo ha gia' messo al posto del telaio, cosi' la tuta non compare dove ha
+     * cliccato. Sul server anche la testa prende subito lo yaw del telaio, che il teletrasporto non le da': al tick
+     * dopo il gioco manderebbe a chi guarda quello di prima.
      */
     private static void enterSendsTheSuitBeforeTheFrameGoes(GameTestHelper helper) {
         onStage(helper, stage -> {
             ServerPlayer wearer = stage.wearer();
+            ExoframeEntity frame = stage.frame();
             stage.forgetPackets();
 
-            helper.assertTrue(FrameEntry.enter(wearer, stage.frame()), "enter refused");
+            helper.assertTrue(FrameEntry.enter(wearer, frame), "enter refused");
 
             assertPlaceholdersWorn(helper, wearer);
+            helper.assertTrue(wearer.getYHeadRot() == frame.getYRot(), "the server turned the head to "
+                    + wearer.getYHeadRot() + ", expected the yaw of the frame, " + frame.getYRot());
+            SuitMotionPacket announcement = announcement(wearer, frame.position(), frame.getYRot());
             Map<EquipmentSlot, ItemStack> suit = new EnumMap<>(EquipmentSlot.class);
             ARMOR_SLOTS.forEach(slot -> suit.put(slot, wearer.getItemBySlot(slot)));
             for (ServerPlayer player : stage.players()) {
+                int announced = stage.onlyOne(player, Kind.MOD, wearer);
+                Object message = Compat.gameTests().packetsTo(player).get(announced).detail();
+                helper.assertTrue(announcement.equals(message), stage.name(player) + " was sent " + message
+                        + ", expected " + announcement);
                 int slots = stage.onlyOne(player, Kind.EQUIPMENT, wearer);
                 stage.assertSlots(player, slots, suit);
-                stage.assertBefore(player, slots, stage.onlyOne(player, Kind.REMOVE_ENTITY, stage.frame()));
+                stage.assertBefore(player, announced, slots);
+                stage.assertBefore(player, slots, stage.onlyOne(player, Kind.REMOVE_ENTITY, frame));
             }
             stage.assertBefore(wearer, stage.onlyOne(wearer, Kind.POSITION, wearer),
-                    stage.onlyOne(wearer, Kind.EQUIPMENT, wearer));
+                    stage.onlyOne(wearer, Kind.MOD, wearer));
         });
     }
 
@@ -149,6 +187,257 @@ public final class SuitMotionGameTests {
     }
 
     /**
+     * L'annuncio arriva, una volta, a chi entra e a chi sta entro {@link SuitMotion#RANGE} dal telaio, la distanza a
+     * cui un client lo vede, contata come fa il gioco: solo in orizzontale. Chi guarda lo ha a 159 blocchi e 50 piu'
+     * su, che in linea d'aria sono 167, e non lo ha, all'ingresso dopo, a 161 in diagonale, che lungo ognuno dei due
+     * assi sono 114.
+     */
+    private static void enterAnnouncesOnceWithinRange(GameTestHelper helper) {
+        for (FrameBuild build : FrameBuild.values()) {
+            int chunks = ModEntities.type(build).get().clientTrackingRange();
+            helper.assertTrue(chunks * 16 == SuitMotion.RANGE, "a client sees a " + build + " frame within " + chunks
+                    + " chunks, the announcement reaches " + SuitMotion.RANGE + " blocks");
+        }
+        onStage(helper, stage -> {
+            ServerPlayer watcher = stage.watcher();
+            ServerPlayer wearer = stage.wearer();
+            Vec3 lookout = watcher.position();
+            Vec3 spot = stage.frame().position();
+            double diagonal = 161.0 / Math.sqrt(2.0);
+            try {
+                watcher.moveTo(spot.x - 159.0, spot.y + 50.0, spot.z, 0f, 0f);
+                stage.forgetPackets();
+                helper.assertTrue(FrameEntry.enter(wearer, stage.frame()), "enter refused");
+                stage.players().forEach(player -> stage.onlyOne(player, Kind.MOD, wearer));
+
+                helper.assertTrue(FrameEntry.exit(wearer), "exit refused");
+                watcher.moveTo(spot.x + diagonal, spot.y, spot.z + diagonal, 0f, 0f);
+                stage.forgetPackets();
+                helper.assertTrue(FrameEntry.enter(wearer, stage.left()), "second enter refused");
+                stage.onlyOne(wearer, Kind.MOD, wearer);
+                stage.assertNone(watcher, Kind.MOD, wearer);
+            } finally {
+                watcher.moveTo(lookout.x, lookout.y, lookout.z, 0f, 0f); // prima che il server carichi i chunk laggiu'
+            }
+        });
+    }
+
+    /**
+     * Un ingresso rifiutato non manda nulla, ne' l'annuncio ne' gli slot. Il rifiuto e' l'ultimo che {@code enter}
+     * controlla, quindi un invio messo prima di uno qualunque dei controlli si vedrebbe: chi guarda prova a entrare nel
+     * telaio sbloccato in cui chi era dentro e' morto con un elmo, che contiene quindi l'armatura di un altro.
+     */
+    private static void refusedEnterAnnouncesNothing(GameTestHelper helper) {
+        onStage(helper, stage -> {
+            ServerPlayer watcher = stage.watcher();
+            stage.enterAnnounced();
+            stage.wearer().kill();
+            ExoframeEntity left = stage.left();
+            Compat.frameState().updatePlaced(helper.getLevel().getServer(), left.frameId(),
+                    state -> state.setUnlocked(true));
+            stage.forgetPackets();
+
+            helper.assertTrue(!FrameEntry.enter(watcher, left), "entered a frame holding the armor of another");
+
+            helper.assertTrue(messages(watcher, FrameEntry.HOLDS_ARMOR) == 1,
+                    "premise: not refused for the armor in the frame");
+            stage.assertNothingAbout(watcher);
+        });
+    }
+
+    /** {@code /exoframe debug wear} veste chi guarda senza un telaio al suo posto: nessun annuncio. */
+    private static void debugWearAnnouncesNothing(GameTestHelper helper) {
+        onStage(helper, stage -> {
+            ServerPlayer watcher = stage.watcher();
+            stage.enterAnnounced();
+
+            helper.assertTrue(exoframeCommand(helper, watcher, 2, "debug wear scrap") == 1, "debug wear failed");
+
+            assertPlaceholdersWorn(helper, watcher);
+            stage.assertNothingAbout(watcher);
+        });
+    }
+
+    /** La guardia degli slot rimette il torso a chi se l'e' tolto: la tuta ricompare, ma nessuno e' entrato. */
+    private static void slotRepairAnnouncesNothing(GameTestHelper helper) {
+        onStage(helper, stage -> {
+            ServerPlayer wearer = stage.wearer();
+            stage.enterAnnounced();
+            wearer.getInventory().armor.set(EquipmentSlot.CHEST.getIndex(), ItemStack.EMPTY);
+
+            SlotGuard.tick(wearer);
+
+            assertPlaceholdersWorn(helper, wearer);
+            stage.assertNothingAbout(wearer);
+        });
+    }
+
+    /**
+     * Il gestore dell'annuncio sul client di chi guarda, dove chi e' entrato non e' il giocatore locale: girato di 180
+     * gradi, seduto in una barca a cinque blocchi, con il corpo e la testa che scivolano verso un altro posto e le
+     * gambe che corrono. Dopo l'annuncio e' sceso, sta al suo posto, dritto e a gambe ferme, adesso e al tick prima;
+     * lo scivolamento che gli resta finisce li', in un passo; e il tempo dall'ingresso si conta dal suo tick dopo.
+     * Prima, tre annunci da scartare non fanno nulla: uno yaw che non e' un numero, un'entita' che il client non
+     * conosce, una che non e' un giocatore.
+     */
+    private static void announcedPlayerStandsStraightInTheFrame(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 spot = helper.absoluteVec(LOOKOUT);
+        Vec3 elsewhere = spot.add(0.0, 0.0, -20.0);
+        ServerPlayer player = arrive(helper, MOORING);
+        Boat boat = boatWith(helper, player);
+        try {
+            turnRunning(player, ASKEW);
+            Compat.entityMotion().slideTo(player, elsewhere, ASKEW, 0f, 3);
+            player.lerpHeadTo(ASKEW, 3);
+
+            for (SuitMotionPacket wrong : List.of(announcement(player, spot, Float.NaN),
+                    new SuitMotionPacket(Integer.MAX_VALUE, spot.x, spot.y, spot.z, STRAIGHT),
+                    announcement(boat, spot, STRAIGHT))) {
+                helper.assertTrue(!SuitMotion.accept(wrong, level, null), "accepted " + wrong);
+            }
+            Slide before = Compat.gameTests().slideOf(player);
+            helper.assertTrue(player.getVehicle() == boat && player.yBodyRotO == ASKEW && player.yBodyRot == ASKEW
+                    && player.yHeadRotO == ASKEW && player.yHeadRot == ASKEW && player.walkAnimation.speed(0f) == 1f
+                    && player.walkAnimation.speed(1f) == 1f && before.equals(new Slide(3, elsewhere, 3, ASKEW))
+                    && SuitMotion.sinceEntry(player, 0f) == Float.POSITIVE_INFINITY, "premise: before the announcement "
+                    + "the player rides " + player.getVehicle() + ", body " + player.yBodyRot + ", head "
+                    + player.yHeadRot + ", legs " + player.walkAnimation.speed(1f) + ", " + before + ", entered "
+                    + SuitMotion.sinceEntry(player, 0f) + " ticks ago");
+
+            helper.assertTrue(SuitMotion.accept(announcement(player, spot, STRAIGHT), level, null), "not accepted");
+
+            assertStandsStraight(helper, player, spot, "after the announcement");
+            Slide slide = Compat.gameTests().slideOf(player);
+            Slide expected = new Slide(1, spot, 1, STRAIGHT);
+            helper.assertTrue(slide.equals(expected), "still sliding: " + slide + ", expected " + expected);
+            float now = SuitMotion.sinceEntry(player, 0.5f);
+            player.tickCount += 3;
+            float later = SuitMotion.sinceEntry(player, 0.5f);
+            helper.assertTrue(now == 0f && later == 2.5f, "the time since the entry is " + now
+                    + ", and three ticks later " + later + ", expected 0.0 and 2.5");
+        } finally {
+            boat.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Il gestore dell'annuncio sul client di chi e' entrato: al posto del telaio il giocatore locale ce lo mette il
+     * gioco, e il gestore lo sposta solo se stava cavalcando, perche' il veicolo se lo riprenderebbe fino al tick dopo.
+     * Dalla barca finisce al suo posto, e chi stava con lui resta seduto; da terra resta dov'e'. Dritto e a gambe
+     * ferme, tutte e due le volte.
+     */
+    private static void announcedLocalPlayerMovesOnlyFromAVehicle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 spot = helper.absoluteVec(LOOKOUT);
+        ServerPlayer local = arrive(helper, MOORING);
+        ServerPlayer other = arrive(helper, MOORING);
+        Boat boat = boatWith(helper, local, other);
+        try {
+            turnRunning(local, ASKEW);
+            helper.assertTrue(SuitMotion.accept(announcement(local, spot, STRAIGHT), level, local), "not accepted");
+            assertStandsStraight(helper, local, spot, "from the boat");
+            helper.assertTrue(other.getVehicle() == boat, "the other passenger left the boat too");
+
+            Vec3 ground = helper.absoluteVec(OUTSIDE);
+            local.moveTo(ground.x, ground.y, ground.z, ASKEW, 0f);
+            turnRunning(local, ASKEW);
+            helper.assertTrue(SuitMotion.accept(announcement(local, spot, STRAIGHT), level, local), "not accepted");
+            assertStandsStraight(helper, local, ground, "from the ground");
+        } finally {
+            boat.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Il clic d'ingresso non muove il braccio (design M4 §23.3): {@code CONSUME} sul client e sul server, sia quando si
+     * entra sia quando il telaio rifiuta, qui perche' non ha la cella. Gli altri clic che fanno qualcosa lo muovono
+     * ancora, {@code SUCCESS} sui due lati: un pezzo, una cella, il kit nella seconda mano e, sempre a mano vuota ma
+     * accovacciati, smontare.
+     */
+    private static void enterClickDoesNotSwing(GameTestHelper helper) {
+        ServerPlayer player = arrive(helper, OUTSIDE);
+        ExoframeEntity frame = placeFrame(helper, ownedBy(player), SPOT, 180f);
+        try {
+            assertClick(helper, player, frame, InteractionHand.MAIN_HAND, InteractionResult.CONSUME, "a refused entry");
+            helper.assertTrue(messages(player, FrameEntry.NO_CELL) == 1, "premise: the frame without a cell let in");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, scrapPieceStack(PieceSlot.TORSO, 90, Appearance.DEFAULT));
+            assertClick(helper, player, frame, InteractionHand.MAIN_HAND, InteractionResult.SUCCESS, "a piece");
+            player.setItemInHand(InteractionHand.MAIN_HAND, cell(5_000));
+            assertClick(helper, player, frame, InteractionHand.MAIN_HAND, InteractionResult.SUCCESS, "a cell");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.REPAIR_KIT.get()));
+            assertClick(helper, player, frame, InteractionHand.OFF_HAND, InteractionResult.SUCCESS,
+                    "the kit in the off hand");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            assertClick(helper, player, frame, InteractionHand.MAIN_HAND, InteractionResult.SUCCESS, "unmounting");
+            player.setShiftKeyDown(false);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            assertClick(helper, player, frame, InteractionHand.MAIN_HAND, InteractionResult.CONSUME, "an entry");
+            helper.assertTrue(Optional.of(frame.frameId()).equals(Compat.frameState().wornFrameId(player)),
+                    "premise: the frame with a cell did not let in");
+        } finally {
+            leaveTestFrame(player);
+            removeFramesAndDrops(helper);
+            player.getInventory().clearContent();
+        }
+        helper.succeed();
+    }
+
+    /** L'annuncio dell'ingresso di quell'entita' in quel posto, con quello yaw. */
+    private static SuitMotionPacket announcement(Entity entered, Vec3 feet, float yaw) {
+        return new SuitMotionPacket(entered.getId(), feet.x, feet.y, feet.z, yaw);
+    }
+
+    /** Una barca in {@link #MOORING} con quei giocatori seduti; chi chiama la toglie. */
+    private static Boat boatWith(GameTestHelper helper, ServerPlayer... passengers) {
+        Vec3 mooring = helper.absoluteVec(MOORING);
+        Boat boat = new Boat(helper.getLevel(), mooring.x, mooring.y, mooring.z);
+        helper.getLevel().addFreshEntity(boat);
+        for (ServerPlayer passenger : passengers) {
+            helper.assertTrue(passenger.startRiding(boat, true), "could not board");
+        }
+        return boat;
+    }
+
+    /** Il giocatore ha corpo e testa a quello yaw e corre a piena velocita', adesso e al tick prima. */
+    private static void turnRunning(ServerPlayer player, float yaw) {
+        player.setYBodyRot(yaw);
+        player.yBodyRotO = yaw;
+        player.setYHeadRot(yaw);
+        player.yHeadRotO = yaw;
+        player.walkAnimation.setSpeed(1f);
+        player.walkAnimation.update(1f, 1f);
+    }
+
+    /** A terra in quel punto, corpo e testa a {@link #STRAIGHT} e gambe ferme: adesso e al tick prima. */
+    private static void assertStandsStraight(GameTestHelper helper, ServerPlayer player, Vec3 spot, String when) {
+        helper.assertTrue(!player.isPassenger(), when + " still riding " + player.getVehicle());
+        helper.assertTrue(player.position().distanceTo(spot) < 1e-6, when + " at " + player.position() + ", expected "
+                + spot);
+        helper.assertTrue(player.yBodyRotO == STRAIGHT && player.yBodyRot == STRAIGHT, when + " the body turns from "
+                + player.yBodyRotO + " to " + player.yBodyRot + ", expected " + STRAIGHT);
+        helper.assertTrue(player.yHeadRotO == STRAIGHT && player.yHeadRot == STRAIGHT, when + " the head turns from "
+                + player.yHeadRotO + " to " + player.yHeadRot + ", expected " + STRAIGHT);
+        helper.assertTrue(player.walkAnimation.speed(0f) == 0f && player.walkAnimation.speed(1f) == 0f, when
+                + " the legs run from " + player.walkAnimation.speed(0f) + " to " + player.walkAnimation.speed(1f));
+    }
+
+    /** Il clic nel busto del telaio con quella mano, e cio' che tiene, da' quel risultato sul client e sul server. */
+    private static void assertClick(GameTestHelper helper, ServerPlayer player, ExoframeEntity frame,
+            InteractionHand hand, InteractionResult expected, String what) {
+        InteractionResult onClient = FrameInteractions.clientResult(player, hand);
+        InteractionResult onServer = frame.interactAt(player, new Vec3(0.0, 1.6, 0.0), hand);
+        helper.assertTrue(onClient == expected && onServer == expected, what + " gives " + onClient
+                + " on the client and " + onServer + " on the server, expected " + expected);
+    }
+
+    /**
      * La scena dei test sui pacchetti: un pavimento, chi guarda, chi entra e, davanti a lui, un telaio carico e suo. Il
      * corpo del test gira due tick dopo la nascita dei due giocatori, quando il server ha mandato loro i chunk attorno
      * ({@link GameTests#acknowledgeChunks}); {@code ServerChunkCache.move} aggancia allora ognuno a chi era gia' li', e
@@ -173,7 +462,7 @@ public final class SuitMotionGameTests {
                 stage.onlyOne(watcher, Kind.ADD_ENTITY, frame);
                 body.accept(stage);
             } finally {
-                leaveTestFrame(wearer);
+                stage.players().forEach(GameTestKit::leaveTestFrame);
                 Compat.frameState().takeStowedOfPlaced(level.getServer(), frame.frameId());
                 removeFramesAndDrops(h);
                 wearer.getInventory().clearContent();
@@ -213,17 +502,65 @@ public final class SuitMotionGameTests {
         }
 
         /**
-         * Il posto, fra i pacchetti mandati al giocatore dall'ultimo {@link #forgetPackets}, dell'unico di quel tipo
-         * che parla di quell'entita'. Il test fallisce se manca, se ce n'e' piu' d'uno o se non e' di questo tick.
+         * Il controllo positivo di un test che poi non vuole annunci: chi entra entra, con l'elmo, e l'annuncio e gli
+         * slot arrivano a tutti e due. Da qui i giocatori ricominciano.
          */
-        int onlyOne(ServerPlayer to, Kind kind, Entity about) {
+        void enterAnnounced() {
+            forgetPackets();
+            enterWithAHelmet();
+            for (ServerPlayer player : players()) {
+                onlyOne(player, Kind.MOD, wearer);
+                onlyOne(player, Kind.EQUIPMENT, wearer);
+            }
+            forgetPackets();
+        }
+
+        /** Il telaio che chi entra ha lasciato uscendo o morendo: un'entita' nuova con la stessa identita'. */
+        ExoframeEntity left() {
+            Entity left = helper.getLevel().getEntity(frame.frameId());
+            helper.assertTrue(left instanceof ExoframeEntity && left != frame, "no new frame was left: " + left);
+            return (ExoframeEntity) left;
+        }
+
+        /**
+         * I posti, fra i pacchetti mandati al giocatore dall'ultimo {@link #forgetPackets}, di quelli di quel tipo che
+         * parlano di quell'entita'; fra i messaggi della mod solo l'annuncio dell'ingresso parla di qualcuno, e gli
+         * annunci degli altri test, che girano insieme e vicini, parlano di altri.
+         */
+        private List<Integer> places(ServerPlayer to, Kind kind, Entity about) {
             List<Sent> sent = Compat.gameTests().packetsTo(to);
             List<Integer> found = new ArrayList<>();
             for (int i = 0; i < sent.size(); i++) {
-                if (sent.get(i).kind() == kind && sent.get(i).entityId() == about.getId()) {
+                int entity = sent.get(i).detail() instanceof SuitMotionPacket announcement ? announcement.entityId()
+                        : sent.get(i).entityId();
+                if (sent.get(i).kind() == kind && entity == about.getId()) {
                     found.add(i);
                 }
             }
+            return found;
+        }
+
+        /** Dall'ultimo {@link #forgetPackets} al giocatore non e' partito nulla di quel tipo su quell'entita'. */
+        void assertNone(ServerPlayer to, Kind kind, Entity about) {
+            helper.assertTrue(places(to, kind, about).isEmpty(), name(to) + " was sent " + kind + " of " + about
+                    + ", expected none, in " + Compat.gameTests().packetsTo(to));
+        }
+
+        /** Dall'ultimo {@link #forgetPackets} a nessuno dei due e' partito l'annuncio o gli slot di quel giocatore. */
+        void assertNothingAbout(ServerPlayer about) {
+            for (ServerPlayer player : players()) {
+                assertNone(player, Kind.MOD, about);
+                assertNone(player, Kind.EQUIPMENT, about);
+            }
+        }
+
+        /**
+         * Il posto dell'unico pacchetto di quel tipo che parla di quell'entita', fra {@link #places}. Il test fallisce
+         * se manca, se ce n'e' piu' d'uno o se non e' di questo tick.
+         */
+        int onlyOne(ServerPlayer to, Kind kind, Entity about) {
+            List<Sent> sent = Compat.gameTests().packetsTo(to);
+            List<Integer> found = places(to, kind, about);
             helper.assertTrue(found.size() == 1, name(to) + " was sent " + found.size() + " " + kind + " of "
                     + about + ", expected 1, in " + sent);
             long time = sent.get(found.get(0)).gameTime();
@@ -251,8 +588,7 @@ public final class SuitMotionGameTests {
          * slot di chi lo ha lasciato, con {@code helmet} in testa e gli altri tre vuoti.
          */
         void assertFrameThenSlots(ItemStack helmet) {
-            Entity left = helper.getLevel().getEntity(frame.frameId());
-            helper.assertTrue(left instanceof ExoframeEntity && left != frame, "no new frame was left: " + left);
+            Entity left = left();
             Map<EquipmentSlot, ItemStack> bare = new EnumMap<>(EquipmentSlot.class);
             ARMOR_SLOTS.forEach(slot -> bare.put(slot, slot == EquipmentSlot.HEAD ? helmet : ItemStack.EMPTY));
             for (ServerPlayer player : players()) {

@@ -1,20 +1,71 @@
 package com.toxineren.exoframes.frame;
 
+import com.google.common.collect.MapMaker;
 import com.mojang.datafixers.util.Pair;
+import com.toxineren.exoframes.RedstoneExoframes;
+import com.toxineren.exoframes.compat.Compat;
+import com.toxineren.exoframes.core.frame.EntryClock;
 import java.util.List;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Il primo istante dentro e fuori dal telaio (design M4 §23.3): cio' che il server manda da se', nello stesso tick,
  * perche' telaio e tuta si diano il cambio senza un attimo vuoto ne' uno doppio, per chi entra, esce o muore e per chi
- * guarda. L'ordine lo tiene {@link FrameEntry}: prima parte cio' che compare, poi sparisce cio' che c'era. Il solo
- * pacchetto del gioco che la mod manda da se' e' quello degli slot: mai uno che sposta qualcuno.
+ * guarda. L'ordine lo tiene {@link FrameEntry}: prima parte cio' che compare, poi sparisce cio' che c'era. All'ingresso
+ * un annuncio ({@link SuitMotionPacket}) dice ai client chi e' entrato e dove, e li' il gestore ({@link #accept}) lo
+ * mette al posto del telaio, dritto e fermo: da solo il gioco lo farebbe scivolare fin li', girato com'era prima.
+ * <p>
+ * Il solo pacchetto del gioco che la mod manda da se' e' quello degli slot, mai uno che sposta qualcuno: il gioco manda
+ * le posizioni come differenze dall'ultima, e con una nostra in mezzo il client e il server le conterebbero da due
+ * posti diversi. Codice comune, senza classi del client: il mondo e il giocatore locale il gestore li riceve.
  */
 public final class SuitMotion {
+    /**
+     * Fin dove arriva l'annuncio, in blocchi dal telaio, solo in orizzontale: la distanza a cui un client vede un
+     * telaio ({@code content/ModEntities}, 10 chunk), contata come la conta il gioco.
+     */
+    public static final double RANGE = 160.0;
+
+    /**
+     * Da quando ciascun giocatore e' entrato, sul client che ha avuto l'annuncio. Chiavi deboli e confrontate per
+     * identita' ({@code MapMaker.weakKeys}), come in {@link SuitSize}: chi rinasce ha lo stesso id ma e' un oggetto
+     * nuovo, e non e' entrato in nessun telaio.
+     */
+    private static final EntryClock<Player> ENTRIES = new EntryClock<>(new MapMaker().weakKeys().makeMap());
+
     private SuitMotion() {
+    }
+
+    /**
+     * Registra il canale dell'annuncio nell'init comune, sui due lati; il gestore gira solo sul client, e senza un
+     * giocatore locale non fa nulla. Una volta, da {@link RedstoneExoframes#init()}.
+     */
+    public static void register() {
+        Compat.net().registerS2C(SuitMotionPacket.ID, SuitMotionPacket.class, SuitMotionPacket.CODEC, (msg, ctx) -> {
+            Player local = ctx.player().get();
+            if (local != null) {
+                accept(msg, local.level(), local);
+            }
+        });
+    }
+
+    /**
+     * Annuncia che il giocatore e' appena entrato nel telaio che stava in {@code feet} con quello yaw, a ogni giocatore
+     * del suo livello entro {@link #RANGE}, lui compreso. Chi chiama lo ha gia' messo li'.
+     */
+    static void announce(ServerPlayer player, Vec3 feet, float yaw) {
+        SuitMotionPacket message = new SuitMotionPacket(player.getId(), feet.x, feet.y, feet.z, yaw);
+        for (ServerPlayer near : player.serverLevel().players()) {
+            if (near.position().subtract(feet).horizontalDistanceSqr() <= RANGE * RANGE) {
+                Compat.net().sendToPlayer(near, SuitMotionPacket.ID, message);
+            }
+        }
     }
 
     /**
@@ -29,5 +80,54 @@ public final class SuitMotion {
                 .map(slot -> Pair.of(slot, player.getItemBySlot(slot).copy())).toList();
         player.serverLevel().getChunkSource().broadcastAndSend(player,
                 new ClientboundSetEquipmentPacket(player.getId(), slots));
+    }
+
+    /**
+     * Il gestore dell'annuncio, sul client: chi e' entrato sta subito al posto del telaio, dritto e fermo. Scende da
+     * cio' che cavalca (il gioco lo dice al client solo al tick dopo); corpo e testa vanno allo yaw dell'annuncio e le
+     * gambe si fermano, adesso e nel tick prima, perche' il disegno sta fra i due; una testa che stava girando altrove
+     * finisce li' in un passo; e il conto dall'ingresso comincia ({@link #sinceEntry}).
+     * <p>
+     * Chi non e' il giocatore locale va anche al posto dell'annuncio, e uno scivolamento di un passo che finisce li'
+     * sostituisce quello in corso. Il giocatore locale al suo posto ce lo ha gia' messo il gioco, con il suo
+     * pacchetto; ce lo si rimette solo se cavalcava, perche' un tick caduto fra quel pacchetto e questo lo riporta sul
+     * veicolo.
+     * <p>
+     * Non si fida e non lancia: un valore non finito, un'entita' che il client non conosce o che non e' un giocatore
+     * non fanno nulla.
+     *
+     * @param local il giocatore locale, o null
+     * @return true se l'annuncio valeva
+     */
+    public static boolean accept(SuitMotionPacket message, Level level, Player local) {
+        if (!message.finite() || !(level.getEntity(message.entityId()) instanceof Player player)) {
+            return false;
+        }
+        float yaw = message.yaw();
+        boolean riding = player.isPassenger();
+        player.stopRiding();
+        if (player != local || riding) {
+            player.moveTo(message.x(), message.y(), message.z(), yaw, player.getXRot());
+        }
+        if (player != local) {
+            Compat.entityMotion().slideTo(player, player.position(), yaw, player.getXRot(), 1);
+        }
+        player.setYBodyRot(yaw);
+        player.yBodyRotO = yaw;
+        player.setYHeadRot(yaw);
+        player.yHeadRotO = yaw;
+        player.lerpHeadTo(yaw, 1);
+        player.walkAnimation.setSpeed(0f);
+        player.walkAnimation.update(0f, 1f); // porta a zero anche la velocita' del tick prima
+        ENTRIES.start(player, player.tickCount);
+        return true;
+    }
+
+    /**
+     * Da quanti tick il giocatore e' entrato nel telaio, con la frazione del tick in corso
+     * ({@link EntryClock#since}): infinito se questo client non ne ha avuto l'annuncio.
+     */
+    public static float sinceEntry(Player player, float partialTick) {
+        return ENTRIES.since(player, player.tickCount, partialTick);
     }
 }

@@ -20,6 +20,7 @@ import com.toxineren.exoframes.frame.FrameRealign;
 import com.toxineren.exoframes.frame.SafeSpots;
 import com.toxineren.exoframes.frame.SlotGuard;
 import com.toxineren.exoframes.frame.SuitDamage;
+import com.toxineren.exoframes.frame.SuitMotion;
 import com.toxineren.exoframes.frame.SuitRestrictions;
 import com.toxineren.exoframes.frame.SuitSize;
 import com.toxineren.exoframes.frame.SuitTick;
@@ -85,6 +86,7 @@ public final class RedstoneExoframes {
         Compat.frameState().registerCommon();
         FrameEntry.registerNet(); // pacchetto C2S dell'uscita dal telaio, su entrambi i lati
         ClientRules.register(); // pacchetto S2C con i valori del server che il client conta, mandato a chi entra
+        SuitMotion.register(); // pacchetto S2C dell'ingresso in un telaio, mandato a chi e' vicino
         StationNet.register(); // pacchetto S2C della vista del telaio alla stazione, mandato dal menu quando cambia
         RepairMaterial.register(); // il materiale che ripara il Rottame, risolto dalla config a ogni avvio del server
         CellSwap.registerNet(); // pacchetto C2S del cambio cella, su entrambi i lati

@@ -108,13 +108,15 @@ public final class FrameEntry {
      * entrare non consegna nulla e nulla cade a terra; l'armatura indossata che non e' un segnaposto si stiva nel
      * record con il suo slot (accanto a quella gia' stivata: due voci per lo stesso slot vanno bene) e solo dopo lascia
      * gli slot; {@link #dress} con la corporatura e il riassunto dello stato; il giocatore scende da cio' che cavalca e
-     * va nel punto del telaio con il suo yaw (il pitch resta il suo); i quattro slot partono subito, per lui e per chi
-     * lo vede ({@link SuitMotion#sendArmor}), e solo dopo l'entita' si elimina: fra il telaio e la tuta non resta un
-     * attimo vuoto (design M4 §23.3); il punto del telaio diventa la prima posizione sicura del giocatore
-     * ({@link SafeSpots}); infine {@link WornState#changed} (evento "entered"), dopo il teletrasporto, cosi' l'ingombro
-     * si calcola nel punto del telaio; il suono dell'ingresso ({@link FrameSounds.Sound#ENTER}, design §12.13); per
-     * ultima, al primo ingresso della sessione, la riga dei tasti in chat ({@link EntryHints#onEntered}). Gli slot
-     * armatura cambiano in silenzio ({@link Placeholders#setArmorSlot}).
+     * va nel punto del telaio con il suo yaw, testa compresa (il pitch resta il suo); partono, in quest'ordine,
+     * l'annuncio a chi e' vicino, lui compreso ({@link SuitMotion#announce}), e i quattro slot, a lui e a chi lo vede
+     * ({@link SuitMotion#sendArmor}), e solo dopo l'entita' si elimina: fra il telaio e la tuta non resta un attimo
+     * vuoto, e la tuta compare al posto del telaio, dritta e ferma, non dove lui ha cliccato (design M4 §23.3); il
+     * punto del telaio diventa la prima posizione sicura del giocatore ({@link SafeSpots}); infine
+     * {@link WornState#changed} (evento "entered"), dopo il teletrasporto, cosi' l'ingombro si calcola nel punto del
+     * telaio; il suono dell'ingresso ({@link FrameSounds.Sound#ENTER}, design §12.13); per ultima, al primo ingresso
+     * della sessione, la riga dei tasti in chat ({@link EntryHints#onEntered}). Gli slot armatura cambiano in silenzio
+     * ({@link Placeholders#setArmorSlot}).
      *
      * @return true se il giocatore e' entrato
      */
@@ -165,6 +167,8 @@ public final class FrameEntry {
         dress(player, build, SuitSummary.of(record.state()));
         player.stopRiding();
         player.teleportTo(level, spot.x, spot.y, spot.z, record.yaw(), player.getXRot());
+        player.setYHeadRot(record.yaw()); // il teletrasporto non gira la testa
+        SuitMotion.announce(player, spot, record.yaw());
         SuitMotion.sendArmor(player); // la tuta compare al posto del telaio, e solo dopo il telaio sparisce
         frame.discard();
         SafeSpots.remember(player, level.dimension(), spot);

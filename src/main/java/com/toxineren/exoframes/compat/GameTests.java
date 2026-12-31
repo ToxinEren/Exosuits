@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Aggancio dei test in gioco (GameTest vanilla) al loader: l'unico punto con le differenze di registrazione tra
@@ -97,6 +98,16 @@ public interface GameTests {
      * due tick prima di contare su cio' che vede. Esiste solo per i test.
      */
     void acknowledgeChunks(ServerPlayer player);
+
+    /**
+     * Lo scivolamento che un giocatore finto di {@link #mockServerPlayer} o di {@link #operatorPlayer} ha ancora da
+     * fare, del corpo e della testa: quello che hanno chiesto l'ultimo {@link EntityMotion#slideTo} e l'ultimo
+     * {@code LivingEntity.lerpHeadTo}. Nel gioco lo percorre il client di chi guarda, tick dopo tick; un giocatore
+     * finto non lo percorre mai, quindi qui si legge com'e' stato chiesto. {@link IllegalArgumentException} per un
+     * altro giocatore: i campi sono protetti, e li legge il giocatore finto, che e' una sottoclasse. Esiste solo per i
+     * test.
+     */
+    Slide slideOf(ServerPlayer player);
 
     /**
      * Scrive {@code root} cosi' com'e', senza validarlo, come tag radice {@link NbtKeys#ROOT} dello stack, nello stesso
@@ -323,6 +334,17 @@ public interface GameTests {
      * @param gameTime il tempo del mondo all'invio: uguale in due pacchetti dello stesso tick
      */
     record Sent(Kind kind, int entityId, Object detail, long gameTime) {
+    }
+
+    /**
+     * Uno scivolamento di {@link #slideOf}.
+     *
+     * @param steps in quanti tick il corpo arriva; 0 se e' fermo
+     * @param target dove arriva
+     * @param headSteps in quanti tick la testa arriva; 0 se e' ferma
+     * @param headYaw lo yaw a cui arriva la testa
+     */
+    record Slide(int steps, Vec3 target, int headSteps, float headYaw) {
     }
 
     /** Il contatore di {@link #countEquipEvents}; {@link #close} smette di ascoltare. */
