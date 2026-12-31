@@ -10,12 +10,12 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (31/12, 17:57 UTC)
+## Dove siamo (31/12, 18:47 UTC)
 
 **In corso: la 4e-1 "Il primo istante"**, sul ramo `m4e-primo-istante` (nato da `m4b2-verniciare` a `db465a4`). Il proprietario ha scritto "riprendi" il 31/12 verso le 17:10 UTC.
 
 - Registro: `.superpowers/sdd/2026-12-25-m4e1-primo-istante/progress.md`, con gli script e i modelli di incarico in `modelli/`. I cloni di lavoro sono in `<scratchpad>/m4e1/cloni/`.
-- **Chiuso il Task 9**, il velo della stazione (`5bfce01`, revisione pulita). In corso il Task 1 (filmare e misurare, clone `strumenti`), che è il cancello dei Task 2-5, e il Task 6 (chi arriva da un portale, clone `portale`), anticipato perché non dipende dal cancello (Ruling P2). Poi 2; 3; 4 con 5; la revisione finale del codice; 7; 8.
+- **Chiuso il Task 9**, il velo della stazione (`5bfce01`). **Il cancello è passato** (Task 1, strumenti per filmare, `cc0e9e2`..`d046082`): sul codice di oggi la tuta entra storta in 24 ingressi su 24 e si vedono l'attimo vuoto e quello doppio; in più il telaio appena nato si disegna girato per un fotogramma (Ruling P3: lo corregge il Task 2). Consegnato anche il Task 6, chi arriva da un portale (`70a2880`). L'1 e il 6 sono in revisione; il Task 2 (slot nello stesso tick) è in corso nel clone `slot`. Poi 3; 4 con 5; la revisione finale del codice; 7; 8.
 - Ultracode è spento (27/12): agenti singoli, niente Workflow senza una richiesta del proprietario.
 
 **La 4b-2 "Verniciare" è finita e sta su `main`** (`9e1bc38`, 25/12, 16:25 UTC; CI verde, corsa 51814202414, con i jar). L'ultima richiesta di lavoro del proprietario è del 25/12, 09:21 UTC: "Lavora fino al 80% sta settimana".
