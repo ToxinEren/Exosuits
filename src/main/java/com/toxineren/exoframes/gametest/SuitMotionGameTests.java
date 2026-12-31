@@ -2,10 +2,14 @@ package com.toxineren.exoframes.gametest;
 
 import static com.toxineren.exoframes.gametest.GameTestKit.*;
 
+import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.GameTests.Kind;
 import com.toxineren.exoframes.compat.GameTests.Sent;
+import com.toxineren.exoframes.content.ModEntities;
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameEntry;
 import java.util.ArrayList;
@@ -18,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -53,6 +58,7 @@ public final class SuitMotionGameTests {
         add(tests, "enterSendsTheSuitBeforeTheFrameGoes", SuitMotionGameTests::enterSendsTheSuitBeforeTheFrameGoes);
         add(tests, "exitSendsTheFrameBeforeTheSlots", SuitMotionGameTests::exitSendsTheFrameBeforeTheSlots);
         add(tests, "deathSendsTheFrameBeforeTheSlots", SuitMotionGameTests::deathSendsTheFrameBeforeTheSlots);
+        add(tests, "newbornFrameStandsStraight", SuitMotionGameTests::newbornFrameStandsStraight);
         return tests;
     }
 
@@ -114,6 +120,32 @@ public final class SuitMotionGameTests {
             helper.assertTrue(stage.wearer().isDeadOrDying(), "the player did not die");
             stage.assertFrameThenSlots(ItemStack.EMPTY);
         });
+    }
+
+    /**
+     * Il telaio nasce dritto (design M4 §23.3): un'entita' nuova, rifatta come la rifa' un client dal pacchetto di
+     * nascita di un telaio piazzato verso nord, prima di ogni tick ha lo yaw del tick prima uguale a quello di adesso.
+     * Finche' non fa un tick il gioco la disegna fra i due, e con il primo rimasto a 0 si vedrebbe girata.
+     */
+    private static void newbornFrameStandsStraight(GameTestHelper helper) {
+        try {
+            ExoframeEntity placed = placeFrame(helper, new FrameState(RedstoneExoframes.config(), FrameBuild.STANDARD),
+                    SPOT, 180f);
+            ExoframeEntity newborn = new ExoframeEntity(ModEntities.EXOFRAME.get(), helper.getLevel());
+
+            newborn.recreateFromPacket(new ClientboundAddEntityPacket(placed.getId(), placed.getUUID(), placed.getX(),
+                    placed.getY(), placed.getZ(), placed.getXRot(), placed.getYRot(), placed.getType(), 0,
+                    placed.getDeltaMovement(), placed.getYHeadRot()));
+
+            helper.assertTrue(newborn.position().equals(placed.position()) && Math.abs(newborn.getYRot()) == 180f,
+                    "premise: the newborn frame does not face north where the placed one stands: "
+                            + newborn.position() + " yaw " + newborn.getYRot());
+            helper.assertTrue(newborn.yRotO == newborn.getYRot(), "before its first tick the newborn frame is drawn "
+                    + "between yaw " + newborn.yRotO + " and " + newborn.getYRot());
+        } finally {
+            removeFramesAndDrops(helper);
+        }
+        helper.succeed();
     }
 
     /**

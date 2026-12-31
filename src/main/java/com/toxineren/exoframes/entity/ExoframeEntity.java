@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -93,6 +94,18 @@ public final class ExoframeEntity extends CompatEntity {
     @Override
     protected void defineData(DataDefiner definer) {
         definer.define(SUMMARY, Compat.frameState().writeSummaryTag(SuitSummary.BARE));
+    }
+
+    /**
+     * Il telaio nasce dritto (design M4 §23.3). Quando l'entita' compare a un client, il metodo del gioco la mette al
+     * suo posto con lo yaw ancora a 0, poi le da' quello vero e lascia a 0 quello del tick prima: finche' non fa un
+     * tick il gioco la disegna fra i due, girata. Qui i due sono gia' uguali. Vale per ogni telaio che compare:
+     * all'uscita, alla morte, piazzato, uno che entra in vista.
+     */
+    @Override
+    public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        yRotO = getYRot();
     }
 
     /**
