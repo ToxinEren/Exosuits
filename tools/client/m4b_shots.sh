@@ -2,9 +2,10 @@
 # La sequenza della parte 4b ("riparare" e "verniciare") nel client vero (design M4 §19.5 e §21.9): un'esecuzione di
 # client_shot.sh con i passi qui sotto, e poi i controlli che lo script fa da se' sugli scatti con arm_measure.sh. Prova
 # la riparazione alla stazione in sopravvivenza, con "Repair" pagato dalla seconda mano e "Max: N" pagato dalla barra, e
-# il kit di riparazione da campo su un telaio piazzato e dentro la tuta; poi, sempre in sopravvivenza, la vernice, con
-# il colore in prova prima del clic e le tinte che il clic paga, e i preset di colori: quello che si salva e si applica,
-# e il file che il server legge quando il mondo nasce e riscrive quando si salva.
+# il kit di riparazione da campo su un telaio piazzato e dentro la tuta, e fra i due, in creativa, la stazione con la
+# cella scelta, che non ha nulla da dipingere; poi, in sopravvivenza, la vernice, con il colore in prova prima del clic
+# e le tinte che il clic paga, e i preset di colori: quello che si salva e si applica, e il file che il server legge
+# quando il mondo nasce e riscrive quando si salva.
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4b_shots.sh <variante> <cartella>
 #
@@ -71,6 +72,14 @@
 #                   lo sguardo, che da nere diventano marroni; scatto kit-telaio-dopo 4 s dopo ancora, senza il
 #                   messaggio. In creativa il kit non si consuma: la barra degli oggetti e' la stessa nei tre scatti (il
 #                   consumo lo prova il passo 10, in sopravvivenza)
+#   9 bis. cella    ancora in creativa, dove una tinta non manca mai: a mano vuota, come al passo 5, un clic destro apre
+#                   la stazione, sull'elmo, e uno sul posto della cella (punto 222,260) la sceglie; il puntatore nel
+#                   punto neutro; scatto cella-scelta, da guardare: il bordo bianco sulla cella, "Cell", "10000 / 10000
+#                   RE" e la barra rossa piena; il riquadro del materiale vuoto, "Repair", "Max: 0", "Primary" e
+#                   "Secondary" spenti; il velo sulle sedici tinte e, alla loro destra, sulle due meta' del colore del
+#                   livello, perche' con la cella non c'e' nulla da dipingere (design M4 §21.4, punto 4, e §21.11).
+#                   Escape chiude la schermata, e con lei si perde la scelta: al passo 11 la stazione si apre di nuovo
+#                   sull'elmo, con "Primary"
 #  10. kit, tuta    in 0,5 -60 -3,5, lontano da stazione e telaio (la tuta e' piu' larga e non deve toccarli), con lo
 #                   sguardo sul terreno a nord (inclinazione 60), /exoframe debug wear scrap 3 veste la tuta con i sei
 #                   pezzi rotti: con l'elmo rotto l'HUD ha la sola barra, senza sagoma e senza vignetta (design M4
@@ -173,10 +182,17 @@
 #                   passo 10, sul server: con il ramo del client del kit che risponde sempre pass l'esecuzione si ferma
 #                   li' ("Found 3 matching item(s)"), e anche kit-tuta fallisce, per l'erba e i fiori cresciuti
 #                   (provato una volta su 1.21.1-neoforge)
-# Tredici sono della vernice e dei preset (design M4 §21.9). La tuta dell'anteprima si guarda nel suo ritaglio
+# Quattordici sono della vernice e dei preset (design M4 §21.9). La tuta dell'anteprima si guarda nel suo ritaglio
 # (CLIP_RECT), e due scatti della stessa tuta li' sono uguali al pixel:
 #   tavolozza       nella casella della lime (LIME_RECT) almeno PALETTE_MIN pixel del suo colore in tinta-prima, con sei
 #                   tinte per sei pezzi, e nessuno in colore-livello, senza tinte: sotto il velo
+#   velo-livello    fra cella-scelta e tutto, lo stesso telaio con l'elmo scelto, almeno VEIL_MIN pixel diversi in
+#                   ognuna delle due finestre del colore del livello (TIER_PRIMARY_RECT e TIER_SECONDARY_RECT): senza
+#                   nulla da dipingere ha il velo anche lui, perche' il clic non fa nulla (design M4 §21.11). E nel
+#                   resto della vaschetta (TRAY_RECT) nessuno: la cornice resta com'era, e le sedici tinte hanno il
+#                   velo in creativa come in tutto, dove le tinte mancano. Senza questo passerebbe anche uno scatto
+#                   senza la schermata, che nelle due finestre cambia piu' pixel del velo (provato su una copia della
+#                   cartella: 480 e 432, e 9596 nella vaschetta)
 #   prova-colore    fra tinta-prova e tinta-prima almeno TRIAL_MIN pixel diversi nel ritaglio, e in ogni pezzo almeno i
 #                   suoi (PIECES); in tinta-prova almeno TRIAL_LIME_MIN del colore delle piastre in lime
 #                   (LIME_ON_SUIT); fra tinta-via e tinta-prima nessuno in tutta la schermata (SCREEN_RECT): la tuta
@@ -254,12 +270,12 @@
 # telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune parti di kit-tuta, la mano destra, il
 # primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto alle soglie,
 # piu' sotto); quelle della vernice e dei preset lo sono anche loro, pezzo per pezzo, salvo addosso, che cambia un poco
-# da una corsa all'altra.
+# da una corsa all'altra, e velo-livello, misurato solo su 1.21.1-neoforge.
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventidue controlli tutti
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventitre' controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh
 # e' uscito con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). I controlli girano
-# solo se ci sono tutti e ventuno gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i
+# solo se ci sono tutti e ventidue gli scatti. Con M4B_SOLO_CONTROLLI=1 lo script salta l'esecuzione e rifa' i
 # controlli sugli scatti che la cartella ha gia' (per fissare le soglie senza riavviare il client): un log-check.txt non
 # vuoto nella cartella fa fallire anche cosi', e anche uno che manca (l'esecuzione non e' arrivata in fondo al controllo
 # dei log); la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2:
@@ -340,12 +356,16 @@ ARMOR_RECT=162x18+298+442
 SLOT0_RECT=32x32+304+502
 HAND_RECT=294x281+666+259
 # Della vernice e dei preset (design M4 §21.4): la schermata, il ritaglio dell'anteprima, la riga dei costi, la casella
-# della tinta lime nella tavolozza e i colori del primo preset, che StationLayoutTest tiene uguali al codice; quelli del
-# terzo, 72 pixel piu' in basso (le righe dei preset sono alte 36), e di tutti e tre insieme.
+# della tinta lime nella tavolozza, la vaschetta con le sedici tinte e il colore del livello, le due finestre di questo,
+# il primario sopra e il secondario sotto, e i colori del primo preset, che StationLayoutTest tiene uguali al codice;
+# quelli del terzo, 72 pixel piu' in basso (le righe dei preset sono alte 36), e di tutti e tre insieme.
 SCREEN_RECT=632x464+164+38
 CLIP_RECT=184x232+596+74
 COST_RECT=260x38+518+448
 LIME_RECT=24x20+466+214
+TRAY_RECT=256x48+324+212
+TIER_PRIMARY_RECT=24x20+552+216
+TIER_SECONDARY_RECT=24x18+552+238
 PRESETS_RECT=144x88+534+346
 PRESET1_RECT=144x16+534+346
 PRESET3_RECT=144x16+534+418
@@ -418,6 +438,11 @@ KIT_SUIT_MIN=1470
 # I pixel della casella della tinta lime che hanno il suo colore, con sei tinte per sei pezzi: tavolozza (misurati 240,
 # nel riquadro 20x12+468+218; sotto il velo 0).
 PALETTE_MIN=120
+# I pixel di ogni finestra del colore del livello che cambiano quando prende il velo: velo-livello (misurati 320 e 320
+# su 1.21.1-neoforge, nei riquadri 20x16+554+218 e 20x16+554+240, tutto il disegno del velo; 0 prima che ce l'avesse).
+# La meta' di quelli che cambiano in una tinta accesa quando prende lo stesso velo: 320 anche li', nella lime, fra
+# tinta-prima e colore-livello, nel riquadro 20x16+468+216.
+VEIL_MIN=160
 # I pixel dell'anteprima che cambiano quando il puntatore va sulla lime, e quelli che prendono il colore piu' frequente
 # delle piastre dipinte: prova-colore (misurati 14747, nel riquadro 167x197+604+97: le piastre dei sei pezzi, di fronte;
 # e 6293, nello stesso riquadro; 0 prima).
@@ -525,6 +550,10 @@ steps=(
     "gamemode creative $u" "item replace entity $u weapon.mainhand with redstone_exoframes:repair_kit"
     "tp $u 0.5 -60 0.5 0 -40" "@attendi 11" "@scatto kit-prima" "@click destro" "@attendi 1.5" "@scatto kit-telaio"
     "@attendi 4" "@scatto kit-telaio-dopo"
+    # 9 bis. la cella scelta, ancora in creativa: a mano vuota la stazione aperta e il clic sul posto della cella. La
+    # scelta si perde con la schermata, e il kit in mano lo rimette il passo 10
+    "item replace entity $u weapon.mainhand with minecraft:air" "tp $u 0.5 -60 0.5 0 60" "@attendi 1" "@click destro"
+    "@attendi 2" "@clic 222 260" "$NEUTRAL" "@attendi 1" "@scatto cella-scelta" "@tieni Escape 0.2" "@attendi 1"
     # 10. il kit nella tuta, in sopravvivenza, lontano da stazione e telaio, con lo sguardo sull'erba: un kit nella mano
     # principale e quattro farine d'ossa nella seconda; il clic ripara l'elmo e consuma il kit, e la farina resta tutta
     "tp $u 0.5 -60 -3.5 180 60" "@attendi 1" "execute as $u run exoframe debug wear scrap 3" "gamemode survival $u"
@@ -572,9 +601,9 @@ steps=(
     # 22. fine, all'aperto per i tre scatti di client_shot.sh
     "tp $u 0.5 -60 -5.5 0 15"
 )
-shots=(rotto riparato tutto chiusa kit-prima kit-telaio kit-telaio-dopo tuta-prima tuta-kit tinta-prima tinta-prova
-    tinta-via prova-secondario dipinto preset-salvato colore-livello tinte-mancanti tinte-mancanti-cursore preset-prova
-    preset-applicato dipinto-nel-mondo)
+shots=(rotto riparato tutto chiusa kit-prima kit-telaio kit-telaio-dopo cella-scelta tuta-prima tuta-kit tinta-prima
+    tinta-prova tinta-via prova-secondario dipinto preset-salvato colore-livello tinte-mancanti tinte-mancanti-cursore
+    preset-prova preset-applicato dipinto-nel-mondo)
 
 # --- l'esecuzione ---------------------------------------------------------------------------------------------------
 if [ "$SOLO" != 1 ]; then
@@ -599,7 +628,7 @@ checks() {
     local m1 m2 m3 m4 m5 m6 m7 m8 good got want sum
     local broken="$out/rotto.png" repaired="$out/riparato.png" full="$out/tutto.png" kit_before="$out/kit-prima.png"
     local kit_message="$out/kit-telaio.png" kit_after="$out/kit-telaio-dopo.png" suit_before="$out/tuta-prima.png"
-    local suit_kit="$out/tuta-kit.png" closed="$out/chiusa.png"
+    local suit_kit="$out/tuta-kit.png" closed="$out/chiusa.png" cell="$out/cella-scelta.png"
     local plain="$out/tinta-prima.png" trial="$out/tinta-prova.png" away="$out/tinta-via.png"
     local secondary="$out/prova-secondario.png" painted="$out/dipinto.png" saved="$out/preset-salvato.png"
     local tier="$out/colore-livello.png" preset_trial="$out/preset-prova.png" applied="$out/preset-applicato.png"
@@ -701,6 +730,17 @@ checks() {
     [ "$(val "$m1" colore)" -ge "$PALETTE_MIN" ] && [ "$(val "$m2" colore)" -eq 0 ] && good=0
     want="in $LIME_RECT lime $LIME >= $PALETTE_MIN con sei tinte per sei pezzi, e 0 senza tinte: sotto il velo"
     verdict tavolozza "$good" "tinta-prima $m1; colore-livello $m2" "$want"
+
+    m1=$(take_measure differenza "$cell" "$full" "$TIER_PRIMARY_RECT")
+    m2=$(take_measure differenza "$cell" "$full" "$TIER_SECONDARY_RECT")
+    m3=$(take_measure differenza "$cell" "$full" "$TRAY_RECT")
+    good=1
+    [ "$(val "$m1" pixel)" -ge "$VEIL_MIN" ] && [ "$(val "$m2" pixel)" -ge "$VEIL_MIN" ] \
+        && [ "$(val "$m3" pixel)" -eq $(($(val "$m1" pixel) + $(val "$m2" pixel))) ] && good=0
+    want="pixel >= $VEIL_MIN in $TIER_PRIMARY_RECT e in $TIER_SECONDARY_RECT: con la cella scelta le due finestre del"
+    want+=" colore del livello hanno il velo; e in $TRAY_RECT nessun altro: nel resto della vaschetta le tinte hanno il"
+    want+=" velo come prima"
+    verdict velo-livello "$good" "cella-scelta contro tutto: primario $m1; secondario $m2; vaschetta $m3" "$want"
 
     m1=$(take_measure differenza "$trial" "$plain" "$CLIP_RECT")
     m2=$(take_measure colore "$trial" "$LIME_ON_SUIT" "$CLIP_RECT")
@@ -811,5 +851,5 @@ checks() {
 }
 
 want_shots "$out" "" "${shots[@]}"
-run_checks checks 22
+run_checks checks 23
 finish "$out"

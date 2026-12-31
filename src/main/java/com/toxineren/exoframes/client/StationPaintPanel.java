@@ -22,9 +22,9 @@ import net.minecraft.network.chat.Component;
  * il clic, e l'anello sotto il mouse;</li>
  * <li>il predefinito: i due colori del livello nelle due finestre della sua cornice, e l'anello sotto il mouse.</li>
  * </ul>
- * Con la cella, uno slot vuoto o "Tutti" senza pezzi non c'e' nulla da dipingere: le regioni sono spente e le tinte
- * hanno tutte il velo; il predefinito, che non ha un disegno da spento, resta come da acceso, e sotto il mouse non c'e'
- * l'anello, perche' il clic non fa nulla (design M4 §21.4, punto 4, e §21.11).
+ * Con la cella, uno slot vuoto o "Tutti" senza pezzi non c'e' nulla da dipingere: le regioni sono spente, le tinte
+ * hanno tutte il velo e il predefinito, che non ha un disegno da spento, ha lo stesso velo in ognuna delle due
+ * finestre; sotto il mouse non c'e' l'anello, perche' il clic non fa nulla (design M4 §21.4, punto 4, e §21.11).
  * <p>
  * Che cosa e' acceso, che cosa ha il velo e i colori del livello li dice {@link StationPaintRules}: qui si disegna e
  * basta. Disegna con la texture della schermata ({@link StationScreen#TEXTURE}) sopra lo sfondo: chi disegna spegne la
@@ -56,12 +56,13 @@ final class StationPaintPanel {
             drawRegion(graphics, left, top, region, state);
         }
         // l'anello sta sotto il mouse solo se la scelta ha qualcosa da dipingere
-        StationTarget ring = StationPaintRules.paintable(view) ? hover : null;
+        boolean paintable = StationPaintRules.paintable(view);
+        StationTarget ring = paintable ? hover : null;
         for (int dye = 0; dye < DyePalette.DYES; dye++) {
             drawDye(graphics, left, top, dye, StationPaintRules.veiled(view, chosen, dye),
                     new StationTarget(Widget.DYE, dye).equals(ring));
         }
-        drawTierColour(graphics, left, top, view, new StationTarget(Widget.TIER_COLOUR, 0).equals(ring));
+        drawTierColour(graphics, left, top, view, !paintable, new StationTarget(Widget.TIER_COLOUR, 0).equals(ring));
     }
 
     /**
@@ -101,13 +102,23 @@ final class StationPaintPanel {
         }
     }
 
-    /** Il predefinito: il primario del livello nella finestra in alto, il secondario sotto, la cornice e l'anello. */
-    private static void drawTierColour(GuiGraphics graphics, int left, int top, StationView view, boolean ring) {
+    /**
+     * Il predefinito: il primario del livello nella finestra in alto, il secondario sotto e la cornice; poi il velo
+     * delle tinte in tutte e due le finestre ({@code veiled}: non c'e' nulla da dipingere), o l'anello sotto il mouse.
+     */
+    private static void drawTierColour(GuiGraphics graphics, int left, int top, StationView view, boolean veiled,
+            boolean ring) {
         for (PaintRegion region : PaintRegion.values()) {
             fill(graphics, left, top, StationLayout.tierColourWindow(region),
                     StationPaintRules.tierColour(view, region));
         }
         blit(graphics, left, top, StationLayout.PREDEFINITO, StationLayout.TIER_COLOUR);
+        if (veiled) {
+            // il velo pieno e' 10x8 in mezzo al suo disegno: sta anche nella finestra bassa, alta nove righe
+            for (PaintRegion region : PaintRegion.values()) {
+                blit(graphics, left, top, StationLayout.TINTA_SPENTA, StationLayout.tierColourWindow(region));
+            }
+        }
         if (ring) {
             blit(graphics, left, top, StationLayout.PREDEFINITO_SOPRA, StationLayout.TIER_COLOUR_ZONE);
         }
