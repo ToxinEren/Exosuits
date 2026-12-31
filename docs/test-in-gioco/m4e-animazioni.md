@@ -48,8 +48,8 @@ Le scritte della mod sono solo in inglese, anche con il gioco in italiano (desig
 | Controllo | Che cosa prova |
 |---|---|
 | `fermo` | la misura stessa: una tuta ferma e dritta dà la stessa risposta in ogni fotogramma |
-| `ingresso-1` … `ingresso-6` | sei ingressi da davanti, per ciascun telaio: ogni fotogramma mostra il telaio o la tuta dritta al suo posto, mai nessuno dei due, mai altro |
-| @@ | un ingresso da una barca, per ciascun telaio: lo stesso, e sul server chi è entrato sta al posto del telaio e la barca è vuota |
+| `ingresso-1` … `ingresso-6` | sei ingressi da davanti, per ciascun telaio: ogni fotogramma mostra il telaio o la tuta dritta, mai nessuno dei due, mai altro; e sul server chi è entrato sta al posto del telaio |
+| @@ | un ingresso da una barca, per ciascun telaio: lo stesso, e sul server la barca è vuota |
 | `uscita-1` … `uscita-6` | sei uscite, per ciascun telaio: la tuta o il telaio dritto con il giocatore accanto, mai due tute, mai il telaio girato |
 | `mani-ingresso` | in prima persona, con il telaio di oggi: la mano scende, per un attimo non se ne vede un pixel, e poi c'è il braccio della tuta |
 | `mani-r` | tenendo R: nemmeno un pixel del braccio finché si vede la percentuale; poi il braccio torna, con R ancora premuto |
