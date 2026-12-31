@@ -29,7 +29,7 @@
   | Dopo | oggi | Task 1 | Task 2 | Task 3 | Task 4 | Task 5 | Task 6 | 7-8 |
   |---|---|---|---|---|---|---|---|---|
   | JUnit | 589 | 589 | 589 | 596 (+7) | 600 (+4) | 600 | 600 | 600 |
-  | test in mondo | 353 | 353 | 356 (+3) | 363 (+7) | 363 | 366 (+3) | 368 (+2) | 368 |
+  | test in mondo | 353 | 353 | 357 (+4) | 364 (+7) | 364 | 367 (+3) | 369 (+2) | 369 |
 
   Vale la differenza: se la BASE di un task ha un altro numero, il suo arrivo si sposta di altrettanto. Un task può aggiungere un test in più se serve a coprire un difetto trovato: lo dice nel rapporto con il conto nuovo.
 - **Client vero** (`tools/client/client_shot.sh`): `EXO_ACCEPT_EULA=true` vuol dire accettare l'EULA di Minecraft per il server locale di prova, con il consenso del proprietario per le esecuzioni nel cloud; in un contenitore nuovo possono mancare `xdotool`, `mesa-utils` e `libgl1-mesa-dri` (`apt-get install -y`). Valgono le regole degli scatti misurati di `tools/client/README.md`. Finestra 960×540, scala 2. Ogni soglia di un conteggio di pixel è la metà, arrotondata per difetto alla decina, del valore misurato su `1.21.1-neoforge`, scritta in testa allo script con il valore accanto. **Ogni controllo dice dove guarda e deve poter fallire.**
@@ -144,7 +144,7 @@ Slide slideOf(ServerPlayer player)                                   // i campi 
 ### Task 2: Gli slot nello stesso tick
 
 **Files:**
-- Modify: `compat/GameTests.java`, `compat/impl/GameTestsImpl.java` (la connessione di `mockPlayer`, `MockPlayer`), `compat/impl/NetImpl.java` (`sendToPlayer`), `frame/FrameEntry.java` (`enter`, `exit`, `onDeath` e i loro Javadoc), `RedstoneExoframes.java`
+- Modify: `compat/GameTests.java`, `compat/impl/GameTestsImpl.java` (la connessione di `mockPlayer`, `MockPlayer`), `compat/impl/NetImpl.java` (`sendToPlayer`), `frame/FrameEntry.java` (`enter`, `exit`, `onDeath` e i loro Javadoc), `entity/ExoframeEntity.java` (`recreateFromPacket`), `RedstoneExoframes.java`; `tools/client/measure_lib.sh` (l'elenco in testa delle sequenze che lo usano, dove manca `m4e_shots.sh`)
 - Create: `compat/impl/PacketRecorder.java`, `frame/SuitMotion.java` (qui solo `sendArmor`), `gametest/SuitMotionGameTests.java`
 
 **Interfaces — Produces:** `packetsTo`, `forgetPackets`, `SuitMotion.sendArmor`.
@@ -155,7 +155,9 @@ Slide slideOf(ServerPlayer player)                                   // i campi 
   - `exitSendsTheFrameBeforeTheSlots`: `ADD_ENTITY` del telaio e poi `EQUIPMENT`, nello stesso tick, con l'elmo di ferro custodito all'ingresso e il resto vuoto; per chi esce, con il pavimento attorno al telaio, `EQUIPMENT` anche prima di `POSITION`.
   - `deathSendsTheFrameBeforeTheSlots`: lo stesso alla morte, con i quattro slot vuoti.
 - [ ] **Step 3: `sendArmor`** con `player.serverLevel().getChunkSource().broadcastAndSend(player, new ClientboundSetEquipmentPacket(player.getId(), …))`, testa, petto, gambe, piedi, copie degli stack. In `enter` fra il teletrasporto e `frame.discard()`; in `exit` dopo `leaveFrame` riuscito e prima di `stepOut`; in `onDeath` dopo `leaveFrame` riuscito. Verdi i tre test, e com'erano `enterAndExitPlayPistonSoundsAndArmorStaysSilent`, `suitGrowsBoxAndEyes`, `heavyWearerHasTheHeavyBoxAndEyes`.
-- [ ] **Step 4: Fine task e commit.** Fra questo task e il prossimo la tuta appare girata: è atteso (§23.3, "le tre cose vanno insieme").
+- [ ] **Step 4: Il telaio nasce dritto** (§23.3), trovato dai filmati del Task 1. `newbornFrameStandsStraight`, rosso sul codice di oggi: un `ExoframeEntity` nuovo, non aggiunto al mondo, `recreateFromPacket` con il pacchetto di nascita di un telaio piazzato con yaw 180: prima di ogni tick `yRotO` è uguale a `getYRot()`. Poi il codice: `super`, e `yRotO = getYRot()`. Si controlla che sulle quattro varianti il telaio nasca davvero da quel metodo (i due Forge hanno un loro pacchetto di nascita per le entità che lo chiedono).
+- [ ] **Step 5: Le uscite filmate**, `m4e_shots.sh` su `1.21.1-neoforge`: in tutte e dodici `vuoti` 0 e `altri` 0. Gli ingressi restano rossi fino al Task 3.
+- [ ] **Step 6: Fine task e commit.** Fra questo task e il prossimo, entrando, la tuta appare girata: è atteso (§23.3, "le tre cose vanno insieme").
 
 ### Task 3: L'annuncio, il gestore, il clic
 
