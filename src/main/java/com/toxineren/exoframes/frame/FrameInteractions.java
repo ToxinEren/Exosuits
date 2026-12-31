@@ -221,9 +221,9 @@ public final class FrameInteractions {
      * troppo in basso, e finche' non lo ha raccolto non esce. Per chi sta fuori nulla.
      * <p>
      * Per la stessa ragione a chi sta dentro la mano resta vuota ({@link Handouts.Room#NOT_THE_HAND}): l'armatura, il
-     * pezzo e la cella vanno negli altri posti liberi o, se non ce ne sono, a terra ai suoi piedi, e il clic dopo
-     * smonta ancora. Solo il telaio, che e' l'ultimo, puo' finirgli in mano. Per chi sta fuori la mano fa ancora da
-     * ultimo posto.
+     * pezzo e la cella vanno negli altri posti liberi o, se non ce ne sono, a terra ai suoi piedi, da dove il gioco
+     * non li raccoglie per dieci secondi, e il clic dopo smonta ancora. Solo il telaio, che e' l'ultimo, puo' finirgli
+     * in mano. Per chi sta fuori la mano fa ancora da ultimo posto.
      */
     private static InteractionResult unmount(ServerPlayer player, ExoframeEntity frame, PlacedFrame record,
             double height, double right) {

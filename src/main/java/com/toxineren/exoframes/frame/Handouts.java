@@ -12,13 +12,22 @@ import net.minecraft.world.phys.Vec3;
  * Consegna al giocatore di cio' che gli torna da un telaio (pezzi, celle, armatura stivata, il telaio stesso): mai
  * perso, in nessuna modalita' di gioco.
  * <p>
- * Cio' che la mod lascia a terra ({@link #dropStill}) ha il ritardo di raccolta di un oggetto lanciato, cosi' nessuno
- * lo raccoglie, o lo cancella, nel tick in cui arriva; che poi un giocatore in creativa con l'inventario del tutto
- * pieno, passandoci sopra, lo cancelli e' la regola vanilla della creativa, e resta.
+ * Cio' che la mod lascia a terra ({@link #dropStill}) ha il ritardo di raccolta di un oggetto lanciato, o uno piu'
+ * lungo quando la mano deve restare vuota ({@link #SPARED_HAND_PICKUP_DELAY}), cosi' nessuno lo raccoglie, o lo
+ * cancella, nel tick in cui arriva; che poi un giocatore in creativa con l'inventario del tutto pieno, passandoci
+ * sopra, lo cancelli e' la regola vanilla della creativa, e resta.
  */
 public final class Handouts {
     /** Il ritardo di raccolta, in tick, che {@code Player.drop} da' a un oggetto lanciato (40 su 1.20.1 e 1.21.1). */
     public static final int PICKUP_DELAY = 40;
+
+    /**
+     * Il ritardo di raccolta, in tick, di cio' che {@link #give(ServerPlayer, ItemStack, Room)} lascia a terra con
+     * {@link Room#NOT_THE_HAND}: dieci secondi. Il gioco raccoglie nel primo slot libero, anche quello in mano: con il
+     * ritardo di un oggetto lanciato chi smonta un telaio da dentro a clic brevi si ritroverebbe in mano, a meta', cio'
+     * che e' caduto per primo (design M4 §23.3). Con questo ci sta anche un clic al secondo.
+     */
+    public static final int SPARED_HAND_PICKUP_DELAY = 200;
 
     /**
      * Quali slot liberi dell'inventario principale puo' prendere cio' che si consegna
@@ -28,9 +37,10 @@ public final class Handouts {
         /** Ogni slot libero, quello in mano per ultimo. */
         ANY_SLOT,
         /**
-         * Mai quello in mano: se e' l'unico libero, cio' che si consegna va a terra e la mano resta vuota. E' per chi
-         * smonta un telaio stando nel suo riquadro, da dove puo' non riuscire a spostarsi per fare posto: un pezzo in
-         * mano il clic dopo lo rimonterebbe (design exoframe pesante §12.14).
+         * Mai quello in mano: se e' l'unico libero, cio' che si consegna va a terra e la mano resta vuota, e da terra
+         * non si raccoglie per un po' ({@link #SPARED_HAND_PICKUP_DELAY}). E' per chi smonta un telaio stando nel suo
+         * riquadro, da dove puo' non riuscire a spostarsi per fare posto: un pezzo in mano il clic dopo lo
+         * rimonterebbe (design exoframe pesante §12.14).
          */
         NOT_THE_HAND
     }
@@ -47,8 +57,9 @@ public final class Handouts {
      * Mette lo stack nell'inventario del giocatore, prima sulle pile uguali che hanno spazio e poi negli slot liberi
      * che {@code room} concede (quello in mano per ultimo, o mai: la mano vuota resta vuota finche' si puo', cosi' il
      * clic dopo smonta ancora invece di rimontare cio' che e' appena tornato), e cio' che non entra lo lascia a terra
-     * ai piedi del giocatore, fermo (non lanciato). Lo stack conserva i suoi dati; quello passato non si tocca. Uno
-     * stack vuoto non fa nulla.
+     * ai piedi del giocatore, fermo (non lanciato), con il ritardo di raccolta di {@link #dropStill} o, se la mano deve
+     * restare vuota, con {@link #SPARED_HAND_PICKUP_DELAY}. Lo stack conserva i suoi dati; quello passato non si tocca.
+     * Uno stack vuoto non fa nulla.
      * <p>
      * Non usa {@code Inventory.add}: in creativa cancella cio' che non entra.
      */
@@ -66,7 +77,10 @@ public final class Handouts {
         }
         inventory.setChanged();
         if (!rest.isEmpty()) {
-            dropStill(player.level(), player.position(), rest);
+            ItemEntity dropped = dropStill(player.level(), player.position(), rest);
+            if (room == Room.NOT_THE_HAND) {
+                dropped.setPickUpDelay(SPARED_HAND_PICKUP_DELAY);
+            }
         }
     }
 

@@ -162,6 +162,12 @@ public final class HeavyFrameGameTests {
     /** A una distanza che il pesante coprirebbe, ma guardata dal telaio di oggi, che ha la portata del gioco. */
     private static final FloorTarget TODAY_BEYOND = new FloorTarget(new Vec3(5.9, 1.0, 5.9), 5.50, false);
 
+    /** I tick fra due clic di chi tiene premuto il tasto destro: ogni tanti il gioco ripete il clic. */
+    private static final int HELD_BUTTON = 4;
+
+    /** I tick fra due clic di chi fa clic brevi, due al secondo. */
+    private static final int SHORT_CLICKS = 10;
+
     /** Costruttore pubblico senza argomenti: GameTestRegistry vanilla istanzia la classe per chiamare il generatore. */
     public HeavyFrameGameTests() {
     }
@@ -1338,14 +1344,17 @@ public final class HeavyFrameGameTests {
      * Da dentro il suo riquadro un telaio si smonta tutto anche con l'inventario pieno tranne la mano (design exoframe
      * pesante §12.14): cio' che esce va a terra, e la mano resta vuota fino al telaio. Con un pezzo in mano il clic
      * dopo lo rimonterebbe, e con uno d'armatura non farebbe nulla. Con le due corporature, con un'armatura custodita e
-     * senza ({@link #assertComesApartSparingTheHand}).
+     * senza, tenendo premuto il tasto e a clic brevi, che durano piu' dei due secondi dopo cui il gioco raccoglie un
+     * oggetto lanciato ({@link #assertComesApartSparingTheHand}).
      */
     private static void unmountFromInsideSparesTheHand(GameTestHelper helper) {
         ServerPlayer player = crouchingWhereTheFrameGoes(helper);
         try {
             for (FrameBuild build : FrameBuild.values()) {
-                assertComesApartSparingTheHand(helper, player, build, true, List.of());
-                assertComesApartSparingTheHand(helper, player, build, false, List.of());
+                for (int pace : new int[] {HELD_BUTTON, SHORT_CLICKS}) {
+                    assertComesApartSparingTheHand(helper, player, build, true, List.of(), pace);
+                    assertComesApartSparingTheHand(helper, player, build, false, List.of(), pace);
+                }
             }
         } finally {
             cleanUp(player);
@@ -1364,8 +1373,8 @@ public final class HeavyFrameGameTests {
         List<Integer> free = List.of(2, 14, 26);
         try {
             for (FrameBuild build : FrameBuild.values()) {
-                assertComesApartSparingTheHand(helper, player, build, true, free);
-                assertComesApartSparingTheHand(helper, player, build, false, free);
+                assertComesApartSparingTheHand(helper, player, build, true, free, HELD_BUTTON);
+                assertComesApartSparingTheHand(helper, player, build, false, free, HELD_BUTTON);
                 assertJoinsItsPile(helper, player, build);
             }
         } finally {
@@ -1380,7 +1389,7 @@ public final class HeavyFrameGameTests {
      * exoframe pesante §12.14): se e' l'unico libero cio' che si smonta finisce li' e non a terra. Con le due
      * corporature, su un telaio con il busto e la cella sopra una stazione: accovacciato li' accanto il giocatore li
      * toglie con due clic a mano; poi, in piedi sulla stazione con gli occhi nel riquadro di un telaio uguale, con i
-     * pulsanti 17 e 22.
+     * pulsanti 17 e 22. E cio' che cade da fuori si raccoglie presto come prima ({@link #assertPickedUpAsThrown}).
      */
     private static void outsideAndStationStillUseTheHand(GameTestHelper helper) {
         ServerPlayer player = player(helper, OTHER_STAND);
@@ -1401,6 +1410,7 @@ public final class HeavyFrameGameTests {
                 assertFillsTheHand(helper, player, click, ModItems.SCRAP_TORSO.get(), when);
                 assertFillsTheHand(helper, player, click, ModItems.REDSTONE_CELL.get(), when);
                 removeFrame(server, byHand);
+                assertPickedUpAsThrown(helper, player, build);
 
                 when = build + " with the station's buttons from inside";
                 ExoframeEntity byButton = frameOnStation(helper,
@@ -1439,16 +1449,17 @@ public final class HeavyFrameGameTests {
 
     /**
      * Un telaio intero attorno al giocatore, con la cella e, se {@code armored}, con quattro pezzi d'armatura
-     * custoditi, si smonta tenendo premuto il tasto destro: un clic ogni quattro tick ({@link #holdTheButton}), nel
-     * punto degli occhi, dove li manda il client. Nell'inventario sono liberi la mano e i posti {@code free}. Dopo ogni
-     * clic tranne l'ultimo la mano e' vuota, e cio' che e' uscito finora (il primo clic da' l'armatura, tutta insieme)
-     * sta nei posti liberi finche' ce n'e', e il resto a terra. L'ultimo, il nono, l'ottavo senza l'armatura, da' il
-     * telaio, in mano. Alla fine ogni oggetto c'e' una volta sola con i suoi dati, quelli a terra fermi ai piedi, e
-     * nella struttura non resta nulla.
+     * custoditi, si smonta con un clic ogni {@code pace} tick nel punto degli occhi, dove li manda il client; in mezzo
+     * il gioco raccoglie cio' che puo' ({@link #passTicks}). Nell'inventario sono liberi la mano e i posti
+     * {@code free}. Dopo ogni clic tranne l'ultimo la mano e' vuota, e cio' che e' uscito finora (il primo clic da'
+     * l'armatura, tutta insieme) sta nei posti liberi finche' ce n'e', e il resto a terra. L'ultimo, il nono, l'ottavo
+     * senza l'armatura, da' il telaio, in mano. Alla fine ogni oggetto c'e' una volta sola con i suoi dati, quelli a
+     * terra fermi ai piedi, e nella struttura non resta nulla.
      */
     private static void assertComesApartSparingTheHand(GameTestHelper helper, ServerPlayer player, FrameBuild build,
-            boolean armored, List<Integer> free) {
-        String when = build + (armored ? " with stowed armor, " : ", ") + free.size() + " free slots besides the hand";
+            boolean armored, List<Integer> free, int pace) {
+        String when = build + (armored ? " with stowed armor, " : ", ") + free.size()
+                + " free slots besides the hand, a click every " + pace + " ticks";
         List<StowedStack> armor = !armored ? List.of() : List.of(
                 new StowedStack(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)),
                 new StowedStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE)),
@@ -1476,7 +1487,7 @@ public final class HeavyFrameGameTests {
                     && kept + dropped == out, when + ": after click " + i + " the hand holds "
                             + player.getMainHandItem() + ", " + kept + " items are in the free slots and " + dropped
                             + " on the ground, expected an empty hand and " + out + " items, the slots first");
-            holdTheButton(helper, player);
+            passTicks(helper, player, pace);
         }
         clickAtTheEyes(frame, player);
         helper.assertTrue(player.getMainHandItem().is(ModItems.frameItem(build).get()) && frame.isRemoved()
@@ -1559,11 +1570,11 @@ public final class HeavyFrameGameTests {
     }
 
     /**
-     * I quattro tick che passano fra due clic di chi tiene premuto il tasto destro, dati a mano nell'ordine del gioco:
-     * gli oggetti a terra, e poi il giocatore, che raccoglie quelli il cui ritardo di raccolta e' finito.
+     * Passano {@code ticks} tick, dati a mano nell'ordine del gioco: gli oggetti a terra, e poi il giocatore, che
+     * raccoglie quelli il cui ritardo di raccolta e' finito.
      */
-    private static void holdTheButton(GameTestHelper helper, ServerPlayer player) {
-        for (int tick = 0; tick < 4; tick++) {
+    private static void passTicks(GameTestHelper helper, ServerPlayer player, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
             itemsIn(helper).forEach(Entity::tick);
             player.doTick();
         }
@@ -1588,6 +1599,33 @@ public final class HeavyFrameGameTests {
         helper.assertTrue(held.is(item) && itemsIn(helper).isEmpty(), when + ": the hand holds " + held + " and "
                 + itemsIn(helper).size() + " items are on the ground, expected " + item + " in the hand and none");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    /**
+     * Cio' che un clic da fuori lascia a terra si raccoglie dopo 40 tick, come un oggetto lanciato: aspetta di piu'
+     * solo cio' che cade da dentro. Con la sola mano libera, su un telaio che custodisce un elmo e degli stivali, il
+     * clic mette l'elmo in mano e gli stivali a terra; vuotata la mano, il gioco prova a ogni tick a farglieli
+     * raccogliere, e ci riesce al quarantesimo.
+     */
+    private static void assertPickedUpAsThrown(GameTestHelper helper, ServerPlayer player, FrameBuild build) {
+        ExoframeEntity frame = placeFrameHolding(helper, player, ownedBy(player, build),
+                List.of(new StowedStack(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)),
+                        new StowedStack(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS))));
+        helper.assertTrue(!eyesInside(player, frame, build), build + ": premise: the eyes are inside the frame");
+        click(frame, player, 0.0, 1.0, 0.0);
+        ItemEntity boots = assertDroppedAtFeet(helper, player, Items.IRON_BOOTS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        int ticks = 0;
+        while (player.getMainHandItem().isEmpty() && ticks < 300) {
+            ticks++;
+            boots.tick();
+            boots.playerTouch(player);
+        }
+        helper.assertTrue(ticks == 40 && player.getMainHandItem().is(Items.IRON_BOOTS), build + ": the boots dropped "
+                + "by a click from outside were picked up after " + ticks + " ticks, expected 40, and the hand holds "
+                + player.getMainHandItem());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        removeFrame(helper.getLevel().getServer(), frame);
     }
 
     /**
