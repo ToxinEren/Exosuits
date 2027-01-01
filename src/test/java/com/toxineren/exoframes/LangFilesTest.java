@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.stream.JsonReader;
+import com.toxineren.exoframes.command.ExoframeCommand;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.station.BuildCosts;
+import com.toxineren.exoframes.frame.FrameInteractions;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -12,7 +16,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -75,5 +81,33 @@ class LangFilesTest {
         for (Entry entry : entries) {
             assertFalse(entry.value().isBlank(), "key '" + entry.key() + "' has an empty value in " + resource);
         }
+    }
+
+    /**
+     * I testi dei moduli ci sono tutti: una chiave che manca il gioco la scriverebbe com'e'. Ogni modulo che si
+     * costruisce e' un oggetto, con il nome e due righe di suggerimento, dove va e che cosa fa (design moduli §6), e
+     * quella del visore lascia il posto al nome del suo tasto; poi il messaggio del clic con un modulo in mano e le
+     * risposte del comando di prova (§16).
+     */
+    @Test
+    void theTextsOfTheModulesAreAllThere() {
+        List<String> wanted = new ArrayList<>(List.of(FrameInteractions.MODULE_AT_STATION,
+                ExoframeCommand.MODULE_ADDED, ExoframeCommand.MODULE_REMOVED, ExoframeCommand.MODULE_NO_PIECE,
+                ExoframeCommand.MODULE_NOT_FITTED));
+        for (ModuleType type : ModuleType.values()) {
+            String id = BuildCosts.keyOf(type);
+            if (BuildCosts.standard(id).isPresent()) {
+                wanted.add("item.redstone_exoframes." + id);
+                wanted.add("tooltip.redstone_exoframes." + id + ".where");
+                wanted.add("tooltip.redstone_exoframes." + id + ".what");
+            }
+        }
+        Map<String, String> texts = english.stream()
+                .collect(Collectors.toMap(Entry::key, Entry::value, (first, second) -> first));
+        for (String key : wanted) {
+            assertTrue(texts.containsKey(key), "key '" + key + "' is missing in " + EN_US);
+        }
+        String visor = texts.get("tooltip.redstone_exoframes.module_night_vision.what");
+        assertTrue(visor.contains("%s"), "'" + visor + "' has no room for the key of the visor");
     }
 }

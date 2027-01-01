@@ -26,6 +26,7 @@ import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugEnergy;
 import com.toxineren.exoframes.frame.DebugOpening;
@@ -46,8 +47,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -115,11 +118,22 @@ import net.minecraft.world.phys.Vec3;
  * Senza telaio indossato o senza cella i due rami lo dicono e non cambiano nulla. Con il registro in sola lettura
  * nessun telaio e' indossato in questa sessione, quindi i due rami rispondono "non indossi un telaio".
  * <p>
- * Il ramo {@code reinforced} segna il telaio come rinforzato, o no (design §5.11): nessuna regola lo legge, e la
- * schermata della stazione lo mostra con lo scudo. Senza, nessuna prova potrebbe vedere un telaio rinforzato:
+ * Il ramo {@code reinforced} segna il telaio come rinforzato, o no (design §5.11): ogni pezzo ha un posto in piu' per i
+ * moduli (design moduli §14), e la schermata della stazione lo mostra con lo scudo. Senza, nessuna prova potrebbe
+ * vedere un telaio rinforzato:
  * <ul>
  * <li>{@code /exoframe debug reinforced <true|false>}: sul telaio indossato o su quello piazzato che chi lo esegue
  * guarda, come {@code unlock} e {@code lock} ma senza il controllo del proprietario; scrive il valore com'e'.</li>
+ * </ul>
+ * Il ramo {@code module} mette e toglie un modulo su quello stesso telaio, per provarne regole ed effetti senza la
+ * stazione (design moduli §16): non prende e non da' oggetti. Il tipo e' il suo id ({@link ModuleType#id()}), il pezzo
+ * il nome del suo slot in minuscolo:
+ * <ul>
+ * <li>{@code /exoframe debug module add <type> [piece]}: vuole solo che il pezzo ci sia e che quel modulo non ci sia
+ * gia' sopra; non guarda ne' i posti ne' il livello ne' la famiglia, perche' serve anche a provare i moduli che non
+ * vanno. Senza il pezzo prende il primo, nell'ordine di {@link PieceSlot}, che la famiglia del modulo accetta e che non
+ * lo ha ancora;</li>
+ * <li>{@code /exoframe debug module remove <type> [piece]}: senza il pezzo prende il primo che lo ha.</li>
  * </ul>
  * Il ramo {@code opening} prova la tuta che si apre attorno a chi entra (design M4 §23.4, {@link DebugOpening}), per
  * chi la vede: non tocca il registro, e nel gioco non cambia nulla. Senza, nessuno scatto dell'apertura si potrebbe
@@ -141,6 +155,14 @@ public final class ExoframeCommand {
     /** La risposta di {@code /exoframe lock}: anche la stazione la scrive, dopo il suo lucchetto. */
     public static final String LOCK_DONE = COMMANDS + "lock.done";
     private static final String LANG = COMMANDS + "debug.";
+    /** La risposta di {@code debug module add}, con il modulo e il suo slot. */
+    public static final String MODULE_ADDED = LANG + "module.added";
+    /** La risposta di {@code debug module remove}, con il modulo e il suo slot. */
+    public static final String MODULE_REMOVED = LANG + "module.removed";
+    /** L'errore di {@code debug module add} senza un pezzo su cui mettere il modulo. */
+    public static final String MODULE_NO_PIECE = LANG + "module.no_piece";
+    /** L'errore di {@code debug module remove} senza un pezzo che abbia quel modulo. */
+    public static final String MODULE_NOT_FITTED = LANG + "module.not_fitted";
     private static final String NO_FRAME = COMMANDS + "no_frame";
     private static final String NO_FRAME_IN_SIGHT = COMMANDS + "no_frame_in_sight";
     private static final String NOT_OWNER = COMMANDS + "not_owner";
@@ -211,6 +233,9 @@ public final class ExoframeCommand {
                                 .then(Commands.argument(VALUE, BoolArgumentType.bool())
                                         .executes(context -> setReinforced(context,
                                                 BoolArgumentType.getBool(context, VALUE)))))
+                        .then(Commands.literal("module")
+                                .then(moduleBranch(true))
+                                .then(moduleBranch(false)))
                         .then(Commands.literal("opening")
                                 .then(Commands.argument(PERCENT, IntegerArgumentType.integer(0, 100))
                                         .executes(context -> holdOpening(context,
@@ -239,6 +264,25 @@ public final class ExoframeCommand {
                                         .executes(context -> wearScrap(context, build, state(context),
                                                 StringArgumentType.getString(context, PRIMARY),
                                                 StringArgumentType.getString(context, SECONDARY))))));
+    }
+
+    /**
+     * {@code add <type> [piece]}, o {@code remove} con gli stessi argomenti: un ramo per ogni tipo di modulo e, sotto,
+     * uno per ogni slot.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> moduleBranch(boolean add) {
+        LiteralArgumentBuilder<CommandSourceStack> branch = Commands.literal(add ? "add" : "remove");
+        for (ModuleType module : ModuleType.values()) {
+            Predicate<PieceSlot> any = add ? module.family()::accepts : slot -> true;
+            LiteralArgumentBuilder<CommandSourceStack> type = Commands.literal(module.id())
+                    .executes(context -> changeModule(context, add, module, any));
+            for (PieceSlot slot : PieceSlot.values()) {
+                type.then(Commands.literal(slot.name().toLowerCase(Locale.ROOT))
+                        .executes(context -> changeModule(context, add, module, slot::equals)));
+            }
+            branch.then(type);
+        }
+        return branch;
     }
 
     private static int state(CommandContext<CommandSourceStack> context) {
@@ -400,6 +444,55 @@ public final class ExoframeCommand {
         return 1;
     }
 
+    /**
+     * {@code debug module add|remove}: mette il modulo, o lo toglie, sul primo pezzo del telaio indossato o guardato
+     * ({@link Target}) fra quelli che {@code wanted} ammette: per metterlo uno che non lo ha, per toglierlo uno che lo
+     * ha. Come {@link #setReinforced} non guarda di chi e' il telaio. 1 e il modulo con il suo slot; 0 e un errore
+     * senza telaio o senza un pezzo cosi'; 0 senza messaggio se il registro rifiuta il cambio.
+     */
+    private static int changeModule(CommandContext<CommandSourceStack> context, boolean add, ModuleType module,
+            Predicate<PieceSlot> wanted) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Optional<Target> target = Target.of(player);
+        if (target.isEmpty()) {
+            source.sendFailure(Component.translatable(NO_FRAME));
+            return 0;
+        }
+        FrameState state = target.get().state();
+        Optional<PieceSlot> found = state.pieces().keySet().stream()
+                .filter(slot -> wanted.test(slot) && modulesIn(state, slot).contains(module) != add)
+                .findFirst();
+        if (found.isEmpty()) {
+            source.sendFailure(Component.translatable(add ? MODULE_NO_PIECE : MODULE_NOT_FITTED));
+            return 0;
+        }
+        PieceSlot slot = found.get();
+        Consumer<FrameState> change = add ? s -> addUnchecked(s, slot, module) : s -> s.uninstallModule(slot, module);
+        if (!target.get().change(player, change)) {
+            return 0;
+        }
+        String what = module.id() + " " + slot.name().toLowerCase(Locale.ROOT);
+        source.sendSuccess(() -> Component.translatable(add ? MODULE_ADDED : MODULE_REMOVED, what), false);
+        return 1;
+    }
+
+    /**
+     * Aggiunge il modulo in coda a quelli dello slot senza i controlli dell'installazione, come chi ripristina un pezzo
+     * gia' montato ({@link FrameState#restoreModules}, che spegne i moduli dello slot: quelli accesi si riaccendono).
+     */
+    private static void addUnchecked(FrameState state, PieceSlot slot, ModuleType module) {
+        List<ModuleType> modules = new ArrayList<>(modulesIn(state, slot));
+        modules.add(module);
+        Set<ModuleType> switchedOn = Set.copyOf(state.activeToggles());
+        state.restoreModules(slot, modules);
+        state.activeToggles().addAll(switchedOn);
+    }
+
+    private static List<ModuleType> modulesIn(FrameState state, PieceSlot slot) {
+        return state.modules().getOrDefault(slot, List.of());
+    }
+
     /** {@code debug opening <percent>}: {@link #opening}, con la percentuale nella risposta. */
     private static int holdOpening(CommandContext<CommandSourceStack> context, int percent) {
         return opening(context, percent, Component.translatable(LANG + "opening.held", percent));
@@ -440,8 +533,8 @@ public final class ExoframeCommand {
     }
 
     /**
-     * Il telaio a cui si riferiscono {@code unlock}, {@code lock} e {@code debug reinforced}: quello che chi esegue il
-     * comando indossa, altrimenti quello piazzato che guarda ({@link FrameSight#inSight}).
+     * Il telaio a cui si riferiscono {@code unlock}, {@code lock}, {@code debug reinforced} e {@code debug module}:
+     * quello che chi esegue il comando indossa, altrimenti quello piazzato che guarda ({@link FrameSight#inSight}).
      *
      * @param state    lo stato vivo del telaio, da leggere: lo cambia solo {@link #change}
      * @param placedId l'identita' del telaio piazzato; vuota per quello indossato

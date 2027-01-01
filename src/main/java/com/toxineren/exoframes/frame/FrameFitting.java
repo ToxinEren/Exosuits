@@ -141,7 +141,8 @@ public final class FrameFitting {
     /**
      * Smonta il pezzo dello slot e lo da' al giocatore come oggetto, con durata, moduli e aspetto dello slot
      * ({@link FrameInteractions#pieceStack}). Uno slot vuoto da' {@link Result#REFUSED}; un pezzo di un livello senza
-     * oggetto resta montato, con un avviso nel log, e da' {@link Result#REFUSED}.
+     * oggetto resta montato, con un avviso nel log, e da' {@link Result#REFUSED}. Un modulo di un tipo senza oggetto
+     * non ferma nulla: se ne va con il suo pezzo, nei dati dello stack, come gli altri (design moduli §6).
      *
      * @param frame il telaio, letto dal registro nella stessa chiamata (design M4 §15)
      * @param room gli slot liberi in cui il pezzo puo' andare

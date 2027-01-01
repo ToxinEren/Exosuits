@@ -4,9 +4,13 @@ import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.station.BuildCosts;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
@@ -45,6 +49,14 @@ public final class ModItems {
     /** Tutti gli oggetti pezzo registrati: {@link PieceItem#fromPiece} ci cerca quello del livello e del tipo. */
     public static final List<RegistrySupplier<PieceItem>> PIECES =
             List.of(SCRAP_HELMET, SCRAP_TORSO, SCRAP_ARM, SCRAP_LEG);
+
+    /**
+     * Gli oggetti modulo, uno per ogni tipo che si costruisce alla stazione, nell'ordine della scheda creativa (design
+     * moduli §6); gli altri tipi non ne hanno uno. L'id e' la chiave del loro costo ({@link BuildCosts#keyOf}).
+     * {@link #module} ci cerca quello di un tipo.
+     */
+    public static final List<RegistrySupplier<ModuleItem>> MODULES = List.of(registerModule(ModuleType.SERVOS),
+            registerModule(ModuleType.NIGHT_VISION), registerModule(ModuleType.HYDRAULIC_BLADE));
 
     // Segnaposto dei quattro slot armatura vanilla occupati dal telaio indossato. Non disegnano nulla: il layer
     // armatura vanilla li salta (materiale "frame" senza layer su 1.21.1, texture trasparenti su 1.20.1) e la tuta
@@ -97,6 +109,16 @@ public final class ModItems {
             case STANDARD -> EXOFRAME;
             case HEAVY -> HEAVY_EXOFRAME;
         };
+    }
+
+    /** L'oggetto di un tipo di modulo; vuoto per un tipo che non ne ha uno ({@link #MODULES}). */
+    public static Optional<ModuleItem> module(ModuleType type) {
+        Objects.requireNonNull(type, "type must not be null");
+        return MODULES.stream().map(RegistrySupplier::get).filter(item -> item.type() == type).findFirst();
+    }
+
+    private static RegistrySupplier<ModuleItem> registerModule(ModuleType type) {
+        return ITEMS.register(BuildCosts.keyOf(type), () -> new ModuleItem(type, new Item.Properties().stacksTo(16)));
     }
 
     private static RegistrySupplier<PieceItem> registerPiece(String id, Tier tier, PieceKind kind) {

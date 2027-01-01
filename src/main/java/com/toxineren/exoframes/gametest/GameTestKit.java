@@ -111,7 +111,8 @@ import net.minecraft.world.phys.Vec3;
  * pulsanti e il loro file (parte 4b-2), {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe
  * pesante §6.1), {@code SuitMotionGameTests} il primo istante dentro e fuori dal telaio (parte 4e-1),
  * {@code DebugOpeningGameTests} il comando che prova la tuta che si apre (parte 4e-2), {@code ModuleGameTests} i
- * moduli sul telaio indossato (design moduli §5, §9) e {@code BladeGameTests} la lama idraulica (§11).
+ * moduli: gli oggetti, il comando che li mette e li toglie, e quelli del telaio indossato (design moduli §5, §6, §9),
+ * {@code BladeGameTests} la lama idraulica (§11) e {@code BuildCostGameTests} i costi di cio' che si costruisce (§6).
  * Il banco dei test della stazione, {@link Bench}, e gli aiuti che vanno con lui ({@link #withPieces},
  * {@link #placedRecord}, {@link #assertPress}, {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti
  * {@code StationActionGameTests}; il banco, {@link #withPieces} e {@link #assertPress} {@code RepairGameTests}, e con

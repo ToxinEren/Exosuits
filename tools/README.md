@@ -85,7 +85,7 @@ vi mette in cima il file che il gioco scriveva fino ad allora, con quella voce, 
 
 Disegni originali e procedurali, solo libreria standard di Python 3; due esecuzioni danno file identici byte per
 byte. Tranne i due layer armatura trasparenti, sono segnaposto, da sostituire con la grafica definitiva. Scrive
-diciannove file:
+ventidue file:
 
 - `src/main/resources/icon.png` (64x64): l'icona del mod;
 - `src/main/resources/assets/redstone_exoframes/textures/item/` (16x16):
@@ -94,6 +94,8 @@ diciannove file:
   - `heavy_exoframe.png`: l'oggetto del telaio pesante da piazzare, una sagoma larga e tozza che si distingue a colpo
     d'occhio da `exoframe.png` (design exoframe pesante §12.10);
   - `scrap_helmet.png`, `scrap_torso.png`, `scrap_arm.png`, `scrap_leg.png`: i pezzi Rottame;
+  - `module_servos.png`, `module_night_vision.png`, `module_hydraulic_blade.png`: i primi tre moduli, tre sagome che si
+    distinguono anche a grandezza vera e senza colore (design moduli §6);
   - `exoframe_helmet.png`, `exoframe_torso.png`, `exoframe_legs.png`, `exoframe_boots.png`: i segnaposto che
     stanno negli slot armatura di chi indossa il telaio (`exoframe_torso.png` è anche la texture del segnaposto del
     torso del telaio pesante, `exoframe_heavy_torso`, e dell'oggetto di prova `suit_model`);
@@ -119,7 +121,7 @@ vignetta e icona del kit"); la vignetta, fino alla parte 4c, era un segnaposto d
     python3 -I tools/gen_placeholders.py               riscrive i file nei sorgenti
     python3 -I tools/gen_placeholders.py --out <dir>   scrive gli stessi file sotto <dir> (percorsi relativi a src/main)
 
-`tools/check_art.sh` (anche nella CI) usa `--out` e confronta i diciannove file con quelli committati, pixel per
+`tools/check_art.sh` (anche nella CI) usa `--out` e confronta i ventidue file con quelli committati, pixel per
 pixel.
 
 ## Dati per versione: `gen_data.py`

@@ -7,6 +7,7 @@ import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.StowedStack;
 import com.toxineren.exoframes.content.CellItem;
 import com.toxineren.exoframes.content.ExoframeItem;
+import com.toxineren.exoframes.content.ModuleItem;
 import com.toxineren.exoframes.content.PieceItem;
 import com.toxineren.exoframes.content.PieceKind;
 import com.toxineren.exoframes.content.RepairKitItem;
@@ -34,7 +35,8 @@ import net.minecraft.world.phys.Vec3;
  * mano principale e il punto cliccato; la seconda mano conta solo per il kit, quando la principale non fa nulla (design
  * M4 §19.4, scelta 12). Montare e smontare seguono la regola che anche la stazione di manutenzione usa,
  * {@link FrameFitting} (design M4 §5.7): qui si sceglie solo lo slot dal punto cliccato; il kit segue la sua, in
- * {@link RepairKitItem#usePlaced}. Il registro e' la verita' (§4.5): ogni cambio passa da
+ * {@link RepairKitItem#usePlaced}. I moduli a mano non si montano: con uno in mano il clic dice che si fa alla stazione
+ * (design moduli §6). Il registro e' la verita' (§4.5): ogni cambio passa da
  * {@link FrameStateAccess#updatePlaced} o {@link FrameStateAccess#removePlaced}, e cio' che lascia la mano o arriva al
  * giocatore dipende dal loro esito; tutto quello che lo stato potrebbe rifiutare si controlla prima, cosi' nessuna
  * eccezione lascia il record cambiato a meta'. Solo un cambio riuscito suona (design §12.13): montare un pezzo o la
@@ -57,6 +59,8 @@ public final class FrameInteractions {
      * mette nella sua risposta (design M4 §19.3).
      */
     public static final String SLOT_TAKEN = "message." + RedstoneExoframes.MOD_ID + ".slot_taken";
+    /** Messaggio sulla barra delle azioni al clic con un modulo in mano: dove si monta (design moduli §6). */
+    public static final String MODULE_AT_STATION = "message." + RedstoneExoframes.MOD_ID + ".module_at_station";
 
     /** Che cosa chiede la mano del clic. */
     private enum Action {
@@ -66,6 +70,8 @@ public final class FrameInteractions {
          */
         NONE,
         MOUNT_PIECE,
+        /** Un modulo: a mano non si monta, e il messaggio {@link #MODULE_AT_STATION} dice dove. */
+        MODULE,
         INSERT_CELL,
         /** Mano vuota, in piedi: entrare nel telaio. */
         ENTER,
@@ -82,12 +88,13 @@ public final class FrameInteractions {
      * Il clic destro di un giocatore sul telaio, sul server; {@code hit} e' relativo ai piedi dell'entita'. Regole, in
      * ordine: senza permesso ({@link FramePermissions#canUse}) solo il messaggio {@link #LOCKED}; il kit da campo in
      * mano ripara il pezzo messo peggio ({@link RepairKitItem#usePlaced}, design M4 §5.8), anche con la tuta addosso;
-     * un pezzo in mano si monta; una cella in mano si inserisce, o si scambia con quella montata (design §12.10); mano
-     * vuota in piedi: si entra ({@link FrameEntry#enter}); mano vuota accovacciati: si smonta. La seconda mano agisce
-     * solo con il kit, e solo quando la principale non fa nulla (un'arma, un blocco: design M4 §19.4, scelta 12):
-     * con un pezzo, una cella o la mano vuota nella principale vince la principale. La seconda mano negli altri casi,
-     * uno spettatore, un giocatore morto (un pacchetto arrivato dopo la morte: cio' che si smonta finirebbe in un
-     * inventario che il gioco butta), un altro oggetto in mano o un telaio senza record passano senza effetto.
+     * un pezzo in mano si monta; un modulo no, e il messaggio {@link #MODULE_AT_STATION} dice dove (design moduli §6);
+     * una cella in mano si inserisce, o si scambia con quella montata (design §12.10); mano vuota in piedi: si entra
+     * ({@link FrameEntry#enter}); mano vuota accovacciati: si smonta. La seconda mano agisce solo con il kit, e solo
+     * quando la principale non fa nulla (un'arma, un blocco: design M4 §19.4, scelta 12): con un pezzo, un modulo, una
+     * cella o la mano vuota nella principale vince la principale. La seconda mano negli altri casi, uno spettatore, un
+     * giocatore morto (un pacchetto arrivato dopo la morte: cio' che si smonta finirebbe in un inventario che il gioco
+     * butta), un altro oggetto in mano o un telaio senza record passano senza effetto.
      */
     public static InteractionResult onInteract(ServerPlayer player, ExoframeEntity frame, Vec3 hit,
             InteractionHand hand) {
@@ -113,6 +120,10 @@ public final class FrameInteractions {
         return switch (action) {
             case REPAIR_KIT -> RepairKitItem.usePlaced(player, record, hand);
             case MOUNT_PIECE -> mountPiece(player, record, ClickZones.onRightSide(right));
+            case MODULE -> {
+                tell(player, MODULE_AT_STATION);
+                yield InteractionResult.CONSUME;
+            }
             case INSERT_CELL -> insertCell(player, record);
             case ENTER -> enter(player, frame, record);
             case UNMOUNT -> unmount(player, frame, record, hit.y, right);
@@ -132,7 +143,7 @@ public final class FrameInteractions {
         return switch (action(player, hand)) {
             case NONE -> InteractionResult.PASS;
             case ENTER -> InteractionResult.CONSUME;
-            case MOUNT_PIECE, INSERT_CELL, UNMOUNT, REPAIR_KIT -> InteractionResult.SUCCESS;
+            case MOUNT_PIECE, MODULE, INSERT_CELL, UNMOUNT, REPAIR_KIT -> InteractionResult.SUCCESS;
         };
     }
 
@@ -161,6 +172,9 @@ public final class FrameInteractions {
         }
         if (held.getItem() instanceof PieceItem) {
             return Action.MOUNT_PIECE;
+        }
+        if (held.getItem() instanceof ModuleItem) {
+            return Action.MODULE;
         }
         if (held.getItem() instanceof CellItem) {
             return Action.INSERT_CELL;

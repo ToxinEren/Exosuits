@@ -219,15 +219,21 @@ PIECE_ICONS = (("exoframe_helmet", draw_helmet), ("exoframe_torso", draw_torso),
 
 
 # Pezzi Rottame da montare sul telaio (parte 3b): sagome originali in bronzo e acciaio, disegnate come griglie di
-# caratteri 16x16 (una riga per stringa), poi contornate. Legenda in SPRITE_COLORS; "." e' trasparente.
+# caratteri 16x16 (una riga per stringa), poi contornate. Legenda in SPRITE_COLORS; "." e' trasparente. L'ottone e il
+# verde sono dei moduli.
 BRONZE = (176, 128, 64, 255)
 BRONZE_LIGHT = (214, 164, 92, 255)
 BRONZE_DARK = (122, 84, 44, 255)
 STEEL = (138, 146, 156, 255)
 STEEL_LIGHT = (184, 192, 202, 255)
 STEEL_DARK = (86, 92, 104, 255)
+BRASS = (200, 160, 60, 255)
+BRASS_LIGHT = (236, 204, 112, 255)
+LENS = (104, 228, 116, 255)
+LENS_LIGHT = (206, 255, 190, 255)
 SPRITE_COLORS = {"B": BRONZE, "b": BRONZE_LIGHT, "d": BRONZE_DARK,
-                 "S": STEEL, "s": STEEL_LIGHT, "k": STEEL_DARK, "R": REDSTONE}
+                 "S": STEEL, "s": STEEL_LIGHT, "k": STEEL_DARK, "R": REDSTONE,
+                 "Y": BRASS, "y": BRASS_LIGHT, "G": LENS, "g": LENS_LIGHT}
 
 SCRAP_HELMET = (
     "................",
@@ -365,6 +371,70 @@ SCRAP_ICONS = (("scrap_helmet", SCRAP_HELMET), ("scrap_torso", SCRAP_TORSO),
                ("scrap_arm", SCRAP_ARM), ("scrap_leg", SCRAP_LEG), ("exoframe", EXOFRAME),
                ("heavy_exoframe", HEAVY_EXOFRAME))
 
+# Moduli (design moduli par. 6): la stessa icona fa da oggetto, da posto nella schermata della stazione e da spia sullo
+# schermo, a grandezza vera. Percio' tre sagome che si distinguono anche senza colore, su fondo chiaro e su fondo scuro:
+# tonda la ruota dentata dei servomotori, larga e bassa la visiera con una lente sola, in diagonale la lama che esce dal
+# suo cilindro.
+MODULE_SERVOS = (
+    "................",
+    "......ssss......",
+    "..ss..sSSk..sk..",
+    "..sSSsSSSSsSSk..",
+    "...SSSSSSSSSk...",
+    "...sSSkkkkSSk...",
+    ".sssSkyYYYkSkkk.",
+    ".sSSSkYkkYkSSSk.",
+    ".sSSSkYkkYkSSSk.",
+    ".skkSkYYYYkSkkk.",
+    "...sSSkkkkSSk...",
+    "...sSSSSSSSSk...",
+    "..sSSkSSSSkSSk..",
+    "..kk..sSSk..kk..",
+    "......kkkk......",
+    "................",
+)
+
+MODULE_NIGHT_VISION = (
+    "................",
+    "................",
+    "................",
+    "....ssssssss....",
+    "..ssSSSSSSSSkk..",
+    ".YsSSSSSSSSSSkY.",
+    ".YSkkkkkkkkkkSY.",
+    ".YSkggGGGGGGkSY.",
+    ".YSkgGGGGGGGkSY.",
+    ".YSkGGGGGGGGkSY.",
+    ".YSkkkkkkkkkkSY.",
+    ".YkSSSSkkSSSSkY.",
+    "...kkkk..kkkk...",
+    "................",
+    "................",
+    "................",
+)
+
+MODULE_HYDRAULIC_BLADE = (
+    "................",
+    "..............s.",
+    ".............sS.",
+    "...........ssSk.",
+    "..........ssSSk.",
+    ".........ssSSk..",
+    "........ssSSk...",
+    "....YY.ssSSk....",
+    "....YYYsSSk.....",
+    "...SSYYYSk......",
+    "..SSSSYYYY......",
+    ".SSSSSkYYY......",
+    ".sSRSSk.........",
+    ".sSSSk..........",
+    "..ssk...........",
+    "................",
+)
+
+MODULE_ICONS = (("module_servos", MODULE_SERVOS), ("module_night_vision", MODULE_NIGHT_VISION),
+                ("module_hydraulic_blade", MODULE_HYDRAULIC_BLADE))
+
 
 # Caricatore di celle (parte 3c-2): un cubo pieno, quindi cinque texture 16x16 del tutto opache. Piastra grigio ferro
 # con il bordo scuro per i lati e la sommita'; sul fronte un alloggiamento, vuoto, con la cella spenta o con la cella e
@@ -454,7 +524,7 @@ def outputs():
     files = [(CELL_PATH, 16, 16, draw_cell), (ICON_PATH, 64, 64, draw_icon)]
     for name, draw in PIECE_ICONS:
         files.append((os.path.join(ITEM_DIR, name + ".png"), 16, 16, draw))
-    for name, rows in SCRAP_ICONS:
+    for name, rows in SCRAP_ICONS + MODULE_ICONS:
         files.append((os.path.join(ITEM_DIR, name + ".png"), 16, 16, lambda rows=rows: draw_sprite(rows)))
     for name, draw in CHARGER_TEXTURES:
         files.append((os.path.join(BLOCK_DIR, name + ".png"), 16, 16, draw))

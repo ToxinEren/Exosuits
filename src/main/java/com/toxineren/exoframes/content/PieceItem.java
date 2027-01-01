@@ -26,7 +26,8 @@ import net.minecraft.world.item.ItemStack;
  * <p>
  * Barra e suggerimento (design §12.10) vengono dalla durata nei dati dello stack, con la regola di {@link CellBar} e il
  * colore del gioco base; uno stack senza dati (un pezzo appena fabbricato) non ha barra e il suggerimento dice
- * {@link #TOOLTIP_NEW}, senza numeri.
+ * {@link #TOOLTIP_NEW}, senza numeri. Il suggerimento elenca anche i moduli che il pezzo ha dentro (design moduli §6):
+ * smontato dal telaio se li porta dietro, e senza quelle righe sembrerebbero spariti.
  */
 public final class PieceItem extends CompatItem {
     /** Riga del suggerimento di un pezzo con dati: durata e durata massima. */
@@ -127,13 +128,19 @@ public final class PieceItem extends CompatItem {
         return Mth.hsvToRgb(left / 3f, 1f, 1f);
     }
 
-    /** Una riga grigia: {@link #TOOLTIP_DURABILITY} con durata e durata massima, {@link #TOOLTIP_NEW} senza dati. */
+    /**
+     * Righe grigie: {@link #TOOLTIP_DURABILITY} con durata e durata massima, poi il nome di ogni modulo, uno per riga
+     * nell'ordine di montaggio ({@link ModuleItem#nameOf}); senza dati la sola {@link #TOOLTIP_NEW}.
+     */
     @Override
     public void tooltip(ItemStack stack, List<Component> lines, boolean advanced) {
         Optional<PieceData> data = Compat.itemData().piece(stack);
         if (data.isPresent()) {
             lines.add(Component.translatable(TOOLTIP_DURABILITY, data.get().durability(), data.get().maxDurability())
                     .withStyle(ChatFormatting.GRAY));
+            for (ModuleType module : data.get().modules()) {
+                lines.add(ModuleItem.nameOf(module).copy().withStyle(ChatFormatting.GRAY));
+            }
         } else {
             lines.add(Component.translatable(TOOLTIP_NEW).withStyle(ChatFormatting.GRAY));
         }
