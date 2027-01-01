@@ -5,7 +5,7 @@ import numpy as np
 
 from heavy_design.materials import gray_rgb
 from heavy_design.shapes import FACE_AXES, rotation_matrix
-from heavy_design.surfaces import EPS, side
+from heavy_design.surfaces import EPS, before, side
 
 REACH = 1.0             # la lunghezza dei raggi, cioe' fin dove un cubo fa ombra, in pixel di modello
 MARGIN = 0.02           # un raggio parte da poco sopra la faccia, e finisce comunque a REACH dal texel
@@ -25,8 +25,11 @@ TONE = {'p1': (106, 170, 228), 'p2': (112, 180, 238)}
 
 def neighbors(model, cube):
     """I cubi che possono fare ombra a questo: quelli della sua parte. Al telaio solo il telaio, perche' i pezzi non
-    ci sono sempre."""
-    return [c for c in model.cubes if c.group == cube.group and c is not cube
+    ci sono sempre. A un cubo aggiunto da una toppa (Cube.patch) solo quelli del suo stesso osso, perche' un osso a
+    parte si muove e l'ombra dipinta resterebbe dov'era; a tutti gli altri i cubi di prima delle toppe
+    (surfaces.before), cosi' la loro ombra resta quella approvata."""
+    around = [c for c in model.cubes if c.bone == cube.bone] if cube.patch else before(model)
+    return [c for c in around if c.group == cube.group and c is not cube
             and (c.zone == 'frame' if cube.zone == 'frame' else c.zone != 'decal')]
 
 

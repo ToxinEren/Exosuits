@@ -2,7 +2,13 @@
 
 I numeri casuali vengono da un generatore solo, usato nell'ordine dei cubi, poi delle facce, poi degli stati
 dell'usura: togliere o aggiungere un'estrazione cambia tutto quello che si dipinge dopo (tools/art/README.md).
+
+Per questo un cambio fatto dopo l'approvazione e' una toppa: i cubi tolti (Model.legacy) fanno ancora le loro
+estrazioni, senza dipingere, e quelli aggiunti (Cube.patch) hanno un generatore loro, dal nome della toppa. Il resto
+dell'atlante resta uguale texel per texel.
 """
+import zlib
+
 import numpy as np
 
 from exo import FACES
@@ -49,28 +55,50 @@ def paint_face(model, cube, face, h, w, rng):
     return (gray_rgb(a.mean(axis=2)) if gray else a), glow
 
 
+PATCH_NUMBER = 1_000_000     # da qui i numeri delle facce aggiunte dalle toppe: quelli delle altre restano com'erano
+
+
+def burn(cube, face, h, w, rng):
+    """Le estrazioni che la faccia di un cubo tolto da una toppa faceva quando si dipingeva."""
+    a = base_face(cube, face, h, w, rng)
+    if cube.material == 'cell' and face == 'south':
+        paint_cell(a, rng)
+
+
 def paint(model):
     """L'atlante e la maschera, RGBA a 8 bit. La maschera ha i texel accesi con i colori dell'atlante, il resto
     trasparente."""
     rng = np.random.default_rng(SEED)
+    patches = {}                                                # toppa -> il suo generatore
     size = ATLAS_SIZE, ATLAS_SIZE
     tex, glow = np.zeros((*size, 4)), np.zeros(size, bool)
     zone, owner = np.zeros(size, 'U5'), np.full(size, -1)       # di chi e' ogni texel: la zona e il numero della faccia
-    number = 0
-    for cube in model.cubes:
+    number, added = 0, PATCH_NUMBER
+    legacy = {id(cube) for _, cube in model.legacy}
+    for cube in model.ordered():
         if cube.mirror_of is not None or cube.zone == 'decal':
             continue
         for face in FACES:
             if face not in cube.faces:
                 continue
             u, v, w, h = cube.uv[face]
+            if id(cube) in legacy:                              # le estrazioni di una volta, senza dipingere
+                burn(cube, face, h, w, rng)
+                number += 1
+                continue
             spot = slice(v, v + h), slice(u, u + w)
             if (owner[spot] != -1).any():
                 raise ValueError(f'atlante: la faccia {face} di {cube.group} "{cube.name}" ne copre un\'altra')
-            tex[spot][..., :3], glow[spot] = paint_face(model, cube, face, h, w, rng)
+            if cube.patch:
+                own = patches.setdefault(cube.patch, np.random.default_rng([SEED, zlib.crc32(cube.patch.encode())]))
+                tex[spot][..., :3], glow[spot] = paint_face(model, cube, face, h, w, own)
+                zone[spot], owner[spot] = cube.zone, added
+                added += 1
+            else:
+                tex[spot][..., :3], glow[spot] = paint_face(model, cube, face, h, w, rng)
+                zone[spot], owner[spot] = cube.zone, number
+                number += 1
             tex[spot][..., 3] = 255
-            zone[spot], owner[spot] = cube.zone, number
-            number += 1
     tone(tex, zone)
     wear(tex, glow, zone, owner, rng)
     atlas = np.round(tex).astype(np.uint8)

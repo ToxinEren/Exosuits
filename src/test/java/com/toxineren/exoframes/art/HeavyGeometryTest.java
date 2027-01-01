@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
@@ -35,11 +36,12 @@ import org.junit.jupiter.api.Test;
 /**
  * Le regole della geometria del pesante (design exoframe pesante §14.7): {@code geo/exoframe_heavy.geo.json}, l'atlante
  * e la maschera, letti dalle risorse della mod come li scrive tools/art/heavy.py. Le ossa sono quelle del telaio di
- * oggi, perche' il renderer le cerca per nome e le mette sui perni del modello armatura; ogni osso tocca i sei lati del
- * suo ingombro, che e' quello su cui sono tarati grandezza, ritaglio dell'anteprima e culling; i quattro stati di un
- * pezzo hanno gli stessi cubi e il lato sinistro e' lo specchio del destro. Il pilota ci sta senza toccare nulla e si
- * vede dalla finestra finche' il torso non la chiude, e la cella e' accesa dietro le sue lamelle. I messaggi nominano
- * un cubo con il suo osso e la sua posizione nell'osso, da zero.
+ * oggi, perche' il renderer le cerca per nome e le mette sui perni del modello armatura, e in piu' le dita e il pollice
+ * di ogni mano (design exoframe pesante §16); ogni osso tocca i sei lati del suo ingombro, che e' quello su cui sono
+ * tarati grandezza, ritaglio dell'anteprima e culling; i quattro stati di un pezzo hanno gli stessi cubi e il lato
+ * sinistro e' lo specchio del destro. Il pilota ci sta senza toccare nulla e si vede dalla finestra finche' il torso
+ * non la chiude, e la cella e' accesa dietro le sue lamelle. I messaggi nominano un cubo con il suo osso e la sua
+ * posizione nell'osso, da zero.
  */
 public class HeavyGeometryTest {
 
@@ -72,9 +74,19 @@ public class HeavyGeometryTest {
     private static final Pattern STATE_BONE = Pattern.compile("piece[A-Za-z]+_s([0-3])_(p1|p2|n)");
 
     /**
-     * Gli ingombri della tabella di design exoframe pesante §4.5, in pixel del modello e coordinate del file: osso (con
-     * {@code _s*_} per i quattro stati di un pezzo) -> {x0, y0, z0, x1, y1, z1}. Il lato sinistro e' lo specchio in x
-     * del destro; un ingombro null e' un osso senza cubi.
+     * Le quattro ossa che il pesante ha in piu' del telaio di oggi, le dita e il pollice di ogni mano (design exoframe
+     * pesante §16): il posto nell'elenco, da zero, subito dopo il loro genitore -> nome, genitore e perno.
+     */
+    private static final Map<Integer, String> HAND_BONES = new TreeMap<>(Map.of(
+            31, "frameRightArm_fingers parent frameRightArm pivot [-7.75, 12.25, 0.0]",
+            32, "frameRightArm_thumb parent frameRightArm pivot [-6.25, 12.25, -2.0]",
+            47, "frameLeftArm_fingers parent frameLeftArm pivot [7.75, 12.25, 0.0]",
+            48, "frameLeftArm_thumb parent frameLeftArm pivot [6.25, 12.25, -2.0]"));
+
+    /**
+     * Gli ingombri della tabella di design exoframe pesante §4.5, con quelli della mano di §16, in pixel del modello e
+     * coordinate del file: osso (con {@code _s*_} per i quattro stati di un pezzo) -> {x0, y0, z0, x1, y1, z1}. Il lato
+     * sinistro e' lo specchio in x del destro; un ingombro null e' un osso senza cubi.
      */
     private static final Map<String, double[]> ENVELOPES = envelopes();
 
@@ -82,7 +94,9 @@ public class HeavyGeometryTest {
         Map<String, double[]> envelopes = new LinkedHashMap<>();
         envelopes.put("frameHead", new double[] {-1.25, 23.5, -2, 1.25, 26.75, 0.25});
         envelopes.put("frameBody", new double[] {-5.25, 13.5, -4, 5.25, 26, 4.75});
-        envelopes.put("frameRightArm", new double[] {-9.5, 10.75, -3.625, -3.547, 23.5, 2.75});
+        envelopes.put("frameRightArm", new double[] {-9.5, 12, -3.625, -3.547, 23.5, 2.75});
+        envelopes.put("frameRightArm_fingers", new double[] {-8, 10.75, -1.5, -6.75, 12, 1.25});
+        envelopes.put("frameRightArm_thumb", new double[] {-6.5, 11.25, -2.25, -6, 12.5, -1.75});
         envelopes.put("frameRightLeg", new double[] {-6.25, 0, -3.5, -0.75, 15, 2});
         envelopes.put("pieceHelmet_s*_p1", new double[] {-1.75, 24.25, -3, 1.75, 28, 1});
         envelopes.put("pieceHelmet_s*_p2", new double[] {-1.5, 24.25, -2.5, 1.5, 27.75, 0.5});
@@ -135,6 +149,12 @@ public class HeavyGeometryTest {
     private static final double ELBOW_Y = 17.75;
 
     /**
+     * Il cavo della mano destra chiusa, dove passa il manico di cio' che impugna (design exoframe pesante §16): che la
+     * mano ci si chiuda attorno lo prova {@code PilotPoseTest}.
+     */
+    private static final double[] HOLLOW = {-7.5, 12.5, -1.5, -6.75, 13.25, 1.25};
+
+    /**
      * Grandezza e sollevamento con cui il pilota sta nel pesante (design exoframe pesante §2.3): quelli della tabella
      * della corporatura, che e' codice del client e qui non si nomina.
      */
@@ -170,14 +190,20 @@ public class HeavyGeometryTest {
     /** Le ossa della geometria del telaio di oggi, nell'ordine del file. */
     private static final List<JsonObject> MOD_BONES = bones(geometry(MOD_GEO, "python3 tools/art/build.py"));
 
-    /** Le 86 ossa della mod, con i nomi, i genitori, i perni e l'ordine della geometria del telaio di oggi. */
+    /**
+     * Le 86 ossa della mod, con i nomi, i genitori, i perni e l'ordine della geometria del telaio di oggi, e fra loro
+     * le quattro della mano. Nessuna e' ruotata: nel file la mano e' aperta.
+     */
     @Test
-    void bonesAreTheModsWithTheirPivotsAndNoRotation() {
+    void bonesAreTheModsAndTheHandsWithTheirPivotsAndNoRotation() {
         assertEquals("geometry.exoframe_heavy", DESCRIPTION.get("identifier").getAsString(), "identifier of " + GEO);
         assertEquals(86, MOD_BONES.size(), "bones in " + MOD_GEO);
-        assertEquals(MOD_BONES.size(), BONES.size(), "bones in " + GEO);
+        List<String> expected = new ArrayList<>(MOD_BONES.stream().map(HeavyGeometryTest::outline).toList());
+        HAND_BONES.forEach((place, bone) -> expected.add(place, bone));
+        assertEquals(90, expected.size(), "bones of today's frame and of the hands");
+        assertEquals(expected.size(), BONES.size(), "bones in " + GEO);
         for (int i = 0; i < BONES.size(); i++) {
-            assertEquals(outline(MOD_BONES.get(i)), outline(BONES.get(i)), "bone " + i + ": name, parent, pivot");
+            assertEquals(expected.get(i), outline(BONES.get(i)), "bone " + i + ": name, parent, pivot");
             assertFalse(BONES.get(i).has("rotation"), "rotated bone " + BONES.get(i).get("name"));
         }
     }
@@ -224,7 +250,7 @@ public class HeavyGeometryTest {
     void rotationSignMatchesTwoHandWrittenVertices() {
         assertUpperVertex(cube("pieceTorso_s0_p2", 7),
                 new double[] {-6.5294, 24.3676, -4.125}, new double[] {-6.75, 23.25, -4.125});
-        assertUpperVertex(cube("frameRightArm", 32),
+        assertUpperVertex(cube("frameRightArm", 26),
                 new double[] {-9.25, 23.1621, 1.2563}, new double[] {-9.25, 20.6161, 1.3394});
     }
 
@@ -285,8 +311,8 @@ public class HeavyGeometryTest {
                     "cubes of " + left + " that mirror one of " + right);
             pairs++;
         }
-        // armorRightArm, frameRightArm e dodici ossa del pezzo; lo stesso per la gamba
-        assertEquals(28, pairs, "right bones checked");
+        // armorRightArm, frameRightArm, le due della mano e dodici ossa del pezzo; lo stesso per la gamba, senza mano
+        assertEquals(30, pairs, "right bones checked");
     }
 
     /**
@@ -316,7 +342,7 @@ public class HeavyGeometryTest {
                         name + " does not touch the " + SIDES.get(side) + " side of its envelope");
             }
         }
-        assertEquals(1527, ALL_CUBES.size(), "cubes in " + GEO);
+        assertEquals(1535, ALL_CUBES.size(), "cubes in " + GEO);
     }
 
     /**
@@ -361,8 +387,8 @@ public class HeavyGeometryTest {
                 }
             }
         }
-        assertEquals(4763, patches.size(), "patches in the atlas");
-        assertEquals(2602, shared, "patches used by a face and its mirrored copy");
+        assertEquals(4781, patches.size(), "patches in the atlas");
+        assertEquals(2620, shared, "patches used by a face and its mirrored copy");
 
         assertDecal("pieceTorso_decal", new Patch(0, 224, 14, 238));
         assertDecal("pieceLeftArm_decal", new Patch(14, 224, 28, 238));
@@ -392,21 +418,30 @@ public class HeavyGeometryTest {
     }
 
     /**
-     * La mano e l'avambraccio (design exoframe pesante §3.5, §10.4), dai due lati: il taglio della mano prende i suoi
-     * 12 cubi con un quarto di pixel di margine sotto e sopra; dei pezzi del braccio nella mano entra solo la piastra
-     * delle nocche, di 0,25 px nel pollice; e sotto il gomito i pezzi arrivano davanti a z -2,75.
+     * La mano e l'avambraccio (design exoframe pesante §16), dai due lati: il taglio della mano prende i 6 cubi che
+     * stanno fermi, con un quarto di pixel di margine sotto e sopra, e altri 8 sono nelle dita e 2 nel pollice; dei
+     * pezzi del braccio nella mano entra solo la piastra delle nocche, di 0,25 px nel dente della staffa del pollice;
+     * nel cavo dove passa il manico non entra nulla; e sotto il gomito i pezzi arrivano davanti a z -2,75.
      */
     @Test
     void handAndForearmKeepTheGripFree() {
         for (String side : List.of("Right", "Left")) {
             String arm = "frame" + side + "Arm";
-            List<Cube> hand = cubes(arm).stream().filter(cube -> cube.bounds()[4] <= HAND_CUT).toList();
-            assertEquals(12, hand.size(), "cubes of " + arm + " ending at y <= " + HAND_CUT);
-            assertEquals(14, hand.stream().mapToDouble(cube -> cube.bounds()[4]).max().orElseThrow(), TOLERANCE,
+            double[] hollow = side.equals("Right") ? HOLLOW : mirror(HOLLOW);
+            List<Cube> still = cubes(arm).stream().filter(cube -> cube.bounds()[4] <= HAND_CUT).toList();
+            assertEquals(6, still.size(), "cubes of " + arm + " ending at y <= " + HAND_CUT);
+            assertEquals(14, still.stream().mapToDouble(cube -> cube.bounds()[4]).max().orElseThrow(), TOLERANCE,
                     "top of the hand of " + arm);
-            assertEquals(14.5, cubes(arm).stream().filter(cube -> !hand.contains(cube))
+            assertEquals(14.5, cubes(arm).stream().filter(cube -> !still.contains(cube))
                     .mapToDouble(cube -> cube.bounds()[4]).min().orElseThrow(), TOLERANCE,
                     "lowest top above the hand of " + arm);
+            assertEquals(8, cubes(arm + "_fingers").size(), "cubes of the fingers of " + arm);
+            assertEquals(2, cubes(arm + "_thumb").size(), "cubes of the thumb of " + arm);
+            List<Cube> hand = new ArrayList<>(still);
+            hand.addAll(cubes(arm + "_fingers"));
+            hand.addAll(cubes(arm + "_thumb"));
+            assertEquals(List.of(), hand.stream().filter(cube -> intersect(cube.bounds(), hollow)).toList(),
+                    "cubes of the open hand of " + arm + " in the hollow of the grip");
             for (int state = 0; state < STATES; state++) {
                 String piece = "piece" + side + "Arm_s" + state;
                 List<Cube> cubes = new ArrayList<>(cubes(piece + "_p1"));
@@ -414,14 +449,16 @@ public class HeavyGeometryTest {
                 cubes.addAll(cubes(piece + "_n"));
                 List<String> entering = new ArrayList<>();
                 for (Cube cube : cubes) {
-                    for (Cube finger : hand) {
-                        if (intersect(cube.bounds(), finger.bounds())) {
-                            entering.add(cube + " enters " + finger + " by " + depth(cube.bounds(), finger.bounds()));
+                    for (Cube part : hand) {
+                        if (intersect(cube.bounds(), part.bounds())) {
+                            entering.add(cube + " enters " + part + " by " + depth(cube.bounds(), part.bounds()));
                         }
                     }
                 }
-                assertEquals(List.of(piece + "_p2 6 enters " + arm + " 24 by 0.25"), entering,
-                        "cubes of " + piece + " in the hand: only the knuckle guard, in the thumb");
+                assertEquals(List.of(piece + "_p2 6 enters " + arm + " 18 by 0.25"), entering,
+                        "cubes of " + piece + " in the hand: only the knuckle guard, in the lug of the thumb");
+                assertEquals(List.of(), cubes.stream().filter(cube -> intersect(cube.bounds(), hollow)).toList(),
+                        "cubes of " + piece + " in the hollow of the grip");
                 assertEquals(-2.75, cubes.stream().filter(cube -> cube.bounds()[1] < ELBOW_Y)
                         .mapToDouble(cube -> cube.bounds()[2]).min().orElseThrow(), TOLERANCE,
                         "front of " + piece + " below the elbow");

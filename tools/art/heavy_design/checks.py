@@ -13,6 +13,7 @@ import numpy as np
 from exo import FACES, PILOT, TOP_PIVOT
 from heavy_design.atlas import ATLAS_SIZE, FRAME_BAND, PIECE_BAND, STATES, STATE_STEP
 from heavy_design.export import GROUPS, ZONES, bones
+from heavy_design.limbs import HAND_CLOSED, HAND_ROOM
 from heavy_design.materials import COLORED, GRAY
 from heavy_design.shapes import Cube, mirror_box, quarter, rotation_matrix
 from heavy_design.surfaces import EPS, bounds, corners, overlaps
@@ -66,12 +67,24 @@ def known_words(cubes):
     return problems
 
 
-def bone_layout(found):
-    """Le ossa (export.bones) sono quelle del telaio di oggi: nomi, genitori, perni e ordine."""
+def bone_layout(found, extra=()):
+    """Le ossa (export.bones) sono quelle del telaio di oggi: nomi, genitori, perni e ordine. In piu' il pesante ha
+    le ossa a parte del telaio (`extra`, i loro nomi nel file): ognuna viene dopo il suo genitore, che e' un osso del
+    telaio, e ha il perno sulla griglia degli ottavi."""
     with open(TODAY_GEO, encoding='utf-8') as f:
         wanted = json.load(f)['minecraft:geometry'][0]['bones']
     found, wanted = ([{k: v for k, v in bone.items() if k != 'cubes'} for bone in side] for side in (found, wanted))
-    problems = [f'ossa: al posto {i} c\'e\' {a} invece di {b}' for i, (a, b) in enumerate(zip(found, wanted)) if a != b]
+    added = [bone for bone in found if bone['name'] in extra]
+    found = [bone for bone in found if bone['name'] not in extra]
+    names = [bone['name'] for bone in found]
+    problems = []
+    for bone in added:
+        parent = bone.get('parent', '')
+        if not parent.startswith('frame') or parent not in names or not bone['name'].startswith(parent + '_'):
+            problems.append(f'ossa: {bone["name"]} non e\' figlio di un osso del telaio con il suo nome davanti')
+        elif any(abs(v * 8 - round(v * 8)) > 1e-9 for v in bone['pivot']):
+            problems.append(f'ossa: il perno di {bone["name"]}, {bone["pivot"]}, non sta sulla griglia degli ottavi')
+    problems += [f'ossa: al posto {i} c\'e\' {a} invece di {b}' for i, (a, b) in enumerate(zip(found, wanted)) if a != b]
     if len(found) != len(wanted):
         problems.append(f'ossa: sono {len(found)} invece di {len(wanted)}')
     return problems
@@ -245,13 +258,69 @@ def worn_states(cubes, atlas):
 
 
 # --- tutte insieme --------------------------------------------------------------------------------------------
+def _turned_z(cube, pivot, degrees):
+    """La scatola di un cubo dritto girato attorno all'asse z che passa per il perno, di un multiplo di 90 gradi
+    (positivo: da x verso y)."""
+    (x0, y0, z0), (x1, y1, z1) = cube.lo, cube.hi
+    points = [(x0 - pivot[0], y0 - pivot[1]), (x1 - pivot[0], y1 - pivot[1])]
+    for _ in range(int(round(degrees / 90.0)) % 4):
+        points = [(-y, x) for x, y in points]
+    xs, ys = sorted(p[0] + pivot[0] for p in points), sorted(p[1] + pivot[1] for p in points)
+    return (xs[0], ys[0], z0), (xs[1], ys[1], z1)
+
+
+def _inside(a, b):
+    """Di quanto due scatole entrano una nell'altra: zero se si toccano soltanto."""
+    return max(0.0, min(min(a[1][i], b[1][i]) - max(a[0][i], b[0][i]) for i in range(3)))
+
+
+def moving_parts(model):
+    """Le ossa a parte del telaio, cioe' le parti che il gioco muove: oggi le dita e il pollice di ogni mano
+    (limbs.HAND_CLOSED dice di quanto girano per chiudersi, attorno all'asse z del loro perno). Ogni osso ha i suoi
+    cubi, dritti; aperta e chiusa la mano sta nell'ingombro della mano di prima (limbs.HAND_ROOM), cosi' quello che
+    e' stato misurato attorno alla tuta vale ancora; e non entra nei cubi fermi del braccio, nei suoi pezzi, ne' un
+    osso nell'altro. Il passaggio da aperta a chiusa non si guarda."""
+    problems = []
+    for side, sign in (('rarm', 1), ('larm', -1)):
+        declared = [name for group, name in model.pivots if group == side]
+        if sorted(declared) != sorted(HAND_CLOSED):
+            problems.append(f'ossa a parte di {side}: sono {sorted(declared)}, non {sorted(HAND_CLOSED)}')
+            continue
+        (x0, y0, z0), (x1, y1, z1) = HAND_ROOM
+        room = ((x0, y0, z0), (x1, y1, z1)) if sign > 0 else ((-x1, y0, z0), (-x0, y1, z1))
+        still = [c for c in model.cubes if c.group == side and c.zone != 'decal' and not c.bone and not c.rotation]
+        posed = {}
+        for name in declared:
+            cubes = [c for c in model.cubes if c.group == side and c.bone == name]
+            if not cubes:
+                problems.append(f'osso a parte {name} di {side}: senza cubi')
+            problems += [f'osso a parte {name}: {_label(c)} e\' ruotato' for c in cubes if c.rotation]
+            for pose, degrees in (('aperta', 0.0), ('chiusa', sign * HAND_CLOSED[name])):
+                posed[name, pose] = [(_turned_z(c, model.pivots[side, name], degrees), c) for c in cubes
+                                     if not c.rotation]
+        for (name, pose), boxes in posed.items():
+            for box, cube in boxes:
+                if any(box[0][i] < room[0][i] - TOUCH or box[1][i] > room[1][i] + TOUCH for i in range(3)):
+                    problems.append(f'mano {pose}: {_label(cube)} esce dall\'ingombro della mano di prima, '
+                                    f'{box[0]}-{box[1]}')
+                problems += [f'mano {pose}: {_label(cube)} entra in {_label(other)}' for other in still
+                             if _inside(box, (other.lo, other.hi)) > TOUCH]
+                for (other_name, other_pose), others in posed.items():
+                    if other_pose == pose and other_name > name:
+                        problems += [f'mano {pose}: {_label(cube)} entra in {_label(other)}' for other_box, other
+                                     in others if _inside(box, other_box) > TOUCH]
+    return problems
+
+
 def check(model):
     """I problemi della forma e dell'atlante."""
     suit = [c for c in model.cubes if c.zone != 'decal']
     frame = [c for c in suit if c.zone == 'frame']
+    extra = [bone['name'] for bone in bones(model) if bone.get('parent', '').startswith('frame')]
     return [
         *known_words(model.cubes),
-        *bone_layout(bones(model)),
+        *bone_layout(bones(model), extra),
+        *moving_parts(model),
         *turned_cubes(model.cubes),
         *quarter_grid(model.cubes),
         *pilot_clear(suit),

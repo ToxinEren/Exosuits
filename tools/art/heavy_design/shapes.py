@@ -31,13 +31,17 @@ class Cube:
     mirror_of  il cubo di cui e' la copia specchiata: non si dipinge, usa gli stessi texel
     faces      le facce che si disegnano; le toglie surfaces.cull()
     uv         faccia -> (u, v, larghezza, altezza) in texel; lo riempie atlas.pack()
+    bone       l'osso a parte del telaio in cui sta (Model.bone), per le parti che il gioco muove; '' se sta
+               nell'osso della sua parte
+    patch      il nome della toppa che l'ha aggiunto dopo l'approvazione (vedi Model.legacy_box), o None
     """
     __slots__ = ('group', 'zone', 'lo', 'hi', 'rotation', 'pivot', 'material', 'details', 'stack', 'mirror_of', 'faces',
-                 'uv', 'name')
+                 'uv', 'name', 'bone', 'patch')
 
     def __init__(self, group, zone, lo, hi, material, details=None, name='', stack=None, rotation=None, pivot=None,
-                 mirror_of=None):
+                 mirror_of=None, bone='', patch=None):
         self.group, self.zone, self.material, self.name = group, zone, material, name
+        self.bone, self.patch = bone, patch
         self.lo = tuple(float(v) for v in lo)
         self.hi = tuple(float(v) for v in hi)
         self.rotation = tuple(float(v) for v in rotation) if rotation else None
@@ -65,9 +69,43 @@ class Model:
 
     def __init__(self):
         self.cubes = []
+        self.legacy = []        # (posto fra i cubi, cubo): i cubi tolti da una toppa (legacy_box)
+        self.pivots = {}        # (gruppo, osso a parte) -> perno, nello spazio dei cubi (bone)
+
+    def bone(self, group, name, pivot):
+        """Dichiara un osso a parte del telaio di braccia ('arm') o gambe ('leg'), per una parte che il gioco muove:
+        frame<Parte>_<name> nel file, figlio di frame<Parte>, con il perno dato per il lato destro; il sinistro lo ha a
+        specchio. Ci vanno i cubi dichiarati con bone=name."""
+        if group not in ('arm', 'leg'):
+            raise ValueError(f'osso {name}: le ossa a parte sono di braccia e gambe, non di {group}')
+        x, y, z = (float(v) for v in pivot)
+        self.pivots['r' + group, name] = (x, y, z)
+        self.pivots['l' + group, name] = (-x, y, z)
+
+    def legacy_box(self, group, zone, lo, hi, material, details=None, name=''):
+        """Un cubo tolto da una toppa, cioe' da un cambio fatto dopo l'approvazione della grafica. Non si disegna
+        piu' e non sta fra i cubi, ma tiene il suo rettangolo nell'atlante e le sue estrazioni di numeri casuali
+        (ordered, atlas.pack, paint.paint): cosi' tutto il resto resta dipinto com'era, texel per texel. Si dichiara
+        nel punto in cui stava, prima dei cubi che lo sostituiscono, e quelli si dichiarano con patch=<nome>."""
+        if group not in ('arm', 'leg'):
+            raise ValueError(f'cubo {name}: legacy_box e\' per braccia e gambe, non per {group}')
+        cube = Cube('r' + group, zone, lo, hi, material, details, name)
+        copy = Cube('l' + group, zone, *mirror_box(lo, hi), material, details, name + '*', mirror_of=cube)
+        self.legacy += [(len(self.cubes), cube), (len(self.cubes), copy)]
+        return cube
+
+    def ordered(self):
+        """I cubi nell'ordine che atlante e pittura hanno sempre percorso: quelli di adesso, con i cubi tolti dalle
+        toppe al posto che avevano."""
+        out, legacy = [], list(self.legacy)
+        for i, cube in enumerate(self.cubes):
+            while legacy and legacy[0][0] == i:
+                out.append(legacy.pop(0)[1])
+            out.append(cube)
+        return out + [cube for _, cube in legacy]
 
     def box(self, group, zone, lo, hi, material, sym=False, details=None, name='', stack=None, rotation=None,
-            pivot=None):
+            pivot=None, bone='', patch=None):
         """Aggiunge un cubo. Di braccia ('arm') e gambe ('leg') si dichiara il destro, e il sinistro e' la sua copia
         specchiata nell'altro osso; in testa e busto la copia, nello stesso osso, la chiede sym=True. Il nome della
         copia e' quello del cubo con un asterisco. Rende il cubo dichiarato."""
@@ -77,14 +115,18 @@ class Model:
             mirror_group = group if sym else None
             if sym and lo[0] < 0 and not (rotation and pivot[0] > 0):
                 raise ValueError(f'cubo {name}: con sym si dichiara il lato a x positiva, non da x {lo[0]}')
-        cube = Cube(group, zone, lo, hi, material, details, name, stack, rotation, pivot)
+        if bone and (group, bone) not in self.pivots:
+            raise ValueError(f'cubo {name}: l\'osso a parte {bone} non e\' dichiarato per {group}')
+        if bone and zone != 'frame':
+            raise ValueError(f'cubo {name}: le ossa a parte sono del telaio, non della zona {zone}')
+        cube = Cube(group, zone, lo, hi, material, details, name, stack, rotation, pivot, bone=bone, patch=patch)
         self.cubes.append(cube)
         if mirror_group:
             lo, hi = mirror_box(lo, hi)
             if rotation:
                 rotation, pivot = mirror_rotation(rotation, pivot)
             self.cubes.append(Cube(mirror_group, zone, lo, hi, material, details, name + '*', stack, rotation, pivot,
-                                   mirror_of=cube))
+                                   mirror_of=cube, bone=bone, patch=patch))
         return cube
 
     def turned(self, group, zone, center, size, rotation, material, sym=False, details=None, name=''):

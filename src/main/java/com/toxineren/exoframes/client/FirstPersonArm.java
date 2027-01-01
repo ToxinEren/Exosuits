@@ -153,8 +153,8 @@ public final class FirstPersonArm {
     /**
      * Il centro del palmo della tuta della corporatura nel sistema del braccio, in pixel della tuta non scalata dal
      * perno (y verso la mano): x negativa per il braccio destro, positiva per il sinistro, e la z del palmo. Nel telaio
-     * di oggi ({@link #SUIT_PALM_OUT_PX}, {@link #SUIT_PALM_DOWN_PX}, 0); nel pesante (2,125; 8,875; -0,125), il centro
-     * del cubo del palmo della sua mano (design exoframe pesante §3.5, §4.5). Java puro.
+     * di oggi ({@link #SUIT_PALM_OUT_PX}, {@link #SUIT_PALM_DOWN_PX}, 0); nel pesante (2,125; 8,875; -0,125), nel cavo
+     * della sua mano, appena sotto il tetto (design exoframe pesante §3.5, §16). Java puro.
      */
     static PilotPose.Shift suitPalmPx(BuildLook look, boolean leftArm) {
         return new PilotPose.Shift(leftArm ? look.palmOutPx() : -look.palmOutPx(), look.palmDownPx(), look.palmZPx());

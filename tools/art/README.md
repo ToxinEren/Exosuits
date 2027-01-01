@@ -51,7 +51,9 @@ File generati (uguali sulle quattro varianti):
   colori dell'atlante nei texel accesi);
 - `animations/exoframe.animation.json`: `{"format_version": "1.8.0", "animations": {}}`;
 - `geo/exoframe_heavy.geo.json`: la geometria del telaio pesante, `geometry.exoframe_heavy`: le stesse 86 ossa, con gli
-  stessi perni, e 1527 cubi, di cui 116 ruotati;
+  stessi perni, piu' quattro ossa a parte del telaio, le dita e il pollice di ogni mano (`frameRightArm_fingers`,
+  `frameRightArm_thumb` e le due del sinistro, figlie di `frameRightArm` e `frameLeftArm`, ognuna con il suo perno),
+  e 1535 cubi, di cui 116 ruotati;
 - `textures/entity/exoframe_heavy.png`: il suo atlante, 1024x1024;
 - `textures/entity/exoframe_heavy_glowmask.png`: la sua maschera, con 128 texel accesi: la cella, il sensore e le spie
   del telaio nudo, gli occhi dell'elmo. `GlowMaskTest` ne prova le stesse tre proprieta', e delle due maschere anche che
@@ -83,6 +85,20 @@ tutto cio' che viene dopo; e chi aggiorna il numpy di `requirements.txt` rigener
 cambiano, guarda com'e' venuto. L'ombra dipinta (`heavy_design/shade.py`) non usa il prodotto di matrici di numpy,
 che arrotonda l'ultima cifra in un modo che dipende dal processore e sposterebbe qualche texel: i prodotti sono
 scritti uno per uno, e i pixel sono gli stessi con e senza le istruzioni FMA.
+
+Per cambiare un pezzo della forma dopo l'approvazione senza ridipingere il resto c'e' la toppa (`heavy_design`,
+`Model.legacy_box` e `patch=`): i cubi tolti si dichiarano ancora, dove stavano, con `legacy_box`: non si disegnano
+e non stanno fra i cubi, ma tengono il loro rettangolo nell'atlante, che resta vuoto, e fanno le loro estrazioni; i
+cubi che li sostituiscono si dichiarano con `patch='<nome>'`: si impacchettano dopo tutti gli altri e hanno un
+generatore loro, dal nome della toppa. Facce nascoste e ombra dei cubi di prima si calcolano sui cubi di prima
+(`surfaces.before`). Cosi' dell'atlante cambiano solo i texel della toppa, e della geometria solo le sue ossa. La
+prima e' la mano (`limbs.hand`, 1 gennaio 2027): 2020 texel, tutti nelle righe del telaio, e le due ossa
+`frameRightArm` e `frameLeftArm` con le quattro ossa a parte nuove.
+
+Un osso a parte del telaio (`Model.bone`, `bone=`) e' una parte che il gioco muove: i suoi cubi li nascondono e li
+ombreggiano solo i cubi dello stesso osso, e `checks.moving_parts` guarda la mano aperta, com'e' nel file, e chiusa
+(`limbs.HAND_CLOSED`): dentro l'ingombro della mano di prima, senza entrare nei cubi fermi del braccio e nei suoi
+pezzi.
 
 `check_art.sh` confronta byte per byte i due JSON; per le due PNG (atlante e maschera luminosa) confronta l'elenco
 dei blocchi (solo IHDR, IDAT, IEND), IHDR e i pixel decompressi (`tools/art/compare_png.py`), perche' i byte
@@ -186,6 +202,9 @@ inietta un difetto alla volta in una copia del modello costruita in memoria e pr
     staccati, tutte le rotazioni con il segno opposto, due cubi ruotati vicini che non si toccano (37); una fascia
     dell'atlante piena, un rettangolo sopra un altro o fuori dalla sua fascia, uno stato in piu' (38); una zona sola che
     a uno stato torna chiara, su un atlante finto (39);
+41. la mano del pesante (`checks.moving_parts`): un osso a parte non dichiarato, la punta di un dito piu' lunga di
+    mezzo pixel, che chiusa entra nel tetto della mano e nella fascia del polso, la punta del pollice 0,75 pixel piu'
+    in basso, che esce dall'ingombro della mano di prima, e un dito ruotato;
 40. `heavy.py` si ferma su una forma sbagliata, senza dipingerla, e su una pittura sbagliata: esce con 1 senza scrivere
     nessun file, con un messaggio per problema. E tutte le regole le chiama `check()` o `check_paint()`, ognuna con i
     cubi che deve guardare: le prove prima le chiamano da sole, e di una dimenticata, o chiamata con altri cubi, non si

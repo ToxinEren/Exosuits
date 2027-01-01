@@ -865,16 +865,26 @@ def heavy_bones():
     from heavy_design import checks
     from heavy_design.export import bones
     real = bones(heavy_model())
+    # le ossa a parte del telaio, che il pesante ha in piu' (le dita e il pollice di ogni mano)
+    extra = [b['name'] for b in real if b.get('parent', '').startswith('frame')]
     k = next(i for i, b in enumerate(real) if b['name'] == 'pieceTorso_s2_p1')
+    f = next(i for i, b in enumerate(real) if b['name'] == 'frameRightArm_fingers')
     x, y, z = real[k]['pivot']
 
     def broken(defect):
         copies = [dict(b) for b in real]
         defect(copies)
-        return checks.bone_layout(copies)
+        return checks.bone_layout(copies, extra)
 
     return verdict(
-        ('senza difetto', checks.bone_layout(real), 0),
+        ('senza difetto', checks.bone_layout(real, extra), 0),
+        ('le ossa a parte sono quattro', [] if len(extra) == 4 else [f'sono {extra}'], 0),
+        ('un osso a parte figlio di un pezzo', broken(lambda b: b[f].update(parent='pieceRightArm_s0_p1')), 1,
+         'frameRightArm_fingers'),
+        ('il perno di un osso a parte fuori dagli ottavi', broken(lambda b: b[f].update(pivot=[-7.75, 12.3, 0.0])), 1,
+         'frameRightArm_fingers', 'ottavi'),
+        ('un osso a parte non dichiarato', checks.bone_layout(real, [n for n in extra if n != 'frameLeftArm_thumb']),
+         42),
         ('un altro nome', broken(lambda b: b[k].update(name='pieceTorso_s4_p1')), 1, 'pieceTorso_s4_p1'),
         ('un altro genitore', broken(lambda b: b[k].update(parent='armorHead')), 1, 'pieceTorso_s2_p1', 'armorHead'),
         ('il perno spostato di 0,1', broken(lambda b: b[k].update(pivot=[x, y + 0.1, z])), 1, 'pieceTorso_s2_p1',
@@ -1113,8 +1123,8 @@ def heavy_detached():
     from heavy_design.shapes import Cube
     frame = [c for c in heavy_model().cubes if c.zone == 'frame']
     problems, together = checks.connected(frame)
-    if together != 257:
-        return False, f'{together} cubi in un gruppo solo invece di 257'
+    if together != 265:
+        return False, f'{together} cubi in un gruppo solo invece di 265'
 
     def broken(which, change):
         return checks.connected(changed(frame, which, change))[0]
@@ -1131,7 +1141,7 @@ def heavy_detached():
         ('senza difetto', problems, 0),
         ('"antenna knob" alzato di 1', broken(named('antenna knob'), slide(0, 1, 0)), 1, '"antenna knob"'),
         ('"back disc" arretrato di 1', broken(named('back disc'), slide(0, 0, 1)), 4, 'body'),
-        ('il braccio destro in fuori di 1', broken(lambda c: c.group == 'rarm', slide(1, 0, 0)), 34, 'rarm'),
+        ('il braccio destro in fuori di 1', broken(lambda c: c.group == 'rarm', slide(1, 0, 0)), 38, 'rarm'),
         ('le rotazioni con il segno opposto', broken(lambda c: c.rotation, opposite), 18, 'non tocca'),
         ('due cubi vicini, spigolo contro spigolo', checks.connected(crossed)[0], 1, '"selftest"'))
 
@@ -1229,9 +1239,11 @@ def rule_calls():
     head, torso, bare_torso = ([c for c in cubes if c.group == group]
                                for cubes, group in ((suit, 'head'), (suit, 'body'), (frame, 'body')))
     # regola -> gli argomenti di ogni sua chiamata
+    extra = [bone['name'] for bone in bones(model) if bone.get('parent', '').startswith('frame')]
     wanted = {
         'known_words': [(model.cubes,)],
-        'bone_layout': [(bones(model),)],
+        'bone_layout': [(bones(model), extra)],
+        'moving_parts': [(model,)],
         'turned_cubes': [(model.cubes,)],
         'quarter_grid': [(model.cubes,)],
         'pilot_clear': [(suit,)],
@@ -1272,6 +1284,37 @@ def rule_calls():
         elif problems.count(name) != len(right):
             wrong.append(f'{name}: chiamata, ma i suoi problemi si perdono')
     return len(rules), wrong
+
+
+@case('41. la mano del pesante: un osso a parte non dichiarato, un dito che chiuso entra nel tetto, il pollice fuori '
+      'dall\'ingombro, un dito ruotato')
+def heavy_hand():
+    from heavy_design import checks
+
+    def broken(defect):
+        m = heavy_model()
+        defect(m)
+        return checks.moving_parts(m)
+
+    def longer_tip(m):
+        tip = find(m.cubes, 'finger 0 tip')
+        tip.lo = (6.25, *tip.lo[1:])        # chiusa, la punta sale di mezzo pixel in piu' e finisce nel tetto
+
+    def lower_thumb(m):
+        tip = find(m.cubes, 'thumb tip')
+        tip.lo, tip.hi = (tip.lo[0], tip.lo[1] - 0.75, tip.lo[2]), (tip.hi[0], tip.hi[1] - 0.75, tip.hi[2])
+
+    def turned_finger(m):
+        finger = find(m.cubes, 'finger 2')
+        finger.rotation, finger.pivot = (0.0, 0.0, 10.0), (7.75, 11.375, 0.25)
+
+    return verdict(
+        ('senza difetto', checks.moving_parts(heavy_model()), 0),
+        ('il pollice destro non dichiarato', broken(lambda m: m.pivots.pop(('rarm', 'thumb'))), 1, 'rarm', 'fingers'),
+        # sale fino a y 13,75: entra nel tetto della mano e nella fascia del polso
+        ('la punta di un dito piu\' lunga di mezzo pixel', broken(longer_tip), 2, 'chiusa', '"finger 0 tip"'),
+        ('la punta del pollice 0,75 pixel piu\' in basso', broken(lower_thumb), 1, 'aperta', '"thumb tip"', 'ingombro'),
+        ('un dito ruotato', broken(turned_finger), 1, '"finger 2"', 'ruotato'))
 
 
 @case('40. heavy.py si ferma su una forma o su una pittura che non passa i controlli')

@@ -2,6 +2,15 @@
 Misure nello spazio di shapes.py."""
 from heavy_design.shapes import SIDES, lerp
 
+# La mano (toppa "hand", 1 gennaio 2027): l'ingombro della mano di prima, dentro cui sta quella di adesso aperta e
+# chiusa, e di quanti gradi girano per chiudersi le sue ossa a parte, attorno all'asse z del loro perno. Spazio dei
+# cubi, braccio destro: x verso l'esterno, quindi un angolo positivo porta da "in fuori" a "in su". Sono gli stessi
+# numeri della rotazione [0, 0, rz] nei file di geometria, dove la x ha il segno opposto: i cubi del file con quella
+# rotazione attorno al perno dell'osso danno le scatole della mano chiusa. Il sinistro e' lo specchio, con i segni
+# opposti. Li legge checks.moving_parts.
+HAND_ROOM = ((5.75, 10.75, -2.25), (8.5, 13.75, 1.25))
+HAND_CLOSED = {'fingers': -90.0, 'thumb': 90.0}
+
 
 def arm_frame(m):
     """Il telaio del braccio: spalla, omero, gomito, avambraccio, mano e i due pistoni."""
@@ -34,16 +43,7 @@ def arm_frame(m):
     m.box('arm', 'frame', (6.0, 13.75, -1.75), (8.5, 14.0, 1.75), 'f_orange', name='wrist ring')
     m.box('arm', 'frame', (5.75, 18.0, -1.5), (7.75, 18.25, 1.5), 'f_orange', name='elbow ring')
 
-    # La mano: il palmo, quattro dita di due falangi, il pollice.
-    m.box('arm', 'frame', (5.75, 12.5, -1.5), (8.5, 13.75, 1.25), 'f_steel', details={'east': [('knuckles',)]},
-          name='palm')
-    for i, x0 in enumerate((5.75, 6.5, 7.25, 8.0)):
-        m.box('arm', 'frame', (x0, 11.75, -1.5), (x0 + 0.5, 12.5, 0.25), 'f_steel', name=f'finger {i} upper',
-              details={'north': [('finger_joint',)]})
-        m.box('arm', 'frame', (x0, 10.75, -1.25), (x0 + 0.5, 11.75, 0.5), 'f_steel', name=f'finger {i} lower',
-              details={'north': [('finger_joint',)]})
-    m.box('arm', 'frame', (6.0, 11.75, -2.25), (6.5, 13.25, -1.5), 'f_steel', name='thumb')
-    m.box('arm', 'frame', (6.0, 11.25, -2.0), (6.5, 11.75, -1.5), 'f_steel', name='thumb tip')
+    hand(m)
 
     # Il pistone davanti alla spalla: dalla guida sul petto (upper.py) sale verso l'esterno fino alla cupola, sotto lo
     # spallaccio. Cilindro e stelo hanno le profondita' in ottavi, fuori dai piani dei pettorali (z -3,75) e della
@@ -64,6 +64,58 @@ def arm_frame(m):
     high, low = (23.0, 2.25), (19.0, 0.0)
     m.rod_x('arm', 'frame', high, lerp(high, low, 0.55), 8.5, 9.25, 0.75, 'f_steel', name='outer cylinder')
     m.rod_x('arm', 'frame', lerp(high, low, 0.45), low, 8.625, 9.125, 0.5, 'chrome', name='outer rod')
+
+
+def legacy_hand(m):
+    """La mano di prima della toppa "hand": il palmo, quattro dita di due falangi in fila da un fianco all'altro, il
+    pollice davanti. Non si disegna piu' (Model.legacy_box): tiene i suoi rettangoli nell'atlante e le sue estrazioni,
+    cosi' il resto della tuta resta dipinto com'era quando e' stato approvato."""
+    m.legacy_box('arm', 'frame', (5.75, 12.5, -1.5), (8.5, 13.75, 1.25), 'f_steel', details={'east': [('knuckles',)]},
+                 name='palm')
+    for i, x0 in enumerate((5.75, 6.5, 7.25, 8.0)):
+        m.legacy_box('arm', 'frame', (x0, 11.75, -1.5), (x0 + 0.5, 12.5, 0.25), 'f_steel', name=f'finger {i} upper',
+                     details={'north': [('finger_joint',)]})
+        m.legacy_box('arm', 'frame', (x0, 10.75, -1.25), (x0 + 0.5, 11.75, 0.5), 'f_steel', name=f'finger {i} lower',
+                     details={'north': [('finger_joint',)]})
+    m.legacy_box('arm', 'frame', (6.0, 11.75, -2.25), (6.5, 13.25, -1.5), 'f_steel', name='thumb')
+    m.legacy_box('arm', 'frame', (6.0, 11.25, -2.0), (6.5, 11.75, -1.5), 'f_steel', name='thumb tip')
+
+
+def hand(m):
+    """La mano (richiesta del proprietario del 1 gennaio 2027: quella di prima aveva le dita in fila da un fianco
+    all'altro e il pollice sul dorso, e non poteva stringere un oggetto, che il gioco disegna nel piano che va da
+    davanti a dietro). Adesso il palmo guarda il corpo: un dorso d'acciaio sul lato esterno sotto un tetto, una barra
+    di nocche d'ottone, e quattro dita scure in fila da davanti a dietro, appese alle nocche, con la punta piegata
+    verso il corpo. Il pollice pende davanti, da una staffa.
+
+    Dita e pollice sono due ossa a parte, perche' il gioco le possa muovere: nel file la mano e' aperta; per chiuderla
+    le dita girano di 90 gradi attorno all'asse delle nocche, passano sotto il cavo e risalgono dal lato del corpo, e
+    il pollice gira di 90 dall'altra parte e si stende davanti a loro (HAND_CLOSED). Aperta e chiusa sta
+    nell'ingombro della mano di prima (HAND_ROOM). Chiusa lascia un cavo per il manico di un oggetto, aperto davanti
+    e dietro: x da 6,75 a 7,5 e y da 12,5 a 13,25, fra il dorso, il tetto, le dita e le loro punte; il centro del
+    palmo di prima, (7,125; 13,125; -0,125), ci cade dentro."""
+    legacy_hand(m)
+    new = {'patch': 'hand'}
+    m.bone('arm', 'fingers', (7.75, 12.25, 0.0))
+    m.bone('arm', 'thumb', (6.25, 12.25, -2.0))
+    m.box('arm', 'frame', (6.0, 13.25, -1.5), (8.5, 13.75, 1.25), 'f_steel', name='hand roof', **new)
+    m.box('arm', 'frame', (7.5, 12.5, -1.5), (8.5, 13.25, 1.25), 'f_steel', name='hand back',
+          details={'east': [('rivet_row',)]}, **new)
+    m.box('arm', 'frame', (7.5, 12.0, -1.5), (8.5, 12.5, 1.25), 'f_brass', name='knuckle bar',
+          details={'east': [('rivets_on_top',)]}, **new)
+    # la staffa del pollice: un dente del tetto e una discesa davanti. Staffa e pollice stanno dove stava il pollice
+    # di prima (x da 6 a 6,5, e in basso non piu' avanti di lui): mezzo pixel piu' in fuori il pollice aperto toccava
+    # il motore dei servomotori con la gamba a 60 gradi in avanti
+    m.box('arm', 'frame', (6.0, 13.25, -2.25), (6.5, 13.75, -1.5), 'f_steel', name='thumb lug', **new)
+    m.box('arm', 'frame', (6.0, 12.5, -2.25), (6.5, 13.25, -1.75), 'f_steel', name='thumb base', **new)
+    joint = {'east': [('finger_joint',)], 'west': [('finger_joint',)]}
+    for i, z0 in enumerate((-1.5, -0.75, 0.0, 0.75)):
+        m.box('arm', 'frame', (7.5, 10.75, z0), (8.0, 12.0, z0 + 0.5), 'f_dark', name=f'finger {i}', details=joint,
+              bone='fingers', **new)
+        m.box('arm', 'frame', (6.75, 10.75, z0), (7.5, 11.25, z0 + 0.5), 'f_dark', name=f'finger {i} tip',
+              bone='fingers', **new)
+    m.box('arm', 'frame', (6.0, 11.75, -2.25), (6.5, 12.5, -1.75), 'f_dark', name='thumb', bone='thumb', **new)
+    m.box('arm', 'frame', (6.0, 11.25, -2.0), (6.5, 11.75, -1.75), 'f_dark', name='thumb tip', bone='thumb', **new)
 
 
 def arm_pieces(m):

@@ -45,20 +45,31 @@ class FirstPersonArmTest {
     }
 
     /**
-     * Il palmo del pesante (design exoframe pesante §3.5): il centro del cubo del palmo di frameRightArm nella sua
-     * geometria, meno il perno (-5, 22), con la z: (-2,125; 8,875; -0,125); il sinistro e' lo specchio in x.
+     * Il palmo del pesante (design exoframe pesante §3.5, §16): (-2,125; 8,875; -0,125) dal perno (-5, 22), con la z;
+     * il sinistro e' lo specchio in x. Nella geometria e' (-7,125; 13,125; -0,125): era il centro del cubo del palmo
+     * della mano di prima, e in quella di adesso cade nel cavo, in nessun cubo, a un ottavo di pixel dal tetto e a tre
+     * ottavi dal dorso. Un quarto di pixel piu' in su e' dentro il tetto, mezzo piu' in fuori dentro il dorso.
      */
     @Test
-    void heavyPalmIsTheCentreOfTheHeavyPalmCube() throws IOException {
-        double[] right = palmCentre(PilotPoseTest.HEAVY_GEO, "frameRightArm", PilotPoseTest.HEAVY_HAND_CUT);
-        assertShift((float) (right[0] + 5), (float) (22 - right[1]), (float) right[2],
-                FirstPersonArm.suitPalmPx(BuildLook.HEAVY, false));
-        assertShift(-2.125f, 8.875f, -0.125f, FirstPersonArm.suitPalmPx(BuildLook.HEAVY, false));
+    void heavyPalmFallsInTheHollowOfTheHeavyHand() throws IOException {
+        for (boolean left : ARMS) {
+            double side = left ? 1 : -1;
+            PilotPose.Shift palm = FirstPersonArm.suitPalmPx(BuildLook.HEAVY, left);
+            assertShift((float) (side * 2.125), 8.875f, -0.125f, palm);
 
-        double[] left = palmCentre(PilotPoseTest.HEAVY_GEO, "frameLeftArm", PilotPoseTest.HEAVY_HAND_CUT);
-        assertShift((float) (left[0] - 5), (float) (22 - left[1]), (float) left[2],
-                FirstPersonArm.suitPalmPx(BuildLook.HEAVY, true));
-        assertShift(2.125f, 8.875f, -0.125f, FirstPersonArm.suitPalmPx(BuildLook.HEAVY, true));
+            double x = side * 5 + palm.x();
+            double y = 22 - palm.y();
+            for (boolean closed : new boolean[] {false, true}) {
+                String hand = (closed ? "closed " : "open ") + (left ? "left hand" : "right hand");
+                List<double[]> cubes = PilotPoseTest.heavyHand(left, closed);
+                assertEquals(0, PilotPoseTest.cubesHolding(cubes, new double[] {x, y, palm.z()}, 0),
+                        "cubes holding the palm, " + hand);
+                assertEquals(1, PilotPoseTest.cubesHolding(cubes, new double[] {x, y + 0.25, palm.z()}, 0.125),
+                        "the roof right above the palm, " + hand);
+                assertEquals(1, PilotPoseTest.cubesHolding(cubes, new double[] {x + side * 0.5, y, palm.z()}, 0.125),
+                        "the back of the hand beside the palm, " + hand);
+            }
+        }
     }
 
     /**

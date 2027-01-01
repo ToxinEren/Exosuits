@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.geom.ModelPart;
@@ -47,16 +50,13 @@ class PilotPoseTest {
     static final String HEAVY_GEO = "/assets/redstone_exoframes/geo/exoframe_heavy.geo.json";
 
     /**
-     * Il taglio della mano del pesante: i 12 cubi della mano finiscono entro il polso (y 14), l'avambraccio sale fino
-     * al gomito (design exoframe pesante §3.5, §10.4).
+     * Il taglio della mano del pesante: i cubi della mano finiscono entro il polso (y 14), l'avambraccio sale fino al
+     * gomito (design exoframe pesante §3.5, §16).
      */
-    static final double HEAVY_HAND_CUT = 14.25;
+    private static final double HEAVY_HAND_CUT = 14.25;
 
-    /**
-     * Quanto il punto d'impugnatura del pesante sta dentro il suo cubo, almeno, da ogni faccia (design exoframe pesante
-     * §10.4).
-     */
-    private static final double HEAVY_GRIP_MARGIN_PX = 0.25;
+    /** Il lato del cavo che la mano del pesante lascia quando si chiude (design exoframe pesante §16). */
+    private static final double HEAVY_HOLLOW_PX = 0.75;
 
     /**
      * Punto d'impugnatura del gioco base dal perno del braccio, in pixel del modello (y verso il basso):
@@ -311,37 +311,38 @@ class PilotPoseTest {
     }
 
     /**
-     * L'oggetto nel pugno del pesante (design exoframe pesante §3.5, §10.4): con l'impugnatura della sua tabella
-     * (0,75 in fuori, 0 lungo il braccio, +0,75 in z) il punto d'impugnatura del gioco base va in (-6,75; 12; -1,25)
-     * per il braccio destro (x = -5 - 1 - 0,75, y = 22 - (10 + 0), z = -2 + 0,75), nella base della terza colonna di
-     * dita, ad almeno 0,25 da ogni faccia; il sinistro e' lo specchio. Il taglio a y <= 14,25 prende i 12 cubi della
-     * mano, tutti dritti ({@link #handCubes}). Con la terna del pacchetto (1,125 in fuori, 0, 0) il punto, (-7,125; 12;
-     * -2), cade fuori dalla mano: fra due colonne di dita e davanti a loro.
+     * L'oggetto nel pugno del pesante (design exoframe pesante §16): con l'impugnatura della sua tabella (1,125 in
+     * fuori, -0,875 lungo il braccio, cioe' in su, +1,875 in z) il punto d'impugnatura del gioco base va in (-7,125;
+     * 12,875; -0,125) per il braccio destro (x = -5 - 1 - 1,125, y = 22 - (10 - 0,875), z = -2 + 1,875), al centro del
+     * cavo che la mano lascia quando si chiude; il sinistro e' lo specchio. Un manico grosso quanto il cavo ci sta
+     * senza toccare la mano, ne' aperta, com'e' nel file, ne' chiusa. Chiusa lo tiene da quattro lati: il dorso, le
+     * punte delle dita, il tetto e le dita. Aperta solo dai due che non si muovono, il dorso e il tetto. Con
+     * l'impugnatura della mano di prima (0,75; 0; 0,75) il punto e' (-6,75; 12; -1,25), e chiudendosi le dita
+     * entrerebbero nel manico.
      */
     @Test
     void heavyGripFallsInsideTheHeavyHand() throws IOException {
-        List<double[]> right = handCubes(HEAVY_GEO, "frameRightArm", HEAVY_HAND_CUT);
-        List<double[]> left = handCubes(HEAVY_GEO, "frameLeftArm", HEAVY_HAND_CUT);
-        assertEquals(12, right.size(), "cubes of frameRightArm ending at y <= " + HEAVY_HAND_CUT);
-        assertEquals(12, left.size(), "cubes of frameLeftArm ending at y <= " + HEAVY_HAND_CUT);
-
-        double[] rightGrip = gripPoint(false, PilotPose.handOffsetPx(BuildLook.HEAVY, false));
-        assertPoint(-6.75, 12, -1.25, rightGrip);
-        assertEquals(1, cubesHolding(right, rightGrip, HEAVY_GRIP_MARGIN_PX),
-                "cubes of frameRightArm holding the grip at least " + HEAVY_GRIP_MARGIN_PX + " from every face");
-        double[] leftGrip = gripPoint(true, PilotPose.handOffsetPx(BuildLook.HEAVY, true));
-        assertPoint(6.75, 12, -1.25, leftGrip);
-        assertEquals(1, cubesHolding(left, leftGrip, HEAVY_GRIP_MARGIN_PX),
-                "cubes of frameLeftArm holding the grip at least " + HEAVY_GRIP_MARGIN_PX + " from every face");
-
         BuildLook h = BuildLook.HEAVY;
-        BuildLook packageGrip = new BuildLook(h.scale(), h.pilotRaisePx(), h.palmOutPx(), h.palmDownPx(),
-                h.palmZPx(), 1.125f, 0f, 0f, h.armScale(), h.armShiftPx(), h.headDownLimitDeg(),
-                h.previewPxPerBlock(), h.slownessNarrowsView(), h.cameraFactor(), h.crouchDownPx(),
-                h.crouchBackPx());
-        double[] packagePoint = gripPoint(false, PilotPose.handOffsetPx(packageGrip, false));
-        assertPoint(-7.125, 12, -2, packagePoint);
-        assertEquals(0, cubesHolding(right, packagePoint, 0), "cubes of frameRightArm holding the package's grip");
+        BuildLook oldGrip = new BuildLook(h.scale(), h.pilotRaisePx(), h.palmOutPx(), h.palmDownPx(), h.palmZPx(),
+                0.75f, 0f, 0.75f, h.armScale(), h.armShiftPx(), h.headDownLimitDeg(), h.previewPxPerBlock(),
+                h.slownessNarrowsView(), h.cameraFactor(), h.crouchDownPx(), h.crouchBackPx());
+        for (boolean left : new boolean[] {false, true}) {
+            double side = left ? 1 : -1;
+            String hand = left ? "left hand" : "right hand";
+            List<double[]> open = heavyHand(left, false);
+            List<double[]> closed = heavyHand(left, true);
+
+            double[] grip = gripPoint(left, PilotPose.handOffsetPx(h, left));
+            assertPoint(side * 7.125, 12.875, -0.125, grip);
+            assertEquals(List.of("outward", "up"), stops(open, grip, left), "what stops the handle, open " + hand);
+            assertEquals(List.of("outward", "inward", "up", "down"), stops(closed, grip, left),
+                    "what stops the handle, closed " + hand);
+
+            double[] before = gripPoint(left, PilotPose.handOffsetPx(oldGrip, left));
+            assertPoint(side * 6.75, 12, -1.25, before);
+            assertTrue(stops(closed, before, left).contains("still"),
+                    "the grip of the old hand puts the handle in the fingers, closed " + hand);
+        }
     }
 
     /**
@@ -449,7 +450,7 @@ class PilotPoseTest {
     }
 
     /** Quanti cubi contengono il punto con almeno {@code margin} pixel da ogni faccia (0: anche sulle facce). */
-    private static int cubesHolding(List<double[]> cubes, double[] p, double margin) {
+    static int cubesHolding(List<double[]> cubes, double[] p, double margin) {
         double m = margin - 1e-9;
         int n = 0;
         for (double[] c : cubes) {
@@ -462,39 +463,105 @@ class PilotPoseTest {
     }
 
     /**
+     * Che cosa ferma nella mano del pesante un manico grosso quanto il suo cavo ({@link #HEAVY_HOLLOW_PX}), con il
+     * centro nel punto dato: {@code still} se entra in un cubo gia' li', e gli altri nomi se ci entra spostato di un
+     * quarto di pixel in fuori, verso il corpo, in su o in giu'. Toccare una faccia non conta.
+     */
+    private static List<String> stops(List<double[]> hand, double[] grip, boolean leftArm) {
+        double out = leftArm ? 0.25 : -0.25;
+        Map<String, double[]> shifts = new LinkedHashMap<>();
+        shifts.put("still", new double[] {0, 0});
+        shifts.put("outward", new double[] {out, 0});
+        shifts.put("inward", new double[] {-out, 0});
+        shifts.put("up", new double[] {0, 0.25});
+        shifts.put("down", new double[] {0, -0.25});
+        shifts.values().removeIf(shift -> {
+            double[] centre = {grip[0] + shift[0], grip[1] + shift[1], grip[2]};
+            return hand.stream().noneMatch(cube -> handleEnters(cube, centre));
+        });
+        return List.copyOf(shifts.keySet());
+    }
+
+    /** True se il manico con il centro dato entra nel cubo. */
+    private static boolean handleEnters(double[] cube, double[] centre) {
+        for (int i = 0; i < 3; i++) {
+            double depth = Math.min(cube[i + 3], centre[i] + HEAVY_HOLLOW_PX / 2)
+                    - Math.max(cube[i], centre[i] - HEAVY_HOLLOW_PX / 2);
+            if (depth <= 1e-6) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * La mano del pesante (design exoframe pesante §16): i 6 cubi fermi dell'osso del telaio, sotto il polso, gli 8
+     * delle dita e i 2 del pollice. Nel file e' aperta. Chiusa, le dita girano di 90 gradi attorno all'asse z del loro
+     * perno, le nocche, da sotto il cavo fino al lato del corpo, e il pollice di 90 dall'altra parte.
+     */
+    static List<double[]> heavyHand(boolean leftArm, boolean closed) throws IOException {
+        String arm = leftArm ? "frameLeftArm" : "frameRightArm";
+        double towardsTheBody = closed ? Math.toRadians(leftArm ? -90 : 90) : 0;
+        List<double[]> hand = handCubes(HEAVY_GEO, arm, HEAVY_HAND_CUT);
+        hand.addAll(turnedBone(arm + "_fingers", towardsTheBody));
+        hand.addAll(turnedBone(arm + "_thumb", -towardsTheBody));
+        assertEquals(16, hand.size(), "cubes in the hand of " + arm);
+        return hand;
+    }
+
+    /** I cubi di un osso della mano del pesante, girati di quell'angolo attorno all'asse z del suo perno. */
+    private static List<double[]> turnedBone(String bone, double angle) throws IOException {
+        JsonArray pivot = bone(HEAVY_GEO, bone).getAsJsonArray("pivot");
+        double x = pivot.get(0).getAsDouble();
+        double y = pivot.get(1).getAsDouble();
+        List<double[]> cubes = new ArrayList<>();
+        for (double[] c : handCubes(HEAVY_GEO, bone, HEAVY_HAND_CUT)) {
+            double[] a = turnZ(angle, c[0] - x, c[1] - y, c[2]);
+            double[] b = turnZ(angle, c[3] - x, c[4] - y, c[5]);
+            cubes.add(new double[] {x + Math.min(a[0], b[0]), y + Math.min(a[1], b[1]), c[2],
+                    x + Math.max(a[0], b[0]), y + Math.max(a[1], b[1]), c[5]});
+        }
+        return cubes;
+    }
+
+    /**
      * I cubi della mano di un osso del telaio nella geometria data: quelli che finiscono sotto il polso, entro il
      * taglio (y <= 11,25 per la tuta di oggi, 14,25 per il pesante). Nessuno e' ruotato: i conti sulle scatole non
      * vedrebbero la rotazione, e direbbero di si' per un punto che ne e' fuori (design exoframe pesante §14.7).
      */
     static List<double[]> handCubes(String geo, String bone, double cut) throws IOException {
         List<double[]> cubes = new ArrayList<>();
+        for (JsonElement cube : bone(geo, bone).getAsJsonArray("cubes")) {
+            JsonObject c = cube.getAsJsonObject();
+            double[] min = new double[3];
+            double[] max = new double[3];
+            for (int i = 0; i < 3; i++) {
+                min[i] = c.getAsJsonArray("origin").get(i).getAsDouble();
+                max[i] = min[i] + c.getAsJsonArray("size").get(i).getAsDouble();
+            }
+            if (max[1] <= cut) {
+                assertFalse(c.has("rotation"), "rotated cube in the hand of " + bone + ": " + c);
+                cubes.add(new double[] {min[0], min[1], min[2], max[0], max[1], max[2]});
+            }
+        }
+        return cubes;
+    }
+
+    /** L'osso con quel nome nella geometria data, che deve esserci. */
+    private static JsonObject bone(String geo, String name) throws IOException {
         try (InputStream in = PilotPoseTest.class.getResourceAsStream(geo)) {
             assertNotNull(in, "missing resource: " + geo);
             try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                 JsonObject geometry = JsonParser.parseReader(reader).getAsJsonObject()
                         .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
                 for (JsonElement element : geometry.getAsJsonArray("bones")) {
-                    JsonObject b = element.getAsJsonObject();
-                    if (!b.get("name").getAsString().equals(bone) || !b.has("cubes")) {
-                        continue;
-                    }
-                    for (JsonElement cube : b.getAsJsonArray("cubes")) {
-                        JsonObject c = cube.getAsJsonObject();
-                        double[] min = new double[3];
-                        double[] max = new double[3];
-                        for (int i = 0; i < 3; i++) {
-                            min[i] = c.getAsJsonArray("origin").get(i).getAsDouble();
-                            max[i] = min[i] + c.getAsJsonArray("size").get(i).getAsDouble();
-                        }
-                        if (max[1] <= cut) {
-                            assertFalse(c.has("rotation"), "rotated cube in the hand of " + bone + ": " + c);
-                            cubes.add(new double[] {min[0], min[1], min[2], max[0], max[1], max[2]});
-                        }
+                    if (element.getAsJsonObject().get("name").getAsString().equals(name)) {
+                        return element.getAsJsonObject();
                     }
                 }
             }
         }
-        return cubes;
+        return fail("no bone " + name + " in " + geo);
     }
 
     /** Un punto del modello del pilota accovacciato, visto dal busto della tuta, contro lo stesso punto in piedi. */

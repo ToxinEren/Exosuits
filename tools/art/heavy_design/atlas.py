@@ -54,18 +54,23 @@ def face_size(cube, face):
 def pack(model):
     """Da' un rettangolo a ogni faccia che si dipinge: dalla piu' alta alla piu' bassa, a parita' di altezza dalla
     piu' larga, a parita' di misura nell'ordine dei cubi e di FACES. Le copie specchiate usano quello del loro cubo
-    (face_uv), le decalcomanie hanno un posto fisso. Riparte ogni volta da capo, come surfaces.cull()."""
+    (face_uv), le decalcomanie hanno un posto fisso. Riparte ogni volta da capo, come surfaces.cull().
+
+    Le toppe (Cube.patch, Model.legacy) non spostano nulla: i cubi tolti tengono il loro rettangolo, che resta vuoto, e
+    quelli aggiunti si impacchettano dopo tutti gli altri, nello spazio che segue."""
     frame, pieces = Shelf(*FRAME_BAND), Shelf(*PIECE_BAND)
-    todo = []
-    for cube in model.cubes:
+    todo, added = [], []
+    for cube in model.ordered():
         cube.uv = {}
         if cube.zone == 'decal':
             cube.uv = {face: (*DECAL_UV[cube.name], DECAL_SIZE, DECAL_SIZE) for face in cube.faces}
         elif cube.mirror_of is None:
-            todo += [(cube, face, *face_size(cube, face)) for face in FACES if face in cube.faces]
-    for cube, face, w, h in sorted(todo, key=lambda item: (-item[3], -item[2])):
-        shelf = frame if cube.zone == 'frame' else pieces
-        cube.uv[face] = (*shelf.put(w, h), w, h)
+            faces = [(cube, face, *face_size(cube, face)) for face in FACES if face in cube.faces]
+            (added if cube.patch else todo).extend(faces)
+    for faces in (todo, added):
+        for cube, face, w, h in sorted(faces, key=lambda item: (-item[3], -item[2])):
+            shelf = frame if cube.zone == 'frame' else pieces
+            cube.uv[face] = (*shelf.put(w, h), w, h)
 
 
 def face_uv(cube, face, v_offset):

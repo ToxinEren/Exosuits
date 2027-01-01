@@ -194,9 +194,9 @@ Generatore, posti dei disegni nelle texture e controlli sono descritti in `tools
 
 ## Telaio pesante (parte 4p-3, approvato il 24 dicembre 2026)
 
-Il telaio pesante, alto quasi cinque blocchi, ha una geometria, un atlante e una maschera delle luci suoi. La forma, i materiali e l'usura sono quelli del pacchetto mostrato al proprietario l'11 dicembre (`docs/superpowers/specs/anteprime/2026-12-11-pesante/`; design del pesante, §4), con tre cambi: la cella della schiena è accesa, gli occhi sono rossi e non più bianco-azzurri, il rotto è meno scuro. Li ha chiesti o scelti lui: gli occhi il 18 dicembre ("falli rossi"), il sì alle immagini e la scelta del rotto il 24. Le immagini approvate sono in `docs/superpowers/specs/anteprime/2026-12-24-m4p3/`, e il loro README dice che cosa mostra ciascuna; come si vede nel gioco è negli scatti di `docs/test-in-gioco/m4p3-screenshot/`.
+Il telaio pesante, alto quasi cinque blocchi, ha una geometria, un atlante e una maschera delle luci suoi. La forma, i materiali e l'usura sono quelli del pacchetto mostrato al proprietario l'11 dicembre (`docs/superpowers/specs/anteprime/2026-12-11-pesante/`; design del pesante, §4), con tre cambi: la cella della schiena è accesa, gli occhi sono rossi e non più bianco-azzurri, il rotto è meno scuro. Li ha chiesti o scelti lui: gli occhi il 18 dicembre ("falli rossi"), il sì alle immagini e la scelta del rotto il 24. Dall'1 gennaio 2027 sono nuove le mani, più sotto in "La mano nuova". Le immagini approvate sono in `docs/superpowers/specs/anteprime/2026-12-24-m4p3/`, e il loro README dice che cosa mostra ciascuna; come si vede nel gioco è negli scatti di `docs/test-in-gioco/m4p3-screenshot/`.
 
-**Com'è fatto.** Il telaio è grigio chiaro: tubi, travi e pistoni, mani con le dita, anelli arancioni ai gomiti e ai polsi, mozzi d'ottone, una testa piccola a cassetta. Sopra, i sei pezzi: l'elmo con gli smussi e la fessura degli occhi, il busto a piastre curve con gli spallacci inclinati e forati, le piastre delle braccia, le cosce e gli schinieri. Senza il pezzo del torso il petto è aperto, e dalla finestra, dietro due barre orizzontali e due montanti, si vede il pilota.
+**Com'è fatto.** Il telaio è grigio chiaro: tubi, travi e pistoni, mani con le nocche d'ottone e le dita scure, anelli arancioni ai gomiti e ai polsi, mozzi d'ottone, una testa piccola a cassetta. Sopra, i sei pezzi: l'elmo con gli smussi e la fessura degli occhi, il busto a piastre curve con gli spallacci inclinati e forati, le piastre delle braccia, le cosce e gli schinieri. Senza il pezzo del torso il petto è aperto, e dalla finestra, dietro due barre orizzontali e due montanti, si vede il pilota.
 
 **Misure.** Il gioco lo disegna a scala 3, quindi un pixel del modello è 3 × 0,9375 / 16 = 0,1758 blocchi.
 
@@ -207,7 +207,7 @@ Il telaio pesante, alto quasi cinque blocchi, ha una geometria, un atlante e una
 
 Il pilota resta a grandezza normale, sollevato di 36 pixel suoi, 2,11 blocchi (un pixel del giocatore è 0,0586 blocchi). La grana è di 4 texel per pixel del modello: un texel è 0,044 blocchi, quasi come nel telaio di oggi (0,048). L'atlante è 1024 × 1024.
 
-**Ossa e cubi.** Le stesse 86 ossa del telaio di oggi, con gli stessi nomi, genitori e perni, e nessuna rotazione nelle ossa: gli arti si muovono come quelli del telaio di oggi. I cubi sono 1527, 576 senza le copie degli altri stati di usura; 116 sono ruotati, ognuno su un asse solo e attorno al proprio centro: gli smussi dell'elmo, gli spallacci, alcune piastre delle gambe, qualche trave e pistone del telaio.
+**Ossa e cubi.** Le 86 ossa del telaio di oggi, con gli stessi nomi, genitori e perni, e nessuna rotazione nelle ossa: gli arti si muovono come quelli del telaio di oggi. In più ce ne sono quattro, le dita e il pollice di ogni mano, ognuna con il suo perno. I cubi sono 1535, 584 senza le copie degli altri stati di usura; 116 sono ruotati, ognuno su un asse solo e attorno al proprio centro: gli smussi dell'elmo, gli spallacci, alcune piastre delle gambe, qualche trave e pistone del telaio.
 
 **Colori.** Come nel telaio di oggi ogni pezzo ha una zona primaria (`p1`) e una secondaria (`p2`), dipinte in grigio, che il gioco moltiplica per i colori del pezzo; senza vernice sono quelli del Rottame, più sopra in "Colori predefiniti del Rottame". Il telaio, gli anelli arancioni e l'ottone hanno i loro colori, e la vernice non li cambia. Le gambe hanno anche una zona secondaria, che nel telaio di oggi è vuota. Dalla parte 4b-2 le due zone si dipingono alla stazione, ognuna con la sua tinta, gambe comprese (design M4, §21.3).
 
@@ -223,6 +223,15 @@ Il pilota resta a grandezza normale, sollevato di 36 pixel suoi, 2,11 blocchi (u
 Nel gioco la direzione della faccia conta anche per le luci accese: una faccia rivolta a nord o a sud ha 0,74 della luce piena, una a est o a ovest 0,50. Quindi un rosso pieno visto di fronte arriva a 186 su 255, non a 255: il visore delle anteprime mostra le luci più chiare del gioco.
 
 **Gli occhi da terra** si vedono solo quando chi porta il pesante guarda in giù: stanno in fondo a una fessura, a 4,5 blocchi d'altezza [calcolato, finestra 960 × 540]. Con la testa della tuta dritta non se ne vede nulla fino a 5 blocchi, e più lontano al più dieci pixel. Con la testa in giù, per esempio verso chi è a terra (succede ogni volta che chi porta il pesante ti guarda), si vedono da 5 blocchi in poi: 18 pixel a 5, una quarantina fra 6 e 8, una ventina a 10-12 (la testa scende al più di 20 gradi). Dall'altezza della visiera, a 5 blocchi, sono 116 pixel di fronte e 8 a 45 gradi.
+
+### La mano nuova (1 gennaio 2027)
+
+Il proprietario vedeva sbagliate le mani del pesante ("le vedo errate") e le voleva che si aprissero e si chiudessero. Quelle di prima avevano le quattro dita in fila da un fianco all'altro e il pollice sul dorso: non potevano stringere un oggetto, che il gioco disegna nel piano da davanti a dietro. Adesso il palmo guarda il corpo: un dorso d'acciaio sul lato esterno, sotto un tetto, una barra di nocche d'ottone, quattro dita scure in fila da davanti a dietro con la punta piegata verso il corpo, e il pollice davanti, appeso a una staffa. Chiudendosi, le dita girano di 90 gradi attorno alle nocche e risalgono dal lato del corpo, il pollice gira dall'altra parte e si stende davanti a loro, e resta un cavo per il manico. Il resto della tuta è quello approvato, texel per texel, e le luci non cambiano. Nel file la mano è aperta, e il gioco per ora non la chiude. Misure, perni e impugnatura: design del pesante, §16.
+
+Il proprietario l'ha approvata sulle anteprime, in `anteprime/mano-pesante/`; il sì definitivo lo dà sulle immagini dal gioco:
+- `hand-sides.png`: la mano destra senza i pezzi, da davanti, da fuori, da dietro, dal corpo e da sotto; in alto quella di prima, in mezzo quella nuova aperta, in basso chiusa su un manico di prova, che non è nei file;
+- `hand-closing.png`: la chiusura in cinque tempi, da davanti, dal lato esterno e da quello del corpo;
+- `hand-on-suit.png`: la tuta intera e, sotto, la mano con le piastre del braccio: prima, aperta e chiusa.
 
 Generatore, controlli e impronte dell'atlante sono descritti in `tools/art/README.md`.
 

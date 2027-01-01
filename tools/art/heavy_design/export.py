@@ -4,7 +4,8 @@ from heavy_design.atlas import ATLAS_SIZE, STATES, STATE_STEP, face_uv
 
 # Le ossa della mod, come nella geometria del telaio di oggi: per ogni osso di primo livello (exo.TOP_BONES, senza
 # cubi) l'osso del telaio, poi i pezzi stato per stato e zona per zona, poi la decalcomania della parte se c'e'; ogni
-# figlio ha il perno del padre e nessuna rotazione.
+# figlio ha il perno del padre e nessuna rotazione. Fanno eccezione le ossa a parte del telaio (Model.bone), che il
+# pesante ha in piu': frame<Parte>_<nome>, figlie di frame<Parte>, subito dopo di lui, ognuna con il suo perno.
 ZONES = ('p1', 'p2', 'n')
 # il pezzo di ogni parte (il nome dopo "armor"), se non ha lo stesso nome della parte
 PIECES = {'Head': 'Helmet', 'Body': 'Torso'}
@@ -58,9 +59,22 @@ def bones(model):
         out.append({'name': top, 'pivot': list(pivot)})
         for name in child_bones(part):
             zone, state = content(name)
-            cubes = [cube_json(c, state) for c in model.cubes if c.group == GROUPS[part] and c.zone == zone]
+            cubes = [cube_json(c, state) for c in model.cubes
+                     if c.group == GROUPS[part] and c.zone == zone and not c.bone]
             out.append({'name': name, 'parent': top, 'pivot': list(pivot), 'cubes': cubes})
+            if zone == 'frame':
+                for extra in extra_bones(model, part):
+                    x, y, z = model.pivots[GROUPS[part], extra]
+                    cubes = [cube_json(c, 0) for c in model.cubes
+                             if c.group == GROUPS[part] and c.zone == 'frame' and c.bone == extra]
+                    out.append({'name': f'{name}_{extra}', 'parent': name, 'pivot': [round(v, 4) for v in (-x, y, z)],
+                                'cubes': cubes})
     return out
+
+
+def extra_bones(model, part):
+    """I nomi delle ossa a parte del telaio di una parte (Model.bone), nell'ordine in cui sono dichiarate."""
+    return [name for group, name in model.pivots if group == GROUPS[part]]
 
 
 def geometry(model):

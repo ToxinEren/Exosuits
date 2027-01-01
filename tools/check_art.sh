@@ -77,9 +77,9 @@ done
 # chi cambia la grafica di proposito, dopo il si' del proprietario, aggiorna qui le impronte insieme ai file
 heavy_files=(geo/exoframe_heavy.geo.json textures/entity/exoframe_heavy.png textures/entity/exoframe_heavy_glowmask.png)
 heavy_regen="python3 -I tools/art/heavy.py --out $assets"
-heavy_prints='atlante 3f9fa27f174102e5
+heavy_prints='atlante 2c42de11602e0107
 maschera 6de9c9050a11c682
-ossa 084f9a230016c2fd'
+ossa e135b8ea0537bc37'
 if ! printed=$(python3 -I tools/art/heavy.py --out "$tmp/heavy"); then
     echo "FAIL: tools/art/heavy.py non e' riuscito" >&2
     exit 1

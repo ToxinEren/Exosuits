@@ -252,10 +252,10 @@ public final class PilotPose {
     /**
      * Spostamento dal punto d'impugnatura del gioco base a quello della mano della tuta della corporatura, nel sistema
      * del braccio e in pixel della tuta non scalata (y verso il basso): verso l'esterno (x negativa per il braccio
-     * destro, positiva per il sinistro), verso la mano e in z, verso le dita. Nel telaio di oggi
-     * {@link #HAND_OFFSET_OUT_PX} in fuori e {@link #HAND_OFFSET_DOWN_PX} verso la mano, nel pugno; nel pesante 0,75 in
-     * fuori, 0 lungo il braccio e +0,75 in z, nella base della terza colonna di dita della sua mano, ad almeno 0,25 da
-     * ogni faccia (design exoframe pesante §3.5, §10.4). Java puro.
+     * destro, positiva per il sinistro), verso la mano e, in z, verso la schiena. Nel telaio di oggi
+     * {@link #HAND_OFFSET_OUT_PX} in fuori e {@link #HAND_OFFSET_DOWN_PX} verso la mano, nel pugno; nel pesante 1,125
+     * in fuori, 0,875 in su verso la spalla e 1,875 verso la schiena, al centro del cavo che la sua mano lascia quando
+     * si chiude (design exoframe pesante §16). Java puro.
      */
     static Shift handOffsetPx(BuildLook look, boolean leftArm) {
         return new Shift(leftArm ? look.gripOutPx() : -look.gripOutPx(), look.gripDownPx(), look.gripZPx());

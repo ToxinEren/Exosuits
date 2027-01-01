@@ -34,19 +34,33 @@ def hidden(cube, face, others):
     return False
 
 
+def before(model):
+    """I cubi com'erano prima delle toppe: quelli che non vengono da una toppa, piu' quelli che le toppe hanno
+    tolto. Senza toppe sono tutti i cubi."""
+    return [c for c in model.cubes if c.patch is None] + [c for _, c in model.legacy]
+
+
 def cull(model):
     """Toglie ai cubi dritti le facce che non si possono vedere. Una faccia del telaio la nasconde solo il telaio dello
     stesso osso, che c'e' sempre; una di un pezzo anche gli altri cubi del suo pezzo. Un cubo e la sua copia specchiata
     hanno le stesse facce, perche' hanno gli stessi texel: una cade solo se e' nascosta da tutti e due i lati, cosi' un
     cubo messo da un lato solo non apre un buco dall'altro. I cubi ruotati e le decalcomanie tengono le facce che hanno,
-    e le loro copie le stesse. Riparte ogni volta dalle sei facce: chi aggiunge o toglie un cubo la richiama."""
-    for cube in model.cubes:
+    e le loro copie le stesse. Riparte ogni volta dalle sei facce: chi aggiunge o toglie un cubo la richiama.
+
+    Un cubo di un osso a parte (Cube.bone) si muove: lo nascondono solo i cubi del suo stesso osso, e lui non nasconde
+    quelli degli altri. Le toppe non cambiano le facce di nessun altro: i cubi che non vengono da una toppa, e quelli
+    che una toppa ha tolto (Model.legacy), hanno le facce di allora, cioe' le nascondono gli uni e gli altri e non i
+    cubi aggiunti (before); solo i cubi aggiunti da una toppa guardano com'e' fatta la tuta adesso. Una faccia che una
+    toppa ha scoperto resta quindi senza disegno: il gioco disegna le facce da tutti e due i lati, e da dietro si
+    vede il rovescio di quella davanti."""
+    for cube in model.cubes + [c for _, c in model.legacy]:
         if cube.zone == 'decal' or cube.rotation:
             continue
-        others = [c for c in model.cubes if c.group == cube.group and c is not cube and not c.rotation
+        around = [c for c in model.cubes if c.bone == cube.bone] if cube.patch else before(model)
+        others = [c for c in around if c.group == cube.group and c is not cube and not c.rotation
                   and (c.zone == 'frame' if cube.zone == 'frame' else c.zone != 'decal')]
         cube.faces = {face for face in FACES if not hidden(cube, face, others)}
-    for cube in model.cubes:
+    for cube in model.cubes + [c for _, c in model.legacy]:
         original = cube.mirror_of
         if original is None:
             continue
