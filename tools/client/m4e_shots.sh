@@ -2,13 +2,15 @@
 # La sequenza della parte 4e ("Animazioni") nel client vero: tre esecuzioni di client_shot.sh, e poi i controlli.
 # Le prime due, oggi e pesante, una per corporatura, riprendono sei ingressi, sei uscite e un ingresso da una barca, e i
 # controlli guardano un film alla volta, con film.py. Entrando e uscendo telaio e tuta si danno il cambio nello stesso
-# istante: mai un fotogramma senza ne' l'uno ne' l'altra, mai tutti e due insieme; e la tuta di chi entra si vede subito
-# dritta, in mezzo allo schermo ("il primo istante", design M4 §23.3). Compare chiusa, si apre, si richiude dodici tick
-# dopo e poi sta ferma ("la tuta che si apre", §23.4). Che stia al posto del telaio il film non lo puo' dire, perche' la
-# telecamera segue chi entra dovunque finisca: lo dice il server, dopo ogni ingresso. Con il telaio di oggi, altri
-# quattro film: in due, in prima persona, le mani scendono e risalgono entrando, e tenendo R finche' si vede la
-# percentuale; negli altri due la tuta compare senza un ingresso, e non si deve muovere. Uno scatto dopo il clic prende
-# un istante a caso, e un attimo vuoto dura al piu' un tick: per questo si filma (§23.7).
+# istante: mai un fotogramma senza ne' l'uno ne' l'altra e, uscendo, mai tutti e due insieme; e la tuta di chi entra si
+# vede subito dritta, in mezzo allo schermo ("il primo istante", design M4 §23.3). Compare chiusa, si apre, si richiude
+# dodici tick dopo e poi sta ferma ("la tuta che si apre", §23.4). Due cose il film di un ingresso non le puo' dire, e
+# le dice il server, dopo ogni ingresso: che la tuta stia al posto del telaio, perche' la telecamera segue chi entra
+# dovunque finisca, e che il telaio li' non ci sia piu', perche' starebbe sotto la tuta e non si distinguerebbe. Che se
+# ne vada nello stesso istante lo prova un test in mondo, con i pacchetti (enterSendsTheSuitBeforeTheFrameGoes, §23.12).
+# Con il telaio di oggi, altri quattro film: in due, in prima persona, le mani scendono e risalgono entrando, e tenendo
+# R finche' si vede la percentuale; negli altri due la tuta compare senza un ingresso, e non si deve muovere. Uno scatto
+# dopo il clic prende un istante a caso, e un attimo vuoto dura al piu' un tick: per questo si filma (§23.7).
 # La terza, pose, fa scatti, non film, di tute che il comando di prova "exoframe debug opening" tiene ferme a una
 # percentuale dell'apertura (§23.4). L'elmo e le braccia devono stare dove li mette suit_reference.py, luci comprese, e
 # chi non si apre non deve cambiare di un pixel. Tutte le tute di una corporatura si disegnano con le stesse ossa: se un
@@ -43,11 +45,12 @@
 #                 mette sarebbe gia' aperta
 #   2. fuori      V tenuto 2 s: il telaio dipinto resta in F ("debug place" non prende colori)
 #   3. sei giri   tp in D, un secondo, @filma ingresso-<n> 3, clic destro sul telaio e, sul server, il posto di chi e'
-#                 entrato; poi la pietra, @filma uscita-<n> 3, V tenuto 2 s, e via la pietra. Un film finisce sempre
-#                 prima del passo che cambia la scena
+#                 entrato, dove il telaio non c'e' piu'; poi la pietra, @filma uscita-<n> 3, V tenuto 2 s, e via la
+#                 pietra. Un film finisce sempre prima del passo che cambia la scena
 #   4. la barca   tp in M, una barca li', girata verso il telaio perche' chi ci sale ne prende lo sguardo, e il
 #                 giocatore a bordo ("ride"); un secondo, @filma ingresso-barca 3 e il clic destro da li'. Sul server
-#                 chi e' entrato sta al suo posto e la barca e' vuota; poi via la barca, e V tenuto 2 s
+#                 chi e' entrato sta al suo posto, il telaio non c'e' piu' e la barca e' vuota; poi via la barca, e V
+#                 tenuto 2 s
 #   5. ritorno    F5, F5 e F1 riportano la prima persona e l'interfaccia: senza, il gioco non disegna la mano
 #   6. le mani    solo con il telaio di oggi: tp in M, @filma mani-ingresso 3 e il clic destro un secondo dopo, perche'
 #                 appena partita la ripresa il film vede l'ingresso in ritardo su quando lo conta il gioco; mani-riposo,
@@ -108,13 +111,14 @@
 #   <c>/ingresso-<n>, <c>/ingresso-barca
 #                     film.py ingresso contro riferimento e aperta, con il centro delle luci entro CENTRE_TODAY o
 #                     CENTRE_HEAVY pixel: almeno un fotogramma "prima" e uno "dopo", nessuno vuoto e nessun altro. La
-#                     tuta si allarga (largo) almeno di tre quarti di quanto e' larga quella di aperta, e l'apertura
-#                     dura i millisecondi di LASTS_TODAY o LASTS_HEAVY (ms); che nell'ultimo mezzo secondo sia chiusa lo
+#                     tuta si allarga (largo) almeno di tre quarti di quanto e' larga quella di aperta; l'apertura, che
+#                     finisce con l'elmo, dura i millisecondi di LASTS_TODAY o LASTS_HEAVY (ms), e le braccia non
+#                     restano aperte oltre il piu' alto dei due (braccia). Che nell'ultimo mezzo secondo sia chiusa lo
 #                     dice gia' il primo conto, perche' li' una tuta aperta e' "altro". Rifiuta l'attimo senza telaio
 #                     ne' tuta; la tuta che compare girata, storta, monca, gia' aperta o fuori dal mezzo dello schermo;
-#                     che non si apre, si apre a meta' o da una parte sola, non si richiude, si riapre, o ci mette
-#                     troppo o troppo poco; il telaio che si rivede dopo di lei; un clic andato a vuoto, che non ha
-#                     nessun "dopo"
+#                     che non si apre, si apre a meta' o da una parte sola, non si richiude, si riapre, ci mette troppo
+#                     o troppo poco, o tiene aperte le braccia quando l'elmo si e' gia' chiuso; il telaio che si rivede
+#                     dopo di lei; un clic andato a vuoto, che non ha nessun "dopo"
 #   <c>/uscita-<n>    film.py uscita, con lo stesso centro e il telaio solo in ALONE_TODAY o ALONE_HEAVY: almeno un
 #                     "prima" e un "dopo", nessun vuoto e nessun altro. Rifiuta il telaio e la tuta insieme, anche fino
 #                     in fondo al film; il telaio che compare girato; la tuta che si rivede dopo di lui; un'uscita che
@@ -134,12 +138,14 @@
 #                     prima c'e' solo chi e' senza tuta, nessuno e' "altro"; in ritorno lo sono il Nether e la
 #                     schermata di caricamento. Rifiuta la tuta che si apre addosso a chi non e' appena entrato in un
 #                     telaio, anche se compare gia' aperta e si richiude
-# E fra un passo e l'altro, sul server, due comandi che se non tornano fermano l'esecuzione: dopo ogni ingresso chi e'
-# entrato sta entro 0,1 blocchi da F, e la barca da cui e' entrato e' vuota.
+# E fra un passo e l'altro, sul server, tre comandi che se non tornano fermano l'esecuzione: dopo ogni ingresso chi e'
+# entrato sta entro 0,1 blocchi da F, li' non c'e' piu' il telaio, e la barca da cui e' entrato e' vuota.
 # Le classi dei fotogrammi, e che cosa guardano, stanno in testa a film.py, che accanto a ogni film scrive un .csv con
 # la misura e la classe di ogni fotogramma: da li' si trova quello che non va, e si estrae per guardarlo. Il primo ha il
 # numero 0:
 #   ffmpeg -i <film>.mkv -vf 'select=eq(n\,<numero>)' -fps_mode passthrough -frames:v 1 fotogramma.png
+# Un solo ingresso che cade, con qualche "altro" appena compare la tuta, puo' essere un disegno del gioco in ritardo: si
+# rifa' la corsa. Due o piu', o di nuovo uno, no: che cosa guardare allora lo dice tools/client/README.md.
 #
 # Controlli di pose, sedici: sette per corporatura e due al buio. Lo scatto di una fila si divide in quattro strisce,
 # una per telaio (STRIPS), che insieme lo coprono tutto, e ogni striscia si misura da sola:
@@ -159,7 +165,8 @@
 #   pose/<c>-anteprima
 #                     lo stesso fra <c>-anteprima-50 e <c>-anteprima-riposo, nel ritaglio dell'anteprima (CLIP_RECT),
 #                     dove c'e' il telaio dipinto (PREVIEW_MIN). Rifiuta l'anteprima che si apre con il telaio che
-#                     mostra, o con chi la guarda
+#                     mostra, o con chi la guarda. Che le due prove fossero in corso non lo dice lui ma
+#                     pose/<c>-braccio, con gli scatti che vengono subito dopo e le stesse prove
 #   pose/buio-0, pose/buio-100
 #                     suit_reference.py lights, lo scatto intero: ci sono tutte le luci del riferimento (mancanti=0) e
 #                     nessun'altra (fuori=0), e negli occhi di B e di C il riferimento ne ha almeno EYES_MIN. Rifiutano
@@ -170,20 +177,23 @@
 # (entrando la telecamera sale per qualche tick); per la stessa ragione, il solo elmo che si muove nei primi 450 ms di
 # chi compare gia' vestito; una tuta storta di 7 gradi o meno, di meno di 10 nel pesante, e un telaio che nasce girato
 # di 3 gradi e mezzo o meno, di uno e mezzo nel pesante [calcolo]; un pesante a cui manca l'elmo, se non gli manca
-# proprio alla fine dell'apertura: gli restano 96 centesimi della vernice [calcolo]; un'apertura che comincia un tick
-# prima, che sta nella tolleranza e la prende un JUnit, o aperta quasi come si deve, che si guarda da ferma in pose; che
-# chi entra stia al posto del telaio dal primo istante, perche' il server lo dice a film finito; il passo in avanti di
-# chi esce, che qui va di lato; che cosa vede un altro giocatore; le mani nel pesante, da mancini o con un oggetto
-# nell'altra mano; il colpo di chiusura, che qui non si sente. Due casi di chi compare vestito restano ai test in mondo:
-# chi rinasce, che qui sarebbe senza tuta, perche' chi muore la lascia, e la tuta che il server rimette nello slot del
-# petto, dove l'inventario aperto copre le luci della schiena. Prima della 4e-1 l'attimo vuoto e quello doppio duravano
-# al piu' un fotogramma del gioco, e capitavano in meno di meta' dei casi: che non possano piu' esserci lo provano i
-# test in mondo, con l'ordine dei pacchetti, e i film lo confermano.
+# proprio alla fine dell'apertura: gli restano 96 centesimi della vernice [calcolo]; un'apertura ampia quasi quanto si
+# deve, che si guarda da ferma in pose; un'apertura che comincia un tick dopo, che passa sempre, o un tick prima, che fa
+# cadere piu' di un ingresso di oggi su tre e quasi nessuno del pesante [calcolo]: che tick sia lo prova un JUnit
+# (EntryClockTest); quando le braccia cominciano a richiudersi, che potrebbe essere anche appena aperte: i film dicono
+# solo quando hanno finito, e quei tempi un JUnit (SuitOpeningTest) li confronta con il file dei numeri; che chi entra
+# stia al posto del telaio, e che il telaio non ci sia piu', dal primo istante, perche' il server lo dice a film finito;
+# il passo in avanti di chi esce, che qui va di lato; che cosa vede un altro giocatore; le mani nel pesante, da mancini
+# o con un oggetto nell'altra mano; il colpo di chiusura, che qui non si sente. Due casi di chi compare vestito restano
+# ai test in mondo: chi rinasce, che qui sarebbe senza tuta, perche' chi muore la lascia, e la tuta che il server
+# rimette nello slot del petto, dove l'inventario aperto copre le luci della schiena. Prima della 4e-1 l'attimo vuoto e
+# quello doppio duravano al piu' un fotogramma del gioco, e capitavano in meno di meta' dei casi: che non possano piu'
+# esserci lo provano i test in mondo, con i pacchetti. I film lo confermano, tranne il doppio entrando, che non vedono.
 # E pose non prova: un movimento, perche' ogni scatto e' fermo; la corsa che richiude la tuta, che una percentuale non
-# ce l'ha; le ossa degli stati visivi 1 e 3, che stanno nello stesso elenco e che un JUnit confronta con i file della
-# geometria; il telaio aperto visto da dietro; la tuta indossata contro il riferimento, perche' oscilla; i numeri
-# dell'apertura, che il riferimento legge da tools/art/designs/suit_opening.json come il codice: se sono sbagliati lo
-# sono tutti e due.
+# ce l'ha e di cui i film dicono quando finisce, non quando comincia; le ossa degli stati visivi 1 e 3, che un JUnit
+# (OpeningBonesTest) confronta con i file della geometria e con quelle dello stato 0; il telaio aperto visto da dietro;
+# la tuta indossata contro il riferimento, perche' oscilla; i numeri dell'apertura, che il riferimento legge da
+# tools/art/designs/suit_opening.json come il codice: se sono sbagliati lo sono tutti e due.
 #
 # Dura da dieci a undici minuti a cache calde, e lascia circa 1,4 GB di film (misurati 577 e 637 s su 1.21.1-neoforge,
 # 593 e 657 s su 1.20.1-forge: 184-197 s l'esecuzione oggi, 140-148 s pesante, 176-202 s pose; il resto, al piu' due
@@ -264,7 +274,8 @@ REST_MIN=22720
 # [calcolo]. Un film giusto puo' averne fino a 100 di meno: la tuta si vede la prima volta anche un tick intero dopo
 # l'inizio del conto (50), l'ultima volta con l'elmo su un disegno del gioco prima della fine (33), e i fotogrammi sono
 # uno ogni 17. Di piu', perche' il primo tick puo' farsi aspettare 50 (misurati da 533 a 633 e, nel pesante, da 500 a
-# 600, in 124 ingressi su 1.21.1-neoforge e 1.20.1-forge).
+# 600, in 124 ingressi su 1.21.1-neoforge e 1.20.1-forge). Le braccia si chiudono prima dell'elmo (braccia di film.py,
+# misurati da 400 a 517 e da 333 a 517): oltre il secondo dei due numeri non possono essere ancora aperte.
 LASTS_TODAY=(490 690)
 LASTS_HEAVY=(470 670)
 # Di quanti pixel la tuta dello scatto aperta e' piu' larga che nel fotogramma piu' stretto di fermo, almeno: la meta'
@@ -331,9 +342,21 @@ F5="@tieni F5 0.2" # la telecamera: prima persona, da dietro, di fronte, di nuov
 STONE="setblock 0 -60 -1 minecraft"
 BOAT='@e[type=minecraft:boat,limit=1]'
 # Dopo un ingresso, sul server: chi e' entrato sta al posto del telaio, e non e' su un veicolo. La barca vuota si vede
-# solo cosi': un giocatore fra i Passengers di un veicolo il gioco non lo scrive mai.
+# solo cosi': un giocatore fra i Passengers di un veicolo il gioco non lo scrive mai. E il telaio li' non c'e' piu'
+# (gone, qui sotto): rimasto, nel film starebbe sotto la tuta, e nessun controllo lo distinguerebbe.
 IN_PLACE="execute if entity @a[name=$u,x=0.5,y=-60,z=0.5,distance=..0.1]"
 ON_FOOT="execute unless data entity $u RootVehicle"
+# standing <tipo> <piedi>: li' c'e' un telaio piazzato di quel tipo; gone, con gli stessi argomenti: li' non c'e'
+standing() {
+    local x y z
+    read -r x y z <<<"$2"
+    echo "execute if entity @e[type=redstone_exoframes:$1,x=$x,y=$y,z=$z,distance=..0.2]"
+}
+gone() {
+    local there
+    there=$(standing "$@")
+    echo "${there/ if / unless }"
+}
 # La cella piu' carica di quella della tuta: dati dello stack come NBT su 1.20.1, nel componente custom_data su 1.21.1.
 case "$variant" in
     1.20.1-*) cell='redstone_exoframes:redstone_cell{exoframes:{energy:5000}}' ;;
@@ -350,7 +373,9 @@ done
 
 # steps_of <corporatura e livello, come li vuole "debug wear">: i passi 1-5 di un'esecuzione, in steps
 steps_of() {
-    local n
+    local n type=exoframe free
+    [ "$1" = scrap ] || type=heavy_exoframe
+    free=$(gone "$type" "0.5 -60 0.5")
     steps=(
         # 1. la tuta ferma e dritta nel posto del telaio
         "@attendi $FIRST_WAIT" "execute as $u run exoframe debug wear $1 0 FF00FF FF00FF" "tp $u 0.5 -60 0.5 180 0"
@@ -367,14 +392,14 @@ steps_of() {
     for n in $(seq "$TURNS"); do
         steps+=(
             "tp $u 0.5 -60 -0.8 0 0" "@attendi 1" "@filma ingresso-$n 3" "@click destro" "@attendi 3" "$IN_PLACE"
-            "$STONE:stone" "@filma uscita-$n 3" "@tieni v 2" "@attendi 1" "$STONE:air"
+            "$free" "$STONE:stone" "@filma uscita-$n 3" "@tieni v 2" "@attendi 1" "$STONE:air"
         )
     done
     steps+=(
         # 4. dalla barca, che se ne va appena finito il film: nei due delle mani il suo legno sembrerebbe tutto braccio
         "tp $u 0.5 -60 -2.5 0 0" "summon minecraft:boat 0.5 -60 -2.5 {Rotation:[0f,0f]}" "ride $u mount $BOAT"
-        "@attendi 1" "@filma ingresso-barca 3" "@click destro" "@attendi 3" "$IN_PLACE" "$ON_FOOT" "kill $BOAT"
-        "@tieni v 2" "@attendi 1"
+        "@attendi 1" "@filma ingresso-barca 3" "@click destro" "@attendi 3" "$IN_PLACE" "$free" "$ON_FOOT"
+        "kill $BOAT" "@tieni v 2" "@attendi 1"
         # 5. la prima persona e l'interfaccia
         "$F5" "$F5" "$F1"
     )
@@ -382,7 +407,7 @@ steps_of() {
 # 6. le mani. Il film dell'ingresso comincia un secondo prima del clic
 hands=(
     "tp $u 0.5 -60 -2.5 0 15" "@attendi 1" "@filma mani-ingresso 3" "@attendi 1" "@click destro" "@attendi 2"
-    "$IN_PLACE" "@scatto mani-riposo"
+    "$IN_PLACE" "$(gone exoframe "0.5 -60 0.5")" "@scatto mani-riposo"
     "execute as $u run exoframe debug energy 1000" "item replace entity $u inventory.0 with $cell" "@attendi 4"
     "@filma mani-r 6" "@tieni r 4" "@attendi 2"
     "execute store result score #cella exo_shot run execute as $u run exoframe debug energy"
@@ -405,12 +430,6 @@ LEAVE=("@attendi 2" "@tieni v 2" "@attendi 1") # il giocatore esce dal telaio, c
 # I piedi di un telaio della fila, per numero; e l'apertura di quello piazzato in un punto: "off" toglie la prova.
 feet() { echo "${ROW_X[$1]} $ROW_Y $ROW_Z"; }
 opening() { echo "execute positioned $1 run exoframe debug opening $2"; }
-# standing <tipo> <piedi>: li' c'e' un telaio piazzato di quel tipo
-standing() {
-    local x y z
-    read -r x y z <<<"$2"
-    echo "execute if entity @e[type=redstone_exoframes:$1,x=$x,y=$y,z=$z,distance=..0.2]"
-}
 # hold <apertura di A> <di B> <di C> <di D>: la fila si ferma cosi'
 hold() {
     local i
@@ -532,11 +551,13 @@ else
 fi
 
 # --- controlli sui film ---------------------------------------------------------------------------------------------
-# film <argomenti di film.py>: la riga della misura, oppure, come take_measure, una parola che fa fallire il controllo,
-# seguita dalla riga "ERRORE: ..." di film.py, che dice perche'.
-film() {
+# film <argomenti di film.py>, reference <argomenti di suit_reference.py>: la riga della misura, oppure, come
+# take_measure, una parola che fa fallire il controllo, seguita dalla riga "ERRORE: ..." dello script, che dice perche'.
+film() { said_by film.py "$@"; }
+reference() { said_by suit_reference.py "$@"; }
+said_by() {
     local said
-    if said=$(python3 -I "$here/film.py" "$@" 2>&1); then
+    if said=$(python3 -I "$here/$1" "${@:2}" 2>&1); then
         echo "$said"
     else
         echo "misura-non-riuscita, $(tail -n 1 <<<"$said")"
@@ -569,7 +590,7 @@ wider() {
 # build_checks <oggi|pesante> <pixel del centro> <i due bordi del telaio solo> <ms dell'apertura, da e a> <di quanto
 # aperta dev'essere piu' larga>: i suoi quattordici controlli
 build_checks() {
-    local dir=$out/$1 from=$5 to=$6 least=$7 m n good=1 spread wide
+    local dir=$out/$1 from=$5 to=$6 least=$7 m n good=1 spread wide arms
     local shots=("$dir/riferimento.png" "$dir/aperta.png")
 
     # fermo: la tuta ferma e' quella del riferimento, ed e' dritta, e quella di aperta e' aperta; se fallisce e'
@@ -583,9 +604,12 @@ build_checks() {
 
     for n in $(seq "$TURNS") barca; do
         m=$(film ingresso "$dir/ingresso-$n.mkv" "${shots[@]}" "$2")
+        arms=$(val "$m" braccia)
         whole "$m" && [ $((4 * $(val "$m" largo))) -ge $((3 * wide)) ] \
-            && [ "$(val "$m" ms)" -ge "$from" ] && [ "$(val "$m" ms)" -le "$to" ]
-        verdict "$1/ingresso-$n" $? "$m" "$WHOLE, largo almeno tre quarti di $wide, ms fra $from e $to"
+            && [ "$(val "$m" ms)" -ge "$from" ] && [ "$(val "$m" ms)" -le "$to" ] \
+            && [ "$arms" -ge 0 ] && [ "$arms" -le "$to" ]
+        verdict "$1/ingresso-$n" $? "$m" \
+            "$WHOLE, largo almeno tre quarti di $wide, ms fra $from e $to, braccia al piu' $to"
     done
     for n in $(seq "$TURNS"); do
         m=$(film uscita "$dir/uscita-$n.mkv" "$2" "$3" "$4")
@@ -634,9 +658,6 @@ hands_check() {
 
 # --- controlli sulle pose ferme -------------------------------------------------------------------------------------
 still=$out/pose
-# reference <compare|lights> <argomenti di suit_reference.py>: la riga della misura, oppure, come take_measure, una
-# parola che fa fallire il controllo che la usa.
-reference() { python3 -I "$here/suit_reference.py" "$@" 2>/dev/null || echo "misura-non-riuscita"; }
 # suit <oggi|pesante> <telaio> <scatto> <apertura>: come lo vuole suit_reference.py
 suit() {
     local build=standard what=(armed armed armed armed) state=(0 0 2 0) lit=(on on on on)

@@ -746,4 +746,15 @@ con l'argomento tagliato fra 0 e 1, `s(x) = x*x*(3 - 2*x)` e `c(x) = x*x` con `s
 
 Il file lo legge a ogni avvio `tools/client/suit_reference.py`, che disegna la tuta aperta da confrontare con il gioco
 (`tools/client/README.md`). Nel gioco gli stessi numeri sono costanti di `core/frame/SuitOpening`, e un JUnit li
-confronta con il file: chi ne cambia uno lo cambia nei due posti.
+confronta con il file: chi ne cambia uno lo cambia nei due posti. Poi rivede gli altri, che tengono quei numeri o ne
+vengono:
+
+- le prove con i valori scritti a mano: `SuitOpeningTest` (i massimi, e i tick in cui si chiude l'ultimo pezzo),
+  `OpeningBonesTest` e il `--selftest` di `tools/client/suit_reference.py` (dove finiscono dei punti della tuta aperta);
+  in mondo `SuitMotionGameTests.cullingBoxIsWiderWhileTheSuitOpens` e `DebugOpeningGameTests` (quanti tick dura);
+- `openingMargin` di `core/frame/FrameBuild`, quanto sporge ai lati la tuta aperta, con `FrameBuildTest`. Qui non cade
+  nulla da solo: con un margine corto la tuta che si apre sparirebbe al bordo dello schermo, e nessuna prova lo dice;
+- in `tools/client/m4e_shots.sh`: `LASTS_*` e `STAYS_MIN`, quanto dura; `WIDE_*`, quanto si allarga; `ROW_X` e
+  `STRIPS`, dove stanno in fila i telai perche' aperti non si tocchino; `ABOVE` ed `EYES_ABOVE`, da dove si vedono gli
+  occhi dell'elmo ribaltato; `DOCKED_*` e `OWN_*`, che cosa cambia quando si aprono il telaio sulla stazione e la
+  propria tuta; `OPEN_MAX`, misurato su queste pose.

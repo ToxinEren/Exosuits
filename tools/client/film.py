@@ -12,18 +12,22 @@ risale (design M4 §23.3; mani, qui sotto). Conta, non giudica.
 In verticale si legge una cosa sola, la cima della vernice, e solo in un ingresso: gli ultimi tick della tuta che si
 richiude (design M4 §23.4) li fa il solo elmo, che di lato non si vede. Vale da 450 millisecondi dopo il primo
 fotogramma con la tuta: prima sale la telecamera, che va con gli occhi di chi entra, e sullo schermo tutto scende (in 56
-ingressi di una tuta che non si apre la cima era ferma, entro una riga, dopo 350-450 ms).
+ingressi di una tuta che non si apre la cima era ferma, entro una riga, dopo 350-450 ms). Il primo fotogramma con la
+tuta e' il primo con almeno la meta' delle luci del riferimento: la vernice non lo dice, perche' sulla 1.21.1 chi torna
+dal Nether vede prima una schermata di caricamento tutta viola.
 
   python3 -I tools/client/film.py ingresso <film> <riferimento.png> <aperta.png> <centro>
-      <nome> fotogrammi=<N> prima=<N> dopo=<N> vuoti=<N> altri=<N> apre=<N> largo=<pixel> ms=<N>
+      <nome> fotogrammi=<N> prima=<N> dopo=<N> vuoti=<N> altri=<N> apre=<N> largo=<pixel> ms=<N> braccia=<N>
       Il riferimento e' uno scatto della stessa tuta, ferma e dritta nel posto del telaio, e <aperta.png> lo stesso con
       la tuta tenuta tutta aperta ("exoframe debug opening 100"); <centro> e' quanti pixel il centro delle luci puo'
       stare lontano dal suo. largo e' di quanto la tuta, nel fotogramma in cui e' piu' larga, lo e' piu' che in quello
       in cui lo e' di meno. ms e' quanto dura l'apertura: dal primo fotogramma con la tuta all'ultimo con la cima almeno
-      2 righe sopra quella del riferimento; 0 se da 450 in poi non ce n'e' nessuno.
+      2 righe sopra quella del riferimento; 0 se da 450 in poi non ce n'e' nessuno. Gli ultimi tick sono dell'elmo:
+      fino a quando sono aperte le braccia lo dice braccia, i millisecondi dallo stesso fotogramma all'ultimo "apre"; 0
+      se non ce n'e' nessuno.
   python3 -I tools/client/film.py uscita <film> <centro> <sinistra> <destra>
-      La stessa riga, senza le ultime tre voci; il riferimento e' l'ultimo fotogramma, dove il telaio e' rimasto solo;
-      <sinistra> e <destra> sono i due bordi del telaio rimasto solo, che sta sempre nello stesso posto.
+      La stessa riga, senza le ultime quattro voci; il riferimento e' l'ultimo fotogramma, dove il telaio e' rimasto
+      solo; <sinistra> e <destra> sono i due bordi del telaio rimasto solo, che sta sempre nello stesso posto.
   python3 -I tools/client/film.py mani <film> <riposo.png> ingresso|percentuale
       <nome> fotogrammi=<N> prima=<pixel> [vernice=<pixel>] giu=<pixel> su=<pixel> riposo=<pixel>
       <riposo.png> e' uno scatto del braccio della tuta, fermo, nello stesso posto.
@@ -50,7 +54,8 @@ La classe di un fotogramma e' la prima che vale, in quest'ordine:
           volta sola, e finisce: una tuta che compare aperta, che si riapre, o ancora aperta nell'ultimo mezzo secondo
           del film e' "altro"
   altro   tutto il resto: la tuta storta, girata, monca, con un braccio solo in fuori o lontana dal mezzo dello
-          schermo, il telaio girato, il telaio e la tuta insieme, la scena di prima che si rivede
+          schermo, il telaio girato, uscendo il telaio e la tuta insieme, la scena di prima che si rivede
+Entrando telaio e tuta stanno nello stesso posto: un telaio rimasto sotto la tuta qui non si distingue da lei.
 Il telaio da solo sta fermo, la tuta ondeggia: per questo 2 pixel e 14, e per questo largo non si misura da uno scatto,
 che prende le braccia dove capita, ma nel film: da solo l'ondeggio lo porta a 14-17. Le luci contano solo entro 60
 colonne dal centro di quelle del riferimento: piu' in la' lo stesso rosso ce l'hanno gli anelli di rame delle braccia,
@@ -235,6 +240,11 @@ def near(scene, sides, reach):
         and abs(scene.right - sides[1]) <= reach
 
 
+def from_behind(scene, reference):
+    """Si vede almeno la meta' delle luci del riferimento, cioe' la schiena della tuta o del telaio."""
+    return 2 * scene.lights >= reference.lights
+
+
 def intact(scene, pixels):
     """La vernice e' almeno 95 centesimi di quei pixel: alla tuta non manca un pezzo."""
     return 20 * scene.magenta >= 19 * pixels
@@ -262,7 +272,7 @@ def classes(measured, when, reference, centre, wide=None, alone=None):
     first = (measured[0].left, measured[0].right)
     found = []
     for at, scene in zip(when, measured):
-        lamps = 2 * scene.lights >= reference.lights
+        lamps = from_behind(scene, reference)
         straight = lamps and abs(scene.centre - reference.centre) <= centre
         if alone is None:
             before = near(scene, first, STILL) and not lamps
@@ -285,13 +295,16 @@ def classes(measured, when, reference, centre, wide=None, alone=None):
 
 
 def course(measured, when, found, reference):
-    """Di quanto si allarga la tuta in un ingresso, e quanto dura l'apertura: le voci largo e ms della riga."""
+    """Di quanto si allarga la tuta in un ingresso, quanto dura l'apertura e fino a quando sono aperte le braccia: le
+    voci largo, ms e braccia della riga. I due tempi partono dal primo fotogramma con la tuta, che si riconosce dalle
+    luci: la schermata di caricamento di chi torna dal Nether puo' essere tutta del colore della vernice."""
     wide = [scene.right - scene.left for scene, kind in zip(measured, found) if kind in ('dopo', 'apre')]
-    appeared = next((at for at, kind in zip(when, found) if kind not in ('prima', 'vuoto')), None)
+    appeared = next((at for at, scene in zip(when, measured) if from_behind(scene, reference)), None)
     raised = [at - appeared for at, scene in zip(when, measured)
               if appeared is not None and at - appeared >= STEADY and scene.top is not None
               and scene.top <= reference.top - RAISED]
-    return max(wide) - min(wide) if wide else 0, raised[-1] if raised else 0
+    arms = [at - appeared for at, kind in zip(when, found) if kind == 'apre']
+    return max(wide) - min(wide) if wide else 0, raised[-1] if raised else 0, arms[-1] if arms else 0
 
 
 def write_rows(film, header, rows):
@@ -415,8 +428,8 @@ def report(words):
     row = f'{os.path.splitext(os.path.basename(film))[0]} fotogrammi={len(found)} ' \
         + ' '.join(f'{many}={found.count(kind)}' for kind, many in CLASSES.items())
     if opened:
-        spread, lasted = course(measured, when, found, reference)
-        row += f' apre={found.count("apre")} largo={spread} ms={lasted}'
+        spread, lasted, arms = course(measured, when, found, reference)
+        row += f' apre={found.count("apre")} largo={spread} ms={lasted} braccia={arms}'
     return row
 
 
@@ -503,7 +516,7 @@ def selftest():
     # gli anelli di rame delle braccia: 200 pixel del rosso delle luci, 70 colonne piu' in la' del loro centro
     rings = np.s_[:20, 225:235]
     band = np.s_[60:140, 104:116]                           # l'interno di una banda di vernice della tuta
-    closed = 'apre=0 largo=0 ms=0'                          # in fondo alla riga di un ingresso senza apertura
+    closed = 'apre=0 largo=0 ms=0 braccia=0'                # in fondo alla riga di un ingresso senza apertura
 
     with tempfile.TemporaryDirectory(prefix='film.') as folder:
         def path(name):
@@ -521,12 +534,13 @@ def selftest():
             write_film(path('film.mkv'), [image for times, image in parts for _ in range(times)], *options, rate=rate)
             expect(name, f'film {want} {moving}', run('ingresso', 'film.mkv', reference, 'aperta.png', centre))
 
-        def opening(name, counts, moving, ticks, rest=20, left=1, right=1, helmet=1):
+        def opening(name, counts, moving, ticks, rest=20, left=1, right=1, helmet=1, arms=None):
             """Un ingresso a un fotogramma per tick, cioe' ogni 50 ms: cinque davanti al telaio, la tuta ai tick dati
-            della sua apertura, e poi chiusa per altri rest. Una parte con 0 non si muove."""
+            della sua apertura, e poi chiusa per altri rest. Una parte con 0 non si muove; arms sono i tick delle sole
+            braccia, se non sono quelli dell'elmo."""
             entry(name, f'fotogrammi={5 + len(ticks) + rest} prima=5 {counts}', (5, front),
-                  *((1, draw(100 - left * SIDES[tick], 219 + right * SIDES[tick], helmet=helmet * HELMET[tick]))
-                    for tick in ticks), (rest, suit), moving=moving, rate=20)
+                  *((1, draw(100 - left * SIDES[side], 219 + right * SIDES[side], helmet=helmet * HELMET[tick]))
+                    for tick, side in zip(ticks, arms or ticks)), (rest, suit), moving=moving, rate=20)
 
         def leaving(name, want, *parts, centre='10', alone=('160', '279')):
             """Un'uscita, scritta come un ingresso; alone sono i bordi del telaio rimasto solo."""
@@ -557,7 +571,7 @@ def selftest():
         entry('la tuta solo piu\' in alto', 'fotogrammi=6 prima=2 dopo=4 vuoti=0 altri=0',
               (2, front), (1, draw(top=35)), (1, draw(top=48)), (2, suit))
         entry('le braccia che ondeggiano di 10 pixel', 'fotogrammi=6 prima=2 dopo=4 vuoti=0 altri=0',
-              (2, front), (1, draw(90, 229)), (1, draw(110, 209)), (2, suit), moving='apre=0 largo=40 ms=0')
+              (2, front), (1, draw(90, 229)), (1, draw(110, 209)), (2, suit), moving='apre=0 largo=40 ms=0 braccia=0')
         entry('gli anelli delle braccia non spostano il centro delle luci',
               'fotogrammi=6 prima=2 dopo=4 vuoti=0 altri=0',
               (2, front), (2, but(suit, rings, 200, LAMP)), (2, suit))
@@ -567,29 +581,37 @@ def selftest():
         # L'apertura, nei dodici tick dopo il primo fotogramma con la tuta: l'elmo e' ancora su nell'undicesimo
         ticks = list(range(13))
         for name, counts, moving, *how in (
-                ('una tuta che si apre e si richiude', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=550', ticks),
+                ('una tuta che si apre e si richiude', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=550 braccia=350',
+                 ticks),
                 ('che parte aperta: il suo conto e\' quattro tick avanti', 'dopo=25 vuoti=0 altri=4',
-                 'apre=0 largo=20 ms=0', ticks[4:]),
+                 'apre=0 largo=20 ms=0 braccia=0', ticks[4:]),
                 ('che parte aperta e si richiude piano: il tempo si conta da quando compare', 'dopo=27 vuoti=0 altri=6',
-                 'apre=0 largo=20 ms=550', [tick * 2 // 3 for tick in range(6, 19)]),
-                ('che apre il solo braccio sinistro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks,
-                 {'right': 0}),
-                ('o il solo destro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks, {'left': 0}),
-                ('in diciotto tick invece che in dodici', 'dopo=30 vuoti=0 altri=0', 'apre=9 largo=60 ms=850',
-                 [tick * 2 // 3 for tick in range(19)]),
-                ('che non si richiude', 'dopo=2 vuoti=0 altri=10', 'apre=14 largo=60 ms=1250', ticks[:5] + [5] * 21,
-                 {'rest': 0}),
-                ('a cui resta su il solo elmo', 'dopo=20 vuoti=0 altri=0', 'apre=6 largo=60 ms=1250',
+                 'apre=0 largo=20 ms=550 braccia=0', [tick * 2 // 3 for tick in range(6, 19)]),
+                ('che apre il solo braccio sinistro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550 braccia=0',
+                 ticks, {'right': 0}),
+                ('o il solo destro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550 braccia=0', ticks, {'left': 0}),
+                ('in diciotto tick invece che in dodici', 'dopo=30 vuoti=0 altri=0',
+                 'apre=9 largo=60 ms=850 braccia=550', [tick * 2 // 3 for tick in range(19)]),
+                ('che non si richiude', 'dopo=2 vuoti=0 altri=10', 'apre=14 largo=60 ms=1250 braccia=750',
+                 ticks[:5] + [5] * 21, {'rest': 0}),
+                ('a cui resta su il solo elmo', 'dopo=20 vuoti=0 altri=0', 'apre=6 largo=60 ms=1250 braccia=350',
                  ticks[:10] + [9] * 16, {'rest': 0}),
+                ('a cui restano aperte le sole braccia, otto tick in piu\'', 'dopo=27 vuoti=0 altri=0',
+                 'apre=14 largo=60 ms=550 braccia=750', ticks + [0] * 8, {'arms': ticks[:5] + [5] * 8 + ticks[5:]}),
                 ('che non si apre', 'dopo=33 vuoti=0 altri=0', closed, [0] * 13),
-                ('che apre le braccia ma non l\'elmo', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=0', ticks,
-                 {'helmet': 0}),
-                ('l\'elmo ma non le braccia', 'dopo=33 vuoti=0 altri=0', 'apre=0 largo=0 ms=550', ticks,
+                ('che apre le braccia ma non l\'elmo', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=0 braccia=350',
+                 ticks, {'helmet': 0}),
+                ('l\'elmo ma non le braccia', 'dopo=33 vuoti=0 altri=0', 'apre=0 largo=0 ms=550 braccia=0', ticks,
                  {'left': 0, 'right': 0}),
-                ('che si riapre', 'dopo=34 vuoti=0 altri=6', 'apre=6 largo=60 ms=1200', ticks * 2),
-                ('che si richiude per un istante solo', 'dopo=28 vuoti=0 altri=3', 'apre=3 largo=60 ms=600',
-                 ticks[:5] + [0] + ticks[5:])):
+                ('che si riapre', 'dopo=34 vuoti=0 altri=6', 'apre=6 largo=60 ms=1200 braccia=350', ticks * 2),
+                ('che si richiude per un istante solo', 'dopo=28 vuoti=0 altri=3',
+                 'apre=3 largo=60 ms=600 braccia=200', ticks[:5] + [0] + ticks[5:])):
             opening(name, counts, moving, how[0], **dict(*how[1:]))
+        # Chi torna dal Nether: mezzo secondo di schermata di caricamento, sulla 1.21.1 tutta del viola del portale, e
+        # poi la tuta, chiusa, con la telecamera che per un quarto di secondo sale ancora
+        entry('mezzo secondo di schermo magenta prima della tuta: i tempi si contano da lei',
+              'fotogrammi=38 prima=0 dopo=25 vuoti=3 altri=10', (3, empty),
+              (10, np.full((HEIGHT, WIDTH, 3), PAINT, np.uint8)), (5, draw(top=50)), (20, suit), rate=20)
 
         leaving('un\'uscita: la tuta, poi il telaio', 'fotogrammi=12 prima=6 dopo=6 vuoti=0 altri=0',
                 (6, aside), (6, beside))
@@ -629,7 +651,7 @@ def selftest():
                 ('meno della meta\' delle luci, con i bordi della tuta', draw(lights=19), neither),
                 ('novantacinque centesimi della vernice', but(suit, band, 160, SKY), as_last),
                 ('meno di novantacinque, per un pixel', but(suit, band, 161, SKY), neither)):
-            entry(name, want, (1, far), (1, image), (1, suit), moving=f'apre=0 largo={sum(wider)} ms=0')
+            entry(name, want, (1, far), (1, image), (1, suit), moving=f'apre=0 largo={sum(wider)} ms=0 braccia=0')
         # Lo stesso per l'apertura, in un film in cui la tuta c'e' gia' e poi sta chiusa per piu' di mezzo secondo. Di
         # vernice la tuta aperta ne ha 3360 pixel, 3280 a meta'
         edge, half = np.s_[60:140, 74:84], np.s_[60:140, 90:100]  # l'interno della banda sinistra, aperta e a meta'
@@ -649,16 +671,16 @@ def selftest():
                 ('aperta con meno della meta\' delle luci', draw(70, 249, lights=19, helmet=8), None)):
             good = wider is not None
             entry(name, f'fotogrammi=43 prima=1 dopo=41 vuoti=0 altri={1 - good}', (1, far), (1, suit), (1, image),
-                  (40, suit), moving=f'apre={int(good)} largo={wider or 0} ms=0')
+                  (40, suit), moving=f'apre={int(good)} largo={wider or 0} ms=0 braccia={16 * good}')
         entry('aperta mezzo secondo prima della fine', 'fotogrammi=33 prima=1 dopo=31 vuoti=0 altri=0', (1, far),
-              (1, suit), (1, wide), (30, suit), moving='apre=1 largo=60 ms=0')
+              (1, suit), (1, wide), (30, suit), moving='apre=1 largo=60 ms=0 braccia=16')
         entry('e un fotogramma dopo', 'fotogrammi=32 prima=1 dopo=30 vuoti=0 altri=1', (1, far), (1, suit), (1, wide),
               (29, suit))
         # E per la cima, un fotogramma ogni 50 ms: si legge da 450 dopo il primo con la tuta
         for name, before, rows, ms in (('l\'elmo su di 2 righe', 9, 2, 450), ('l\'elmo su di una riga', 9, 1, 0),
                                        ('l\'elmo su prima di 450 ms', 8, 8, 0)):
             entry(name, f'fotogrammi={before + 7} prima=1 dopo={before + 6} vuoti=0 altri=0', (1, far), (before, suit),
-                  (1, draw(helmet=rows)), (5, suit), moving=f'apre=0 largo=0 ms={ms}', rate=20)
+                  (1, draw(helmet=rows)), (5, suit), moving=f'apre=0 largo=0 ms={ms} braccia=0', rate=20)
         for name, centre, want in (('con <centro> 5, a 5 pixel', STRAIGHT - 5, as_last),
                                    ('con <centro> 5, a 6', STRAIGHT - 6, neither)):
             entry(name, want, (1, far), (1, draw(centre=centre)), (1, suit), centre='5')
