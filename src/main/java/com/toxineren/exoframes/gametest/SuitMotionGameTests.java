@@ -96,6 +96,7 @@ public final class SuitMotionGameTests {
                 SuitMotionGameTests::announcedPlayerStandsStraightInTheFrame);
         add(tests, "announcedLocalPlayerStandsInPlaceAtOnce",
                 SuitMotionGameTests::announcedLocalPlayerStandsInPlaceAtOnce);
+        add(tests, "announcedLocalPlayerFarAwayStaysThere", SuitMotionGameTests::announcedLocalPlayerFarAwayStaysThere);
         add(tests, "cullingBoxIsWiderWhileTheSuitOpens", SuitMotionGameTests::cullingBoxIsWiderWhileTheSuitOpens);
         add(tests, "enterClickDoesNotSwing", SuitMotionGameTests::enterClickDoesNotSwing);
         return tests;
@@ -389,6 +390,43 @@ public final class SuitMotionGameTests {
             assertStandsStraight(helper, local, spot, "from the ground");
         } finally {
             boat.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A piu' di 16 blocchi dal posto dell'annuncio il giocatore locale non si sposta: il server lo ha gia' mandato
+     * altrove, e vale cio' che gli ha detto il gioco, il posto e dove guarda. Per il resto l'annuncio vale anche per
+     * lui: in piedi, dritto e a gambe ferme, e il conto dell'ingresso comincia. Un altro giocatore va al suo posto da
+     * qualunque distanza.
+     */
+    private static void announcedLocalPlayerFarAwayStaysThere(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 spot = helper.absoluteVec(LOOKOUT);
+        ServerPlayer player = arrive(helper, LOOKOUT);
+        try {
+            for (Player local : new Player[] {player, null}) {
+                for (double away : new double[] {15.9, 16.1, 3_000.0}) {
+                    String when = (local == null ? "another player" : "the local player") + " from " + away + " blocks";
+                    Vec3 from = spot.add(away, 0.0, 0.0);
+                    boolean stays = local != null && away > 16.0;
+                    player.moveTo(from.x, from.y, from.z, ASKEW, 0f);
+                    turnRunning(player, ASKEW);
+                    player.setPose(Pose.SWIMMING);
+                    player.tickCount += 20; // l'apertura dell'annuncio di prima e' finita
+
+                    helper.assertTrue(SuitMotion.accept(announcement(player, spot, STRAIGHT), level, local),
+                            when + " not accepted");
+
+                    assertStandsStraight(helper, player, stays ? from : spot, when);
+                    helper.assertTrue(player.getYRot() == (stays ? ASKEW : STRAIGHT), when + " looks towards "
+                            + player.getYRot());
+                    float since = SuitMotion.sinceEntry(player, 0f);
+                    helper.assertTrue(since == 0f, when + " entered " + since + " ticks ago, expected 0.0");
+                }
+            }
+        } finally {
+            player.moveTo(spot.x, spot.y, spot.z, 0f, 0f); // prima che il server carichi i chunk laggiu'
         }
         helper.succeed();
     }

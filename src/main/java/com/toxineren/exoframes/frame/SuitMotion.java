@@ -45,6 +45,15 @@ public final class SuitMotion {
     public static final double RANGE = 160.0;
 
     /**
+     * Fin dove l'annuncio sposta il giocatore locale, in blocchi dal posto che dice. Chi ha cliccato un telaio ci
+     * arriva con la mano: se e' piu' lontano il server lo ha gia' mandato altrove, e vale il posto che gli ha dato il
+     * gioco. Succede su Fabric, quando il client e' rimasto fermo per qualche tick: l'annuncio passa dopo cio' che e'
+     * arrivato con lui, su 1.21.1 anche dopo un cambio di dimensione, e li' il posto del telaio sarebbe un punto
+     * qualunque dell'altro mondo, magari nel vuoto.
+     */
+    private static final double LOCAL_RANGE = 16.0;
+
+    /**
      * Da quando ciascun giocatore e' entrato, sul client che ha avuto l'annuncio. Chiavi deboli e confrontate per
      * identita' ({@code MapMaker.weakKeys}), come in {@link SuitSize}: chi rinasce ha lo stesso id ma e' un oggetto
      * nuovo, e non e' entrato in nessun telaio.
@@ -129,9 +138,11 @@ public final class SuitMotion {
      * e quanto il corpo e' gia' disteso ({@link SwimPose}), che da solo cala in mezzo secondo.
      * <p>
      * Al posto dell'annuncio ci va anche il giocatore locale: la sua posizione il gioco gliela manda subito dopo il
-     * pacco, uguale (§23.12), e fino ad allora la tuta si vedrebbe dove lui ha cliccato. Per gli altri uno scivolamento
-     * di un passo, che finisce li', sostituisce quello in corso. Nulla di tutto questo guarda gli slot o il telaio che
-     * sparisce, gli altri due del pacco: su Fabric il gestore gira dopo di loro ({@code Net.sendBundled}).
+     * pacco, uguale (§23.12), e fino ad allora la tuta si vedrebbe dove lui ha cliccato. Se pero' ne e' piu' lontano di
+     * {@link #LOCAL_RANGE} resta dov'e' e guarda dove guardava, come gli ha detto il gioco, e per il resto l'annuncio
+     * vale anche per lui. Gli altri ci vanno da qualunque distanza: uno scivolamento di un passo, che finisce li',
+     * sostituisce quello in corso. Nulla di tutto questo guarda gli slot o il telaio che sparisce, gli altri due del
+     * pacco: su Fabric il gestore gira dopo di loro ({@code Net.sendBundled}).
      * <p>
      * Non si fida e non lancia: un valore non finito, un'entita' che il client non conosce o che non e' un giocatore
      * non fanno nulla.
@@ -145,7 +156,10 @@ public final class SuitMotion {
         }
         float yaw = message.yaw();
         player.stopRiding();
-        player.moveTo(message.x(), message.y(), message.z(), yaw, player.getXRot());
+        if (player != local
+                || player.distanceToSqr(message.x(), message.y(), message.z()) <= LOCAL_RANGE * LOCAL_RANGE) {
+            player.moveTo(message.x(), message.y(), message.z(), yaw, player.getXRot());
+        }
         if (player != local) {
             Compat.entityMotion().slideTo(player, player.position(), yaw, player.getXRot(), 1);
         }
