@@ -270,7 +270,7 @@
 # telaio di kit-telaio (da 125208 a 125266, sempre nello stesso riquadro) e alcune parti di kit-tuta, la mano destra, il
 # primo posto e gli angoli a sinistra, che cambiano di qualche pixel o di qualche decina (i valori accanto alle soglie,
 # piu' sotto); quelle della vernice e dei preset lo sono anche loro, pezzo per pezzo, salvo addosso, che cambia un poco
-# da una corsa all'altra, e velo-livello, misurato solo su 1.21.1-neoforge.
+# da una corsa all'altra.
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, ventitre' controlli tutti
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se client_shot.sh

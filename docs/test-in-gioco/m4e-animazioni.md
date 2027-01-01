@@ -34,7 +34,7 @@ Le scritte della mod sono solo in inglese, anche con il gioco in italiano (desig
 - **Il tasto destro tenuto premuto.** Il gioco ripete il clic cinque volte al secondo: dopo l'ingresso il clic dopo usa ciò che hai davanti o nell'altra mano, e uno scudo si alza. È così da sempre (domanda 13 di `m3c-giocarci.md`). In questi passi un clic destro è un tocco breve, salvo dove è scritto il contrario.
 - **Su Fabric 1.21.1, con una rete che va a singhiozzo**, chi è appena entrato e ha già fatto qualche passo può tornare per un attimo al posto del telaio, sullo schermo di chi guarda. È raro, ed è scritto fra i limiti noti con gli altri casi (`docs/compat.md`, "Limiti noti e rinvii", alla voce "Il primo istante: che cosa resta").
 
-## Già verificato nella sessione cloud (31 dicembre 2026)
+## Già verificato nella sessione cloud (31 dicembre 2026 e 1° gennaio 2027)
 
 **JUnit** (600 per variante, tutti verdi sulle quattro varianti). Nuovi di questa parte, undici: `EntryClockTest` (5: da quanto tempo uno è entrato, contato dal momento giusto), `SuitMotionPacketTest` (2: il messaggio che annuncia un ingresso), `SuitHandsTest` (3: quando le mani stanno giù, e quale mano si vede) e `PilotPoseTest` (+1: il braccio del pilota si spegne solo se ci sono il suo pezzo e il torso).
 
@@ -43,18 +43,18 @@ Le scritte della mod sono solo in inglese, anche con il gioco in italiano (desig
 - `SuitMotionGameTests` (11): entrando, uscendo e morendo ciò che compare parte prima di ciò che sparisce, nello stesso istante, una volta sola (`enterSendsTheSuitBeforeTheFrameGoes`, `exitSendsTheFrameBeforeTheSlots`, `deathSendsTheFrameBeforeTheSlots`); il telaio che ricompare è dritto (`newbornFrameStandsStraight`); l'annuncio di un ingresso arriva a chi sta entro 160 blocchi, e a nessuno se l'ingresso è rifiutato, con il comando di debug o quando la mod rimette a posto uno slot (`enterAnnouncesOnceWithinRange`, `refusedEnterAnnouncesNothing`, `debugWearAnnouncesNothing`, `slotRepairAnnouncesNothing`); chi è annunciato sta al posto del telaio, dritto e fermo, anche se era in una barca e in corsa (`announcedPlayerStandsStraightInTheFrame`, `announcedLocalPlayerMovesOnlyFromAVehicle`); il clic d'ingresso non muove il braccio (`enterClickDoesNotSwing`).
 - in `HeavyFrameGameTests` (5): smontare da dentro con la sola mano libera, a clic brevi e tenendo premuto, e ciò che cade si raccoglie dopo dieci secondi esatti (`unmountFromInsideSparesTheHand`); prima si riempiono gli altri posti (`unmountFromInsideFillsTheOtherSlotsFirst`); da fuori e alla stazione non è cambiato nulla (`outsideAndStationStillUseTheHand`); chi arriva da un'altra dimensione accanto a una colonna o al muro di una stanza bassa resta a terra (`arrivalBesideAColumnStaysOnTheFloor`, `arrivalAgainstTheWallOfALowRoomStaysInside`).
 
-**Client vero**, sul client di **sviluppo** di ognuna delle quattro varianti (non sui jar di produzione), finestra 960×540, scala dell'interfaccia 2. La sequenza nuova, `tools/client/m4e_shots.sh`, registra lo schermo a 60 fotogrammi al secondo, con i due telai e la telecamera alle spalle, e poi uno script guarda ogni fotogramma. @@ controlli, passati tutti sulle quattro varianti il @@:
+**Client vero**, sul client di **sviluppo** di ognuna delle quattro varianti (non sui jar di produzione), finestra 960×540, scala dell'interfaccia 2. La sequenza nuova, `tools/client/m4e_shots.sh`, registra lo schermo a 60 fotogrammi al secondo, con i due telai e la telecamera alle spalle, e poi uno script guarda ogni fotogramma. Trenta controlli, quattordici per telaio e due per le mani, passati tutti sulle quattro varianti il 1° gennaio 2027: in tutto 56 ingressi e 48 uscite, senza un fotogramma sbagliato.
 
 | Controllo | Che cosa prova |
 |---|---|
 | `fermo` | la misura stessa: una tuta ferma e dritta dà la stessa risposta in ogni fotogramma |
 | `ingresso-1` … `ingresso-6` | sei ingressi da davanti, per ciascun telaio: ogni fotogramma mostra il telaio o la tuta dritta, mai nessuno dei due, mai altro; e sul server chi è entrato sta al posto del telaio |
-| @@ | un ingresso da una barca, per ciascun telaio: lo stesso, e sul server la barca è vuota |
-| `uscita-1` … `uscita-6` | sei uscite, per ciascun telaio: la tuta o il telaio dritto con il giocatore accanto, mai due tute, mai il telaio girato |
-| `mani-ingresso` | in prima persona, con il telaio di oggi: la mano scende, per un attimo non se ne vede un pixel, e poi c'è il braccio della tuta |
-| `mani-r` | tenendo R: nemmeno un pixel del braccio finché si vede la percentuale; poi il braccio torna, con R ancora premuto |
+| `ingresso-barca` | un ingresso da una barca, per ciascun telaio: lo stesso, e sul server la barca è vuota |
+| `uscita-1` … `uscita-6` | sei uscite, per ciascun telaio: la tuta, poi il telaio fermo al suo posto con il giocatore accanto; mai due tute, mai il telaio girato |
+| `mani-ingresso` | in prima persona, con il telaio di oggi: la mano scende, per un attimo non si vede nulla, e poi sale il braccio della tuta; mai il braccio che compare di colpo al posto della mano |
+| `mani-r` | tenendo R: compare la percentuale, il braccio scende, e finché la percentuale si vede non ce n'è più un pixel; poi torna, con R ancora premuto |
 
-Sul codice di prima, su due varianti, erano sbagliati tutti e ventiquattro gli ingressi filmati e sedici uscite su ventiquattro. Le sequenze delle parti di prima che entrano in un telaio o tengono R (`m3b_shots.sh`, `m3c_shots.sh`, `m3c_rules_shots.sh`, `m3d_shots.sh`, `m4b_shots.sh`, `m4p1_shots.sh`) sono state rifatte sulle quattro varianti: @@. Il **server dedicato** di ogni variante, in ambiente di sviluppo: @@.
+Sul codice di prima, su due varianti, erano sbagliati tutti e ventiquattro gli ingressi filmati e sedici uscite su ventiquattro. Le sequenze delle parti di prima che entrano in un telaio o tengono R (`m3b_shots.sh`, `m3c_shots.sh`, `m3c_rules_shots.sh`, `m3d_shots.sh`, `m4b_shots.sh`, `m4p1_shots.sh`) sono state rifatte sulle quattro varianti, e sono passate tutte. Passa anche il **server dedicato** di ogni variante, in ambiente di sviluppo: parte, legge i file di config delle parti di prima e dopo un riavvio ritrova un telaio di oggi e uno pesante, con i loro pezzi e colori.
 
 **I passi di questa checklist**, dall'1 al 14, sono stati provati nel client di sviluppo di **1.21.1-neoforge** e di **1.20.1-forge**, nell'ordine della pagina e con gli stessi comandi scritti in chat, e riguardati fotogramma per fotogramma dove conta un istante. La vasca del passo 11 e la fine del 12, corrette dopo, sono state riprovate da sole su 1.21.1-neoforge. Dove un passo dice come si vede una cosa, è ciò che si è visto lì.
 
