@@ -1,5 +1,9 @@
 package com.toxineren.exoframes.core.frame;
 
+import com.toxineren.exoframes.core.armor.PieceSlot;
+import java.util.OptionalInt;
+import java.util.Set;
+
 /**
  * La tuta che si apre e si richiude addosso a chi e' appena entrato (design M4 §23.4): dove stanno l'elmo e le braccia
  * di una corporatura a un certo tick dall'ingresso ({@link EntryClock#since}). La tuta compare chiusa, a
@@ -63,6 +67,26 @@ public final class SuitOpening {
     /** Vero se con le piastre delle braccia si muovono anche i due bracci del telaio; altrimenti restano fermi. */
     public static boolean movesWholeArms(FrameBuild build) {
         return movement(build).wholeArms();
+    }
+
+    /**
+     * Il tick in cui si chiude l'ultimo pezzo che si muove, con quei pezzi montati: li' cade il colpo di chiusura.
+     * L'elmo e' sempre l'ultimo; senza, tocca alle braccia, se ce n'e' uno montato o se in quella corporatura si
+     * muovono anche i bracci del telaio. Vuoto se non si muove niente.
+     */
+    public static OptionalInt closesAt(FrameBuild build, Set<PieceSlot> mounted) {
+        Movement movement = movement(build);
+        if (mounted.contains(PieceSlot.HELMET)) {
+            return OptionalInt.of(lastTick(movement.helmetUp(), movement.helmetBack()));
+        }
+        if (movement.wholeArms() || mounted.contains(PieceSlot.RIGHT_ARM) || mounted.contains(PieceSlot.LEFT_ARM)) {
+            return OptionalInt.of(lastTick(movement.armsOut(), movement.armsTurned()));
+        }
+        return OptionalInt.empty();
+    }
+
+    private static int lastTick(Channel one, Channel other) {
+        return (int) Math.max(one.closeTo(), other.closeTo());
     }
 
     private static Movement movement(FrameBuild build) {

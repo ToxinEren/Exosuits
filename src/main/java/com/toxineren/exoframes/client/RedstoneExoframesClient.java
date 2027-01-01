@@ -27,6 +27,7 @@ public final class RedstoneExoframesClient {
         ExitKey.register();
         CellSwapKey.register();
         SuitHands.register(); // dopo il tasto del cambio cella, di cui legge il conto
+        SuitClosing.register();
         AimLog.register(); // solo con la proprieta' di sviluppo (design exoframe pesante §10.2)
         // Le preferenze si leggono prima dei tasti che le cambiano.
         ClientPrefs.load();

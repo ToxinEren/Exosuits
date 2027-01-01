@@ -163,8 +163,8 @@ public final class SuitMotion {
     }
 
     /**
-     * L'ingresso da capo, senza muovere nessuno: il conto ricomincia, e con lui la tuta che si apre e le mani. E'
-     * {@code /exoframe debug opening play} sulla propria tuta ({@link DebugOpening}).
+     * L'ingresso da capo, senza muovere nessuno: il conto ricomincia, e con lui la tuta che si apre, le mani e il colpo
+     * di chiusura. E' {@code /exoframe debug opening play} sulla propria tuta ({@link DebugOpening}).
      */
     static void replay(Player player) {
         ENTRIES.start(player, player.tickCount);

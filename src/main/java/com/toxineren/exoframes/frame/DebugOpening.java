@@ -19,9 +19,9 @@ import net.minecraft.world.level.Level;
  * aperto a una percentuale, o che si apre e si richiude quando lo si chiede. Senza, nessuno scatto dell'apertura si
  * potrebbe ripetere. Il server dice ai client quale tuta e che cosa fa ({@link #send}); chi riceve se lo annota
  * ({@link #accept}), e chi disegna quella tuta ci trova la posa ({@link #pose}). Una tuta indossata che si apre e si
- * richiude non e' una prova ma un ingresso da capo ({@link SuitMotion#replay}): cosi' si rivedono anche le
- * mani. Non cambia nulla del gioco: il server non ne tiene traccia, e un client che vede la tuta dopo, o che rientra
- * nel mondo, la vede chiusa.
+ * richiude non e' una prova ma un ingresso da capo ({@link SuitMotion#replay}): cosi' si rivedono e si riascoltano
+ * anche le mani e il colpo di chiusura. Non cambia nulla del gioco: il server non ne tiene traccia, e un client che
+ * vede la tuta dopo, o che rientra nel mondo, la vede chiusa.
  * <p>
  * Codice comune, senza classi del client: il mondo il gestore lo riceve.
  */

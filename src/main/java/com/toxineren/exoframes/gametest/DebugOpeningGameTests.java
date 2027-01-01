@@ -188,7 +188,7 @@ public final class DebugOpeningGameTests {
      * cambiano nulla, nemmeno la prova che c'e' gia'.
      * <p>
      * Su chi indossa la tuta una prova passa davanti al tempo dall'ingresso, e {@code PLAY} e' un ingresso da capo: la
-     * prova che c'era se ne va e riparte quel conto, con cui vanno anche le mani.
+     * prova che c'era se ne va e riparte quel conto, con cui vanno anche le mani e il colpo di chiusura.
      */
     private static void debugOpeningHoldsPlaysAndStops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
