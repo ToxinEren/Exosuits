@@ -55,6 +55,8 @@ I percorsi Java sono relativi alla radice dei package della mod; i JUnit sotto `
 | 11 la sequenza | 5, 7, 10 | 13 |
 | 12 le quattro varianti (chi coordina) | 11 | 13 |
 | 13 checklist e documenti | 11; i numeri dal 12 | 12 |
+| 14 gli attrezzi della grafica dei moduli, e le icone | 9 | 7, 10 |
+| 15 la mano nuova del pesante | 9 e 10 per il movimento; il resto nulla | 10 |
 
 **Il core**
 
@@ -310,6 +312,38 @@ Design §16. RS §9, RD §9.
 - [ ] **Step 1**: `docs/test-in-gioco/m5a1-moduli.md`, nello stile delle altre, per una persona sul PC: costruire e montare, i tre effetti nei due telai, N, le icone, un secondo giocatore che guarda, shader con il visore, `station.buildCosts`. Il disegno dei moduli non si vede ancora, e la checklist lo dice.
 - [ ] **Step 2**: i documenti che §19 del design corregge; `README.md` (moduli, tasto N, config); `docs/compat.md`; le checklist di prima dove parlano della schermata o del messaggio dell'energia bassa.
 - [ ] **Step 3: Commit** `docs: checklist e documenti dei moduli`.
+
+## Aggiunte dell'1 gennaio, sera: la grafica vera
+
+Verso le 22:20 UTC il proprietario ha passato due pacchetti della sessione di design, approvati da lui: i moduli (`exoframe-moduli-1`) e la mano nuova del pesante (`exoframe-pesante-mano-1`). Controllati: impronte, script innocui, tutti i controlli verdi, file rigenerati identici. Il sì definitivo si chiede sulle immagini dal gioco, prima di `main`. Cambiano questi punti del piano:
+
+- **Task 9**: entrano i file veri, al posto di quelli vuoti; niente `modules_placeholder.py`, niente `EXO_SHOT_PACK`. La regola "un modulo senza cubi non si disegna" guarda l'osso e i suoi figli.
+- **Il visore è integrato nell'elmo**: `moduleNightVision_visor` si mostra a visore acceso e funzionante, si nasconde altrimenti, e non si muove. Nel Task 10 cadono la visiera, i suoi sei tick e `/exoframe debug modules visor`.
+- **La lama è più corta**: 5,5 nel telaio di oggi; 3,5 più 3,5 nel pesante.
+- **Le corse e i perni** sono quelli del LEGGIMI del pacchetto; i martelli −0,75 e −1,25.
+
+### Task 14: Gli attrezzi della grafica dei moduli, e le icone
+
+**Files:**
+- Create: `tools/art/modules.py`, `tools/art/modules_design/` (il generatore e i controlli del pacchetto, con le regole di `tools/art`: `--out` obbligatorio, commenti in italiano con apostrofi ASCII, solo numpy)
+- Modify: `tools/check_art.sh` (un blocco come quello del pesante: controlli, prove negative, rigenerazione, impronte dei pixel), `tools/art/README.md`, `docs/arte/README.md`, `tools/gen_placeholders.py` (le tre icone provvisorie spariscono); le cinque icone in `textures/item/`; le anteprime in `docs/arte/anteprime/moduli-v1/`
+
+- [ ] **Step 1**: il generatore nel repository ridà i file del jar e le icone, byte per byte; i suoi controlli girano sulle tute del repository, con la mano di oggi e con quella nuova.
+- [ ] **Step 2**: il blocco in `check_art.sh`, visto rosso con un cubo spostato, un texel cambiato, una maschera sbagliata; il tempo in più, al massimo un minuto: le prove negative lunghe si dividono o girano in parallelo.
+- [ ] **Step 3**: le icone vere al posto delle provvisorie; quelle di jetpack e onda d'urto entrano già, senza oggetto.
+- [ ] **Step 4: Fine task e commit** `grafica: gli attrezzi dei moduli e le icone vere`.
+
+### Task 15: La mano nuova del pesante
+
+**Files:**
+- Modify: i tre file del pesante e gli undici di `tools/` dal pacchetto (`modifiche.diff` se il ramo è andato avanti); `compat/SuitBones.java` (i quattro nomi), il disegno della tuta, `client/BuildLook.java` (la terna dell'impugnatura del pesante), `docs/arte/README.md`, i documenti che dicono 86 ossa e 1527 cubi
+- Test: `HeavyGeometryTest`, `PilotPoseTest`, `FirstPersonArmTest`, e ciò che la build rossa dice in più
+
+- [ ] **Step 1 (prima metà): la mano aperta.** I file, gli attrezzi, `check_art.sh` verde con le impronte nuove; i JUnit aggiornati con i numeri del LEGGIMI, visti rossi prima.
+- [ ] **Step 2 (prima metà): l'impugnatura.** La terna (1,125; −0,875; 1,875) porta l'oggetto nel cavo; `heavyGripFallsInsideTheHeavyHand` diventa la prova che cade nel cavo.
+- [ ] **Step 3 (seconda metà): si chiude.** Ogni mano è chiusa quando tiene un oggetto, aperta quando è vuota: 3 tick a chiudersi, 4 ad aprirsi, per chi la indossa e per chi guarda; i telai piazzati, l'anteprima e la prima persona a mano vuota hanno la mano aperta. Le ossa si scrivono a ogni disegno, zeri compresi. JUnit: `handClosesInThreeTicks`, `emptyHandIsOpen`, `openHandIsExactZeros`, `theOtherSuitKeepsItsHand`.
+- [ ] **Step 4 (seconda metà): guardarla**, nel client vero: mano vuota, spada, arco, blocco, scudo nell'altra mano, davanti e dietro, prima persona; il verso delle rotazioni; 1.20.1 e 1.21.1.
+- [ ] **Step 5: Fine task e commit** `pesante: la mano che si chiude su ciò che tiene`.
 
 ## Fine del pezzo (chi coordina)
 
