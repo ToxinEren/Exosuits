@@ -29,7 +29,8 @@
 #       al posto di run_shots in "solo controlli": e' un problema anche li' un log-check.txt non vuoto (gli avvisi del
 #       mod dell'esecuzione che ha fatto gli scatti) e uno che manca. client_shot.sh lo toglie all'inizio e lo scrive
 #       in fondo: senza, l'esecuzione si e' fermata prima, o il controllo dei log non e' riuscito, e i suoi log non li
-#       ha letti nessuno
+#       ha letti nessuno. E' un problema anche una cartella di un'altra variante, o che non dice di quale: il suo
+#       gradle-client.log deve nominare :<variante>:runClient, se no l'ultima riga direbbe OK di una mai provata
 #   want_shots <cartella> <prefisso> <scatto>...
 #       aggiunge a missing gli scatti che mancano, con il prefisso (per esempio "mancino/") davanti al nome
 #   run_checks <funzione> <quanti>
@@ -126,6 +127,10 @@ logs_read() {
     elif [ -s "$log" ]; then
         problems+=("${name:+esecuzione $name: }avvisi del mod fuori elenco in $log")
     fi
+    # la variante la dice il compito di Gradle che ha avviato il client
+    local task=:$variant:runClient
+    grep -qsF "$task" "$2/gradle-client.log" \
+        || problems+=("${name:+esecuzione $name: }$2 non e' di $variant: gradle-client.log non nomina $task")
 }
 want_shots() {
     local dir=$1 prefix=$2 s
@@ -301,12 +306,14 @@ for step in "${@:3}"; do
     esac
 done
 CLIENT
-# L'inizio e la fine di una sequenza finta: la sua cartella e' scatti, e ha un controllo solo, che vale sempre.
+# L'inizio e la fine di una sequenza finta: la sua cartella e' scatti, e ha un controllo solo, che vale sempre; made_by
+# ci mette il log di Gradle di un'esecuzione con la variante data.
 start='set -u
 here=$1 measure=$1/arm_measure.sh variant=1.21.1-neoforge SOLO=$2
 source "$here/measure_lib.sh" || exit 2
 CLIENT_SHOT=$3
 checks() { verdict controlli 0 girati attesi; }
+made_by() { echo "> Task :$1:runClient" >scatti/gradle-client.log; }
 '
 end='
 want_shots scatti "" uno
@@ -368,16 +375,25 @@ try "una CLIENT_SHOT ereditata non conta: client_shot.sh di here" "" \
     run_shots "" scatti "crea uno.png"; ls scatti' 0 "quello di here"
 
 try "solo controlli, log-check.txt vuoto" 1 \
-    'touch scatti/uno.png scatti/log-check.txt; logs_read "" scatti; logs_read A scatti'"$end" 0 \
+    'made_by $variant; touch scatti/uno.png scatti/log-check.txt; logs_read "" scatti; logs_read A scatti'"$end" 0 \
     "ok controlli: girati" "$ok (esecuzione saltata, solo i controlli)"
 try "solo controlli, log-check.txt non vuoto" 1 \
-    'touch scatti/uno.png; echo riga >scatti/log-check.txt; logs_read "" scatti; logs_read A scatti'"$end" 1 \
+    'made_by $variant; touch scatti/uno.png; echo riga >scatti/log-check.txt; logs_read "" scatti
+    logs_read A scatti'"$end" 1 \
     "ok controlli: girati" "$fail avvisi del mod fuori elenco in scatti/log-check.txt; esecuzione A: avvisi del mod \
 fuori elenco in scatti/log-check.txt"
 try "solo controlli, log-check.txt che manca" 1 \
-    'touch scatti/uno.png; logs_read "" scatti; logs_read A scatti'"$end" 1 \
+    'made_by $variant; touch scatti/uno.png; logs_read "" scatti; logs_read A scatti'"$end" 1 \
     "ok controlli: girati" "$fail manca scatti/log-check.txt, l'esecuzione non e' arrivata in fondo al controllo dei \
 log; esecuzione A: manca scatti/log-check.txt, l'esecuzione non e' arrivata in fondo al controllo dei log"
+try "solo controlli, la cartella di un'altra variante" 1 \
+    'made_by 1.20.1-fabric; touch scatti/uno.png scatti/log-check.txt; logs_read "" scatti
+    logs_read A scatti'"$end" 1 "ok controlli: girati" "$fail scatti non e' di 1.21.1-neoforge: gradle-client.log non \
+nomina :1.21.1-neoforge:runClient; esecuzione A: scatti non e' di 1.21.1-neoforge: gradle-client.log non nomina \
+:1.21.1-neoforge:runClient"
+try "solo controlli, una cartella che non dice di quale variante e'" 1 \
+    'touch scatti/uno.png scatti/log-check.txt; logs_read "" scatti'"$end" 1 "ok controlli: girati" \
+    "$fail scatti non e' di 1.21.1-neoforge: gradle-client.log non nomina :1.21.1-neoforge:runClient"
 
 try "scatti che mancano: i controlli non girano, e il conto non aggiunge una ragione" "" \
     'mkdir scatti/mancino; touch scatti/mancino/due.png; want_shots scatti/mancino mancino/ due tre'"$end" 1 \
