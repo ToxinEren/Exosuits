@@ -2,8 +2,8 @@
 """Le tute disegnate dai file del repository, contro uno scatto del client vero (design exoframe pesante §14.9).
 
 Legge la geometria, l'atlante e la maschera luminosa del repository, disegna le tute nella posa di un telaio piazzato,
-con la camera e la luce del gioco, e dice quanti pixel dello scatto non tornano. Conta, non giudica, come
-arm_measure.sh.
+chiuse o aperte, con la camera e la luce del gioco, e dice quanti pixel dello scatto non tornano. Conta, non giudica,
+come arm_measure.sh.
 
   python3 -I tools/client/suit_reference.py compare <scatto> <sfondo> --camera X,Y,Z,IMBARDATA,INCLINAZIONE
           --suit <tuta>... [--rect LxA+X+Y] [--out <png>]
@@ -20,28 +20,33 @@ arm_measure.sh.
       dove le luci accese hanno i colori del giorno.
   python3 -I tools/client/suit_reference.py --selftest
       OK suit_reference: N casi
-      Disegna una tuta piccola, scritta in una cartella temporanea: colori noti in punti calcolati a mano, un guasto
-      alla volta, le tolleranze, le luci e gli errori.
+      Disegna una tuta piccola, scritta in una cartella temporanea: colori noti in punti calcolati a mano, chiusa e
+      aperta, i pezzi che mancano, un guasto alla volta, le tolleranze, le luci e gli errori.
 
-Una <tuta> si scrive <heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed>:<stato 0-3>:<on|off>: il pesante o il telaio di
-oggi, i piedi, dove guarda, senza pezzi o con tutti, lo stato visivo dei pezzi, le luci accese o spente. X,Y,Z sono i
-piedi, per la tuta e per chi guarda, come nel /tp delle sequenze; chi guarda sta in piedi e non nel pesante. Con --rect
-si contano i soli pixel del rettangolo; il riquadro resta nelle coordinate dello scatto intero, ed e' 0x0+0+0 se e'
-vuoto.
+Una <tuta> si scrive <heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura>]: il
+pesante o il telaio di oggi, i piedi, dove guarda, senza pezzi o con tutti, tranne quelli nominati (armed-helmet, o
+armed-torso-left_arm; i nomi sono helmet, torso, right_arm, left_arm, right_leg e left_leg), lo stato visivo dei pezzi,
+le luci accese o spente, e quanto e' aperta, da 0, che e' chiusa come senza il campo, a 100, tutta aperta (design M4
+§23.4). Di quanto si muovono l'elmo e le braccia lo dice tools/art/designs/suit_opening.json, letto a ogni avvio. X,Y,Z
+sono i piedi, per la tuta e per chi guarda, come nel /tp delle sequenze; chi guarda sta in piedi e non nel pesante. Con
+--rect si contano i soli pixel del rettangolo; il riquadro resta nelle coordinate dello scatto intero, ed e' 0x0+0+0 se
+e' vuoto.
 
 Due colori sono uguali se nessun canale dista piu' del 4 % del fondo scala, la soglia di arm_measure.sh. Un pixel e'
 sbagliato se il suo colore nello scatto non e' quello di nessuno dei nove pixel li' attorno nel riferimento, o il
 contrario: il gioco arrotonda i bordi inclinati a modo suo. La stessa tolleranza vale per fuori e mancanti.
 
-Che cosa non vede: un errore nei file della grafica, perche' li legge (li provano i test e tools/check_art.sh); una
-tuta indossata, che si muove; cio' che sta davanti alle tute, perche' le disegna davanti a tutto; quale di due facce
-sullo stesso piano disegna il gioco, che dipende dall'ordine in cui GeckoLib tiene le ossa: qui vince la prima del file.
+Che cosa non vede: un errore nei file della grafica o nei numeri dell'apertura, perche' li legge (la grafica la provano
+i test e tools/check_art.sh); una tuta indossata, che si muove; cio' che sta davanti alle tute, perche' le disegna
+davanti a tutto; quale di due facce sullo stesso piano disegna il gioco, che dipende dall'ordine in cui GeckoLib tiene
+le ossa: qui vince la prima del file.
 
 Gli scatti sono quelli di client_shot.sh, 960x540, con EXO_SHOT_PLAIN_VIEW=true: l'ombra delle tute per terra il
 riferimento non la disegna. Uscite: 0 con una riga su stdout; 1 un riferimento che non si scrive o una prova del
-selftest non riuscita; 2 uso sbagliato, uno scatto o un file della grafica che non si legge, ImageMagick (convert) o
-numpy che mancano. Ogni errore stampa su stderr una riga "ERRORE: ...".
+selftest non riuscita; 2 uso sbagliato, uno scatto, un file della grafica o quello dell'apertura che non si legge o non
+torna, ImageMagick (convert) o numpy che mancano. Ogni errore stampa su stderr una riga "ERRORE: ...".
 """
+import copy
 import json
 import math
 import os
@@ -64,11 +69,14 @@ Uso: python3 -I tools/client/suit_reference.py compare <scatto> <sfondo> --camer
      python3 -I tools/client/suit_reference.py lights <scatto> --camera X,Y,Z,IMBARDATA,INCLINAZIONE
          --suit <tuta>... [--rect LxA+X+Y]
      python3 -I tools/client/suit_reference.py --selftest"""
-SUIT_FORM = '<heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed>:<stato 0-3>:<on|off>'
+SUIT_FORM = ('<heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura 0-100>], con '
+             "<pezzo> helmet, torso, right_arm, left_arm, right_leg o left_leg, ognuno al piu' una volta")
 
 ASSETS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main',
                                        'resources', 'assets', 'redstone_exoframes'))
 FILES = {'heavy': 'exoframe_heavy', 'standard': 'exoframe'}
+OPENING = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art', 'designs',
+                                        'suit_opening.json'))
 
 W, H = 960, 540
 DIFF = 0.04  # la soglia di arm_measure.sh su un canale
@@ -136,6 +144,9 @@ BONE = re.compile(r'(?:armor|frame)(?:Head|Body|RightArm|LeftArm|RightLeg|LeftLe
                   r'|piece(?:Helmet|Torso|RightArm|LeftArm|RightLeg|LeftLeg)_'
                   r'(?:s(?P<state>[0-3])_(?P<region>p1|p2|n)|(?P<decal>decal))')
 ALWAYS = -1
+# I sei pezzi: i nomi di core/armor/PieceSlot, che usa chi descrive una tuta, e come compaiono in quelli delle ossa.
+PIECES = {'helmet': 'Helmet', 'torso': 'Torso', 'right_arm': 'RightArm', 'left_arm': 'LeftArm',
+          'right_leg': 'RightLeg', 'left_leg': 'LeftLeg'}
 
 # Le facce di un cubo come le costruisce GeckoLib (tools/art/preview/geo.js, che ne ha la stessa matematica): la
 # normale, il vertice da cui partono le UV (0 il lato basso del cubo e 1 quello alto, asse per asse) e i versi dei due
@@ -174,12 +185,17 @@ class Model:
             raise Failure(f"la geometria '{path}' non si legge: {error}") from None
         if not faces:
             raise Failure(f"la geometria '{path}' non ha cubi")
-        # il vertice da cui partono i due lati, i lati, la normale, le UV (u ai capi del primo, v a quelli del
-        # secondo), la tinta e lo stato in cui l'osso si vede
-        self.corner, self.across, self.down, self.normal, self.uv, self.tint, self.state = map(np.array, zip(*faces))
+        # il nome dell'osso e il suo perno, il vertice da cui partono i due lati, i lati, la normale, le UV (u ai capi
+        # del primo, v a quelli del secondo), la tinta e lo stato in cui l'osso si vede
+        (self.bone, self.hinge, self.corner, self.across, self.down, self.normal, self.uv, self.tint,
+         self.state) = map(np.array, zip(*faces))
         texture = os.path.join(assets, 'textures', 'entity', FILES[build])
         self.atlas = read_image(f'{texture}.png', "l'atlante", size)
         self.mask = read_image(f'{texture}_glowmask.png', 'la maschera', size)
+
+    def faces_of(self, bones):
+        """Quali facce sono di un osso il cui nome comincia con uno di quelli di bones, una tupla anche vuota."""
+        return np.array([name.startswith(bones) for name in self.bone])
 
 
 def bone_faces(bone, where):
@@ -193,6 +209,7 @@ def bone_faces(bone, where):
     tint = [(TINTS.get(kind['region'], WHITE) >> shift & 255) / 255 for shift in (16, 8, 0)]
     # nessun osso e' girato, quindi di padre in figlio passa solo lo spostamento
     pose = (LEGS.get(bone.get('parent'), 0.0), LIFT, 0.0)
+    hinge = np.array(bone.get('pivot', (0, 0, 0)), float) * (-1, 1, 1) + pose
     for cube in bone.get('cubes', ()):
         known(cube, ('origin', 'size', 'uv', 'pivot', 'rotation'), f"{where}: un cubo di {bone['name']}")
         size = np.array(cube['size'], float)
@@ -204,8 +221,9 @@ def bone_faces(bone, where):
             known(patch, ('uv', 'uv_size'), f"{where}: una faccia di {bone['name']}")
             normal, start, across, down = FACES[name]
             (u, v), (width, height) = patch['uv'], patch['uv_size']
-            yield (turn @ (low + size * start - pivot) + pivot + pose, turn @ (size * across), turn @ (size * down),
-                   turn @ normal, (u + width, u, v, v + height), tint, int(kind['state'] or ALWAYS))
+            yield (bone['name'], hinge, turn @ (low + size * start - pivot) + pivot + pose, turn @ (size * across),
+                   turn @ (size * down), turn @ normal, (u + width, u, v, v + height), tint,
+                   int(kind['state'] or ALWAYS))
 
 
 def known(item, keys, what):
@@ -213,6 +231,107 @@ def known(item, keys, what):
     for key in item:
         if key not in keys:
             raise Failure(f"{what} ha '{key}', che questo riferimento non sa disegnare")
+
+
+# --- l'apertura --------------------------------------------------------------------------------------------
+# La tuta che si apre attorno a chi e' entrato (design M4 §23.4): l'elmo sale o va indietro, le braccia vanno in fuori
+# e girano. Quanto e quando lo dice il file OPENING, con i numeri approvati dal proprietario e nessun altro: tempi in
+# tick, spostamenti in pixel del modello, angoli in gradi. Un canale che una corporatura non ha resta fermo.
+
+CHANNELS = ('helmet_up', 'helmet_back', 'arms_out', 'arms_turned')
+
+
+def read_opening(path):
+    """I numeri dell'apertura. Cio' che manca, che qui non si conosce o che non torna si rifiuta, come in una geometria:
+    un pezzo lasciato fermo farebbe sembrare sbagliato uno scatto giusto."""
+    where = f"l'apertura '{path}'"
+    try:
+        with open(path, encoding='utf-8') as source:
+            numbers = json.load(source)
+        shaped(numbers, {'ticks': 0.0, 'fully_open': 0.0, **dict.fromkeys(FILES, {})}, where)
+        ticks = numbers['ticks']
+        if not 0 < numbers['fully_open'] <= ticks:
+            raise Failure(f"{where}: 'fully_open' non sta fra 0 e {ticks}")
+        for build in FILES:
+            parts, what = numbers[build], f'{where}, {build}'
+            shaped(parts, {**dict.fromkeys(CHANNELS, {}), 'helmet_hinge': [0.0, 0.0], 'whole_arms': False}, what,
+                   optional=CHANNELS if 'helmet_back' in parts else (*CHANNELS, 'helmet_hinge'))
+            for name in CHANNELS:
+                if name in parts:
+                    channel = parts[name]
+                    shaped(channel, {'amount': 0.0, 'open': [0.0, 0.0], 'close': [0.0, 0.0], 'snap': False},
+                           f'{what}, {name}')
+                    (start, top), (leave, end) = channel['open'], channel['close']
+                    if not 0 <= start < top <= leave < end <= ticks:
+                        raise Failure(f"{what}, {name}: le corse {channel['open']} e {channel['close']} non stanno in "
+                                      f'fila fra 0 e {ticks}')
+    except (OSError, ValueError, TypeError) as error:
+        raise Failure(f"{where} non si legge: {error}") from None
+    return numbers
+
+
+def shaped(item, samples, what, optional=()):
+    """Vuole in item le voci di samples, ognuna fatta come il suo esempio, e nessun'altra; quelle di optional possono
+    mancare."""
+    known(item, samples, what)
+    for key, sample in samples.items():
+        if key not in item:
+            if key not in optional:
+                raise Failure(f"{what} non ha '{key}'")
+        elif not alike(item[key], sample):
+            raise Failure(f"{what}: '{key}' non puo' essere {json.dumps(item[key])}")
+
+
+def alike(value, sample):
+    """Se un valore e' fatto come l'esempio: 0.0 sta per un numero qualunque, e una lista ne vuole altrettanti."""
+    if isinstance(sample, float):
+        return type(value) in (int, float) and math.isfinite(value)
+    if isinstance(sample, list):
+        return isinstance(value, list) and len(value) == len(sample) and all(map(alike, value, sample))
+    return isinstance(value, type(sample))
+
+
+def stroke(channel, tick):
+    """Di quanto un canale e' lontano dal riposo a un tick: la corsa che apre parte e arriva piano, quella che chiude
+    fa lo stesso oppure, con snap, accelera fino in fondo."""
+    def done(start, end):
+        return min(max((tick - start) / (end - start), 0), 1)
+
+    def smooth(part):
+        return part * part * (3 - 2 * part)
+
+    closing = done(*channel['close'])
+    return (channel['amount'] * smooth(done(*channel['open']))
+            * (1 - (closing * closing if channel['snap'] else smooth(closing))))
+
+
+def opened(model, numbers, suit):
+    """Il modello con la tuta aperta di quanto dice suit: 0 e' chiusa, 100 il tick fully_open. Chiusa e' il modello
+    com'e'; aperta una copia, perche' il modello e' di tutte le tute di quella corporatura.
+
+    Le facce che si muovono girano attorno al loro perno, normale compresa, e poi si spostano. LIFT, che e' della tuta
+    intera e viene dopo, sta gia' nei vertici e nei perni, ed e' lo stesso.
+    """
+    if not suit.opening:
+        return model
+    build, tick = numbers[suit.build], numbers['fully_open'] * suit.opening / 100
+    up, back, out, turned = (stroke(build[name], tick) if name in build else 0.0 for name in CHANNELS)
+    helmet, hinge = model.faces_of(('pieceHelmet_',)), model.hinge.copy()
+    if 'helmet_hinge' in build:
+        y, z = build['helmet_hinge']
+        hinge[helmet] = 0.0, y + LIFT, z
+    moves = [(helmet, rotation(0, back), (0.0, up, 0.0))]
+    for side, away in (('RightArm', 1), ('LeftArm', -1)):
+        arm = (f'piece{side}_', f'frame{side}') if build['whole_arms'] else (f'piece{side}_',)
+        moves.append((model.faces_of(arm), rotation(2, away * turned), (away * out, 0.0, 0.0)))
+    posed = copy.copy(model)
+    posed.corner, posed.across, posed.down, posed.normal = (
+        field.copy() for field in (model.corner, model.across, model.down, model.normal))
+    for faces, turn, shift in moves:
+        posed.corner[faces] = (model.corner[faces] - hinge[faces]) @ turn.T + hinge[faces] + shift
+        for field in (posed.across, posed.down, posed.normal):
+            field[faces] = field[faces] @ turn.T
+    return posed
 
 
 # --- il disegno --------------------------------------------------------------------------------------------
@@ -244,7 +363,7 @@ def draw(model, suit, camera):
     fra quelle che li' hanno un texel da disegnare. L'ordine in cui il gioco le disegna conta solo fra due sullo stesso
     piano, e qui non c'e': vince la prima del file, che almeno e' sempre la stessa.
     """
-    shown = (model.state == ALWAYS) | (suit.armed & (model.state == suit.state))
+    shown = (model.state == ALWAYS) | (model.faces_of(suit.pieces) & (model.state == suit.state))
     turn = rotation(1, 180 - suit.yaw).T
     view = SCALES[suit.build] * PLAYER_SCALE / 16 * turn @ camera.axes.T
     corner = model.corner[shown] @ view + np.subtract(suit.feet, camera.eye) @ camera.axes.T
@@ -307,12 +426,13 @@ def draw(model, suit, camera):
     return seen, nearest[seen], np.rint(texel * model.tint[shown][face] * (shade[face] * light)[:, None]), glowing
 
 
-def draw_all(request, assets):
+def draw_all(request, assets, opening):
     """Tutte le tute: dove ce n'e' una, il colore e se il texel e' acceso. In ogni pixel vince la tuta piu' vicina."""
     depth, colour, lamp = np.full(H * W, np.inf), np.zeros((H * W, 3), np.int16), np.zeros(H * W, bool)
     models = {build: Model(assets, build) for build in {suit.build for suit in request.suits}}
+    numbers = read_opening(opening)
     for suit in request.suits:
-        pixel, *drawn = draw(models[suit.build], suit, request.camera)
+        pixel, *drawn = draw(opened(models[suit.build], numbers, suit), suit, request.camera)
         nearer = drawn[0] < depth[pixel]
         for whole, part in zip((depth, colour, lamp), drawn):
             whole[pixel[nearer]] = part[nearer]
@@ -358,10 +478,10 @@ def box(mask):
     return f'{x.max() - x.min() + 1}x{y.max() - y.min() + 1}+{x.min()}+{y.min()}'
 
 
-def compare(request, assets):
+def compare(request, assets, opening):
     """La riga di compare."""
     shot, empty = request.shots
-    suit, colour, _ = draw_all(request, assets)
+    suit, colour, _ = draw_all(request, assets, opening)
     reference = np.where(suit[:, :, None], colour, empty)
     if request.out:
         write_image(request.out, reference)
@@ -370,9 +490,9 @@ def compare(request, assets):
     return f'pixel={differ(reference, empty)[request.rect].sum()} sbagliati={wrong.sum()} riquadro={box(wrong)}'
 
 
-def lights(request, assets):
+def lights(request, assets, opening):
     """La riga di lights."""
-    _, colour, lamp = draw_all(request, assets)
+    _, colour, lamp = draw_all(request, assets, opening)
     expected, seen = lamp & reddish(colour), reddish(request.shots[0])
     counts = (expected, seen, seen & ~around(expected), expected & ~around(seen))
     return ' '.join(f'{name}={count[request.rect].sum()}'
@@ -383,7 +503,8 @@ def lights(request, assets):
 
 NUMBER = r'(-?[0-9]+(?:\.[0-9]+)?)'
 CAMERA = re.compile(','.join([NUMBER] * 5))
-SUIT = re.compile(rf'(heavy|standard):{NUMBER},{NUMBER},{NUMBER}:{NUMBER}:(bare|armed):([0-3]):(on|off)')
+SUIT = re.compile(rf'(heavy|standard):{NUMBER},{NUMBER},{NUMBER}:{NUMBER}:(bare|armed(?:-(?:{"|".join(PIECES)}))*)'
+                  r':([0-3]):(on|off)(?::(100|[1-9]?[0-9]))?')
 RECT = re.compile(r'([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)')
 
 
@@ -408,14 +529,18 @@ class Suit:
 
     def __init__(self, text):
         found = SUIT.fullmatch(text)
-        if not found:
+        look, *missing = found[6].split('-') if found else ('',)
+        if not found or len(set(missing)) < len(missing):
             raise Failure(f"tuta '{text}': si scrive {SUIT_FORM}")
         self.build = found[1]
         self.feet = [float(found[i]) for i in (2, 3, 4)]
         self.yaw = float(found[5])
-        self.armed = found[6] == 'armed'
+        # le ossa dei pezzi montati, come cominciano
+        self.pieces = tuple(f'piece{bone}_' for piece, bone in PIECES.items()
+                            if look == 'armed' and piece not in missing)
         self.state = int(found[7])
         self.lit = found[8] == 'on'
+        self.opening = int(found[9] or 0)
 
 
 def read_rect(text):
@@ -461,13 +586,13 @@ class Request:
         self.shots = [read_shot(path) for path in given['']]
 
 
-def measure(words, assets=ASSETS):
+def measure(words, assets=ASSETS, opening=OPENING):
     """La riga di un comando."""
     command = words[0] if words else ''
     if command == 'compare':
-        return compare(Request(command, words[1:], 2, ('--camera', '--suit', '--rect', '--out')), assets)
+        return compare(Request(command, words[1:], 2, ('--camera', '--suit', '--rect', '--out')), assets, opening)
     if command == 'lights':
-        return lights(Request(command, words[1:], 1, ('--camera', '--suit', '--rect')), assets)
+        return lights(Request(command, words[1:], 1, ('--camera', '--suit', '--rect')), assets, opening)
     raise Failure(f"comando sconosciuto '{command}' (compare, lights, --selftest)", usage=True)
 
 
@@ -479,13 +604,15 @@ RED = (214, 36, 24)  # il rosso acceso della tavolozza, 'red' in tools/art/paint
 EYE, CELL = (0, 8), (4, 8)  # i due texel accesi della tuta piccola: u e v
 
 
-def small_suit(folder, turn_x=30, turn_z=30, legs=0.0, zoom=1.0, regions=('p1', 'p2'), shift=0, glow=True, eye=RED):
+def small_suit(folder, turn_x=30, turn_z=30, legs=0.0, zoom=1.0, regions=('p1', 'p2'), shift=0, glow=True, eye=RED,
+               without=()):
     """Scrive in folder, come le risorse della mod, una tuta piccola: un busto, un cubo con il davanti sul suo stesso
-    piano, due gambe, due aste che partono da y 6 girate una su x e una su z, un elmo con un occhio davanti e un torso
-    con una piastra bucata davanti e una cella dietro, negli stati 0 e 3, e una decalcomania che coprirebbe tutto. Gli
-    argomenti sono i guasti. Un texel per pixel del modello; ogni cubo prende i colori da un quadrato di 8 texel
-    dell'atlante, dove il rosso dice la colonna, il verde la riga e il blu il quadrato. Le due corporature sono uguali,
-    ma il telaio di oggi ha 60 di blu in piu'."""
+    piano, due gambe, due aste che partono da y 6 girate una su x e una su z, due braccia piu' in alto, sotto le spalle
+    vere, un elmo con un occhio davanti, un torso con una piastra bucata davanti e una cella dietro, una piastra davanti
+    a ogni braccio e a ogni gamba, tutti negli stati 0 e 3, e una decalcomania che coprirebbe tutto. Gli argomenti sono
+    i guasti, e without i pezzi che il file non ha. Un texel per pixel del modello; ogni cubo prende i colori da un
+    quadrato di 8 texel dell'atlante, dove il rosso dice la colonna, il verde la riga e il blu il quadrato. Le due
+    corporature sono uguali, ma il telaio di oggi ha 60 di blu in piu'."""
     def cube(patch, origin, size, turn=None, mirror=False):
         u, v = patch if isinstance(patch, tuple) else (8 * patch, 0)
         width, height, depth = size
@@ -506,6 +633,8 @@ def small_suit(folder, turn_x=30, turn_z=30, legs=0.0, zoom=1.0, regions=('p1', 
                                cube(1, (-3, 6, -0.5), (1, 4, 1), turn=(turn_x, 0, 0))]),
         'frameRightLeg': ('RightLeg', [cube(2, (-3 - legs, 0, -1), (2, 4, 2))]),
         'frameLeftLeg': ('LeftLeg', [cube(2, (1 + legs, 0, -1), (2, 4, 2), mirror=True)]),
+        'frameRightArm': ('RightArm', [cube(2, (-6, 14, -1), (2, 4, 2))]),
+        'frameLeftArm': ('LeftArm', [cube(2, (4, 14, -1), (2, 4, 2))]),
         'pieceTorso_decal': ('Body', [cube(6, (-2, 4, -4), (4, 4, 1))]),
     }
     for state, tall, patch in ((0, 2, 4), (3, 1, 5)):
@@ -513,9 +642,15 @@ def small_suit(folder, turn_x=30, turn_z=30, legs=0.0, zoom=1.0, regions=('p1', 
         cubes[f'pieceHelmet_s{state}_n'] = ('Head', [cube(EYE, (-0.5, 8.5, -2), (1, 1, 1))])
         cubes[f'pieceTorso_s{state}_{regions[1]}'] = ('Body', [cube(patch, (-1, 5, -2), (2, 2, 1))])
         cubes[f'pieceTorso_s{state}_n'] = ('Body', [cube(CELL, (-0.5, 5.5, 1), (1, 1, 1))])
-    bones = [{'name': f'armor{part}', 'pivot': [0, 0, 0]} for part in ('Head', 'Body', 'RightLeg', 'LeftLeg')]
-    bones += [{'name': name, 'parent': f'armor{part}', 'pivot': [0, 0, 0], 'cubes': made}
-              for name, (part, made) in cubes.items()]
+        for side, arm, leg in (('Right', -6, -2.5), ('Left', 4, 1.5)):
+            cubes[f'piece{side}Arm_s{state}_{regions[0]}'] = (f'{side}Arm', [cube(3, (arm, 14, -2), (2, 2, 1))])
+            cubes[f'piece{side}Leg_s{state}_{regions[1]}'] = (f'{side}Leg', [cube(patch, (leg, 1.5, -2), (1, 1, 1))])
+    pivots = {'Head': (0, 24, 0), 'Body': (0, 24, 0), 'RightArm': (-5, 22, 0), 'LeftArm': (5, 22, 0),
+              'RightLeg': (-2, 12, 0), 'LeftLeg': (2, 12, 0)}
+    bones = [{'name': f'armor{part}', 'pivot': pivot} for part, pivot in pivots.items()]
+    missing = tuple(f'piece{piece}_' for piece in without)
+    bones += [{'name': name, 'parent': f'armor{part}', 'pivot': pivots[part], 'cubes': made}
+              for name, (part, made) in cubes.items() if not name.startswith(missing)]
     geometry = {'minecraft:geometry': [{'description': {'texture_width': 64, 'texture_height': 16}, 'bones': bones}]}
 
     v, u = np.mgrid[0:16, 0:64]
@@ -552,20 +687,27 @@ def selftest():
         def path(name):
             return os.path.join(folder, name)
 
-        def run(command, *shots, camera='0,0,-4.5,0,0', suits=(), more=(), assets=path('giusta')):
+        def run(command, *shots, camera='0,0,-4.5,0,0', suits=(), more=(), assets=path('giusta'), opening=OPENING):
             """La riga di un comando, o il suo errore con l'uscita in fondo."""
             try:
-                return measure([command, *map(path, shots), '--camera', camera, '--suit', *suits, *more], assets)
+                return measure([command, *map(path, shots), '--camera', camera, '--suit', *suits, *more], assets,
+                               opening)
             except Failure as failure:
                 return f'ERRORE: {failure} (uscita {failure.code})'.replace(folder + os.sep, '')
 
-        def shoot(name, **scene):
+        def shoot(name, behind='sfondo.png', **scene):
             """Lo scatto che il gioco farebbe della scena: e' il riferimento, scritto da --out."""
-            run('compare', 'sfondo.png', 'sfondo.png', more=('--out', path(name)), **scene)
+            line = run('compare', behind, behind, more=('--out', path(name)), **scene)
+            if line.startswith('ERRORE'):  # senza, resterebbe lo scatto di prima con lo stesso nome
+                raise Failure(f'selftest: {name} non si disegna: {line}', code=1)
 
         def wrong(line):
             """La riga di compare senza i pixel della tuta."""
             return line.partition(' ')[2]
+
+        def differing(one, other):
+            """Quanti pixel di due scatti non sono uguali, nemmeno di un livello."""
+            return int(np.any(read_shot(path(one)) != read_shot(path(other)), axis=2).sum())
 
         small_suit(path('giusta'))
         write_image(path('sfondo.png'), np.full((H, W, 3), SKY))
@@ -624,12 +766,117 @@ def selftest():
                 # due tute una dietro l'altra, nei due ordini: vince la vicina, texel (1; 1) = (110, 110, 40); della
                 # lontana li' c'e' il (1; 2)
                 ("la vicina, poi la lontana", front, [bare, 'heavy:0,0,2:180:bare:0:on'], {(472, 310): (80, 80, 29)}),
-                ("la lontana, poi la vicina", front, ['heavy:0,0,2:180:bare:0:on', bare], {(472, 310): (80, 80, 29)})):
+                ("la lontana, poi la vicina", front, ['heavy:0,0,2:180:bare:0:on', bare], {(472, 310): (80, 80, 29)}),
+                # L'apertura (design M4 §23.4), con i numeri approvati. Il telaio di oggi, tutto aperto: un suo pixel
+                # e' 8,47 dello schermo a z -1 e 8,66 a z -2. L'elmo e' salito di 2, e la prima riga del suo davanti,
+                # la 327 del caso di sopra, e' la 310; l'occhio, che stava fra 332,67 e 341,33, sta fra 315,36 e
+                # 324,02. La piastra del braccio destro, girata di 12 gradi attorno a (5; 22) e portata 2,5 in fuori,
+                # ha un angolo in (395,81; 273,47) e quello opposto in (409,15; 294,01): appena dentro ci sono i suoi
+                # texel (0; 0) e (1; 1), (90, 90, 160) e (110, 110, 160), appena fuori il cielo; la sinistra e' allo
+                # specchio, ma con il texel (1; 0) in fuori. Il braccio del telaio non si muove, e si vede dove la
+                # piastra lo copriva, texel (0; 3), (90, 150, 140). La piastra del torso e' dov'era, texel (1; 0),
+                # (110, 90, 180)
+                ("il telaio di oggi, aperto", front, ['standard:0,0,0:180:armed:0:on:100'],
+                 {(486, 310): (43, 29, 37), (486, 309): (59, 47, 51), (480, 320): (156, 26, 18), (480, 337): SKY,
+                  (396, 274): (35, 29, 37), (395, 272): SKY, (408, 292): (43, 35, 37), (409, 294): SKY,
+                  (563, 274): (43, 29, 37), (430, 291): (66, 109, 102), (480, 356): (23, 20, 44)}),
+                # il pesante, tutto aperto: la cima dell'elmo va indietro, 25 gradi attorno a (y 26,5; z 1), e quello
+                # della tuta piccola, che sta tutto piu' in basso, viene avanti e sale: l'occhio comincia a 197,01, e
+                # dov'era c'e' il cielo. Il davanti guarda un po' in su, e la luce e' 0,9127: sull'occhio, e sul texel
+                # (0; 1) dell'elmo, (90, 110, 100). Il braccio va tutto insieme, 15 gradi attorno a (5; 22) e 1 in
+                # fuori: la piastra ha un angolo in (340,81; 151,33) e quello opposto in (363,92; 191,35), il telaio
+                # ha il suo in (354,58; 125,87), texel (0; 0), (90, 90, 80), e non e' piu' in (416; 133). Il fianco di
+                # dentro del telaio, texel (1; 2), (110, 130, 80), girato verso terra non prende piu' nessuna delle
+                # due luci: 0,4 e non 0,4970
+                ("il pesante, aperto", front, ['heavy:0,0,0:180:armed:0:on:100'],
+                 {(480, 197): (193, 32, 22), (480, 196): SKY, (458, 237): (44, 43, 29), (480, 273): SKY,
+                  (341, 152): (35, 29, 23), (340, 150): SKY, (362, 190): (43, 35, 23), (618, 152): (43, 29, 23),
+                  (355, 127): (66, 66, 58), (354, 124): SKY, (416, 133): SKY, (604, 127): (80, 66, 58),
+                  (380, 170): (43, 51, 31), (480, 308): (23, 20, 29)}),
+                # lo stesso nudo: il braccio del telaio va anche senza la piastra, e sotto si vede il suo texel (1; 3),
+                # (110, 150, 80)
+                ("il pesante nudo, aperto", front, ['heavy:0,0,0:180:bare:0:on:100'],
+                 {(355, 127): (66, 66, 58), (362, 190): (80, 109, 58), (341, 152): SKY, (416, 133): SKY}),
+                # a 50, il tick 2,5: l'elmo di oggi e' salito di 1,8519 (di 1,6667 se la corsa fosse diritta), e
+                # l'occhio sta fra 316,64 e 325,30; la piastra e' gia' tutta in fuori ma girata di 1,875 gradi, e il
+                # suo lato di fuori va da 404,73 in alto a 404,16 in basso
+                ("il telaio di oggi, a meta'", front, ['standard:0,0,0:180:armed:0:on:50'],
+                 {(480, 317): (156, 26, 18), (480, 325): (43, 35, 37), (404, 277): SKY, (404, 290): (35, 35, 37)}),
+                # il pesante: l'elmo indietro di 17,09 gradi, con la luce a 0,8671 e l'occhio che comincia a 230,23,
+                # sotto una riga dell'elmo; il braccio del telaio, girato di 4,746 gradi, ha l'angolo in (365,14;
+                # 130,55)
+                ("il pesante, a meta'", front, ['heavy:0,0,0:180:armed:0:on:50'],
+                 {(480, 231): (183, 31, 21), (480, 229): (51, 33, 27), (365, 131): (66, 66, 58), (364, 131): SKY})):
             shoot('punti.png', camera=camera, suits=suits)
             image = read_shot(path('punti.png'))
             expect(f'i punti calcolati a mano, {name}', points, {at: tuple(image[at[::-1]].tolist()) for at in points})
         expect('una tuta dietro la camera', 'pixel=0 sbagliati=0 riquadro=0x0+0+0',
                run('compare', 'sfondo.png', 'sfondo.png', camera=back, suits=['heavy:0,0,9:0:armed:0:on']))
+
+        # L'apertura, pixel per pixel. A 0 la tuta e' quella senza il campo, e a 100 resta ferma quella che non ha nulla
+        # da muovere: un telaio di oggi nudo, o uno di cui il file dei numeri non dice nulla.
+        closed = ('standard:-1.2,0,0:180:armed:0:on', 'heavy:1.2,0,0:180:armed:0:on')
+        for name, opening in (('chiuse.png', ''), ('zero.png', ':0'), ('aperte.png', ':100')):
+            shoot(name, suits=[suit + opening for suit in closed])
+        expect('aperte a 0, pixel diversi da due tute chiuse', 0, differing('zero.png', 'chiuse.png'))
+        expect('aperte a 100, non sono due tute chiuse', True, differing('aperte.png', 'chiuse.png') > 0)
+        for name, opening in (('nudo chiuso.png', ''), ('nudo aperto.png', ':100')):
+            shoot(name, suits=['standard:0,0,0:180:bare:0:on' + opening])
+        expect('il telaio di oggi nudo, aperto a 100: pixel diversi da uno chiuso', 0,
+               differing('nudo aperto.png', 'nudo chiuso.png'))
+        with open(path('fermi.json'), 'w', encoding='utf-8') as out:
+            json.dump({**read_opening(OPENING), **{build: {'whole_arms': True} for build in FILES}}, out)
+        shoot('ferme.png', suits=[suit + ':100' for suit in closed], opening=path('fermi.json'))
+        expect('aperte a 100 con un file senza canali, pixel diversi da due tute chiuse', 0,
+               differing('ferme.png', 'chiuse.png'))
+        # Le tute di una corporatura hanno un modello solo, e ognuna la sua apertura: una aperta accanto a una chiusa,
+        # per corporatura, danno gli stessi pixel di quando si disegnano una per volta, sullo scatto delle altre.
+        row = ('standard:-4.2,0,0:180:armed:0:on:100', 'standard:-2,0,0:180:armed:0:on',
+               'heavy:0.6,0,0:180:armed:0:on', 'heavy:3.6,0,0:180:armed:0:on:100')
+        write_image(path('una per volta.png'), np.full((H, W, 3), SKY))
+        for suit in row:
+            shoot('una per volta.png', behind='una per volta.png', suits=[suit])
+        for name, suits in (("prima quella di oggi aperta", row), ('prima il pesante aperto', row[::-1])):
+            shoot('insieme.png', suits=suits)
+            expect(f'due aperte e due no, {name}: pixel diversi da una per volta', 0,
+                   differing('insieme.png', 'una per volta.png'))
+        # I vertici tutti aperti, al decimillesimo di pixel del modello: di ogni osso quello del davanti con la x piu'
+        # bassa e la y piu' alta. I 16 millesimi di LIFT sono della tuta intera e vengono dopo: girati con l'elmo del
+        # pesante ne sposterebbero la z di 68 decimillesimi.
+        for build, corners in (
+                ('standard', {'pieceHelmet_s0_p1': (-1, 12.016, -1), 'pieceHelmet_s3_n': (-0.5, 11.516, -2),
+                              'pieceRightArm_s0_p1': (7.7693, 15.9392, -2),
+                              'pieceRightArm_s3_p1': (7.7693, 15.9392, -2),
+                              'pieceLeftArm_s0_p1': (-9.7256, 16.355, -2), 'frameRightArm': (4, 18.016, -1),
+                              'frameLeftArm': (-6, 18.016, -1), 'pieceTorso_s0_p2': (-1, 7.016, -2)}),
+                ('heavy', {'pieceHelmet_s0_p1': (-1, 12.4072, -7.7858), 'pieceHelmet_s3_n': (-0.5, 12.3766, -8.9034),
+                           'pieceRightArm_s0_p1': (6.587, 15.9616, -2), 'pieceRightArm_s3_p1': (6.587, 15.9616, -2),
+                           'pieceLeftArm_s0_p1': (-8.5188, 16.4793, -2), 'frameRightArm': (6.0694, 17.8935, -1),
+                           'frameLeftArm': (-8.0012, 18.4111, -1), 'pieceTorso_s0_p2': (-1, 7.016, -2)})):
+            suit = Suit(f'{build}:0,0,0:180:armed:0:on:100')
+            model = opened(Model(path('giusta'), build), read_opening(OPENING), suit)
+            expect(f'i vertici di {build}, tutti aperti', corners,
+                   {bone: tuple(np.round(model.corner[model.bone == bone][0], 4).tolist()) for bone in corners})
+        # La corsa di un pezzo, con conti che tornano esatti: 3x^2 - 2x^3 per aprirsi, e per chiudersi lo stesso oppure
+        # x^2, se sbatte; ferma prima, fra l'una e l'altra e dopo.
+        for name, snap, want in (('che si richiude piano', False, [0, 0, 1.25, 4, 8, 8, 6.75, 4, 1.25, 0, 0]),
+                                 ('che sbatte', True, [0, 0, 1.25, 4, 8, 8, 7.5, 6, 3.5, 0, 0])):
+            channel = {'amount': 8, 'open': [1, 5], 'close': [7, 11], 'snap': snap}
+            expect(f'la corsa di un pezzo {name}', want,
+                   [stroke(channel, tick) for tick in (0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 12)])
+
+        # I pezzi che mancano: la tuta disegnata dai file senza le ossa di quei pezzi, pixel per pixel, e non la tuta
+        # intera. Il braccio del telaio resta.
+        shoot('intera.png', suits=[armed])
+        for number, (look, without) in enumerate((
+                ('armed-helmet', ('Helmet',)),
+                ('armed-torso-left_arm', ('Torso', 'LeftArm')),
+                ('armed-left_arm-torso', ('Torso', 'LeftArm')),
+                ('armed-right_leg-right_arm-left_leg', ('RightArm', 'RightLeg', 'LeftLeg')))):
+            shoot('meno.png', suits=[armed.replace('armed', look)])
+            shoot('senza.png', suits=[armed], assets=small_suit(path(f'senza-{number}'), without=without))
+            expect(f'{look}, pixel diversi dalla tuta senza quei pezzi', 0, differing('meno.png', 'senza.png'))
+            expect(f'{look}, non e\' la tuta intera', True, differing('meno.png', 'intera.png') > 0)
 
         # La scena giusta contro se' stessa, poi un guasto alla volta nello scatto: i file o la tuta sbagliati. Due
         # tute: una accesa vista da davanti e una rotta e spenta vista da dietro.
@@ -685,6 +932,7 @@ def selftest():
         # Le luci: da davanti si vede solo l'occhio, un quadrato di 16 pixel per lato, da (472; 265) a (487; 280).
         shoot('acceso.png', suits=[armed])
         shoot('spento.png', suits=[armed.replace('on', 'off')])
+        shoot('aperto.png', suits=[armed + ':100'])
         # rossi per la misura luci i primi due, uno scuro; non il rosso quasi nero, l'arancio e il magenta
         write_image(path('macchie.png'), read_shot(path('acceso.png')))
         for x, colour in ((100, RED), (200, (90, 10, 10)),
@@ -701,7 +949,11 @@ def selftest():
                  'attesi=0 luci=256 fuori=256 mancanti=0'),
                 ('macchie rosse altrove', 'macchie.png', armed, (), 'attesi=256 luci=356 fuori=100 mancanti=0'),
                 ('luci spostate di un pixel', 'uno.png', armed, (), 'attesi=256 luci=256 fuori=0 mancanti=0'),
-                ('luci spostate di due', 'due.png', armed, (), 'attesi=256 luci=256 fuori=16 mancanti=16')):
+                ('luci spostate di due', 'due.png', armed, (), 'attesi=256 luci=256 fuori=16 mancanti=16'),
+                # dell'occhio aperto si vede anche la faccia di sotto: 24 colonne e 32 righe, meno i quattro angoli
+                ("luci dell'elmo aperto", 'aperto.png', armed + ':100', (), 'attesi=756 luci=756 fuori=0 mancanti=0'),
+                ("luci dell'elmo aperto, atteso chiuso", 'aperto.png', armed, (),
+                 'attesi=256 luci=756 fuori=756 mancanti=256')):
             expect(name, want, run('lights', shot, suits=[suit], more=more))
         expect("un occhio rosso che la maschera non accende", 'attesi=0 luci=256 fuori=256 mancanti=0',
                run('lights', 'acceso.png', suits=[armed], assets=small_suit(path('spenta'), glow=False)))
@@ -723,8 +975,15 @@ def selftest():
                 ('una camera senza inclinazione',
                  "camera '1,2,3,4': si scrive X,Y,Z,IMBARDATA,INCLINAZIONE (per esempio 0.5,-60,-8.5,0,0)",
                  run('compare', 'nudo.png', 'sfondo.png', camera='1,2,3,4', suits=[bare])),
-                ('uno stato che non c\'e\'', f"tuta 'heavy:0,0,0:180:armed:4:on': si scrive {SUIT_FORM}",
-                 run('compare', 'nudo.png', 'sfondo.png', suits=['heavy:0,0,0:180:armed:4:on'])),
+                *((name, f"tuta 'heavy:0,0,0:180:{look}': si scrive {SUIT_FORM}",
+                   run('compare', 'nudo.png', 'sfondo.png', suits=[f'heavy:0,0,0:180:{look}']))
+                  for name, look in (("uno stato che non c'e'", 'armed:4:on'),
+                                     ("un'apertura di 101", 'armed:0:on:101'),
+                                     ("un'apertura di -1", 'armed:0:on:-1'),
+                                     ("un'apertura che non e' un numero", 'armed:0:on:aperta'),
+                                     ("un pezzo che non c'e'", 'armed-hat:0:on'),
+                                     ('un pezzo tolto due volte', 'armed-helmet-torso-helmet:0:on'),
+                                     ('un pezzo tolto a un telaio nudo', 'bare-helmet:0:on'))),
                 ('un rettangolo fuori dallo scatto', "rettangolo '20x20+950+0' vuoto o fuori dallo scatto 960x540",
                  run('compare', 'nudo.png', 'sfondo.png', suits=[bare], more=('--rect', '20x20+950+0'))),
                 ('nessuna tuta', '--suit vuole almeno una tuta', run('compare', 'nudo.png', 'sfondo.png')),
@@ -735,6 +994,43 @@ def selftest():
                  'riferimento non sa disegnare',
                  run('compare', 'nudo.png', 'sfondo.png', suits=[bare], assets=path('storta')))):
             expect(name, f'ERRORE: {want} (uscita 2)', got)
+        # Il file dei numeri, un guasto alla volta: si rifiuta, anche se nessuna tuta e' aperta.
+        unknown = 'che questo riferimento non sa disegnare'
+        for name, spoil, want in (
+                ('senza la durata', lambda every: every.pop('ticks'), " non ha 'ticks'"),
+                ('senza una corporatura', lambda every: every.pop('heavy'), " non ha 'heavy'"),
+                ("con una corporatura in piu'", lambda every: every.update(light={}), f" ha 'light', {unknown}"),
+                ("con un canale che non c'e'", lambda every: every['standard'].update(torso_out={}),
+                 f", standard ha 'torso_out', {unknown}"),
+                ('senza dire se il braccio va intero', lambda every: every['standard'].pop('whole_arms'),
+                 ", standard non ha 'whole_arms'"),
+                ('con un elmo che va indietro senza la sua cerniera', lambda every: every['heavy'].pop('helmet_hinge'),
+                 ", heavy non ha 'helmet_hinge'"),
+                ('con una cerniera di un numero solo', lambda every: every['heavy'].update(helmet_hinge=[26.5]),
+                 ", heavy: 'helmet_hinge' non puo' essere [26.5]"),
+                ('con un canale senza la sua ultima corsa', lambda every: every['heavy']['arms_out'].pop('snap'),
+                 ", heavy, arms_out non ha 'snap'"),
+                ('con una parola per un si o un no', lambda every: every['heavy']['arms_out'].update(snap='false'),
+                 ", heavy, arms_out: 'snap' non puo' essere \"false\""),
+                ('con una parola per un numero', lambda every: every['heavy']['arms_out'].update(amount='1'),
+                 ", heavy, arms_out: 'amount' non puo' essere \"1\""),
+                ('con una corsa al rovescio', lambda every: every['heavy']['arms_out'].update(open=[2, 0]),
+                 ", heavy, arms_out: le corse [2, 0] e [9, 11] non stanno in fila fra 0 e 12"),
+                ('con una corsa oltre la fine', lambda every: every['heavy']['arms_out'].update(close=[9, 13]),
+                 ", heavy, arms_out: le corse [0, 2] e [9, 13] non stanno in fila fra 0 e 12"),
+                ('tutta aperta dopo la fine', lambda every: every.update(fully_open=13),
+                 ": 'fully_open' non sta fra 0 e 12")):
+            every = read_opening(OPENING)
+            spoil(every)
+            with open(path('numeri.json'), 'w', encoding='utf-8') as out:
+                json.dump(every, out)
+            expect(f"i numeri dell'apertura {name}", f"ERRORE: l'apertura 'numeri.json'{want} (uscita 2)",
+                   run('lights', 'nudo.png', suits=[armed], opening=path('numeri.json')))
+        for name, file, want in (
+                ('che non sono JSON', 'vuoto.png', 'Expecting value: line 1 column 1 (char 0)'),
+                ('che non ci sono', 'manca.json', "[Errno 2] No such file or directory: 'manca.json'")):
+            expect(f"i numeri dell'apertura {name}", f"ERRORE: l'apertura '{file}' non si legge: {want} (uscita 2)",
+                   run('lights', 'nudo.png', suits=[armed], opening=path(file)))
         expect('un riferimento che non si scrive', "ERRORE: l'immagine 'manca/x.png' non si scrive (uscita 1)",
                run('compare', 'nudo.png', 'sfondo.png', suits=[bare], more=('--out', path('manca/x.png'))))
 
