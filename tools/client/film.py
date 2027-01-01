@@ -597,6 +597,9 @@ def selftest():
         leaving('e tutti e due fino in fondo', 'fotogrammi=9 prima=5 dopo=0 vuoti=0 altri=4', (5, aside), (4, both))
         leaving('la tuta che si rivede dopo il telaio', 'fotogrammi=9 prima=3 dopo=4 vuoti=0 altri=2',
                 (3, aside), (2, beside), (2, aside), (2, beside))
+        leaving('un\'uscita non si apre: il telaio con i lati in fuori e\' altro',
+                'fotogrammi=45 prima=2 dopo=42 vuoti=0 altri=1',
+                (2, aside), (2, beside), (1, draw(145, 294, centre=219.5)), (40, beside))
         leaving('le luci della tuta che esce non contano', 'fotogrammi=6 prima=4 dopo=2 vuoti=0 altri=0',
                 (2, aside), (2, draw(60, 179, centre=139.5)), (2, beside))
         leaving('gli anelli delle braccia del telaio non contano', 'fotogrammi=6 prima=2 dopo=4 vuoti=0 altri=0',
