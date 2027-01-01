@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.client;
 
+import com.toxineren.exoframes.compat.FrameIndicators;
 import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
@@ -7,6 +8,8 @@ import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.frame.HudLevel;
+import com.toxineren.exoframes.core.module.ModuleStatus;
+import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -16,10 +19,11 @@ import java.util.Optional;
 import java.util.function.IntUnaryOperator;
 
 /**
- * Che cosa disegna l'HUD della tuta in un tick (design §5.12), in Java puro con i soli tipi di core/: il livello, la
- * sagoma con il colore di ogni slot, la percentuale e il riempimento della barra, il colore dell'energia, l'avviso e le
- * celle di scorta. SuitHud lo calcola una volta per tick del client e lo disegna con i disegni della texture dell'HUD
- * che {@link HudLayout} sceglie da questi colori. I colori, ARGB, sono l'unica legenda dell'HUD e della stazione:
+ * Che cosa disegna l'HUD della tuta in un tick (design §5.12), in Java puro con i soli tipi di core/ e gli indicatori
+ * del server ({@link FrameIndicators}): il livello, la sagoma con il colore di ogni slot, la percentuale e il
+ * riempimento della barra, il colore dell'energia, l'avviso, le celle di scorta e i moduli montati (design moduli §8).
+ * SuitHud lo calcola una volta per tick del client e lo disegna con i disegni della texture dell'HUD che
+ * {@link HudLayout} sceglie da questi colori. I colori, ARGB, sono l'unica legenda dell'HUD e della stazione:
  * {@link StationLayout} prende da qui i suoi, cosi' un cambio di colore si fa in un posto solo (design §5.3 e §5.12).
  * Lo prova HudModelTest.
  *
@@ -33,9 +37,12 @@ import java.util.function.IntUnaryOperator;
  * @param warningSlot vero se l'avviso ha il suo posto ({@code LOW} ed {@code EMPTY}), anche nel mezzo secondo spento
  * @param warningOn   vero se l'avviso si disegna in questo tick
  * @param spareCells  le celle di scorta, almeno 0
+ * @param modules     come sta ogni tipo di modulo montato, nell'ordine di {@link ModuleType}: tutti con
+ *                    {@link HudLevel#FULL}, nessuno altrimenti
  */
 record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCell, int percent, int fillWidth,
-        int energyColor, boolean warningSlot, boolean warningOn, int spareCells) {
+        int energyColor, boolean warningSlot, boolean warningOn, int spareCells,
+        Map<ModuleType, ModuleStatus> modules) {
 
     /** Va bene: un pezzo integro, l'energia {@code NORMAL} (design §5.12, "Colori", riga "va bene": verde 55FF55). */
     static final int GREEN = 0xFF55FF55;
@@ -66,21 +73,22 @@ record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCel
     static final int BLINK_TICKS = 10;
 
     /**
-     * Tutti i colori che l'HUD disegna da se', cioe' i suoi testi: la percentuale nel colore dell'energia (verde,
+     * Tutti i colori che l'HUD disegna da se'. I suoi testi: la percentuale nel colore dell'energia (verde,
      * rosso, grigio, o bianco prima del primo pacchetto con gli indicatori), "xN" delle celle di scorta in bianco o in
-     * grigio e il testo senza cella in grigio. Tutto il resto viene dalla texture dei disegni dell'HUD (parte 4d, stile
-     * A), con i colori esatti della legenda: lo controlla HudLayoutTest sulla PNG, anche che nessun texel sia magenta.
+     * grigio e il testo senza cella in grigio; e i bordi dei riquadri dei moduli ({@link #moduleBorder}), le cui icone
+     * sono quelle degli oggetti. Tutto il resto viene dalla texture dei disegni dell'HUD (parte 4d, stile A), con i
+     * colori esatti della legenda: lo controlla HudLayoutTest sulla PNG, anche che nessun texel sia magenta.
      * Nessuno di questi e' magenta per tools/client/arm_measure.sh: con la mano destra l'HUD sta nella meta' sinistra
      * degli scatti, dove il controllo "dipinto" di m3d_shots.sh vuole zero magenta, e con la sinistra nella meta'
      * destra ("mancino"). Lo controlla HudModelTest.
      */
-    static final List<Integer> ALL_COLOURS = List.of(GREEN, RED, GREY, WHITE);
+    static final List<Integer> ALL_COLOURS = List.of(GREEN, RED, GREY, WHITE, UNMOUNTED_OUTLINE);
 
     /** Il modello del livello {@link HudLevel#NONE}: nulla da disegnare. */
-    static final HudModel NONE = new HudModel(HudLevel.NONE, Map.of(), false, 0, 0, WHITE, false, false, 0);
+    static final HudModel NONE = new HudModel(HudLevel.NONE, Map.of(), false, 0, 0, WHITE, false, false, 0, Map.of());
 
     /**
-     * Copia la sagoma in una mappa ordinata come {@link PieceSlot} e non modificabile.
+     * Copia la sagoma e i moduli in mappe ordinate come {@link PieceSlot} e {@link ModuleType}, non modificabili.
      *
      * @throws IllegalArgumentException se {@code spareCells} e' negativo, {@code percent} e' fuori da [0, 100] o
      *                                  {@code fillWidth} e' fuori da [0, {@link #FILL_MAX}]
@@ -88,6 +96,7 @@ record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCel
     HudModel {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(silhouette, "silhouette");
+        Objects.requireNonNull(modules, "modules");
         if (spareCells < 0) {
             throw new IllegalArgumentException("spareCells must be >= 0: " + spareCells);
         }
@@ -101,6 +110,9 @@ record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCel
         Map<PieceSlot, Paint> copy = new EnumMap<>(PieceSlot.class);
         copy.putAll(silhouette);
         silhouette = Collections.unmodifiableMap(copy);
+        Map<ModuleType, ModuleStatus> fitted = new EnumMap<>(ModuleType.class);
+        fitted.putAll(modules);
+        modules = Collections.unmodifiableMap(fitted);
     }
 
     /**
@@ -109,19 +121,22 @@ record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCel
      * ogni slot il colore della condizione del pezzo montato, con il contorno a un terzo, o il pezzo non montato.
      * Percentuale e riempimento per difetto, dalla carica della cella (0 e 0 senza cella; con poca carica la barra
      * puo' restare vuota, come "0 %": lo stato lo dice il colore, che viene dal server);
-     * colore dell'energia e avviso dallo stato dell'energia del server ({@code energy}, vuoto prima del primo pacchetto
-     * con gli indicatori), che lampeggia secondo {@code ticksInState} (vedi {@link #ticksInState}).
+     * colore dell'energia e avviso dallo stato dell'energia del server ({@code indicators}, vuoti prima del primo
+     * pacchetto che li porta), che lampeggia secondo {@code ticksInState} (vedi {@link #ticksInState}). I moduli, solo
+     * con {@link HudLevel#FULL} e con gli indicatori: uno per tipo montato, anche se e' su due pezzi, con lo stato che
+     * dicono gli insiemi del server ({@link ModuleStatus#of}); le regole qui non si valutano (design moduli §5.4).
      *
      * @throws NullPointerException     se il livello non e' {@code NONE} e {@code state} e' nullo
      * @throws IllegalArgumentException se {@code spareCells} e' negativo
      */
-    static HudModel of(HudLevel level, FrameState state, Optional<EnergyState> energy, int spareCells,
+    static HudModel of(HudLevel level, FrameState state, Optional<FrameIndicators> indicators, int spareCells,
             long ticksInState) {
         if (Objects.requireNonNull(level, "level") == HudLevel.NONE) {
             return NONE;
         }
         Objects.requireNonNull(state, "state");
-        Objects.requireNonNull(energy, "energy");
+        Optional<EnergyState> energy = Objects.requireNonNull(indicators, "indicators")
+                .map(FrameIndicators::energyState);
         Map<PieceSlot, Paint> silhouette = new EnumMap<>(PieceSlot.class);
         if (level == HudLevel.FULL) {
             for (PieceSlot slot : PieceSlot.values()) {
@@ -130,11 +145,32 @@ record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCel
                         : mounted(piece.condition()));
             }
         }
+        Map<ModuleType, ModuleStatus> modules = level == HudLevel.FULL
+                ? indicators.map(server -> modules(state, server)).orElse(Map.of()) : Map.of();
         EnergyCell cell = state.cell();
         int percent = cell == null ? 0 : (int) (cell.stored() * 100L / cell.capacity());
         int fillWidth = cell == null ? 0 : (int) (cell.stored() * (long) FILL_MAX / cell.capacity());
         return new HudModel(level, silhouette, cell != null, percent, fillWidth, energyColor(energy),
-                warningSlot(energy), warningOn(energy, ticksInState), spareCells);
+                warningSlot(energy), warningOn(energy, ticksInState), spareCells, modules);
+    }
+
+    /**
+     * Il bordo del riquadro di un modulo, con la legenda (design moduli §8): acceso o pronto {@link #GREEN}, energia
+     * bassa o finita {@link #RED}, non in ordine {@link #GREY}; spento dal giocatore scuro, come il contorno di un
+     * pezzo non montato ({@link #UNMOUNTED_OUTLINE}).
+     */
+    static int moduleBorder(ModuleStatus status) {
+        return switch (Objects.requireNonNull(status, "status")) {
+            case ON -> GREEN;
+            case OFF -> UNMOUNTED_OUTLINE;
+            case LOW_ENERGY -> RED;
+            case INACTIVE -> GREY;
+        };
+    }
+
+    /** Quanto e' opaca l'icona di un modulo: piena se va, a meta' altrimenti (design moduli §8). */
+    static float moduleAlpha(ModuleStatus status) {
+        return Objects.requireNonNull(status, "status") == ModuleStatus.ON ? 1.0F : 0.5F;
     }
 
     /**
@@ -215,6 +251,18 @@ record HudModel(HudLevel level, Map<PieceSlot, Paint> silhouette, boolean hasCel
     /** Il colore di "xN" delle celle di scorta: bianco con almeno una, grigio con zero (design §5.12). */
     int spareColor() {
         return spareCells > 0 ? WHITE : GREY;
+    }
+
+    /** Come sta ogni tipo di modulo montato su un pezzo qualunque, secondo gli indicatori del server. */
+    private static Map<ModuleType, ModuleStatus> modules(FrameState state, FrameIndicators server) {
+        Map<ModuleType, ModuleStatus> modules = new EnumMap<>(ModuleType.class);
+        for (List<ModuleType> fitted : state.modules().values()) {
+            for (ModuleType type : fitted) {
+                modules.put(type, ModuleStatus.of(type, server.enabledModules(), server.operationalModules(),
+                        server.energyState()));
+            }
+        }
+        return modules;
     }
 
     /** Il colore di un pezzo montato: il pieno nel colore della sua condizione, il contorno a un terzo. */

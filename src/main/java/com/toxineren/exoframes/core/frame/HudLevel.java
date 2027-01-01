@@ -13,7 +13,10 @@ import java.util.Optional;
  * SuitHud al momento del disegno.
  */
 public enum HudLevel {
-    /** Un elmo montato che funziona: la sagoma dei pezzi, la barra dell'energia e, in prima persona, la vignetta. */
+    /**
+     * Un elmo montato che funziona: la sagoma dei pezzi, i moduli montati (design moduli §8), la barra dell'energia e,
+     * in prima persona, la vignetta.
+     */
     FULL,
     /**
      * La tuta senza un elmo che funziona (nessun elmo, l'elmo rotto, il telaio nudo): la barra con la percentuale, le

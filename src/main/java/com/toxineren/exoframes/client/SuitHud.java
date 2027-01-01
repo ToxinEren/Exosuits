@@ -11,9 +11,12 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.frame.HudLevel;
+import com.toxineren.exoframes.core.module.ModuleStatus;
+import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.frame.SuitSize;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,20 +34,21 @@ import net.minecraft.world.item.ItemStack;
 /**
  * L'HUD della tuta (design M4 §5.12): al posto della riga dell'energia di M3, per chi indossa la tuta, un gruppo
  * nell'angolo in basso opposto alla mano principale ({@link HudLayout}) con la barra dell'energia, la percentuale, le
- * celle di scorta e l'avviso e, con un elmo che funziona, la sagoma dei sei pezzi colorata per condizione e, in prima
- * persona, la vignetta del casco nei quattro angoli dello schermo. Che cosa disegnare lo decide {@link HudModel},
- * calcolato una volta per tick del client (il partialTick non serve: l'HUD cambia a tick) dalla copia dello stato del
- * server ({@code clientView}) e dagli indicatori che il server manda ({@code clientIndicators}): il client non
- * confronta la carica con soglie sue (DEC-23). Si disegna dal gancio dell'HUD di {@code ClientRenderHooks} a ogni
- * fotogramma, con i disegni della texture dell'HUD (piastra, sagoma, avviso, icona della cella, cornice e riempimento
- * della barra: {@link HudLayout}), i testi e la texture della vignetta, tutto a scala 1, senza toccare la pila delle
- * pose; nulla con l'interfaccia nascosta (F1), con l'HUD nascosto da H ({@link ClientPrefs}), da spettatore. Le due
- * texture sono quelle della parte 4d nello stile A, scritte da tools/art/gui.py. Una {@code RuntimeException} nel tick
- * o nel disegno non chiude il gioco: quel tick l'HUD sparisce, o quel fotogramma non si disegna, con un ERROR una volta
- * per sessione ciascuno (si azzerano all'uscita dal mondo), e la fusione accesa per i disegni si spegne comunque. Solo
- * client. {@link #register()} gira una volta durante l'init della mod, che su Forge e NeoForge e' un thread del
- * caricamento delle mod; tutto il resto (tick, disegno, azzeramento e lo stato che condividono) gira sul thread del
- * client.
+ * celle di scorta e l'avviso e, con un elmo che funziona, la sagoma dei sei pezzi colorata per condizione, in alto a
+ * destra un riquadro per ogni tipo di modulo montato (design moduli §8) e, in prima persona, la vignetta del casco nei
+ * quattro angoli dello schermo. Che cosa disegnare lo decide {@link HudModel}, calcolato una volta per tick del client
+ * (il partialTick non serve: l'HUD cambia a tick) dalla copia dello stato del server ({@code clientView}) e dagli
+ * indicatori che il server manda ({@code clientIndicators}): il client non confronta la carica con soglie sue (DEC-23).
+ * Si disegna dal gancio dell'HUD di {@code ClientRenderHooks} a ogni fotogramma, con i disegni della texture dell'HUD
+ * (piastra, sagoma, avviso, icona della cella, cornice e riempimento della barra: {@link HudLayout}), i testi, le icone
+ * e i bordi dei moduli e la texture della vignetta, tutto a scala 1, senza toccare la pila delle pose; nulla con
+ * l'interfaccia nascosta (F1), con l'HUD nascosto da H ({@link ClientPrefs}), da spettatore. La texture dell'HUD e
+ * quella della vignetta sono quelle della parte 4d nello stile A, scritte da tools/art/gui.py. Una
+ * {@code RuntimeException} nel tick o nel disegno non chiude il gioco: quel tick l'HUD sparisce, o quel fotogramma non
+ * si disegna, con un ERROR una volta per sessione ciascuno (si azzerano all'uscita dal mondo), e la fusione accesa per
+ * i disegni si spegne comunque. Solo client. {@link #register()} gira una volta durante l'init della mod, che su Forge
+ * e NeoForge e' un thread del caricamento delle mod; tutto il resto (tick, disegno, azzeramento e lo stato che
+ * condividono) gira sul thread del client.
  */
 final class SuitHud {
     /** La percentuale dell'energia, con il numero come argomento. */
@@ -74,6 +78,13 @@ final class SuitHud {
     /** La texture dei disegni dell'HUD, generata da tools/art/gui.py: i posti sono in {@link HudLayout}. */
     static final ResourceLocation HUD_TEXTURE = Ids.of("textures/gui/hud.png");
     private static final GuiTexture HUD = new GuiTexture(HUD_TEXTURE, HudLayout.TEXTURE_W, HudLayout.TEXTURE_H);
+    /** L'icona di un modulo: tutta la sua texture. */
+    private static final Sprite MODULE_ICON = new Sprite(0, 0, HudLayout.MODULE_ICON, HudLayout.MODULE_ICON);
+    /**
+     * La texture dell'icona di ogni tipo di modulo gia' disegnato: la PNG del suo oggetto, come texture e non come
+     * oggetto (design moduli §8); vuota per un tipo che un oggetto non ce l'ha. Solo sul thread del client.
+     */
+    private static final Map<ModuleType, Optional<GuiTexture>> MODULE_ICONS = new EnumMap<>(ModuleType.class);
 
     /** Il modello dell'ultimo tick: quello che il disegno mostra fino al tick dopo. */
     private static HudModel model = HudModel.NONE;
@@ -114,12 +125,12 @@ final class SuitHud {
             }
             Optional<FrameState> view = Compat.frameState().clientView(player);
             HudLevel level = HudLevel.of(SuitSize.wearsSuit(player), view);
-            Optional<EnergyState> energy = Compat.frameState().clientIndicators(player)
-                    .map(FrameIndicators::energyState);
+            Optional<FrameIndicators> indicators = Compat.frameState().clientIndicators(player);
+            Optional<EnergyState> energy = indicators.map(FrameIndicators::energyState);
             ticksInState = HudModel.ticksInState(energyBefore, energy, ticksInState);
             energyBefore = energy;
             int spareCells = level == HudLevel.NONE ? 0 : spareCells(player);
-            model = HudModel.of(level, view.orElse(null), energy, spareCells, ticksInState);
+            model = HudModel.of(level, view.orElse(null), indicators, spareCells, ticksInState);
         } catch (RuntimeException e) {
             model = HudModel.NONE;
             if (!updateFailureLogged) {
@@ -153,8 +164,8 @@ final class SuitHud {
     /**
      * Disegna il modello dell'ultimo tick: per prima, con {@link HudLevel#FULL}, in prima persona e con la preferenza
      * accesa ({@link ClientPrefs#vignette()}), la vignetta, sotto tutto il resto; poi, nell'angolo della mano
-     * principale di adesso, la piastra del livello, con {@link HudLevel#FULL} la sagoma, poi il sottogruppo
-     * dell'energia. La fusione accesa per i disegni si spegne in un {@code finally}.
+     * principale di adesso, la piastra del livello, con {@link HudLevel#FULL} la sagoma e, in alto a destra, i moduli,
+     * poi il sottogruppo dell'energia. La fusione accesa per i disegni si spegne in un {@code finally}.
      */
     private static void render(GuiGraphics graphics) {
         try {
@@ -178,6 +189,7 @@ final class SuitHud {
                         plate.x0(), plate.y0());
                 if (shown.level() == HudLevel.FULL) {
                     drawSilhouette(graphics, HudLayout.silhouetteGroup(w, h, mainRight), shown);
+                    drawModules(graphics, w, shown);
                 }
                 drawEnergy(graphics, minecraft.font, HudLayout.energyGroup(w, h, mainRight), shown);
             } finally {
@@ -220,6 +232,45 @@ final class SuitHud {
             HUD.blit(graphics, HudLayout.silhouettePiece(HudLayout.figure(piece.getValue()), piece.getKey()),
                     place.x0(), place.y0());
         }
+    }
+
+    /**
+     * I riquadri dei moduli montati (design moduli §8), al bordo destro di un'interfaccia larga {@code w}
+     * ({@link HudLayout#modules}): le icone, piene o a meta' ({@link HudModel#moduleAlpha}), poi i bordi
+     * ({@link HudModel#moduleBorder}). Un tipo senza oggetto, che monta solo il comando di prova, ha il bordo e nessuna
+     * icona. Prima tutte le icone e poi tutti i bordi perche' su NeoForge 1.21.1 il gancio gira con il test di
+     * profondita' acceso, e un bordo, quando finisce, lo spegne: le icone dopo passerebbero sopra il punteggio laterale
+     * del gioco, che li' sta davanti al nostro HUD, e i bordi sotto.
+     */
+    private static void drawModules(GuiGraphics graphics, int w, HudModel shown) {
+        if (shown.modules().isEmpty()) {
+            return;
+        }
+        List<Rect> boxes = HudLayout.modules(shown.modules().size()).stream().map(box -> box.offset(w, 0)).toList();
+        int i = 0;
+        try {
+            for (Map.Entry<ModuleType, ModuleStatus> module : shown.modules().entrySet()) {
+                Rect box = boxes.get(i++);
+                Optional<GuiTexture> icon = MODULE_ICONS.computeIfAbsent(module.getKey(), SuitHud::moduleIcon);
+                if (icon.isPresent()) {
+                    graphics.setColor(1.0F, 1.0F, 1.0F, HudModel.moduleAlpha(module.getValue()));
+                    icon.get().blit(graphics, MODULE_ICON, box.x0() + 1, box.y0() + 1);
+                }
+            }
+        } finally {
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+        i = 0;
+        for (ModuleStatus status : shown.modules().values()) {
+            Rect box = boxes.get(i++);
+            graphics.renderOutline(box.x0(), box.y0(), box.width(), box.height(), HudModel.moduleBorder(status));
+        }
+    }
+
+    /** La texture dell'icona di un tipo di modulo; vuota se non ha un oggetto, e quindi nemmeno la sua PNG. */
+    private static Optional<GuiTexture> moduleIcon(ModuleType type) {
+        return ModItems.module(type).map(item -> new GuiTexture(Ids.of(HudLayout.moduleIcon(type)),
+                HudLayout.MODULE_ICON, HudLayout.MODULE_ICON));
     }
 
     /**

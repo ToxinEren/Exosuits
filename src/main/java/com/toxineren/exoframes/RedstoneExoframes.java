@@ -18,6 +18,7 @@ import com.toxineren.exoframes.frame.DebugOpening;
 import com.toxineren.exoframes.frame.EntryHints;
 import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FrameRealign;
+import com.toxineren.exoframes.frame.ModuleToggle;
 import com.toxineren.exoframes.frame.SafeSpots;
 import com.toxineren.exoframes.frame.SlotGuard;
 import com.toxineren.exoframes.frame.SuitDamage;
@@ -38,6 +39,7 @@ import com.toxineren.exoframes.gametest.ExoframeGameTests;
 import com.toxineren.exoframes.gametest.FrameItemGameTests;
 import com.toxineren.exoframes.gametest.HeavyFrameGameTests;
 import com.toxineren.exoframes.gametest.ModuleGameTests;
+import com.toxineren.exoframes.gametest.ModuleToggleGameTests;
 import com.toxineren.exoframes.gametest.MovementGameTests;
 import com.toxineren.exoframes.gametest.PaintGameTests;
 import com.toxineren.exoframes.gametest.PresetGameTests;
@@ -99,6 +101,7 @@ public final class RedstoneExoframes {
         RepairMaterial.register(); // il materiale che ripara il Rottame, risolto dalla config a ogni avvio del server
         BuildMaterials.register(); // i costi di cio' che si costruisce alla stazione, risolti allo stesso modo
         CellSwap.registerNet(); // pacchetto C2S del cambio cella, su entrambi i lati
+        ModuleToggle.registerNet(); // pacchetto C2S che accende e spegne un modulo, su entrambi i lati
         EntryHints.register(); // la riga dei tasti torna a mostrarsi dopo l'uscita dal server
         FrameRealign.register(); // registro ed entita' dei telai piazzati allineati, ogni 5 secondi per livello
         ExoframeCommand.register();
@@ -140,6 +143,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(SuitMotionGameTests.class);
         Compat.gameTests().register(DebugOpeningGameTests.class);
         Compat.gameTests().register(ModuleGameTests.class);
+        Compat.gameTests().register(ModuleToggleGameTests.class);
         Compat.gameTests().register(BladeGameTests.class);
     }
 

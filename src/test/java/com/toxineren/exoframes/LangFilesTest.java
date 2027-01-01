@@ -1,5 +1,6 @@
 package com.toxineren.exoframes;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,7 +9,9 @@ import com.google.gson.stream.JsonReader;
 import com.toxineren.exoframes.command.ExoframeCommand;
 import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.core.station.BuildCosts;
+import com.toxineren.exoframes.frame.EntryHints;
 import com.toxineren.exoframes.frame.FrameInteractions;
+import com.toxineren.exoframes.frame.ModuleToggle;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -86,14 +89,16 @@ class LangFilesTest {
     /**
      * I testi dei moduli ci sono tutti: una chiave che manca il gioco la scriverebbe com'e'. Ogni modulo che si
      * costruisce e' un oggetto, con il nome e due righe di suggerimento, dove va e che cosa fa (design moduli §6), e
-     * quella del visore lascia il posto al nome del suo tasto; poi il messaggio del clic con un modulo in mano e le
+     * quella del visore lascia il posto al nome del suo tasto; poi il messaggio del clic con un modulo in mano, il
+     * tasto del visore con la risposta a chi non ne ha uno e la riga all'ingresso che lo nomina per quarto (§8), e le
      * risposte del comando di prova (§16).
      */
     @Test
     void theTextsOfTheModulesAreAllThere() {
         List<String> wanted = new ArrayList<>(List.of(FrameInteractions.MODULE_AT_STATION,
                 ExoframeCommand.MODULE_ADDED, ExoframeCommand.MODULE_REMOVED, ExoframeCommand.MODULE_NO_PIECE,
-                ExoframeCommand.MODULE_NOT_FITTED));
+                ExoframeCommand.MODULE_NOT_FITTED, "key.redstone_exoframes.night_visor", ModuleToggle.NO_NIGHT_VISOR,
+                EntryHints.KEYS_HINT_VISOR));
         for (ModuleType type : ModuleType.values()) {
             String id = BuildCosts.keyOf(type);
             if (BuildCosts.standard(id).isPresent()) {
@@ -109,5 +114,7 @@ class LangFilesTest {
         }
         String visor = texts.get("tooltip.redstone_exoframes.module_night_vision.what");
         assertTrue(visor.contains("%s"), "'" + visor + "' has no room for the key of the visor");
+        String hint = texts.get(EntryHints.KEYS_HINT_VISOR);
+        assertEquals(4, hint.split("%s", -1).length - 1, "the keys named by '" + hint + "'");
     }
 }

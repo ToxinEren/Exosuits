@@ -2,6 +2,9 @@ package com.toxineren.exoframes.client;
 
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.HudLevel;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.station.BuildCosts;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -11,13 +14,14 @@ import java.util.Objects;
 /**
  * La disposizione dell'HUD della tuta (design §5.12, "Dove" ed "Elementi"; i numeri e il controllo delle
  * sovrapposizioni in §12 e in anteprime/2026-11-19-m4/layout.py), in Java puro, senza classi di Minecraft: il gruppo
- * per mano principale e grandezza dell'interfaccia, i suoi due sottogruppi, gli elementi dentro di loro e gli angoli
- * della vignetta. I rettangoli sono in pixel dell'interfaccia, con il bordo destro e quello in basso esclusi; gli
- * elementi sono relativi al loro sottogruppo, uguali per le due mani: l'interno non si specchia mai. Poi i disegni
- * dell'HUD nella loro texture (parte 4d, stile A: {@code textures/gui/hud.png}, scritta da tools/art/gui.py), con i
- * nomi della mappa del generatore, e quale disegno va con i colori di {@link HudModel}: i disegni hanno la grandezza
- * dei rettangoli che riempiono e i colori esatti della legenda. Lo prova HudLayoutTest, anche contro gli elementi del
- * gioco base alle sette grandezze del design e contro la PNG del mod.
+ * per mano principale e grandezza dell'interfaccia, i suoi due sottogruppi, gli elementi dentro di loro, gli angoli
+ * della vignetta e i riquadri dei moduli montati (design moduli §8). I rettangoli sono in pixel dell'interfaccia, con
+ * il bordo destro e quello in basso esclusi; gli elementi sono relativi al loro sottogruppo, uguali per le due mani:
+ * l'interno non si specchia mai. Poi i disegni dell'HUD nella loro texture (parte 4d, stile A:
+ * {@code textures/gui/hud.png}, scritta da tools/art/gui.py), con i nomi della mappa del generatore, e quale disegno va
+ * con i colori di {@link HudModel}: i disegni hanno la grandezza dei rettangoli che riempiono e i colori esatti della
+ * legenda. Lo prova HudLayoutTest, anche contro gli elementi del gioco base alle sette grandezze del design e contro la
+ * PNG del mod.
  */
 final class HudLayout {
     /** La larghezza del gruppo (design §5.12, "Dove": "Un gruppo di 88x35 pixel dell'interfaccia"). */
@@ -44,6 +48,17 @@ final class HudLayout {
     static final int VIGNETTE_W = 72;
     /** L'altezza di un angolo della vignetta (design §5.12, "Elementi", riga "vignetta": 72x40). */
     static final int VIGNETTE_H = 40;
+    /** Il lato dell'icona di un modulo: quello della PNG di un oggetto. */
+    static final int MODULE_ICON = 16;
+    /** Il lato del riquadro di un modulo (design moduli §8: "riquadri da 18"): l'icona e un pixel di bordo attorno. */
+    static final int MODULE_BOX = MODULE_ICON + 2;
+    /** Il passo da un riquadro al successivo: 2 pixel fra l'uno e l'altro. */
+    static final int MODULE_STEP = MODULE_BOX + 2;
+    /**
+     * L'ordinata dei riquadri dei moduli: sotto le due file di icone degli effetti del gioco base, che finiscono a 51
+     * (design §5.12, "Elementi", riga "moduli": "y da 54 a 72").
+     */
+    static final int MODULE_Y = 54;
 
     /** L'avviso, 8x8 a (2,8) del sottogruppo dell'energia (design §5.12, "Elementi", riga "avviso"). */
     static final Rect WARNING = new Rect(2, 8, 10, 16);
@@ -210,6 +225,27 @@ final class HudLayout {
                 new Rect(w - VIGNETTE_W, 0, w, VIGNETTE_H),
                 new Rect(0, h - VIGNETTE_H, VIGNETTE_W, h),
                 new Rect(w - VIGNETTE_W, h - VIGNETTE_H, w, h));
+    }
+
+    /**
+     * I riquadri dei moduli, uno per tipo montato, da sinistra a destra (design moduli §8): {@code count} quadrati di
+     * {@link #MODULE_BOX} a passo {@link #MODULE_STEP}, che finiscono a {@link #EDGE} dal bordo destro
+     * dell'interfaccia, uguali per le due mani. Le ascisse sono contate da quel bordo, quindi negative: chi disegna li
+     * porta al loro posto con {@code offset(w, 0)}. Cinque riempiono la striscia riservata, da -100 a -2 (design §5.12,
+     * "Elementi", riga "moduli"); se fossero di piu' andrebbero avanti verso sinistra.
+     */
+    static List<Rect> modules(int count) {
+        List<Rect> boxes = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            int right = -EDGE - MODULE_STEP * (count - 1 - i);
+            boxes.add(new Rect(right - MODULE_BOX, MODULE_Y, right, MODULE_Y + MODULE_BOX));
+        }
+        return boxes;
+    }
+
+    /** La texture dell'icona di un modulo, {@link #MODULE_ICON} per lato: la PNG del suo oggetto, se ne ha uno. */
+    static String moduleIcon(ModuleType type) {
+        return "textures/item/" + BuildCosts.keyOf(type) + ".png";
     }
 
     /**

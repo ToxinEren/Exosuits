@@ -2,10 +2,12 @@ package com.toxineren.exoframes.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.client.HudLayout.Rect;
+import com.toxineren.exoframes.compat.FrameIndicators;
 import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
@@ -15,6 +17,11 @@ import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.frame.HudLevel;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.station.BuildCosts;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -22,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,7 +37,8 @@ import org.junit.jupiter.api.Test;
  * opposto alla mano principale, o in alto a sinistra in un'interfaccia stretta, lontano dal braccio, dalla barra degli
  * oggetti con le barre di stato, dallo slot della seconda mano, dalle righe della chat e dal mirino alle sette
  * grandezze del design; gli elementi dentro i loro sottogruppi e senza sovrapposizioni; l'interno mai specchiato; gli
- * angoli della vignetta; i riquadri a 960x540 con la scala 2 che usano tools/client/arm_measure.sh e m4c_shots.sh; i
+ * angoli della vignetta; i riquadri dei moduli in alto a destra (design moduli §8), lontano da tutto questo e dalle
+ * icone degli effetti; i riquadri a 960x540 con la scala 2 che usano tools/client/arm_measure.sh e m4c_shots.sh; i
  * disegni della texture dell'HUD (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, nessun
  * magenta, la grandezza dei rettangoli che riempiono e i colori esatti della legenda, scelti per ogni colore che
  * {@link HudModel} puo' dare a un pezzo e all'energia.
@@ -73,6 +82,8 @@ class HudLayoutTest {
      */
     private static final double HEAVY_ARM_EDGE_PX = 95;
     private static final double HEAVY_ARM_TOP_PX = 85;
+    /** Dove finiscono le due file di icone degli effetti del gioco base, in alto a destra: 1 + 26 + 24. */
+    private static final int EFFECTS_BOTTOM = 51;
 
     @Test
     void groupSitsInTheCornerOppositeTheMainHand() {
@@ -289,7 +300,8 @@ class HudLayoutTest {
         Set<Optional<EnergyState>> warned = new HashSet<>();
         for (Optional<EnergyState> energy : energyStates()) {
             for (long ticks = 0; ticks < 2 * HudModel.BLINK_TICKS; ticks++) {
-                HudModel model = HudModel.of(HudLevel.FULL, withCell(), energy, 0, ticks);
+                HudModel model = HudModel.of(HudLevel.FULL, withCell(), energy.map(HudLayoutTest::indicators), 0,
+                        ticks);
                 fills.add(model.energyColor());
                 if (model.warningOn()) {
                     warnings.add(model.energyColor());
@@ -387,6 +399,72 @@ class HudLayoutTest {
         }
     }
 
+    /**
+     * Cinque riquadri, uno per ogni modulo della milestone, riempiono la striscia riservata (design M4 §5.12, riga
+     * "moduli"; design moduli §8): x da w - 100 a w - 2, y da 54 a 72, 18 pixel ciascuno con 2 fra l'uno e l'altro. A
+     * ogni grandezza dell'interfaccia, e con le due mani, stanno nello schermo, sotto le icone degli effetti, e non
+     * toccano ne' il gruppo, ne' la vignetta, ne' gli elementi del gioco base. In ogni riquadro, dentro il bordo di un
+     * pixel, entra l'icona di un oggetto: ogni modulo che si costruisce ne ha una, di 16x16.
+     */
+    @Test
+    void moduleBoxesFillTheReservedStrip() throws IOException {
+        List<Rect> boxes = HudLayout.modules(5);
+        assertEquals(List.of(new Rect(-100, 54, -82, 72), new Rect(-80, 54, -62, 72), new Rect(-60, 54, -42, 72),
+                new Rect(-40, 54, -22, 72), new Rect(-20, 54, -2, 72)), boxes, "from the right edge");
+        assertEquals(98, boxes.get(4).x1() - boxes.get(0).x0(), "the width of five");
+
+        for (int[] size : allSizes()) {
+            int w = size[0];
+            int h = size[1];
+            for (Rect box : boxes) {
+                Rect placed = box.offset(w, 0);
+                String where = "box " + placed + " at " + w + "x" + h;
+                assertTrue(new Rect(0, EFFECTS_BOTTOM, w, h).contains(placed), where + " leaves the free area");
+                for (Rect corner : HudLayout.vignetteCorners(w, h)) {
+                    assertFalse(placed.intersects(corner), where + " touches the vignette corner " + corner);
+                }
+                for (boolean mainRight : HANDS) {
+                    assertFalse(placed.intersects(HudLayout.group(w, h, mainRight)), where + " touches the group");
+                    for (Area area : vanilla(w, h, mainRight, ARM_EDGE_PX, ARM_TOP_PX)) {
+                        assertFalse(area.touches(placed), where + " touches " + area);
+                    }
+                }
+            }
+        }
+
+        for (ModuleType type : ModuleType.values()) {
+            if (BuildCosts.standard(BuildCosts.keyOf(type)).isPresent()) {
+                String icon = "/assets/redstone_exoframes/" + HudLayout.moduleIcon(type);
+                try (InputStream in = HudLayoutTest.class.getResourceAsStream(icon)) {
+                    assertNotNull(in, "missing resource " + icon);
+                    BufferedImage image = ImageIO.read(in);
+                    assertEquals(boxes.get(0).width() - 2, image.getWidth(), icon);
+                    assertEquals(boxes.get(0).height() - 2, image.getHeight(), icon);
+                }
+            }
+        }
+    }
+
+    /**
+     * Quanti che siano, i riquadri finiscono a w - 2 e crescono verso sinistra, un passo di 20 alla volta (design
+     * moduli §8): smontando un modulo gli altri si stringono a destra. Oltre i cinque della milestone si va avanti a
+     * sinistra.
+     */
+    @Test
+    void moduleBoxesAreRightAligned() {
+        assertEquals(List.of(), HudLayout.modules(0));
+        for (int count = 1; count <= ModuleType.values().length; count++) {
+            List<Rect> boxes = HudLayout.modules(count);
+            assertEquals(count, boxes.size());
+            for (int i = 0; i < count; i++) {
+                int right = -2 - 20 * (count - 1 - i);
+                assertEquals(new Rect(right - 18, 54, right, 72), boxes.get(i), "box " + i + " of " + count);
+            }
+        }
+        // sullo schermo a 960x540 con la scala 2, per gli scatti
+        assertEquals("36x36+920+108", screen(HudLayout.modules(1).get(0).offset(480, 0)));
+    }
+
     @Test
     void screenRectsAtNineSixtyMatchTheSequence() {
         assertEquals("176x70+4+466", screen(HudLayout.group(480, 270, true)));
@@ -453,6 +531,11 @@ class HudLayoutTest {
         }
         states.add(Optional.empty());
         return states;
+    }
+
+    /** Gli indicatori che manderebbe il server con quello stato dell'energia, senza moduli. */
+    private static FrameIndicators indicators(EnergyState energy) {
+        return new FrameIndicators(energy == EnergyState.NORMAL, false, energy, Set.of(), Set.of());
     }
 
     /** Uno stato con la config predefinita e una cella a meta', senza pezzi: la barra ha un riempimento. */

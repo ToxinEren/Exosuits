@@ -6,8 +6,9 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Una texture dell'interfaccia della mod generata da tools/art/gui.py (parte 4d): la schermata della stazione
- * ({@code textures/gui/station.png}) e i disegni dell'HUD ({@code textures/gui/hud.png}), con la loro grandezza, e il
- * disegno di un suo {@link Sprite} a scala 1. Solo client.
+ * ({@code textures/gui/station.png}) e i disegni dell'HUD ({@code textures/gui/hud.png}); o l'icona di un modulo
+ * nell'HUD, la PNG del suo oggetto (design moduli §8). Con la sua grandezza, e il disegno di un suo {@link Sprite} a
+ * scala 1. Solo client.
  *
  * @param id     la risorsa della texture
  * @param width  la larghezza della texture

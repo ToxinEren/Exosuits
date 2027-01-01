@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.client.HudModel.Paint;
+import com.toxineren.exoframes.compat.FrameIndicators;
 import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
@@ -16,17 +17,21 @@ import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.frame.HudLevel;
+import com.toxineren.exoframes.core.module.ModuleStatus;
+import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
  * Che cosa disegna l'HUD ({@link HudModel}, design §5.12): percentuale e riempimento per difetto, il colore
  * dell'energia dallo stato del server, l'avviso che lampeggia dal tick del cambio, la sagoma con la legenda, che e'
- * anche quella della stazione, le celle di scorta, le righe della barra e i contorni, e nessun colore dei testi magenta
- * per i controlli degli scatti (quelli dei disegni li controlla HudLayoutTest sulla texture).
+ * anche quella della stazione, le celle di scorta, le righe della barra e i contorni, e nessun colore dei testi e dei
+ * bordi magenta per i controlli degli scatti (quelli dei disegni li controlla HudLayoutTest sulla texture). Poi la
+ * striscia dei moduli (design moduli §8): quando c'e', quali riquadri ha e come si disegna ogni stato.
  */
 class HudModelTest {
 
@@ -40,7 +45,7 @@ class HudModelTest {
 
     @Test
     void percentRoundsDownAndTheBarFollowsTheCharge() {
-        HudModel model = HudModel.of(HudLevel.FULL, withCell(10_000, 7_429), NORMAL, 0, 0);
+        HudModel model = model(HudLevel.FULL, withCell(10_000, 7_429), NORMAL, 0, 0);
         assertTrue(model.hasCell());
         assertEquals(74, model.percent());
         assertEquals(45, model.fillWidth());
@@ -61,7 +66,7 @@ class HudModelTest {
         assertEquals(0xFFFF5555, HudModel.energyColor(LOW));
         assertEquals(0xFF8A8A8A, HudModel.energyColor(EMPTY));
         assertEquals(0xFFFFFFFF, HudModel.energyColor(NO_INDICATORS));
-        assertEquals(0xFFFF5555, HudModel.of(HudLevel.FULL, withCell(10_000, 5_000), LOW, 0, 0).energyColor());
+        assertEquals(0xFFFF5555, model(HudLevel.FULL, withCell(10_000, 5_000), LOW, 0, 0).energyColor());
     }
 
     @Test
@@ -82,14 +87,14 @@ class HudModelTest {
 
         FrameState state = withCell(10_000, 500);
         // nel mezzo secondo spento il posto dell'avviso resta: la percentuale non salta due volte al secondo
-        HudModel low = HudModel.of(HudLevel.FULL, state, LOW, 0, 15);
+        HudModel low = model(HudLevel.FULL, state, LOW, 0, 15);
         assertTrue(low.warningSlot());
         assertFalse(low.warningOn());
-        HudModel empty = HudModel.of(HudLevel.FULL, state, EMPTY, 0, 15);
+        HudModel empty = model(HudLevel.FULL, state, EMPTY, 0, 15);
         assertTrue(empty.warningSlot());
         assertTrue(empty.warningOn());
         for (Optional<EnergyState> energy : List.of(NORMAL, NO_INDICATORS)) {
-            HudModel model = HudModel.of(HudLevel.FULL, state, energy, 0, 15);
+            HudModel model = model(HudLevel.FULL, state, energy, 0, 15);
             assertFalse(model.warningSlot(), "warning slot with " + energy);
             assertFalse(model.warningOn(), "warning with " + energy);
         }
@@ -113,7 +118,7 @@ class HudModelTest {
         state.mount(piece(PieceSlot.TORSO, 90));
         state.mount(piece(PieceSlot.LEFT_ARM, 26));
         state.mount(piece(PieceSlot.RIGHT_ARM, 0));
-        Map<PieceSlot, Paint> silhouette = HudModel.of(HudLevel.FULL, state, NORMAL, 0, 0).silhouette();
+        Map<PieceSlot, Paint> silhouette = model(HudLevel.FULL, state, NORMAL, 0, 0).silhouette();
 
         assertEquals(List.of(PieceSlot.values()), new ArrayList<>(silhouette.keySet()), "the six slots");
         assertEquals(new Paint(0xFF55FF55, 0xFF1C551C), silhouette.get(PieceSlot.HELMET), "intact helmet");
@@ -140,17 +145,17 @@ class HudModelTest {
         FrameState state = withCell(10_000, 7_429);
         state.mount(piece(PieceSlot.HELMET, 0));
         state.mount(piece(PieceSlot.TORSO, 180));
-        HudModel model = HudModel.of(HudLevel.BAR_ONLY, state, NORMAL, 2, 0);
+        HudModel model = model(HudLevel.BAR_ONLY, state, NORMAL, 2, 0);
         assertEquals(HudLevel.BAR_ONLY, model.level());
         assertTrue(model.silhouette().isEmpty(), "silhouette " + model.silhouette());
         assertEquals(74, model.percent());
         assertEquals(45, model.fillWidth());
         assertEquals(2, model.spareCells());
 
-        assertSame(HudModel.NONE, HudModel.of(HudLevel.NONE, null, NO_INDICATORS, 0, 0));
+        assertSame(HudModel.NONE, model(HudLevel.NONE, null, NO_INDICATORS, 0, 0));
         assertEquals(HudLevel.NONE, HudModel.NONE.level());
         // con un livello da disegnare lo stato serve
-        assertThrows(NullPointerException.class, () -> HudModel.of(HudLevel.BAR_ONLY, null, NORMAL, 0, 0));
+        assertThrows(NullPointerException.class, () -> model(HudLevel.BAR_ONLY, null, NORMAL, 0, 0));
     }
 
     @Test
@@ -158,7 +163,7 @@ class HudModelTest {
         FrameState state = new FrameState(ExoframesConfig.defaults());
         state.mount(piece(PieceSlot.HELMET, 180));
         // senza cella il server manda EMPTY
-        HudModel model = HudModel.of(HudLevel.FULL, state, EMPTY, 0, 0);
+        HudModel model = model(HudLevel.FULL, state, EMPTY, 0, 0);
         assertFalse(model.hasCell());
         assertEquals(0, model.percent());
         assertEquals(0, model.fillWidth());
@@ -170,11 +175,11 @@ class HudModelTest {
     @Test
     void spareCellsAreWhiteOrGreyAtZero() {
         FrameState state = withCell(10_000, 5_000);
-        assertEquals(0xFF8A8A8A, HudModel.of(HudLevel.FULL, state, NORMAL, 0, 0).spareColor());
-        HudModel three = HudModel.of(HudLevel.FULL, state, NORMAL, 3, 0);
+        assertEquals(0xFF8A8A8A, model(HudLevel.FULL, state, NORMAL, 0, 0).spareColor());
+        HudModel three = model(HudLevel.FULL, state, NORMAL, 3, 0);
         assertEquals(0xFFFFFFFF, three.spareColor());
         assertEquals(3, three.spareCells());
-        assertThrows(IllegalArgumentException.class, () -> HudModel.of(HudLevel.FULL, state, NORMAL, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> model(HudLevel.FULL, state, NORMAL, -1, 0));
     }
 
     @Test
@@ -199,9 +204,13 @@ class HudModelTest {
             drawn.add(HudModel.energyColor(energy));
         }
         FrameState state = withCell(10_000, 5_000);
-        drawn.add(HudModel.of(HudLevel.FULL, state, NORMAL, 0, 0).spareColor());
-        drawn.add(HudModel.of(HudLevel.FULL, state, NORMAL, 1, 0).spareColor());
+        drawn.add(model(HudLevel.FULL, state, NORMAL, 0, 0).spareColor());
+        drawn.add(model(HudLevel.FULL, state, NORMAL, 1, 0).spareColor());
         drawn.add(HudModel.GREY);
+        // e i bordi dei riquadri dei moduli
+        for (ModuleStatus status : ModuleStatus.values()) {
+            drawn.add(HudModel.moduleBorder(status));
+        }
         for (int colour : drawn) {
             assertTrue(HudModel.ALL_COLOURS.contains(colour), "ALL_COLOURS lacks " + Integer.toHexString(colour));
         }
@@ -212,16 +221,112 @@ class HudModelTest {
         }
     }
 
+    /**
+     * La striscia dei moduli c'e' solo con un elmo che funziona, come la sagoma (design moduli §8): un elmo critico
+     * funziona ancora, con uno rotto o senza elmo non c'e' nessun riquadro. Come sta un modulo lo dice solo il server:
+     * prima dei suoi indicatori nessun riquadro.
+     */
+    @Test
+    void onlyWithAWorkingHelmet() {
+        FrameState state = withCell(10_000, 5_000);
+        state.mount(piece(PieceSlot.HELMET, SCRAP_MAX));
+        state.mount(piece(PieceSlot.LEFT_ARM, SCRAP_MAX));
+        state.restoreModules(PieceSlot.LEFT_ARM, List.of(ModuleType.HYDRAULIC_BLADE));
+        FrameIndicators server = indicators(EnergyState.NORMAL, Set.of(), Set.of(ModuleType.HYDRAULIC_BLADE));
+        Map<ModuleType, ModuleStatus> blade = Map.of(ModuleType.HYDRAULIC_BLADE, ModuleStatus.ON);
+
+        assertEquals(blade, modules(state, server), "intact helmet");
+        state.pieces().get(PieceSlot.HELMET).damage(SCRAP_MAX - 1);
+        assertEquals(blade, modules(state, server), "critical helmet");
+        state.pieces().get(PieceSlot.HELMET).damage(1);
+        assertEquals(Map.of(), modules(state, server), "broken helmet");
+        state.unmount(PieceSlot.HELMET);
+        assertEquals(Map.of(), modules(state, server), "no helmet");
+        assertEquals(Map.of(), HudModel.NONE.modules(), "no suit");
+
+        state.mount(piece(PieceSlot.HELMET, SCRAP_MAX));
+        assertEquals(blade, modules(state, server), "a new helmet");
+        assertEquals(Map.of(), HudModel.of(HudLevel.FULL, state, Optional.empty(), 0, 0).modules(), "no indicators");
+    }
+
+    /**
+     * Un riquadro per tipo montato e non per copia, nell'ordine di {@link ModuleType} qualunque sia quello di montaggio
+     * (design moduli §8): due servomotori e due lame ne fanno due. Ogni riquadro ha lo stato che dicono gli insiemi del
+     * server, anche dove le regole valutate qui direbbero altro (design moduli §5.4): l'onda d'urto sta su una gamba
+     * sola e il server la da' in ordine, le lame stanno su due bracci interi e il server non le da'.
+     */
+    @Test
+    void oneBoxPerTypeInOrder() {
+        FrameState state = withCell(10_000, 5_000);
+        for (PieceSlot slot : PieceSlot.values()) {
+            state.mount(piece(slot, SCRAP_MAX));
+        }
+        assertEquals(Map.of(), modules(state, indicators(EnergyState.NORMAL, Set.of(), Set.of())), "no modules");
+
+        state.restoreModules(PieceSlot.RIGHT_LEG, List.of(ModuleType.SERVOS, ModuleType.SHOCKWAVE));
+        state.restoreModules(PieceSlot.LEFT_LEG, List.of(ModuleType.SERVOS));
+        state.restoreModules(PieceSlot.LEFT_ARM, List.of(ModuleType.HYDRAULIC_BLADE));
+        state.restoreModules(PieceSlot.RIGHT_ARM, List.of(ModuleType.HYDRAULIC_BLADE));
+        state.restoreModules(PieceSlot.HELMET, List.of(ModuleType.NIGHT_VISION));
+        state.restoreModules(PieceSlot.TORSO, List.of(ModuleType.JETPACK));
+        Map<ModuleType, ModuleStatus> boxes = modules(state, indicators(EnergyState.NORMAL, Set.of(ModuleType.SERVOS),
+                Set.of(ModuleType.SERVOS, ModuleType.SHOCKWAVE, ModuleType.NIGHT_VISION, ModuleType.JETPACK)));
+
+        assertEquals(List.of(ModuleType.JETPACK, ModuleType.SHOCKWAVE, ModuleType.NIGHT_VISION,
+                ModuleType.HYDRAULIC_BLADE, ModuleType.SERVOS), new ArrayList<>(boxes.keySet()));
+        assertEquals(List.of(ModuleStatus.ON, ModuleStatus.ON, ModuleStatus.OFF, ModuleStatus.INACTIVE,
+                ModuleStatus.ON), new ArrayList<>(boxes.values()));
+        assertThrows(UnsupportedOperationException.class, () -> boxes.remove(ModuleType.SERVOS));
+
+        for (EnergyState energy : List.of(EnergyState.LOW, EnergyState.EMPTY)) {
+            assertEquals(ModuleStatus.LOW_ENERGY, modules(state, indicators(energy, Set.of(),
+                    Set.of(ModuleType.NIGHT_VISION))).get(ModuleType.NIGHT_VISION), "the visor with energy " + energy);
+        }
+    }
+
+    /**
+     * Ogni stato ha il suo bordo, con i colori della legenda (design moduli §8): verde acceso, scuro spento, rosso
+     * l'energia, grigio non in ordine; l'icona e' piena solo se il modulo va.
+     */
+    @Test
+    void borderOfEachStatus() {
+        Map<ModuleStatus, Integer> borders = Map.of(ModuleStatus.ON, 0xFF55FF55, ModuleStatus.OFF, 0xFF464646,
+                ModuleStatus.LOW_ENERGY, 0xFFFF5555, ModuleStatus.INACTIVE, 0xFF8A8A8A);
+        for (ModuleStatus status : ModuleStatus.values()) {
+            assertEquals(borders.get(status), HudModel.moduleBorder(status), "the border of " + status);
+            assertEquals(status == ModuleStatus.ON ? 1.0F : 0.5F, HudModel.moduleAlpha(status),
+                    "the icon of " + status);
+        }
+    }
+
     /** Percentuale e riempimento di una cella di quella capacita' con quella carica. */
     private static void assertCharge(int capacity, int stored, int percent, int fillWidth) {
-        HudModel model = HudModel.of(HudLevel.FULL, withCell(capacity, stored), NORMAL, 0, 0);
+        HudModel model = model(HudLevel.FULL, withCell(capacity, stored), NORMAL, 0, 0);
         assertEquals(percent, model.percent(), "percent of " + stored + "/" + capacity);
         assertEquals(fillWidth, model.fillWidth(), "fill of " + stored + "/" + capacity);
     }
 
+    /** Il modello con gli indicatori di quello stato dell'energia, se c'e', e nessun modulo acceso o in ordine. */
+    private static HudModel model(HudLevel level, FrameState state, Optional<EnergyState> energy, int spareCells,
+            long ticksInState) {
+        return HudModel.of(level, state, energy.map(e -> indicators(e, Set.of(), Set.of())), spareCells, ticksInState);
+    }
+
+    /** I riquadri dei moduli di chi indossa la tuta in quello stato, con il livello che ne viene. */
+    private static Map<ModuleType, ModuleStatus> modules(FrameState state, FrameIndicators server) {
+        return HudModel.of(HudLevel.of(true, Optional.of(state)), state, Optional.of(server), 0, 0).modules();
+    }
+
+    /** Gli indicatori che manderebbe il server, con quei moduli accesi e quelli in ordine. */
+    private static FrameIndicators indicators(EnergyState energy, Set<ModuleType> enabled,
+            Set<ModuleType> operational) {
+        return new FrameIndicators(energy == EnergyState.NORMAL, false, energy, enabled, operational);
+    }
+
     /** Un modello con la percentuale e il riempimento dati, per i controlli del costruttore. */
     private static HudModel charge(int percent, int fillWidth) {
-        return new HudModel(HudLevel.FULL, Map.of(), true, percent, fillWidth, HudModel.GREEN, false, false, 0);
+        return new HudModel(HudLevel.FULL, Map.of(), true, percent, fillWidth, HudModel.GREEN, false, false, 0,
+                Map.of());
     }
 
     private static Piece piece(PieceSlot slot, int durability) {
