@@ -44,11 +44,11 @@
 #                   non si paga), e "Repair" e "Max: 0" spenti, con le etichette scure (il pezzo scelto e' al massimo:
 #                   design M4 §19.4); la riga della riparazione resta cosi' in tutti gli scatti della schermata, dove
 #                   il pezzo scelto e' sempre integro; sotto di lei la vernice (design M4 §21.4): "Primary" premuto e
-#                   "Secondary", le sedici tinte senza velo (in creativa non si paga) e il colore del livello; a destra
-#                   la tuta dipinta di magenta, di fronte, in piedi, tagliata dal ritaglio se ne esce, e sotto di lei
-#                   le tre righe dei preset di colori, "empty" perche' il mondo e' nuovo, con "apply" spento e "save"
-#                   acceso; sotto l'inventario (la schermata e' opaca: il telaio dipinto dietro, nel mondo, si vede
-#                   solo attorno)
+#                   "Secondary", le sedici tinte senza velo (in creativa non si paga) e il colore del livello; in fondo
+#                   i moduli (design moduli §7.1): il posto dell'elmo, vuoto, e "Craft"; a destra la tuta dipinta di
+#                   magenta, di fronte, in piedi, tagliata dal ritaglio se ne esce, e sotto di lei le tre righe dei
+#                   preset di colori, "empty" perche' il mondo e' nuovo, con "apply" spento e "save" acceso; sotto
+#                   l'inventario (la schermata e' opaca: il telaio dipinto dietro, nel mondo, si vede solo attorno)
 #   7. rotazione    trascinando con il tasto sinistro nel ritaglio dell'anteprima da 620,250 a 740,250 (60 pixel
 #                   dell'interfaccia, 1,5 gradi per pixel) la tuta gira di 90 gradi; l'angolo segue la distanza dal
 #                   punto premuto, quindi non conta il salto del puntatore da 10,10 a 620,250 che su 1.21.1, a pochi
@@ -60,7 +60,8 @@
 #   9. scelta       clic sinistro sul posto del torso (punto 244,144) con il cursore vuoto: il client sceglie il torso
 #                   subito, come i menu del gioco base, e manda il numero 1 al server; il puntatore nel punto neutro;
 #                   scatto scelta-torso, da guardare: il secondo bordo bianco attorno al torso e non piu' attorno
-#                   all'elmo, e nell'intestazione "Scrap Torso"
+#                   all'elmo, nell'intestazione "Scrap Torso", e in fondo due posti per i moduli invece di uno e
+#                   "Craft" spento, perche' per il torso non c'e' un modulo da costruire (design moduli §7.1)
 #  10. smontaggio   clic sinistro con le maiuscole sul posto dell'elmo (punto 244,100): il numero 16 va al server, che
 #                   smonta l'elmo e lo da' al giocatore, nel primo slot libero che non e' quello in mano, lo slot 1
 #                   della barra ("execute if data" lo vuole li'); il puntatore nel punto neutro; scatto smontato, da
@@ -93,7 +94,8 @@
 #                   §13); dopo 2 s il giocatore e' ancora nel server (un pacchetto che il client non legge lo farebbe
 #                   uscire) e nessuna riga del mod finisce in log-check.txt
 #  14. rinforzato   /exoframe debug reinforced true segna come rinforzato il telaio guardato; scatto rinforzato, da
-#                   guardare: lo scudo di bronzo a sinistra del lucchetto, il resto come in bloccato
+#                   guardare: lo scudo di bronzo a sinistra del lucchetto e, in fondo al pannello centrale, un posto in
+#                   piu' per i moduli del torso (design moduli §14): tre invece di due; il resto come in bloccato
 #  15. inventario   tre lingotti di ferro nel primo slot dell'inventario principale (inventory.0, lo slot 9
 #                   dell'inventario) e un clic sinistro con le maiuscole al suo centro (punto 196,354): lo spostamento
 #                   rapido del menu li porta nel primo slot della barra; "execute if data" li vuole nello slot 0 e
@@ -124,9 +126,10 @@
 #                   cambiato altro (il verso dell'angolo 0 l'ha provato il primo task della parte 4a con la tuta fissa,
 #                   e la trasformazione non e' cambiata)
 #   scelta          differenza fra scelta-torso e girata: almeno SEL_MIN pixel diversi nella schermata, tutti dentro il
-#                   pannello del telaio e il pannello centrale (408x236+178+72: cambiano solo il bordo della scelta e
-#                   l'intestazione), e nessuno nel ritaglio dell'anteprima: il clic ha scelto il torso, e nient'altro
-#                   e' cambiato (la scelta la predice il client: questo controllo prova il clic e la schermata)
+#                   pannello del telaio e il pannello centrale (408x236+178+72: cambiano solo il bordo della scelta,
+#                   l'intestazione e, in fondo, i posti dei moduli e "Craft"), e nessuno nel ritaglio dell'anteprima: il
+#                   clic ha scelto il torso, e nient'altro e' cambiato (la scelta la predice il client: questo controllo
+#                   prova il clic e la schermata)
 #   smontaggio      differenza fra smontato e scelta-torso nel posto dell'elmo (40x40+224+80) di almeno PLACE_MIN
 #                   pixel (il posto diventa vuoto, con il fantasma); il magenta del ritaglio di smontato almeno
 #                   HELMET_MIN sotto quello di scelta-torso (l'elmo lascia la tuta: la vista e' arrivata dal server),
@@ -142,8 +145,9 @@
 #                   lucchetto; e zero pixel nel lucchetto fra bloccato e montato (chiuso tutte e due le volte): un
 #                   cambio fatto da un comando arriva nella schermata con station_view, la prova misurata del pacchetto
 #                   che la parte 4a-1 aspettava
-#   rinforzato      differenza fra rinforzato e bloccato: almeno SHIELD_MIN pixel nella schermata, tutti dentro lo
-#                   scudo (28x24+716+44)
+#   rinforzato      differenza fra rinforzato e bloccato: almeno SHIELD_MIN pixel dentro lo scudo (28x24+716+44) e
+#                   almeno EXTRA_PLACE_MIN dentro il terzo posto della striscia dei moduli (36x36+398+264), quello che
+#                   il torso ha in piu' sul telaio rinforzato; e nel resto della schermata nessuno
 #   risposta        differenza fra risposta e prima-della-risposta, e fra risposta-lucchetto e sbloccato: almeno
 #                   REPLY_MIN pixel nella schermata ciascuna, tutti dentro la riga dei costi (260x38+518+448), in un
 #                   riquadro alto almeno REPLY_HEIGHT_MIN (le due righe di ciascuna risposta: una riga sola, anche
@@ -252,9 +256,10 @@ LIME_MIN=120
 # la soglia resta; di fianco il magenta scende a 9225, nel riquadro 111x198+629+96).
 ROT_MIN=12160
 # I pixel che cambiano scegliendo il torso: la meta', arrotondata per difetto alla decina, della differenza fra
-# scelta-torso e girata nella schermata (misurati 972, nel riquadro 232x88+222+78: il bordo della scelta che passa
-# dall'elmo al torso e il nome nell'intestazione).
-SEL_MIN=480
+# scelta-torso e girata nella schermata (misurati 3656, nel riquadro 350x222+222+78: 972 del bordo della scelta che
+# passa dall'elmo al torso e del nome nell'intestazione; gli altri del secondo posto per i moduli, che l'elmo non ha, e
+# di "Craft", che per il torso e' spento).
+SEL_MIN=1820
 # I pixel del posto dell'elmo che cambiano smontandolo: la meta', arrotondata per difetto alla decina, della differenza
 # fra smontato e scelta-torso nel posto (misurati 952, nel riquadro 40x40+224+80: il bordo verde che diventa grigio e
 # l'icona che diventa il fantasma).
@@ -270,6 +275,9 @@ LOCK_MIN=70
 # I pixel dello scudo che compare con il telaio rinforzato: la meta', arrotondata per difetto alla decina, della
 # differenza fra rinforzato e bloccato nella schermata (misurati 552, nel riquadro 28x24+716+44: lo scudo intero).
 SHIELD_MIN=270
+# I pixel del posto per i moduli che compare con il telaio rinforzato: la meta', arrotondata per difetto alla decina,
+# della differenza fra rinforzato e bloccato in quel posto (misurati 1272, nel riquadro 36x36+398+264: il posto intero).
+EXTRA_PLACE_MIN=630
 # I pixel della riga dei costi che cambiano quando arriva una risposta della stazione: la meta', arrotondata per
 # difetto alla decina, del minore dei due conti (misurati 1040 fra risposta e prima-della-risposta, nel riquadro
 # 198x32+522+450: "That slot is already" e "taken"; 1484 fra risposta-lucchetto e sbloccato, nel riquadro
@@ -280,8 +288,8 @@ REPLY_MIN=520
 # y 458, al piu' 16: senza la seconda riga il controllo fallisce.
 REPLY_HEIGHT_MIN=30
 # Riquadri negli scatti: la schermata, il ritaglio dell'anteprima, il pannello del telaio e il pannello centrale
-# insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto, lo scudo, la riga dei costi e la
-# casella della tinta lime nella tavolozza, con il suo colore.
+# insieme, il posto dell'elmo, lo slot 1 della barra (cornice compresa), il lucchetto, lo scudo, il terzo posto della
+# striscia dei moduli, la riga dei costi e la casella della tinta lime nella tavolozza, con il suo colore.
 SCREEN_RECT=632x464+164+38
 CLIP_RECT=184x232+596+74
 PANELS_RECT=408x236+178+72
@@ -289,6 +297,7 @@ HELMET_RECT=40x40+224+80
 HOTBAR_SLOT1_RECT=36x36+214+452
 LOCK_RECT=32x24+748+44
 SHIELD_RECT=28x24+716+44
+EXTRA_PLACE_RECT=36x36+398+264
 COST_RECT=260x38+518+448
 LIME_RECT=24x20+466+214
 LIME=80C71F
@@ -413,7 +422,7 @@ checks() {
     good=1
     [ "$(val "$m1" pixel)" -ge "$SEL_MIN" ] && inside "$PANELS_RECT" && [ "$(val "$m2" pixel)" -eq 0 ] && good=0
     verdict scelta "$good" "schermata $m1; ritaglio $m2" \
-        "pixel >= $SEL_MIN dentro $PANELS_RECT (il bordo della scelta e l'intestazione), 0 nel ritaglio"
+        "pixel >= $SEL_MIN dentro $PANELS_RECT (il bordo della scelta, l'intestazione e i moduli), 0 nel ritaglio"
 
     m1=$(take_measure differenza "$unmounted" "$chosen" "$HELMET_RECT")
     m2=$(take_measure magenta "$chosen" "$CLIP_RECT")
@@ -452,10 +461,14 @@ checks() {
         "pixel >= $LOCK_MIN dentro $LOCK_RECT, e 0 contro montato nel lucchetto: il comando arriva con la vista"
 
     m1=$(take_measure differenza "$reinforced" "$locked" "$SCREEN_RECT")
-    box "$m1"
+    m2=$(take_measure differenza "$reinforced" "$locked" "$SHIELD_RECT")
+    m3=$(take_measure differenza "$reinforced" "$locked" "$EXTRA_PLACE_RECT")
     good=1
-    [ "$(val "$m1" pixel)" -ge "$SHIELD_MIN" ] && inside "$SHIELD_RECT" && good=0
-    verdict rinforzato "$good" "schermata $m1" "pixel >= $SHIELD_MIN dentro $SHIELD_RECT: lo scudo, e nient'altro"
+    [ "$(val "$m2" pixel)" -ge "$SHIELD_MIN" ] && [ "$(val "$m3" pixel)" -ge "$EXTRA_PLACE_MIN" ] \
+        && [ "$(val "$m1" pixel)" -eq $(($(val "$m2" pixel) + $(val "$m3" pixel))) ] && good=0
+    want="pixel >= $SHIELD_MIN in $SHIELD_RECT, lo scudo, e >= $EXTRA_PLACE_MIN in $EXTRA_PLACE_RECT, il posto in piu'"
+    want+=" per i moduli; e nella schermata nessun altro"
+    verdict rinforzato "$good" "schermata $m1; scudo $m2; posto $m3" "$want"
 
     # Ciascuna risposta dentro la riga dei costi, in un riquadro alto quanto due righe.
     local refusal_in=1 confirm_in=1

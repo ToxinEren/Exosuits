@@ -106,9 +106,10 @@
 #                 per primo, sotto la tuta. Che sia lo stesso lo dice il controllo quando e' ok: le quattro strisce,
 #                 segni d'ottone degli angoli compresi, ne sono uguali al pixel
 #   scelta        la differenza fra anteprima-scelta e anteprima-0 nel pannello del telaio e in quello centrale
-#                 (PANELS_RECT), almeno SEL_MIN pixel: il clic e' arrivato (il bordo della scelta e l'intestazione); e
-#                 nessuno nel ritaglio: dopo il clic la tuta e' ancora il pesante, nello stesso posto. Rifiuta un clic
-#                 che non arriva e una vista che dopo il clic ha perso la corporatura (design exoframe pesante §12.11)
+#                 (PANELS_RECT), almeno SEL_MIN pixel: il clic e' arrivato (il bordo della scelta, l'intestazione e i
+#                 posti dei moduli, design moduli §7.1); e nessuno nel ritaglio: dopo il clic la tuta e' ancora il
+#                 pesante, nello stesso posto. Rifiuta un clic che non arriva e una vista che dopo il clic ha perso la
+#                 corporatura (design exoframe pesante §12.11)
 #   prova-pesante la differenza fra prova-pesante e anteprima-0 nel ritaglio, almeno TRIAL_MIN pixel, tutti dentro
 #                 PREVIEW_RECT, dove stava il magenta, e in ogni pezzo almeno i suoi (PIECES); e il lime della tuta in
 #                 prova (LIME_ON_SUIT), almeno TRIAL_LIME_MIN pixel. Rifiuta un colore che non si prova; un pezzo solo,
@@ -166,7 +167,8 @@ u=${EXO_SHOT_USER:-Exo}
 
 # --- riquadri e soglie ----------------------------------------------------------------------------------------------
 # Una soglia di pixel e' la meta', arrotondata per difetto alla decina e mai sotto 10, del valore misurato su
-# 1.21.1-neoforge, scritto accanto (quelli di icona, scelta e prova-pesante uguali al pixel sulle altre tre varianti).
+# 1.21.1-neoforge, scritto accanto (quelli di icona e prova-pesante uguali al pixel sulle altre tre varianti; quello di
+# scelta, cambiato con i moduli, misurato solo li').
 # Il secondo posto della barra degli oggetti: il primo, 32x32+304+502, piu' i 40 pixel del passo.
 SLOT1_RECT=32x32+344+502
 # I pixel dell'icona del pesante che non sono quelli del posto vuoto (misurati 912, su 1024) e quelli che non sono
@@ -199,9 +201,10 @@ ROT_MIN=6000
 # Il riquadro del magenta a 0 gradi (misurato). Il telaio di oggi, a 32 pixel per blocco, sta in 167x198+604+96; il
 # pesante a 32 arriverebbe alla riga in alto e ai due lati del ritaglio.
 PREVIEW_RECT=147x217+614+77
-# I pixel dei due pannelli che cambiano scegliendo il torso (misurati 972, nel riquadro 232x88+222+78, gli stessi di
-# m4a_shots.sh: il bordo della scelta che passa dall'elmo al torso e il nome nell'intestazione).
-SEL_MIN=480
+# I pixel dei due pannelli che cambiano scegliendo il torso (misurati 3656, nel riquadro 350x222+222+78, gli stessi di
+# m4a_shots.sh: il bordo della scelta che passa dall'elmo al torso, il nome nell'intestazione, il secondo posto per i
+# moduli e "Craft", che per il torso e' spento).
+SEL_MIN=1820
 # I pixel del ritaglio che cambiano con il colore in prova sul pesante (misurati 9168, nel riquadro 132x207+622+77: le
 # parti del primario dei sei pezzi), e quelli che prendono il colore piu' frequente delle piastre in lime, RRGGBB
 # (misurati 2519; 0 prima della prova).
@@ -413,7 +416,7 @@ checks() {
     good=1
     [ "$(val "$m1" pixel)" -ge "$SEL_MIN" ] && [ "$(val "$m2" pixel)" -eq 0 ] && good=0
     verdict scelta "$good" "pannelli $m1; ritaglio $m2" \
-        "pixel >= $SEL_MIN in $PANELS_RECT (il bordo della scelta e l'intestazione), 0 nel ritaglio"
+        "pixel >= $SEL_MIN in $PANELS_RECT (il bordo della scelta, l'intestazione e i moduli), 0 nel ritaglio"
 
     # prova-pesante: il colore in prova si vede su ogni pezzo della tuta, che resta il pesante
     m1=$(take_measure differenza "$out/prova-pesante.png" "$out/anteprima-0.png" "$CLIP_RECT")

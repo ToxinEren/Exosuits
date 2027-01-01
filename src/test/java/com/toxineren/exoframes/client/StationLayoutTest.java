@@ -34,21 +34,21 @@ import org.junit.jupiter.api.Test;
  * La disposizione della schermata della stazione (design §5.3, §5.4 e §5.12): i riquadri dentro la schermata e senza
  * sovrapposizioni, la schermata intera alla grandezza minima dell'interfaccia, i punti che le sequenze di
  * tools/client/ cliccano a 960x540 con la scala 2, i colori delle condizioni, il giro dell'anteprima, la vista della
- * tuta dalla vista del telaio e nessun colore magenta per i controlli degli scatti; i
- * posti sotto il puntatore e i numeri dei clic (design §5.3 e §5.6), l'intestazione che perde il massimo quando non ci
- * sta, il disegno di ogni widget nel suo stato, le righe del suggerimento del lucchetto dalla vista; i disegni della
- * texture della schermata (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, lo sfondo
- * opaco, nessun magenta, la grandezza dei rettangoli che riempiono e i colori esatti della legenda; la risposta della
- * stazione nella riga dei costi (design M4 §19.3), al piu' due righe chiuse da "...", e i suoi 60 tick da un numero
- * nuovo; i suggerimenti dei widget, che quella riga non la coprono (design M4 §21.4, punto 6); i widget della
- * riparazione (design M4 §19.4): il riquadro del materiale nel suo stato, "Ripara" e "Tutto" che mandano il loro numero
- * solo quando possono fare qualcosa, la ragione dei pulsanti spenti, i loro disegni e le etichette con il tetto; il
- * clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa dalla sua vista a quella
- * della tuta (design exoframe pesante §12.11), e le luci dell'anteprima, dalla cella della vista (design exoframe
- * pesante §12.8); i posti della vernice e dei preset (design M4 §21.4), grandi quanto i loro disegni, e le sedici tinte
- * della tavolozza, che non contano come magenta; la striscia dei moduli e la pagina "Craft", che copre la riparazione e
- * la vernice con il pannello liscio dello sfondo (design moduli §7.1). Che cosa c'e' sotto il puntatore lo prova
- * StationTargetTest, che cosa fa la vernice StationPaintRulesTest, che cosa fanno i moduli StationModuleRulesTest.
+ * tuta dalla vista del telaio e nessun colore magenta per i controlli degli scatti; i posti sotto il puntatore e i
+ * numeri dei clic (design §5.3 e §5.6), l'intestazione che perde il massimo quando non ci sta, il disegno di ogni
+ * widget nel suo stato, le righe del suggerimento del lucchetto dalla vista; i disegni della texture della schermata
+ * (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, lo sfondo opaco, nessun magenta, la
+ * grandezza dei rettangoli che riempiono e i colori esatti della legenda; la risposta della stazione nella riga dei
+ * costi (design M4 §19.3), al piu' due righe chiuse da "...", e i suoi 60 tick da un numero nuovo; i suggerimenti dei
+ * widget, che quella riga non la coprono (design M4 §21.4, punto 6); i widget della riparazione (design M4 §19.4): il
+ * riquadro del materiale nel suo stato, "Ripara" e "Tutto" che mandano il loro numero solo quando possono fare
+ * qualcosa, la ragione dei pulsanti spenti, i loro disegni e le etichette con il tetto; il clic sul lucchetto, solo con
+ * {@code canToggleLock}; la corporatura del telaio, che passa dalla sua vista a quella della tuta (design exoframe
+ * pesante §12.11), e le luci dell'anteprima, dalla cella della vista (design exoframe pesante §12.8); i posti della
+ * vernice e dei preset (design M4 §21.4), grandi quanto i loro disegni, e le sedici tinte della tavolozza, che non
+ * contano come magenta; la striscia dei moduli e la pagina "Craft", che copre la riparazione e la vernice con il
+ * pannello liscio dello sfondo (design moduli §7.1). Che cosa c'e' sotto il puntatore lo prova StationTargetTest, che
+ * cosa fa la vernice StationPaintRulesTest, che cosa fanno i moduli StationModuleRulesTest.
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
