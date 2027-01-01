@@ -12,10 +12,11 @@ import com.toxineren.exoframes.core.energy.EnergyRates;
 import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.module.Activation;
 import com.toxineren.exoframes.core.module.ModuleCondition;
+import com.toxineren.exoframes.core.module.ModuleSlots;
 import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -81,10 +82,16 @@ public final class FrameRules {
         EnergyState energy = energyState(s);
         EnergyPenalties penalties = EnergyPenalties.forState(energy, cfg.energy);
 
+        Set<ModuleType> operational = EnumSet.noneOf(ModuleType.class);
+        for (ModuleType m : installed(s)) {
+            if (moduleOperational(s, m)) {
+                operational.add(m);
+            }
+        }
         Set<ModuleType> enabled = EnumSet.noneOf(ModuleType.class);
         if (penalties.modulesEnabled()) {
-            for (ModuleType m : installed(s)) {
-                if (activeEachTick(s, m) && conditionMet(m, ctx) && moduleOperational(s, m)) {
+            for (ModuleType m : operational) {
+                if (activeEachTick(s, m) && conditionMet(m, ctx)) {
                     enabled.add(m);
                 }
             }
@@ -129,23 +136,43 @@ public final class FrameRules {
                 consumption,
                 energy,
                 s.build().blockReachBonus(),
-                s.build().entityReachBonus());
+                s.build().entityReachBonus(),
+                operational,
+                canActivate(s, ModuleType.HYDRAULIC_BLADE) ? cfg.modules.bladeBonusDamage : 0.0);
     }
 
     /**
-     * True se il modulo e' installato in uno slot con un pezzo montato e integro. I moduli che richiedono
-     * entrambe le gambe (SHOCKWAVE) devono essere installati su ENTRAMBE le gambe, montate e integre.
+     * True se il modulo e' in ordine, acceso o no e qualunque sia l'energia: montato in uno slot con un pezzo integro,
+     * entro i posti del pezzo (design moduli §5.1). I moduli che vanno in coppia
+     * ({@link ModuleType#requiresBothLegs()}) lo devono essere su ENTRAMBE le gambe (§5.3). E' la sola regola che lo
+     * dice: da qui passano gli effetti, l'uso e cio' che si mostra.
      */
     public boolean moduleOperational(FrameState s, ModuleType m) {
         if (m.requiresBothLegs()) {
-            return installedAndIntact(s, PieceSlot.LEFT_LEG, m) && installedAndIntact(s, PieceSlot.RIGHT_LEG, m);
+            return inPlace(s, PieceSlot.LEFT_LEG, m) && inPlace(s, PieceSlot.RIGHT_LEG, m);
         }
-        for (Map.Entry<PieceSlot, List<ModuleType>> e : s.modules().entrySet()) {
-            if (e.getValue().contains(m) && mountedAndIntact(s, e.getKey())) {
+        for (PieceSlot slot : s.modules().keySet()) {
+            if (inPlace(s, slot, m)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * True se il modulo montato in quello slot funziona adesso: il pezzo e' integro, il modulo sta entro i suoi posti e
+     * ha la sua coppia, se la vuole ({@link #moduleOperational}), e lo stato energetico e' NORMAL. Se il giocatore l'ha
+     * spento non conta.
+     */
+    public boolean moduleWorks(FrameState s, PieceSlot slot, ModuleType m) {
+        return inPlace(s, slot, m) && moduleOperational(s, m) && energyState(s) == EnergyState.NORMAL;
+    }
+
+    /** I moduli montati nello slot, nell'ordine di montaggio, ciascuno con {@link #moduleWorks}; vuota senza moduli. */
+    public List<MountedModule> modulesOn(FrameState s, PieceSlot slot) {
+        return s.modules().getOrDefault(Objects.requireNonNull(slot, "slot"), List.of()).stream()
+                .map(m -> new MountedModule(m, moduleWorks(s, slot, m)))
+                .toList();
     }
 
     /**
@@ -169,8 +196,10 @@ public final class FrameRules {
 
     /**
      * Consuma un tick: attivita' piu' moduli abilitati nel contesto, piu' i moduli {@code HOLD} tenuti premuti
-     * ({@code held}) che {@link #canActivate} consente, il tutto per il moltiplicatore dei consumi. I moduli di
-     * {@code held} che non sono {@code HOLD} vengono ignorati. Restituisce gli RE tolti dalla cella (0 senza cella).
+     * ({@code held}) che {@link #canActivate} consente, il tutto per il moltiplicatore dei consumi. I servomotori
+     * pagano solo in movimento: con {@link Activity#IDLE} il loro costo non si conta, anche se sono accesi (design
+     * moduli §9). I moduli di {@code held} che non sono {@code HOLD} vengono ignorati. Restituisce gli RE tolti dalla
+     * cella (0 senza cella).
      */
     public int tick(FrameState s, Activity a, EnergyMeter meter, FrameContext ctx, Set<ModuleType> held) {
         Objects.requireNonNull(held, "held");
@@ -180,6 +209,9 @@ public final class FrameRules {
         }
         FrameEffects fx = evaluate(s, ctx);
         int moduleMilli = fx.moduleMilliRePerTick();
+        if (a == Activity.IDLE && fx.enabledModules().contains(ModuleType.SERVOS)) {
+            moduleMilli -= milliRePerTick(ModuleType.SERVOS);
+        }
         for (ModuleType m : held) {
             if (m.activation() == Activation.HOLD && canActivate(s, m)) {
                 moduleMilli += milliRePerTick(m);
@@ -302,8 +334,16 @@ public final class FrameRules {
         return a == Activation.PASSIVE || (a == Activation.TOGGLE && s.activeToggles().contains(m));
     }
 
-    private static boolean installedAndIntact(FrameState s, PieceSlot slot, ModuleType m) {
-        return mountedAndIntact(s, slot) && s.modules().getOrDefault(slot, List.of()).contains(m);
+    /**
+     * True se il modulo e' montato nello slot, il pezzo e' integro e il modulo sta entro i posti del pezzo: la sua
+     * posizione e' l'indice nella lista dello slot, cioe' l'ordine di montaggio, e i posti
+     * ({@link ModuleSlots#capacity}) contano il rinforzo del telaio. Uno oltre i posti resta montato e spento (design
+     * moduli §5.1).
+     */
+    private boolean inPlace(FrameState s, PieceSlot slot, ModuleType m) {
+        int index = s.modules().getOrDefault(slot, List.of()).indexOf(m);
+        return index >= 0 && mountedAndIntact(s, slot)
+                && index < ModuleSlots.capacity(slot, s.pieces().get(slot).tier(), s.reinforced(), cfg.pieces);
     }
 
     private static boolean mountedAndIntact(FrameState s, PieceSlot slot) {

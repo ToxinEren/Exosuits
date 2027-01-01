@@ -8,6 +8,14 @@ import java.util.Set;
  * Effetti del telaio sul portatore, calcolati da {@link FrameRules#evaluate(FrameState, FrameContext)}.
  * {@code enabledModules} contiene solo i moduli attivi per tick (passivi e toggle accesi); i moduli a evento
  * ({@code HOLD}, {@code ON_LANDING}, {@code ON_ATTACK}) non compaiono mai.
+ * {@code operationalModules} contiene invece tutti i moduli in ordine ({@link FrameRules#moduleOperational}), a evento
+ * compresi, accesi o no e qualunque sia l'energia (design moduli §5.4).
+ * <p>
+ * {@code moduleMilliRePerTick} e' cio' che i moduli di {@code enabledModules} consumano in un tick in cui ci si muove:
+ * da fermi i servomotori non pagano, e il loro costo lo toglie {@link FrameRules#tick} (design moduli §9).
+ * <p>
+ * {@code attackDamageBonus} e' il danno in piu' di un colpo: {@code modules.bladeBonusDamage} finche' la lama idraulica
+ * si puo' usare ({@link FrameRules#canActivate}), altrimenti 0; due lame non si sommano (design moduli §11).
  * <p>
  * {@code blockReachBonus} ed {@code entityReachBonus} sono il bonus della portata della corporatura (design exoframe
  * pesante §3.4), in blocchi: la portata sui blocchi e sulle entita' meno quella del gioco
@@ -27,10 +35,13 @@ public record FrameEffects(
         double consumptionMultiplier,
         EnergyState energyState,
         double blockReachBonus,
-        double entityReachBonus) {
+        double entityReachBonus,
+        Set<ModuleType> operationalModules,
+        double attackDamageBonus) {
 
     public FrameEffects {
         enabledModules = Set.copyOf(enabledModules);
+        operationalModules = Set.copyOf(operationalModules);
     }
 
     /**

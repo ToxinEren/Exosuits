@@ -36,6 +36,7 @@ import com.toxineren.exoframes.gametest.EnergyGameTests;
 import com.toxineren.exoframes.gametest.ExoframeGameTests;
 import com.toxineren.exoframes.gametest.FrameItemGameTests;
 import com.toxineren.exoframes.gametest.HeavyFrameGameTests;
+import com.toxineren.exoframes.gametest.ModuleGameTests;
 import com.toxineren.exoframes.gametest.MovementGameTests;
 import com.toxineren.exoframes.gametest.PaintGameTests;
 import com.toxineren.exoframes.gametest.PresetGameTests;
@@ -135,6 +136,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(PresetGameTests.class);
         Compat.gameTests().register(SuitMotionGameTests.class);
         Compat.gameTests().register(DebugOpeningGameTests.class);
+        Compat.gameTests().register(ModuleGameTests.class);
     }
 
     /** La configurazione in uso: i valori di specifica finche' non ne viene impostata un'altra con {@link #setConfig}. */

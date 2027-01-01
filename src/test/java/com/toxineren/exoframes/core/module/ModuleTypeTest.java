@@ -1,11 +1,11 @@
 package com.toxineren.exoframes.core.module;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.core.armor.Tier;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -51,12 +51,20 @@ class ModuleTypeTest {
         }
     }
 
+    /**
+     * Le gambe vanno in coppia (design moduli §5.3): onda d'urto e servomotori vogliono un modulo per gamba, e nessun
+     * altro tipo; un modulo in coppia e' per forza uno delle gambe.
+     */
     @Test
-    void onlyShockwaveRequiresBothLegs() {
+    void legModulesGoInPairs() {
+        Set<ModuleType> pairs = EnumSet.noneOf(ModuleType.class);
         for (ModuleType type : ModuleType.values()) {
-            assertEquals(type == ModuleType.SHOCKWAVE, type.requiresBothLegs());
+            if (type.requiresBothLegs()) {
+                assertEquals(ModuleFamily.LEGS, type.family(), type.id());
+                pairs.add(type);
+            }
         }
-        assertFalse(ModuleType.SERVOS.requiresBothLegs());
+        assertEquals(Set.of(ModuleType.SHOCKWAVE, ModuleType.SERVOS), pairs);
     }
 
     @Test

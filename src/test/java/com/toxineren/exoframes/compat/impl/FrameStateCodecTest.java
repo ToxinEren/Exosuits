@@ -15,6 +15,7 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.FrameRules;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.module.ModuleInstaller;
 import com.toxineren.exoframes.core.module.ModuleType;
@@ -315,31 +316,38 @@ class FrameStateCodecTest {
         FrameState read = FrameStateCodec.read(tag, cfg);
         assertEquals(400, read.pieces().get(PieceSlot.HELMET).durability());
         assertFalse(read.pieces().containsKey(PieceSlot.TORSO));
-        List<ModuleType> leg = read.modules().get(PieceSlot.LEFT_LEG);
-        assertEquals(leg.size(), leg.stream().distinct().count());
-        assertEquals(ModuleType.SERVOS, leg.get(0));
+        assertEquals(List.of(ModuleType.SERVOS, ModuleType.SHOCKWAVE), read.modules().get(PieceSlot.LEFT_LEG));
     }
 
+    /**
+     * Il caricamento sul server non butta i moduli che la sua config non ammette, perche' sono oggetti pagati (design
+     * moduli §5.2). Un torso Rottame con due moduli, uno dei quali vuole un livello piu' alto, letto da una config che
+     * al torso non da' posti: con {@code read}, come con {@code readTrusted}, i due moduli restano nel loro ordine, e
+     * il toggle resta acceso. Spenti li tiene la regola dei posti (§5.1), che con un posto riaccende il primo; e si
+     * possono togliere.
+     */
     @Test
-    void trustedReadKeepsModulesTheReaderConfigWouldRefuse() {
-        ExoframesConfig writer = ExoframesConfig.defaults();
-        writer.pieces.baseModuleSlots.put(PieceSlot.TORSO, 2);
+    void serverKeepsModulesItsConfigWouldRefuse() {
         ExoframesConfig reader = ExoframesConfig.defaults();
         reader.pieces.baseModuleSlots.put(PieceSlot.TORSO, 0);
-        FrameState state = new FrameState(writer);
-        state.mount(Piece.fresh(PieceSlot.TORSO, Tier.SCRAP, writer.tiers));
-        assertEquals(ModuleInstaller.Reason.OK, state.installModule(PieceSlot.TORSO, ModuleType.JETPACK));
+        FrameState state = new FrameState(cfg);
+        state.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
+        state.mount(Piece.fresh(PieceSlot.TORSO, Tier.SCRAP, cfg.tiers));
         state.restoreModules(PieceSlot.TORSO, List.of(ModuleType.JETPACK, ModuleType.ENERGY_SHIELD));
         state.activeToggles().add(ModuleType.ENERGY_SHIELD);
         CompoundTag tag = FrameStateCodec.write(state);
 
-        FrameState trusted = FrameStateCodec.readTrusted(tag, reader);
-        assertSameState(state, trusted);
-        assertEquals(List.of(ModuleType.JETPACK, ModuleType.ENERGY_SHIELD), trusted.modules().get(PieceSlot.TORSO));
+        FrameState loaded = FrameStateCodec.read(tag, reader);
+        assertSameState(state, loaded);
+        assertSameState(state, FrameStateCodec.readTrusted(tag, reader));
+        assertEquals(List.of(ModuleType.JETPACK, ModuleType.ENERGY_SHIELD), loaded.modules().get(PieceSlot.TORSO));
+        assertEquals(Set.of(ModuleType.ENERGY_SHIELD), loaded.activeToggles());
 
-        FrameState validated = FrameStateCodec.read(tag, reader);
-        assertTrue(validated.modules().getOrDefault(PieceSlot.TORSO, List.of()).isEmpty());
-        assertTrue(validated.activeToggles().isEmpty());
+        assertEquals(Set.of(), new FrameRules(reader).evaluate(loaded).operationalModules(), "no places");
+        reader.pieces.baseModuleSlots.put(PieceSlot.TORSO, 1);
+        assertEquals(Set.of(ModuleType.JETPACK), new FrameRules(reader).evaluate(loaded).operationalModules(),
+                "one place");
+        assertTrue(loaded.uninstallModule(PieceSlot.TORSO, ModuleType.ENERGY_SHIELD), "a module past the places");
     }
 
     @Test

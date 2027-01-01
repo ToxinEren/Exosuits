@@ -54,9 +54,12 @@ public enum ModuleType {
         return this == REBREATHER ? ModuleCondition.SUBMERGED : ModuleCondition.ALWAYS;
     }
 
-    /** True solo per i moduli che richiedono entrambe le gambe (SHOCKWAVE). */
+    /**
+     * True per i moduli che vanno in coppia, uno per gamba (design moduli §5.3): onda d'urto e servomotori. Con una
+     * gamba sola, o con una delle due rotta, non vanno.
+     */
     public boolean requiresBothLegs() {
-        return this == SHOCKWAVE;
+        return this == SHOCKWAVE || this == SERVOS;
     }
 
     /**

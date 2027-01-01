@@ -9,7 +9,6 @@ import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.core.module.Activation;
-import com.toxineren.exoframes.core.module.ModuleInstaller;
 import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.EnumMap;
 import java.util.List;
@@ -91,16 +90,19 @@ final class FrameStateCodec {
     }
 
     /**
-     * Ricostruisce lo stato validando i moduli contro la config di chi legge: ogni modulo passa da
-     * {@link FrameState#installModule} e quelli rifiutati (slot pieni, livello troppo basso...) vengono scartati con
-     * un avviso. E' la lettura del caricamento sul server. Ordine: pezzi montati, poi i loro moduli, i riporti del
-     * danno e gli aspetti (montare un pezzo azzera riporto e aspetto e toglie moduli e toggle dello slot), infine i
-     * toggle accesi dei moduli toggle installati. La cella prende la capacita' della config di chi legge
-     * ({@code energy.cellCapacity}) se la sua carica salvata ci sta; una cella che tiene di piu' non perde nulla: tiene
-     * la capacita' scritta ({@link NbtKeys#CAPACITY}) e la sua carica, e se la capacita' scritta manca, non e' positiva
-     * o e' piu' piccola della carica, la capacita' diventa la carica stessa. Cosi' un avvio con la config rovinata (che
-     * vale i predefiniti) non distrugge l'energia salvata; la carica si taglia solo quando la cella entra in un telaio,
-     * in un cambio o in un caricatore. Una cella non si scarta mai per la sua capacita' (design §12.10).
+     * Ricostruisce lo stato: e' la lettura del caricamento sul server. I moduli si ripristinano con
+     * {@link FrameState#restoreModules}, senza i controlli dell'installatore: uno che la config di chi legge non
+     * ammette piu' e' un oggetto pagato, e resta montato, spento (design moduli §5.1, §5.2). Gli id sconosciuti di
+     * slot, livello o modulo si saltano, e i doppioni di uno slot li toglie gia' il lettore condiviso
+     * ({@link PieceTags#readPiece}, che tiene il primo): cosi' i moduli di un tag corrotto non fanno lanciare
+     * {@code restoreModules}. Ordine: pezzi montati, poi i loro moduli, i riporti del danno e gli aspetti (montare un
+     * pezzo azzera riporto e aspetto e toglie moduli e toggle dello slot), infine i toggle accesi dei moduli toggle
+     * installati. La cella prende la capacita' della config di chi legge ({@code energy.cellCapacity}) se la sua carica
+     * salvata ci sta; una cella che tiene di piu' non perde nulla: tiene la capacita' scritta
+     * ({@link NbtKeys#CAPACITY}) e la sua carica, e se la capacita' scritta manca, non e' positiva o e' piu' piccola
+     * della carica, la capacita' diventa la carica stessa. Cosi' un avvio con la config rovinata (che vale i
+     * predefiniti) non distrugge l'energia salvata; la carica si taglia solo quando la cella entra in un telaio, in un
+     * cambio o in un caricatore. Una cella non si scarta mai per la sua capacita' (design §12.10).
      *
      * @throws IllegalArgumentException se la corporatura ({@link NbtKeys#BUILD}) e' un id che questa versione non
      *                                  conosce o un valore che non e' una stringa (design exoframe pesante §2.3,
@@ -111,14 +113,10 @@ final class FrameStateCodec {
     }
 
     /**
-     * Come {@link #read}, ma i moduli si ripristinano con {@link FrameState#restoreModules} senza i controlli
-     * dell'installatore: nessun modulo viene scartato per colpa della config di chi legge. Serve per uno stato gia'
-     * validato da chi l'ha scritto (la copia del client ricevuta dal server). Gli id sconosciuti di slot, livello o
-     * modulo si saltano come in {@link #read}, e i doppioni di uno slot li toglie gia' il lettore condiviso
-     * ({@link PieceTags#readPiece}, che tiene il primo): cosi' i moduli di un tag corrotto non fanno lanciare
-     * {@code restoreModules}. Una corporatura che non si legge, invece, fa lanciare anche questa lettura, come
-     * {@link #read}. La cella tiene la capacita' scritta ({@link NbtKeys#CAPACITY}), che il server ha gia' portato alla
-     * sua config: una capacita' assente, zero o negativa scarta la cella con un avviso.
+     * Come {@link #read}, per uno stato gia' validato da chi l'ha scritto (la copia del client ricevuta dal server):
+     * cambia solo la cella, che tiene la capacita' scritta ({@link NbtKeys#CAPACITY}), perche' il server l'ha gia'
+     * portata alla sua config; una capacita' assente, zero o negativa scarta la cella con un avviso. Una corporatura
+     * che non si legge fa lanciare anche questa lettura.
      *
      * @throws IllegalArgumentException se la corporatura ({@link NbtKeys#BUILD}) e' un id che questa versione non
      *                                  conosce o un valore che non e' una stringa (design exoframe pesante §2.3,
@@ -149,11 +147,7 @@ final class FrameStateCodec {
         for (Map.Entry<PieceSlot, CompoundTag> entry : mounted.entrySet()) {
             PieceSlot slot = entry.getKey();
             PieceData data = pieceData.get(slot);
-            if (trusted) {
-                state.restoreModules(slot, data.modules());
-            } else {
-                installModules(state, slot, data.modules());
-            }
+            state.restoreModules(slot, data.modules());
             int carry = clampCarry(entry.getValue().getInt(NbtKeys.CARRY_MILLI));
             if (carry > 0) {
                 // damageCarryMilli() e' la mappa viva dello stato: si scrive direttamente
@@ -210,17 +204,6 @@ final class FrameStateCodec {
                 : Optional.empty();
         return build.orElseThrow(() -> new IllegalArgumentException(
                 "unknown frame build: " + SchemaIds.safeId(value.getAsString())));
-    }
-
-    /** Installa i moduli validandoli; quelli rifiutati si scartano con un avviso (una volta per motivo). */
-    private static void installModules(FrameState state, PieceSlot slot, List<ModuleType> modules) {
-        for (ModuleType module : modules) {
-            ModuleInstaller.Reason reason = state.installModule(slot, module);
-            if (reason != ModuleInstaller.Reason.OK) {
-                SchemaIds.warnOnce("drop module:" + module.id() + ":" + SchemaIds.slotId(slot) + ":" + reason,
-                        "Dropping module {} from frame slot {}: {}", module.id(), SchemaIds.slotId(slot), reason);
-            }
-        }
     }
 
     /** Il riporto del danno riportato nell'intervallo [0, 999]. */

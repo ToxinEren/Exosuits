@@ -3,6 +3,7 @@ package com.toxineren.exoframes.core.frame;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,6 +19,7 @@ import com.toxineren.exoframes.core.energy.EnergyState;
 import com.toxineren.exoframes.core.module.ModuleCondition;
 import com.toxineren.exoframes.core.module.ModuleInstaller;
 import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -88,6 +90,21 @@ class FrameRulesTest {
         s.installModule(PieceSlot.LEFT_LEG, ModuleType.SHOCKWAVE);
         s.installModule(PieceSlot.RIGHT_LEG, ModuleType.SHOCKWAVE);
         return s;
+    }
+
+    /** Telaio con cella piena e servomotori su entrambe le gambe. */
+    private FrameState servosFrame() {
+        FrameState s = poweredFrame();
+        mountServos(s);
+        return s;
+    }
+
+    /** Monta due gambe Rottame con i servomotori, uno per gamba. */
+    private void mountServos(FrameState s) {
+        for (PieceSlot leg : List.of(PieceSlot.LEFT_LEG, PieceSlot.RIGHT_LEG)) {
+            s.mount(scrap(leg));
+            assertEquals(ModuleInstaller.Reason.OK, s.installModule(leg, ModuleType.SERVOS));
+        }
     }
 
     private FrameState jetpackFrame() {
@@ -224,12 +241,191 @@ class FrameRulesTest {
 
     @Test
     void servosCancelBasePenalty() {
-        FrameState s = poweredFrame();
-        s.mount(scrap(PieceSlot.LEFT_LEG));
-        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.LEFT_LEG, ModuleType.SERVOS));
-        FrameEffects fx = rules.evaluate(s);
+        FrameEffects fx = rules.evaluate(servosFrame());
         assertEquals(1.02, fx.speedMultiplier(), EPS);
         assertTrue(fx.enabledModules().contains(ModuleType.SERVOS));
+    }
+
+    /**
+     * I servomotori vanno in coppia (design moduli §5.3): con una gamba sola la velocita' e' quella di chi non li ha,
+     * con due 1,02; con una delle due rotta di nuovo come senza, cioe' la penalita' di base e quella della gamba rotta.
+     */
+    @Test
+    void servosNeedBothLegs() {
+        FrameState s = poweredFrame();
+        s.mount(scrap(PieceSlot.LEFT_LEG));
+        s.mount(scrap(PieceSlot.RIGHT_LEG));
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.LEFT_LEG, ModuleType.SERVOS));
+        assertEquals(0.85, rules.evaluate(s).speedMultiplier(), EPS, "one leg");
+        assertEquals(Set.of(), rules.evaluate(s).enabledModules(), "one leg");
+        assertFalse(rules.moduleWorks(s, PieceSlot.LEFT_LEG, ModuleType.SERVOS), "one leg");
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.RIGHT_LEG, ModuleType.SERVOS));
+        assertEquals(1.02, rules.evaluate(s).speedMultiplier(), EPS, "both legs");
+        assertTrue(rules.moduleWorks(s, PieceSlot.LEFT_LEG, ModuleType.SERVOS), "both legs");
+        breakPiece(s, PieceSlot.RIGHT_LEG);
+        assertEquals(0.85 * 0.85, rules.evaluate(s).speedMultiplier(), EPS, "one of them broken");
+        assertEquals(Set.of(), rules.evaluate(s).enabledModules(), "one of them broken");
+        assertFalse(rules.moduleWorks(s, PieceSlot.LEFT_LEG, ModuleType.SERVOS), "the intact leg of the two");
+    }
+
+    /**
+     * I servomotori consumano solo quando ci si muove (design moduli §9): in 5 secondi fermi 10 RE, come senza;
+     * camminando 65 (40 senza), correndo 125 (100 senza). Solo loro: un visore acceso si paga anche da fermi. Il costo
+     * scritto negli effetti resta quello di un tick in movimento, e da fermi il modulo e' acceso lo stesso.
+     */
+    @Test
+    void servosPayOnlyWhileMoving() {
+        assertEquals(10, run(rules, poweredFrame(), Activity.IDLE, meter(), 100));
+        assertEquals(40, run(rules, poweredFrame(), Activity.WALK, meter(), 100));
+        assertEquals(100, run(rules, poweredFrame(), Activity.SPRINT, meter(), 100));
+        FrameState s = servosFrame();
+        assertEquals(10, run(rules, s, Activity.IDLE, meter(), 100), "servos, idle");
+        assertEquals(65, run(rules, s, Activity.WALK, meter(), 100), "servos, walking");
+        assertEquals(125, run(rules, s, Activity.SPRINT, meter(), 100), "servos, sprinting");
+        assertEquals(250, rules.evaluate(s).moduleMilliRePerTick());
+        assertEquals(Set.of(ModuleType.SERVOS), rules.evaluate(s).enabledModules());
+
+        s.mount(scrap(PieceSlot.HELMET));
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION));
+        s.activeToggles().add(ModuleType.NIGHT_VISION);
+        assertEquals(25, run(rules, s, Activity.IDLE, meter(), 100), "servos and a lit night visor, idle");
+        assertEquals(80, run(rules, s, Activity.WALK, meter(), 100), "servos and a lit night visor, walking");
+    }
+
+    /**
+     * Un modulo oltre i posti del pezzo resta montato e spento (design moduli §5.1): conta l'ordine in cui i moduli
+     * sono stati montati. Una gamba Rottame ha un posto: con servomotori e onda d'urto su tutte e due vanno i primi e
+     * non la seconda, che non si puo' usare e non si paga; nel telaio rinforzato, che ha un posto in piu', vanno tutti
+     * e due. Con l'ordine scambiato su una gamba sola nessuno dei due ha la sua coppia entro i posti. I posti sono
+     * quelli della config delle regole.
+     */
+    @Test
+    void modulesPastTheCapacityStayOff() {
+        FrameState s = poweredFrame();
+        List<ModuleType> both = List.of(ModuleType.SERVOS, ModuleType.SHOCKWAVE);
+        for (PieceSlot leg : List.of(PieceSlot.LEFT_LEG, PieceSlot.RIGHT_LEG)) {
+            s.mount(scrap(leg));
+            s.restoreModules(leg, both);
+        }
+        assertLegs(s, "scrap legs", true, false);
+        assertEquals(Set.of(ModuleType.SERVOS), rules.evaluate(s).operationalModules());
+        assertEquals(1.02, rules.evaluate(s).speedMultiplier(), EPS);
+        assertFalse(rules.canActivate(s, ModuleType.SHOCKWAVE));
+        assertFalse(rules.use(s, ModuleType.SHOCKWAVE));
+        assertEquals(cfg.energy.cellCapacity, s.cell().stored(), "RE paid for a module past the places");
+
+        s.setReinforced(true);
+        assertLegs(s, "scrap legs of a reinforced frame", true, true);
+        assertEquals(Set.of(ModuleType.SERVOS, ModuleType.SHOCKWAVE), rules.evaluate(s).operationalModules());
+        assertTrue(rules.use(s, ModuleType.SHOCKWAVE));
+        assertEquals(cfg.energy.cellCapacity - 200, s.cell().stored());
+
+        s.setReinforced(false);
+        s.restoreModules(PieceSlot.RIGHT_LEG, List.of(ModuleType.SHOCKWAVE, ModuleType.SERVOS));
+        assertEquals(List.of(new MountedModule(ModuleType.SERVOS, false),
+                new MountedModule(ModuleType.SHOCKWAVE, false)), rules.modulesOn(s, PieceSlot.LEFT_LEG));
+        assertEquals(List.of(new MountedModule(ModuleType.SHOCKWAVE, false),
+                new MountedModule(ModuleType.SERVOS, false)), rules.modulesOn(s, PieceSlot.RIGHT_LEG));
+        assertEquals(Set.of(), rules.evaluate(s).operationalModules());
+
+        s.restoreModules(PieceSlot.RIGHT_LEG, both);
+        ExoframesConfig tight = ExoframesConfig.defaults();
+        tight.pieces.baseModuleSlots.put(PieceSlot.RIGHT_LEG, 0);
+        assertEquals(Set.of(), new FrameRules(tight).evaluate(s).operationalModules(), "no places on one leg");
+        assertEquals(both, s.modules().get(PieceSlot.RIGHT_LEG), "the modules are still mounted");
+    }
+
+    /** Le due gambe hanno, in quest'ordine, i servomotori e l'onda d'urto, che funzionano o no come detto. */
+    private void assertLegs(FrameState s, String what, boolean servos, boolean shockwave) {
+        for (PieceSlot leg : List.of(PieceSlot.LEFT_LEG, PieceSlot.RIGHT_LEG)) {
+            assertEquals(List.of(new MountedModule(ModuleType.SERVOS, servos),
+                    new MountedModule(ModuleType.SHOCKWAVE, shockwave)), rules.modulesOn(s, leg), what + ", " + leg);
+        }
+    }
+
+    /**
+     * I moduli in ordine sono gli stessi a cella piena, sotto il 10 %, vuota e senza cella, accesi o no: con l'energia
+     * che viaggia accanto, chi li riceve distingue un modulo che non va da uno a cui manca energia (design moduli
+     * §5.4). Quelli accesi invece spariscono, e sul pezzo nessuno funziona. Togliere un modulo a energia bassa cambia
+     * questo insieme, e quindi gli effetti: da li' parte la sincronizzazione. Un pezzo rotto toglie i suoi.
+     */
+    @Test
+    void operationalModulesIgnoreEnergy() {
+        FrameState s = fullScrapSet();
+        mountServos(s);
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION));
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.TORSO, ModuleType.JETPACK));
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.LEFT_ARM, ModuleType.HYDRAULIC_BLADE));
+        Set<ModuleType> inOrder = Set.of(ModuleType.SERVOS, ModuleType.NIGHT_VISION, ModuleType.JETPACK,
+                ModuleType.HYDRAULIC_BLADE);
+        FrameEffects charged = rules.evaluate(s);
+        assertEquals(inOrder, charged.operationalModules());
+        assertEquals(Set.of(ModuleType.SERVOS), charged.enabledModules());
+        assertTrue(rules.moduleWorks(s, PieceSlot.HELMET, ModuleType.NIGHT_VISION), "in order, even if switched off");
+        assertFalse(rules.moduleWorks(s, PieceSlot.LEFT_ARM, ModuleType.JETPACK), "mounted elsewhere");
+
+        int capacity = cfg.energy.cellCapacity;
+        for (EnergyCell cell : new EnergyCell[] {new EnergyCell(capacity, 999), EnergyCell.empty(capacity), null}) {
+            s.removeCell();
+            if (cell != null) {
+                s.insertCell(cell);
+            }
+            FrameEffects fx = rules.evaluate(s);
+            String what = "energy " + fx.energyState();
+            assertEquals(inOrder, fx.operationalModules(), what);
+            assertEquals(Set.of(), fx.enabledModules(), what);
+            for (PieceSlot slot : PieceSlot.values()) {
+                for (MountedModule module : rules.modulesOn(s, slot)) {
+                    assertFalse(module.works(), what + ", " + module.type() + " in " + slot);
+                }
+            }
+        }
+
+        s.insertCell(new EnergyCell(capacity, 999));
+        FrameEffects low = rules.evaluate(s);
+        assertTrue(s.uninstallModule(PieceSlot.LEFT_ARM, ModuleType.HYDRAULIC_BLADE));
+        FrameEffects lowWithoutBlade = rules.evaluate(s);
+        assertEquals(Set.of(ModuleType.SERVOS, ModuleType.NIGHT_VISION, ModuleType.JETPACK),
+                lowWithoutBlade.operationalModules());
+        assertNotEquals(low, lowWithoutBlade);
+        breakPiece(s, PieceSlot.TORSO);
+        assertEquals(Set.of(ModuleType.SERVOS, ModuleType.NIGHT_VISION), rules.evaluate(s).operationalModules());
+    }
+
+    /**
+     * Il danno in piu' della lama c'e' solo finche' la lama si puo' usare (design moduli §11): 6, e 0 senza lama, sotto
+     * il 10 %, senza i 10 RE di un colpo e a braccio rotto. Due lame danno 6 e non 12, e la seconda e' di scorta: 6
+     * anche con un braccio rotto, 0 con tutti e due. Il numero e' quello della config.
+     */
+    @Test
+    void bladeBonusOnlyWhileUsable() {
+        FrameState s = poweredFrame();
+        s.mount(scrap(PieceSlot.RIGHT_ARM));
+        assertEquals(0.0, rules.evaluate(s).attackDamageBonus(), "no blade");
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.RIGHT_ARM, ModuleType.HYDRAULIC_BLADE));
+        assertEquals(6.0, rules.evaluate(s).attackDamageBonus(), "one blade");
+        s.insertCell(new EnergyCell(cfg.energy.cellCapacity, 999));
+        assertEquals(0.0, rules.evaluate(s).attackDamageBonus(), "below 10 %");
+        s.insertCell(new EnergyCell(50, 9));
+        assertEquals(EnergyState.NORMAL, rules.evaluate(s).energyState());
+        assertEquals(0.0, rules.evaluate(s).attackDamageBonus(), "9 RE, and a hit costs 10");
+        s.insertCell(new EnergyCell(50, 10));
+        assertEquals(6.0, rules.evaluate(s).attackDamageBonus(), "10 RE");
+
+        s.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
+        s.mount(scrap(PieceSlot.LEFT_ARM));
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.LEFT_ARM, ModuleType.HYDRAULIC_BLADE));
+        assertEquals(6.0, rules.evaluate(s).attackDamageBonus(), "two blades");
+        breakPiece(s, PieceSlot.RIGHT_ARM);
+        assertEquals(6.0, rules.evaluate(s).attackDamageBonus(), "two blades, one broken arm");
+        breakPiece(s, PieceSlot.LEFT_ARM);
+        assertEquals(0.0, rules.evaluate(s).attackDamageBonus(), "two broken arms");
+
+        ExoframesConfig custom = ExoframesConfig.defaults();
+        custom.modules.bladeBonusDamage = 3;
+        s.mount(scrap(PieceSlot.LEFT_ARM));
+        assertEquals(ModuleInstaller.Reason.OK, s.installModule(PieceSlot.LEFT_ARM, ModuleType.HYDRAULIC_BLADE));
+        assertEquals(3.0, new FrameRules(custom).evaluate(s).attackDamageBonus(), "bladeBonusDamage 3");
     }
 
     @Test
@@ -262,9 +458,8 @@ class FrameRulesTest {
     void lowEnergyDisablesModulesAndSprint() {
         FrameState s = new FrameState(cfg);
         s.insertCell(new EnergyCell(10_000, 500));
-        s.mount(scrap(PieceSlot.LEFT_LEG));
+        mountServos(s);
         s.mount(scrap(PieceSlot.HELMET));
-        s.installModule(PieceSlot.LEFT_LEG, ModuleType.SERVOS);
         s.installModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION);
         s.activeToggles().add(ModuleType.NIGHT_VISION);
         FrameEffects fx = rules.evaluate(s);
@@ -517,7 +712,7 @@ class FrameRulesTest {
         for (PieceSlot slot : PieceSlot.values()) {
             s.mount(scrap(slot));
         }
-        s.installModule(PieceSlot.LEFT_LEG, ModuleType.SERVOS);
+        mountServos(s);
         FrameEffects fx = rules.evaluate(s);
         assertEquals(EnergyState.EMPTY, fx.energyState());
         assertTrue(fx.enabledModules().isEmpty());
@@ -593,7 +788,8 @@ class FrameRulesTest {
                 todayFx.fallDamageImmune(), todayFx.knockbackResistance(), todayFx.canSwim(),
                 heavyFx.protectionPoints(), todayFx.toughness(), todayFx.enabledModules(),
                 todayFx.moduleMilliRePerTick(), heavyFx.consumptionMultiplier(), todayFx.energyState(),
-                heavyFx.blockReachBonus(), heavyFx.entityReachBonus());
+                heavyFx.blockReachBonus(), heavyFx.entityReachBonus(), todayFx.operationalModules(),
+                todayFx.attackDamageBonus());
         assertEquals(todayWithTheHeavysNumbers, heavyFx, what + ": the heavy differs beyond its own numbers");
     }
 

@@ -5,25 +5,26 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import java.util.Objects;
 
-/** Capacita' di slot modulo di un pezzo. */
+/** I posti per i moduli di un pezzo (design moduli §5.1). */
 public final class ModuleSlots {
 
     private ModuleSlots() {
     }
 
     /**
-     * Slot base del pezzo letti da {@code pieces.baseModuleSlots} piu' slot extra del livello
-     * ({@link Tier#extraModuleSlots()}: la config non ha ancora una voce per i livelli).
+     * I posti di base del pezzo, letti da {@code pieces.baseModuleSlots}, piu' quelli del livello
+     * ({@link Tier#extraModuleSlots()}: la config non ha ancora una voce per i livelli), piu' uno se il telaio e'
+     * rinforzato (design moduli §14).
      *
      * @throws IllegalArgumentException se la config non ha una voce per lo slot
      */
-    public static int capacity(PieceSlot slot, Tier tier, ExoframesConfig.Pieces pieces) {
+    public static int capacity(PieceSlot slot, Tier tier, boolean reinforced, ExoframesConfig.Pieces pieces) {
         Objects.requireNonNull(slot, "slot");
         Objects.requireNonNull(tier, "tier");
         Integer base = Objects.requireNonNull(pieces, "pieces").baseModuleSlots.get(slot);
         if (base == null) {
             throw new IllegalArgumentException("no pieces.baseModuleSlots entry for " + slot);
         }
-        return base + tier.extraModuleSlots();
+        return base + tier.extraModuleSlots() + (reinforced ? 1 : 0);
     }
 }

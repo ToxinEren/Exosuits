@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * Sincronizzazione: il server e' l'unica autorita'. Ogni giocatore riceve solo il proprio stato, intero, con un
  * pacchetto S2C: all'ingresso nel mondo, al respawn, dopo ogni {@link #update}, {@link #changeWorn}, {@link #enter},
- * {@link #exit} e dopo {@link #clear} (stato assente). Con lo stato il pacchetto porta i tre indicatori
+ * {@link #exit} e dopo {@link #clear} (stato assente). Con lo stato il pacchetto porta gli indicatori
  * ({@link FrameIndicators}), calcolati dal server con le sue regole al momento del pacchetto e funzione del solo stato,
  * perche' la sincronizzazione dell'ingresso parte prima che il giocatore sia vestito; il client li legge con
  * {@link #clientIndicators} e non confronta mai l'energia con una soglia propria. Il client conserva l'ultima copia

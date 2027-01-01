@@ -135,30 +135,63 @@ public final class FrameState {
     }
 
     /**
-     * Installa il modulo sul pezzo montato nello slot se {@link ModuleInstaller#canInstall} lo consente;
-     * restituisce il motivo (OK se installato).
+     * Dice se il modulo ci va, sul pezzo montato nello slot: lo stesso motivo che darebbe {@link #installModule}, senza
+     * scrivere nulla (design moduli §7.3). Lo decide {@link ModuleInstaller#canInstall}, con i moduli che lo slot ha
+     * gia' e con il rinforzo del telaio.
      *
      * @throws IllegalStateException se nello slot non c'e' un pezzo montato
      */
-    public ModuleInstaller.Reason installModule(PieceSlot slot, ModuleType module) {
+    public ModuleInstaller.Reason canInstallModule(PieceSlot slot, ModuleType module) {
         Objects.requireNonNull(module, "module");
         Piece piece = pieces.get(Objects.requireNonNull(slot, "slot"));
         if (piece == null) {
             throw new IllegalStateException("no piece mounted in " + slot);
         }
-        List<ModuleType> installed = modules.computeIfAbsent(slot, k -> new ArrayList<>());
-        ModuleInstaller.Reason reason = installer.canInstall(piece, installed, module);
+        return installer.canInstall(piece, modules.getOrDefault(slot, List.of()), module, reinforced);
+    }
+
+    /**
+     * Installa il modulo sul pezzo montato nello slot, dopo quelli che ci sono gia', se {@link #canInstallModule} lo
+     * consente; restituisce il motivo (OK se installato). Un rifiuto non cambia nulla.
+     *
+     * @throws IllegalStateException se nello slot non c'e' un pezzo montato
+     */
+    public ModuleInstaller.Reason installModule(PieceSlot slot, ModuleType module) {
+        ModuleInstaller.Reason reason = canInstallModule(slot, module);
         if (reason == ModuleInstaller.Reason.OK) {
-            installed.add(module);
+            modules.computeIfAbsent(slot, k -> new ArrayList<>()).add(module);
         }
         return reason;
     }
 
     /**
+     * Toglie dallo slot quel modulo solo: gli altri restano, nel loro ordine, e il pezzo resta montato (design moduli
+     * §7.3). Se sul telaio non ne resta un altro dello stesso tipo, il suo toggle si spegne.
+     *
+     * @return false, senza cambiare nulla, se nello slot quel modulo non c'e'
+     */
+    public boolean uninstallModule(PieceSlot slot, ModuleType module) {
+        Objects.requireNonNull(module, "module");
+        List<ModuleType> installed = modules.get(Objects.requireNonNull(slot, "slot"));
+        if (installed == null || !installed.remove(module)) {
+            return false;
+        }
+        if (installed.isEmpty()) {
+            modules.remove(slot);
+        }
+        if (modules.values().stream().noneMatch(others -> others.contains(module))) {
+            activeToggles.remove(module);
+        }
+        return true;
+    }
+
+    /**
      * Sostituisce i moduli dello slot con quelli dati, nell'ordine dato, senza i controlli di
-     * {@link ModuleInstaller#canInstall}: serve a ripristinare uno stato gia' validato altrove (per esempio quello
-     * ricevuto dal server), che la config di chi legge potrebbe rifiutare. I moduli tolti dallo slot spengono i loro
-     * toggle, come in {@link #takeModules(PieceSlot)}. Se la richiesta viene rifiutata lo stato non cambia.
+     * {@link #canInstallModule}: serve a ripristinare moduli gia' montati, letti dal registro, arrivati dal server o
+     * tenuti nell'oggetto del pezzo. Sono oggetti pagati: uno che oggi non si potrebbe montare, perche' la config ha
+     * meno posti o il telaio non e' rinforzato, resta, e lo tengono spento le regole (design moduli §5.1, §5.2). I
+     * moduli tolti dallo slot spengono i loro toggle, come in {@link #takeModules(PieceSlot)}. Se la richiesta viene
+     * rifiutata lo stato non cambia.
      *
      * @throws IllegalStateException se nello slot non c'e' un pezzo montato
      * @throws IllegalArgumentException se la lista contiene null o lo stesso modulo piu' volte

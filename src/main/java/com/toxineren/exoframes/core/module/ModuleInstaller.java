@@ -26,9 +26,11 @@ public final class ModuleInstaller {
     /**
      * Restituisce il PRIMO motivo di rifiuto, in quest'ordine: WRONG_PIECE (la famiglia non accetta lo
      * slot), TIER_TOO_LOW (il livello del pezzo e' sotto il minimo del modulo), DUPLICATE (gia'
-     * installato), NO_FREE_SLOT (installati >= capacita'); altrimenti OK.
+     * installato), NO_FREE_SLOT (installati >= {@link ModuleSlots#capacity}); altrimenti OK.
+     *
+     * @param reinforced se il telaio del pezzo e' rinforzato: ha un posto in piu' (design moduli §14)
      */
-    public Reason canInstall(Piece piece, List<ModuleType> installedOnPiece, ModuleType module) {
+    public Reason canInstall(Piece piece, List<ModuleType> installedOnPiece, ModuleType module, boolean reinforced) {
         if (!module.family().accepts(piece.slot())) {
             return Reason.WRONG_PIECE;
         }
@@ -38,7 +40,7 @@ public final class ModuleInstaller {
         if (installedOnPiece.contains(module)) {
             return Reason.DUPLICATE;
         }
-        if (installedOnPiece.size() >= ModuleSlots.capacity(piece.slot(), piece.tier(), pieces)) {
+        if (installedOnPiece.size() >= ModuleSlots.capacity(piece.slot(), piece.tier(), reinforced, pieces)) {
             return Reason.NO_FREE_SLOT;
         }
         return Reason.OK;

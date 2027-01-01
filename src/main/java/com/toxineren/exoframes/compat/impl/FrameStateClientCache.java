@@ -23,8 +23,8 @@ final class FrameStateClientCache {
 
     /**
      * Deposita lo stato ricevuto con i suoi indicatori, o dimentica entrambi se il pacchetto dice che lo stato e'
-     * assente. Lo stato e' gia' stato validato dal server: si legge con {@link FrameStateCodec#readTrusted}, cosi' una
-     * config del client diversa non scarta moduli che il server ha accettato.
+     * assente. Lo stato e' gia' stato validato dal server: si legge con {@link FrameStateCodec#readTrusted}, cosi' con
+     * una config del client diversa la cella tiene la capacita' che le ha dato il server.
      */
     static void accept(FrameStateSyncPacket msg) {
         if (msg.state().isPresent()) {
