@@ -1,7 +1,7 @@
 # Graph Report - exosuits  (2027-01-01)
 
 ## Corpus Check
-- 608 files · ~1,607,473 words
+- 608 files · ~1,607,710 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .properties 6, .mcfunction 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1ac2cef4`
+- Built from commit: `f2fe99db`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -907,7 +907,7 @@ Nodes (12): `ItemDataAccess` — dati tipizzati sugli item, 1. Minor - BREAKING 
 
 ### Community 183 - "Memoria dell'assistente"
 Cohesion: 0.22
-Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (1/1/2027, 09:52 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
+Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (1/1/2027, 13:00 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
 
 ### Community 185 - "Kind"
 Cohesion: 0.10
@@ -1086,7 +1086,7 @@ Cohesion: 0.40
 Nodes (5): Check, FULL, NO_MATERIAL, NO_TARGET, READY
 
 ## Knowledge Gaps
-- **214 isolated node(s):** `LC_ALL`, `DISPLAY`, `EXO_ACCEPT_EULA`, `EXO_SERVER_PASSO`, `EXO_SERVER_ATTESA_AVVIO` (+209 more)
+- **214 isolated node(s):** `HELMET`, `LEFT_ARM`, `LEFT_LEG`, `RIGHT_ARM`, `RIGHT_LEG` (+209 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2158 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1094,16 +1094,16 @@ Nodes (5): Check, FULL, NO_MATERIAL, NO_TARGET, READY
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Comandi` connect `art/paint.py` to `ExoframeGeometryTest`, `GlowMaskTest`, `Bench`, `HeavyGeometryTest`, `SuitRenderer`, `PilotPoseTest`, `checks.py`, `HashRng`, `gui_officina.py`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
-- **What connects `LC_ALL`, `DISPLAY`, `EXO_ACCEPT_EULA` to the rest of the system?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **What connects `HELMET`, `LEFT_ARM`, `LEFT_LEG` to the rest of the system?**
   _214 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `list` be split into smaller, more focused modules?**
   _Cohesion score 0.040487692661605706 - nodes in this community are weakly interconnected._
-- **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `list`, `.leaveTestFrame`, `.isCreative`, `Le undici interfacce comuni`, `com.google.gson.JsonObject`, `art/paint.py`, `GlowMaskTest`, `.init`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `.piece`, `exo.py`, `Nomi, numeri e testi comuni`, `Exoframe pesante: progetto`, `Review Focus`, `scrap.py`, `PilotPoseTest`, `RegistryFileTest.java`, `Grafica di Redstone Exoframes`, `5. Il progetto`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Why does `PieceSlot` connect `list` to `RepairRule`, `net.minecraft.resources.ResourceLocation`, `.setUnlocked`, `12. Parte 3c: decisioni (15 novembre)`, `GameTestKit.java`, `Sound`, `GameTestsImpl.java`, `net.minecraft.world.entity.player.Player`, `DamageRouterTest`, `.cell`, `SuitRenderer`, `net.minecraft.world.item.ItemStack`, `RedstoneExoframes.java`, `FrameState`, `.readPiece`, `DamageGameTests`, `ModuleType`, `GameTestKit`, `ExoframeGeometryTest`, `SuitSummary`, `.piece`, `compat.md`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `HudLevel`, `.gameTests`, `net.minecraft.client.gui.GuiGraphics`, `Avvio del client e layer sul giocatore (`client/`)`, `RepairRuleTest`, `.canInstall`, `RegistryFileTest.java`, `HudLayoutTest`, `2.3 Gli altri test`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRulesTest`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Should `Canvas` be split into smaller, more focused modules?**
   _Cohesion score 0.13205128205128205 - nodes in this community are weakly interconnected._
-- **Why does `PieceSlot` connect `list` to `RepairRule`, `net.minecraft.resources.ResourceLocation`, `.setUnlocked`, `12. Parte 3c: decisioni (15 novembre)`, `GameTestKit.java`, `Sound`, `GameTestsImpl.java`, `net.minecraft.world.entity.player.Player`, `DamageRouterTest`, `.cell`, `SuitRenderer`, `net.minecraft.world.item.ItemStack`, `RedstoneExoframes.java`, `FrameState`, `.readPiece`, `DamageGameTests`, `ModuleType`, `GameTestKit`, `ExoframeGeometryTest`, `SuitSummary`, `.piece`, `compat.md`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `HudLevel`, `.gameTests`, `net.minecraft.client.gui.GuiGraphics`, `Avvio del client e layer sul giocatore (`client/`)`, `RepairRuleTest`, `.canInstall`, `RegistryFileTest.java`, `HudLayoutTest`, `2.3 Gli altri test`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRulesTest`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `list`, `.leaveTestFrame`, `.isCreative`, `Le undici interfacce comuni`, `com.google.gson.JsonObject`, `art/paint.py`, `GlowMaskTest`, `.init`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `.piece`, `exo.py`, `Nomi, numeri e testi comuni`, `Exoframe pesante: progetto`, `Review Focus`, `scrap.py`, `PilotPoseTest`, `RegistryFileTest.java`, `Grafica di Redstone Exoframes`, `5. Il progetto`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Should `net.minecraft.resources.ResourceLocation` be split into smaller, more focused modules?**
   _Cohesion score 0.1126984126984127 - nodes in this community are weakly interconnected._
