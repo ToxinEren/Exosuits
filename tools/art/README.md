@@ -247,6 +247,8 @@ tuta con i pezzi Rottame 3.09 (misure complete in `docs/arte/README.md`).
 - `designs/*.py`: un file per design. `build.py` li carica tutti in ordine di `ORDER` (poi di nome) e chiama
   `build(model)`. `frame.py` e' il telaio nudo (lo scheletro), `scrap.py` i sei pezzi del livello Rottame con le
   decalcomanie; tutti e due vengono dalla quarta passata della prova d'arte (vedi `docs/arte/README.md`).
+- `designs/suit_opening.json`: non un design ma i numeri con cui la tuta si apre attorno a chi entra, descritti in
+  fondo, in "Apertura della tuta". `build.py` carica solo i `.py`, e la geometria non ne dipende.
 - `build.py`: il punto d'ingresso.
 - `heavy.py`: il punto d'ingresso del telaio pesante. Costruisce il modello, lo controlla (sopra), lo dipinge e scrive
   geometria, atlante e maschera, con i nomi e i formati di quelli del gioco. Stampa tre impronte, `atlante`, `maschera`
@@ -717,3 +719,31 @@ e la vignetta stanno sugli scatti della 4c senza la vignetta segnaposto (`danneg
 `mancino-danneggiato` con la sinistra), dove il gruppo disegnato oggi a colori pieni si copre prima con l'erba delle
 righe subito sopra, specchiata (la piastra e' traslucida). Le icone sono quelle generate e quella della stazione nel
 mod.
+
+## Apertura della tuta (parte 4e)
+
+`designs/suit_opening.json` tiene i numeri con cui la tuta, comparsa chiusa al posto del telaio, si apre e si richiude
+addosso a chi e' entrato (design M4 §23.4). Sono quelli della versione A scelta dal proprietario, le righe "Oggi, A" e
+"Pesante, A" di `docs/superpowers/specs/anteprime/2026-12-25-m4e/README.md`, e nessun altro. Un movimento e' grafica:
+per cambiarne uno serve un suo si' esplicito.
+
+- `ticks`: quanto dura, in tick (venti al secondo). `fully_open`: il tick in cui tutto e' aperto al massimo, cioe' il
+  100 di chi ferma la tuta a una percentuale.
+- `standard` e `heavy`: il telaio di oggi e il pesante, ognuno con i canali che muove; uno che manca resta fermo.
+  `helmet_up` e' l'elmo che sale e `arms_out` le braccia che vanno in fuori, in pixel della tuta; `helmet_back` e' la
+  cima dell'elmo che va indietro e `arms_turned` le mani che si allontanano dal corpo, in gradi.
+- `helmet_hinge`: la y e la z dell'asse, da spalla a spalla, attorno a cui l'elmo va indietro. Le braccia girano
+  attorno al perno del loro osso. Ogni pezzo prima gira e poi si sposta.
+- `whole_arms`: se con le piastre delle braccia si muove anche il telaio che hanno sotto (`frameRightArm` e
+  `frameLeftArm`).
+
+Un canale si muove al piu' di `amount`: apre fra i due tick di `open`, richiude fra i due di `close`, e con `snap` la
+corsa che chiude accelera fino in fondo, cioe' il pezzo sbatte. Al tick `t` vale
+
+    amount * s((t - open[0]) / (open[1] - open[0])) * (1 - c((t - close[0]) / (close[1] - close[0])))
+
+con l'argomento tagliato fra 0 e 1, `s(x) = x*x*(3 - 2*x)` e `c(x) = x*x` con `snap`, altrimenti `c = s`.
+
+Il file lo legge a ogni avvio `tools/client/suit_reference.py`, che disegna la tuta aperta da confrontare con il gioco
+(`tools/client/README.md`). Nel gioco gli stessi numeri sono costanti di `core/frame/SuitOpening`, e un JUnit li
+confronta con il file: chi ne cambia uno lo cambia nei due posti.

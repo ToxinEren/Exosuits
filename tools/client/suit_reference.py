@@ -24,13 +24,15 @@ come arm_measure.sh.
       aperta, i pezzi che mancano, un guasto alla volta, le tolleranze, le luci e gli errori.
 
 Una <tuta> si scrive <heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura>]: il
-pesante o il telaio di oggi, i piedi, dove guarda, senza pezzi o con tutti, tranne quelli nominati (armed-helmet, o
-armed-torso-left_arm; i nomi sono helmet, torso, right_arm, left_arm, right_leg e left_leg), lo stato visivo dei pezzi,
-le luci accese o spente, e quanto e' aperta, da 0, che e' chiusa come senza il campo, a 100, tutta aperta (design M4
-§23.4). Di quanto si muovono l'elmo e le braccia lo dice tools/art/designs/suit_opening.json, letto a ogni avvio. X,Y,Z
-sono i piedi, per la tuta e per chi guarda, come nel /tp delle sequenze; chi guarda sta in piedi e non nel pesante. Con
---rect si contano i soli pixel del rettangolo; il riquadro resta nelle coordinate dello scatto intero, ed e' 0x0+0+0 se
-e' vuoto.
+pesante o il telaio di oggi, i piedi, dove guarda, senza pezzi o con tutti tranne quelli nominati, lo stato visivo dei
+pezzi, le luci accese o spente, quanto e' aperta. X,Y,Z sono i piedi, per la tuta e per chi guarda, come nel /tp delle
+sequenze; chi guarda sta in piedi e non nel pesante. Con --rect si contano i soli pixel del rettangolo; il riquadro
+resta nelle coordinate dello scatto intero, ed e' 0x0+0+0 se e' vuoto.
+
+Un pezzo nominato manca: armed-helmet e' un telaio senza elmo, armed-torso-left_arm senza torso ne' braccio sinistro. I
+nomi sono helmet, torso, right_arm, left_arm, right_leg e left_leg. L'apertura va da 0, chiusa come senza il campo, a
+100, tutta aperta attorno a chi entra (design M4 §23.4): di quanto si muovono l'elmo e le braccia lo dice
+tools/art/designs/suit_opening.json, letto a ogni avvio.
 
 Due colori sono uguali se nessun canale dista piu' del 4 % del fondo scala, la soglia di arm_measure.sh. Un pixel e'
 sbagliato se il suo colore nello scatto non e' quello di nessuno dei nove pixel li' attorno nel riferimento, o il
@@ -529,7 +531,7 @@ class Suit:
 
     def __init__(self, text):
         found = SUIT.fullmatch(text)
-        look, *missing = found[6].split('-') if found else ('',)
+        missing = found[6].split('-')[1:] if found else []
         if not found or len(set(missing)) < len(missing):
             raise Failure(f"tuta '{text}': si scrive {SUIT_FORM}")
         self.build = found[1]
@@ -537,7 +539,7 @@ class Suit:
         self.yaw = float(found[5])
         # le ossa dei pezzi montati, come cominciano
         self.pieces = tuple(f'piece{bone}_' for piece, bone in PIECES.items()
-                            if look == 'armed' and piece not in missing)
+                            if found[6] != 'bare' and piece not in missing)
         self.state = int(found[7])
         self.lit = found[8] == 'on'
         self.opening = int(found[9] or 0)
@@ -793,8 +795,14 @@ def selftest():
                   (341, 152): (35, 29, 23), (340, 150): SKY, (362, 190): (43, 35, 23), (618, 152): (43, 29, 23),
                   (355, 127): (66, 66, 58), (354, 124): SKY, (416, 133): SKY, (604, 127): (80, 66, 58),
                   (380, 170): (43, 51, 31), (480, 308): (23, 20, 29)}),
-                # lo stesso nudo: il braccio del telaio va anche senza la piastra, e sotto si vede il suo texel (1; 3),
-                # (110, 150, 80)
+                # lo stesso girato di 30 gradi verso ovest: l'apertura e' della tuta, e gira con lei. Il davanti
+                # dell'occhio, con la luce a 0,8275, ha un angolo in (567,85; 200,91); il fianco di fuori del braccio
+                # destro, texel (0; 1), (90, 110, 80), prende 0,7707; la piastra sinistra, con 0,6456, ha l'angolo di
+                # fuori in (594,85; 170,43), texel (1; 0), (110, 90, 100)
+                ("il pesante aperto, di tre quarti", front, ['heavy:0,0,0:150:armed:0:on:100'],
+                 {(569, 203): (175, 29, 20), (346, 138): (68, 83, 61), (594, 172): (38, 25, 20), (596, 170): SKY}),
+                # di nuovo dritto, e nudo: il braccio del telaio va anche senza la piastra, e dov'era lei si vede il suo
+                # texel (1; 3), (110, 150, 80)
                 ("il pesante nudo, aperto", front, ['heavy:0,0,0:180:bare:0:on:100'],
                  {(355, 127): (66, 66, 58), (362, 190): (80, 109, 58), (341, 152): SKY, (416, 133): SKY}),
                 # a 50, il tick 2,5: l'elmo di oggi e' salito di 1,8519 (di 1,6667 se la corsa fosse diritta), e
@@ -865,18 +873,19 @@ def selftest():
             expect(f'la corsa di un pezzo {name}', want,
                    [stroke(channel, tick) for tick in (0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 12)])
 
-        # I pezzi che mancano: la tuta disegnata dai file senza le ossa di quei pezzi, pixel per pixel, e non la tuta
-        # intera. Il braccio del telaio resta.
+        # I pezzi che mancano, uno alla volta e poi due in un ordine e nell'altro: la tuta disegnata dai file in cui le
+        # ossa di quei pezzi non ci sono, pixel per pixel, e non la tuta intera. Il braccio del telaio resta.
         shoot('intera.png', suits=[armed])
-        for number, (look, without) in enumerate((
-                ('armed-helmet', ('Helmet',)),
-                ('armed-torso-left_arm', ('Torso', 'LeftArm')),
-                ('armed-left_arm-torso', ('Torso', 'LeftArm')),
-                ('armed-right_leg-right_arm-left_leg', ('RightArm', 'RightLeg', 'LeftLeg')))):
-            shoot('meno.png', suits=[armed.replace('armed', look)])
+        for number, (without, looks) in enumerate((
+                (['Helmet'], ['armed-helmet']), (['Torso'], ['armed-torso']),
+                (['RightArm'], ['armed-right_arm']), (['LeftArm'], ['armed-left_arm']),
+                (['RightLeg'], ['armed-right_leg']), (['LeftLeg'], ['armed-left_leg']),
+                (['Torso', 'LeftArm'], ['armed-torso-left_arm', 'armed-left_arm-torso']))):
             shoot('senza.png', suits=[armed], assets=small_suit(path(f'senza-{number}'), without=without))
-            expect(f'{look}, pixel diversi dalla tuta senza quei pezzi', 0, differing('meno.png', 'senza.png'))
-            expect(f'{look}, non e\' la tuta intera', True, differing('meno.png', 'intera.png') > 0)
+            for look in looks:
+                shoot('meno.png', suits=[armed.replace('armed', look)])
+                expect(f"{look}: pixel diversi da una tuta senza quei pezzi, e se non e' quella intera", (0, True),
+                       (differing('meno.png', 'senza.png'), differing('meno.png', 'intera.png') > 0))
 
         # La scena giusta contro se' stessa, poi un guasto alla volta nello scatto: i file o la tuta sbagliati. Due
         # tute: una accesa vista da davanti e una rotta e spenta vista da dietro.
@@ -950,7 +959,7 @@ def selftest():
                 ('macchie rosse altrove', 'macchie.png', armed, (), 'attesi=256 luci=356 fuori=100 mancanti=0'),
                 ('luci spostate di un pixel', 'uno.png', armed, (), 'attesi=256 luci=256 fuori=0 mancanti=0'),
                 ('luci spostate di due', 'due.png', armed, (), 'attesi=256 luci=256 fuori=16 mancanti=16'),
-                # dell'occhio aperto si vede anche la faccia di sotto: 24 colonne e 32 righe, meno i quattro angoli
+                # dell'occhio aperto si vedono il davanti, 24 colonne per 20 righe, e di sotto 6 righe da 24 e 6 da 22
                 ("luci dell'elmo aperto", 'aperto.png', armed + ':100', (), 'attesi=756 luci=756 fuori=0 mancanti=0'),
                 ("luci dell'elmo aperto, atteso chiuso", 'aperto.png', armed, (),
                  'attesi=256 luci=756 fuori=756 mancanti=256')):
