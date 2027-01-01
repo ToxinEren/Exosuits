@@ -65,7 +65,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 ## Codice da sapere
 
 - Il disegno della tuta, in `src/main/java/…/`:
-  - `compat/impl/client/SuitRendererImpl`, l'unico renderer per i quattro percorsi, con dentro `GlowLayer` (lo strato luminoso);
+  - `compat/impl/client/SuitRendererImpl`, l'unico renderer per i quattro percorsi, e sotto la base `GeoSuitRenderer` (dall'1/1/2027), con dentro `GlowLayer` (lo strato luminoso): ridisegna solo i cubi con un texel acceso, e con un dato per osso la tuta costa al processore un terzo di prima;
   - `compat/client/SuitRenderer` (l'interfaccia) e `compat/client/SuitView` (l'anteprima della stazione);
   - `client/ExoframeEntityRenderer` (il telaio piazzato) e `mixin/client/PlayerRendererMixin` (il braccio in prima persona);
   - `client/SuitDraw` e `client/FirstPersonArm` prendono gli errori di disegno.

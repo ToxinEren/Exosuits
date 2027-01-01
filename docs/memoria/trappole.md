@@ -117,13 +117,14 @@ Ogni voce dice cosa succede e come si evita.
 - **Mentre si filma, la macchina ferma** (1/1/2027): uno script leggero in un altro clone, anche con `nice -n 19`, ha fatto perdere un fotogramma a `ffmpeg`, e la corsa si è fermata. Chi filma non fa altro, e lo si dice agli altri agenti.
 - **La prova di `/exoframe debug opening` è del giocatore, non della tuta** (1/1/2027): la tuta indossata dopo la eredita. Dopo un `debug opening 100`, `off` prima di ogni altro scatto: un confronto "a riposo" è passato a vuoto così.
 - **Gli scatti che cambiano da soli fra due corse dello stesso codice** (1/1/2027, 811 scatti confrontati con `confronta.py`, 417 uguali): le braccia di chi indossa la tuta (fino a 20 000 pixel, perché ondeggiano), `m3a/08-sdraiato` (due pose possibili, viste tutte e due dal 17/12), ciò che `m3c` scatta in corsa o in acqua, `m3b/06-entrato-subito` (prima o dopo la risposta del server, e con o senza HUD), gli slime, l'icona dell'avviso delle ricette. Non cambiano di un byte la fila di `m4p3`, `m4d/buio-telaio`, la schermata di `m4a` e le anteprime di `m4p2`: sono quelli da guardare per dire "a riposo è uguale". Su tutti gli altri si guarda la figura, non il numero.
+- **Un trascinamento del mouse può perdere l'ultimo passo** (1/1/2027, `m4a` su 1.21.1-neoforge): l'anteprima della stazione resta a 81 gradi invece di 90 e tredici scatti di solito fermi cambiano; si rifà la corsa prima di cercare un difetto. La vignetta cambia di un livello gli scatti al buio.
 - **Un controllo che comincia dal primo fotogramma giusto non vede ciò che lo precede** (1/1/2027, `m4e_shots.sh`): una tuta che compariva già aperta e si richiudeva passava, perché si guardava solo dal primo "ferma" in poi. Di ogni film si chiede che cos'è ogni fotogramma, anche prima.
 - **Un'entità appena nata si disegna girata fino al suo primo tick** (31/12): `Entity.recreateFromPacket` non tocca lo yaw del tick prima, che resta 0. Vale per ogni entità nostra che non sia una `LivingEntity`.
 
 ## GeckoLib e disegno
 
-- **Strato luminoso**: mai `AutoGlowingGeoLayer` o `AutoGlowingTexture` su questo renderer. Lo strato è `GlowLayer` in `SuitRendererImpl`, l'ultimo:
-  - prende il tipo dal renderer; il colore dal renderer a luci accese, `UNLIT_COLOR` a luci spente (design del pesante §12.8);
+- **Strato luminoso**: mai `AutoGlowingGeoLayer` o `AutoGlowingTexture` su questo renderer. Lo strato è `GlowLayer` in `GeoSuitRenderer` (la base comune, dall'1/1/2027), l'ultimo:
+  - prende il tipo dal renderer; il colore dal renderer a luci accese, `UNLIT_RGB` a luci spente (design del pesante §12.8);
   - chiama `endBatch` solo con un `MultiBufferSource.BufferSource`.
   Vedi design M4 §16.
 - **Facce complanari di ossa disegnate insieme** (segnaposto del pesante, 17/12): nel client vero si contendono la profondità e si vedono a strisce. Il disegno è fermo dentro un'esecuzione (due scatti a 1,5 s uguali al pixel) e cambia fra due esecuzioni (6471 px): due scatti uguali non bastano a escluderle, si guardano a vista con due colori forti (primario `FF00FF`, secondario `00FF00`). Rimedio: una delle due facce rientra di 0,05 px (design del pesante §4.5).
