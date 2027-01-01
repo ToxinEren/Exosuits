@@ -321,33 +321,39 @@ class FrameStateCodecTest {
 
     /**
      * Il caricamento sul server non butta i moduli che la sua config non ammette, perche' sono oggetti pagati (design
-     * moduli §5.2). Un torso Rottame con due moduli, uno dei quali vuole un livello piu' alto, letto da una config che
-     * al torso non da' posti: con {@code read}, come con {@code readTrusted}, i due moduli restano nel loro ordine, e
-     * il toggle resta acceso. Spenti li tiene la regola dei posti (§5.1), che con un posto riaccende il primo; e si
-     * possono togliere.
+     * moduli §5.2). Un elmo con due moduli e un torso con due, uno dei quali vuole un livello piu' alto, letti da una
+     * config che a quei pezzi non da' posti: con {@code read}, come con {@code readTrusted}, restano tutti, con i
+     * toggle accesi. Restano anche nell'ordine di montaggio, che nell'elmo non e' quello di {@link ModuleType}: decide
+     * chi ha il posto (§5.1). Le regole li tengono spenti, con un posto riaccendono il primo dell'elmo, e l'altro si
+     * puo' togliere.
      */
     @Test
     void serverKeepsModulesItsConfigWouldRefuse() {
         ExoframesConfig reader = ExoframesConfig.defaults();
+        reader.pieces.baseModuleSlots.put(PieceSlot.HELMET, 0);
         reader.pieces.baseModuleSlots.put(PieceSlot.TORSO, 0);
         FrameState state = new FrameState(cfg);
         state.insertCell(EnergyCell.full(cfg.energy.cellCapacity));
+        state.mount(Piece.fresh(PieceSlot.HELMET, Tier.SCRAP, cfg.tiers));
         state.mount(Piece.fresh(PieceSlot.TORSO, Tier.SCRAP, cfg.tiers));
+        state.restoreModules(PieceSlot.HELMET, List.of(ModuleType.SCANNER, ModuleType.NIGHT_VISION));
         state.restoreModules(PieceSlot.TORSO, List.of(ModuleType.JETPACK, ModuleType.ENERGY_SHIELD));
+        state.activeToggles().add(ModuleType.NIGHT_VISION);
         state.activeToggles().add(ModuleType.ENERGY_SHIELD);
         CompoundTag tag = FrameStateCodec.write(state);
 
         FrameState loaded = FrameStateCodec.read(tag, reader);
         assertSameState(state, loaded);
         assertSameState(state, FrameStateCodec.readTrusted(tag, reader));
-        assertEquals(List.of(ModuleType.JETPACK, ModuleType.ENERGY_SHIELD), loaded.modules().get(PieceSlot.TORSO));
-        assertEquals(Set.of(ModuleType.ENERGY_SHIELD), loaded.activeToggles());
+        assertEquals(Map.of(PieceSlot.HELMET, List.of(ModuleType.SCANNER, ModuleType.NIGHT_VISION),
+                PieceSlot.TORSO, List.of(ModuleType.JETPACK, ModuleType.ENERGY_SHIELD)), loaded.modules());
+        assertEquals(Set.of(ModuleType.NIGHT_VISION, ModuleType.ENERGY_SHIELD), loaded.activeToggles());
 
         assertEquals(Set.of(), new FrameRules(reader).evaluate(loaded).operationalModules(), "no places");
-        reader.pieces.baseModuleSlots.put(PieceSlot.TORSO, 1);
-        assertEquals(Set.of(ModuleType.JETPACK), new FrameRules(reader).evaluate(loaded).operationalModules(),
-                "one place");
-        assertTrue(loaded.uninstallModule(PieceSlot.TORSO, ModuleType.ENERGY_SHIELD), "a module past the places");
+        reader.pieces.baseModuleSlots.put(PieceSlot.HELMET, 1);
+        assertEquals(Set.of(ModuleType.SCANNER), new FrameRules(reader).evaluate(loaded).operationalModules(),
+                "one place in the helmet");
+        assertTrue(loaded.uninstallModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION), "a module past the places");
     }
 
     @Test
