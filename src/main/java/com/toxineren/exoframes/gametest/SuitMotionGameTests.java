@@ -128,14 +128,24 @@ public final class SuitMotionGameTests {
     /**
      * Uscendo, nello stesso tick e una volta sola, a chi esce e a chi guarda: prima il telaio compare, poi i quattro
      * slot com'erano prima della tuta, qui l'elmo di ferro custodito all'ingresso e gli altri tre vuoti. A chi esce
-     * arrivano prima del passo fuori dal telaio (il pavimento attorno c'e'), cosi' la tuta non si sposta con lui.
+     * arrivano prima del passo fuori dal telaio (il pavimento attorno c'e'), cosi' la tuta non si sposta con lui. Prima
+     * ancora, un'uscita rifiutata, perche' in quel posto sta un altro telaio, non manda nulla.
      */
     private static void exitSendsTheFrameBeforeTheSlots(GameTestHelper helper) {
         onStage(helper, stage -> {
             ServerPlayer wearer = stage.wearer();
             ItemStack helmet = stage.enterWithAHelmet();
+            ExoframeEntity other = placeFrame(helper, new FrameState(RedstoneExoframes.config()), SPOT, 0f);
             stage.forgetPackets();
 
+            helper.assertTrue(!FrameEntry.exit(wearer), "left the frame where another one stands");
+
+            helper.assertTrue(messages(wearer, FrameEntry.FRAME_TAKEN) == 1,
+                    "premise: not refused for the other frame");
+            stage.assertNothingAbout(wearer);
+
+            removeFrame(helper.getLevel().getServer(), other);
+            stage.forgetPackets();
             helper.assertTrue(FrameEntry.exit(wearer), "exit refused");
 
             stage.assertFrameThenSlots(helmet);
@@ -276,7 +286,8 @@ public final class SuitMotionGameTests {
      * Il gestore dell'annuncio sul client di chi guarda, dove chi e' entrato non e' il giocatore locale: girato di 180
      * gradi, seduto in una barca a cinque blocchi, con il corpo e la testa che scivolano verso un altro posto e le
      * gambe che corrono. Dopo l'annuncio e' sceso, sta al suo posto, dritto e a gambe ferme, adesso e al tick prima;
-     * lo scivolamento che gli resta finisce li', in un passo; e il tempo dall'ingresso si conta dal suo tick dopo.
+     * lo scivolamento che gli resta finisce li', in un passo; e il tempo dall'ingresso si conta dal suo tick dopo. Chi
+     * rinasce non lo eredita: ha lo stesso id, ma e' un oggetto nuovo che non e' entrato in nessun telaio.
      * Prima, tre annunci da scartare non fanno nulla: uno yaw che non e' un numero, un'entita' che il client non
      * conosce, una che non e' un giocatore.
      */
@@ -316,6 +327,13 @@ public final class SuitMotionGameTests {
             float later = SuitMotion.sinceEntry(player, 0.5f);
             helper.assertTrue(now == 0f && later == 2.5f, "the time since the entry is " + now
                     + ", and three ticks later " + later + ", expected 0.0 and 2.5");
+
+            ServerPlayer reborn = Compat.gameTests().respawn(player, false);
+            helper.assertTrue(reborn != player && reborn.getId() == player.getId(),
+                    "premise: reborn as the same object, or with another id: " + reborn);
+            float inherited = SuitMotion.sinceEntry(reborn, 0f);
+            helper.assertTrue(inherited == Float.POSITIVE_INFINITY, "the reborn player entered " + inherited
+                    + " ticks ago, expected never");
         } finally {
             boat.discard();
         }
