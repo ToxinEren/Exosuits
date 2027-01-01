@@ -1,7 +1,7 @@
 # Graph Report - exosuits  (2027-01-01)
 
 ## Corpus Check
-- 608 files · ~1,599,786 words
+- 608 files · ~1,600,208 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .properties 6, .mcfunction 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6ee3e4f6`
+- Built from commit: `e43fea95`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -280,16 +280,16 @@
 10. `PilotPoseTest` - 72 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 10: Client vero, checklist per il PC, documenti, verifica finale della 3c` --references--> `GameTests`  [INFERRED]
-  docs/superpowers/plans/2026-11-16-m3c2-ricaricare.md → src/main/java/com/toxineren/exoframes/compat/GameTests.java
-- `5.18 Casi che non devono rompere nulla` --references--> `GameTests`  [INFERRED]
-  docs/superpowers/specs/2026-11-19-m4-stazione-design.md → src/main/java/com/toxineren/exoframes/compat/GameTests.java
-- `11. Verifica di completezza` --references--> `Net`  [INFERRED]
-  docs/audit/mjolnir-armor-audit.md → src/main/java/com/toxineren/exoframes/compat/Net.java
-- `2.10 Verdetti discordanti tra lettori e decisione consolidata` --references--> `Net`  [INFERRED]
-  docs/audit/mjolnir-armor-audit.md → src/main/java/com/toxineren/exoframes/compat/Net.java
-- `3. Minor - Other players' frames are never synced; Architectury has no tracking event and `Net` has no multi-recipient send` --references--> `Net`  [INFERRED]
-  docs/superpowers/plans/2026-11-13-m3-note-dalla-revisione-m2b.md → src/main/java/com/toxineren/exoframes/compat/Net.java
+- `5.2 Rendering (3a)` --references--> `SuitRenderer`  [INFERRED]
+  docs/superpowers/specs/2026-11-13-m3-telaio-design.md → src/main/java/com/toxineren/exoframes/compat/client/SuitRenderer.java
+- `5.4 L'anteprima 3D` --references--> `SuitRenderer`  [INFERRED]
+  docs/superpowers/specs/2026-11-19-m4-stazione-design.md → src/main/java/com/toxineren/exoframes/compat/client/SuitRenderer.java
+- `9. Sbagliato o non più vero [letto: a sinistra il documento, a destra il codice]` --references--> `GuiEntityScale`  [INFERRED]
+  docs/superpowers/specs/ricognizioni/2026-12-25-m4b2/schermata.md → src/main/java/com/toxineren/exoframes/compat/client/GuiEntityScale.java
+- `Task 3: Dato salvato, schema 2` --references--> `FrameStateAccessImpl`  [INFERRED]
+  docs/superpowers/plans/2026-11-13-m3b-entrare-e-uscire.md → src/main/java/com/toxineren/exoframes/compat/impl/FrameStateAccessImpl.java
+- `1.21.1-neoforge (NeoForge 21.1.266)` --references--> `NetImpl`  [INFERRED]
+  docs/superpowers/specs/ricognizioni/2026-11-13-m3-gametest.md → src/main/java/com/toxineren/exoframes/compat/impl/NetImpl.java
 
 ## Import Cycles
 - None detected.
@@ -926,7 +926,7 @@ Nodes (12): 10. Le prove, 1. L'ordine di un disegno, 2. L'identificativo e i ges
 
 ### Community 183 - "Memoria dell'assistente"
 Cohesion: 0.22
-Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (1/1/2027, 05:43 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
+Nodes (8): Dopo un riavvio o in un contenitore nuovo, Dopo un riavvio (stesso contenitore), Dove siamo (1/1/2027, 08:22 UTC), I file, In un contenitore nuovo (repo clonato da capo), Memoria dell'assistente, Quando leggerla, quando scriverla, Ricostruire il registro della parte in corso
 
 ### Community 184 - "M4 "Stazione e HUD" — il codice su cui si costruisce"
 Cohesion: 0.18
@@ -1161,7 +1161,7 @@ Cohesion: 0.50
 Nodes (4): 3.2 L'anteprima, 3.3 Montare, smontare, riparare alla stazione, 3.4 Client e server di versioni diverse, 3. La stazione
 
 ## Knowledge Gaps
-- **214 isolated node(s):** `ADD_ENTITY`, `REMOVE_ENTITY`, `EQUIPMENT`, `POSITION`, `MOD` (+209 more)
+- **214 isolated node(s):** `LC_ALL`, `DISPLAY`, `EXO_ACCEPT_EULA`, `EXO_SERVER_PASSO`, `EXO_SERVER_ATTESA_AVVIO` (+209 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2155 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1169,16 +1169,16 @@ Nodes (4): 3.2 L'anteprima, 3.3 Montare, smontare, riparare alla stazione, 3.4 C
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Comandi` connect `SuitScaleTest` to `details.py`, `heavy_overlaps`, `ExoframeGeometryTest`, `GlowMaskTest`, `Bench`, `HeavyGeometryTest`, `Avvio del client e layer sul giocatore (`client/`)`, `exo.py`, `checks.py`, `art/paint.py`, `HashRng`, `gui_officina.py`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
-- **What connects `ADD_ENTITY`, `REMOVE_ENTITY`, `EQUIPMENT` to the rest of the system?**
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **What connects `LC_ALL`, `DISPLAY`, `EXO_ACCEPT_EULA` to the rest of the system?**
   _214 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `list` be split into smaller, more focused modules?**
   _Cohesion score 0.04488034025265029 - nodes in this community are weakly interconnected._
-- **Why does `Avvio del client e layer sul giocatore (`client/`)` connect `Avvio del client e layer sul giocatore (`client/`)` to `org.junit.jupiter.api.Test`, `StationPaintRulesTest`, `Task 4: L'ingresso`, `SuitHud`, `net.minecraft.world.phys.Vec3`, `Avvio del client e layer sul giocatore (`client/`)`, `Avvio del client e layer sul giocatore (`client/`)`, `HeavyReachTest`, `Tipi nuovi, con il task che li crea`, `.open`, `Rect`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `HudLevel`, `GuiMapTest`, `net.minecraft.client.gui.GuiGraphics`, `ClientPrefsFileTest`, `Avvio del client e layer sul giocatore (`client/`)`, `Sprite`, `2.1 JUnit (quattro varianti)`, `HudLayoutTest`, `PilotPoseTest`, `Pose`, `Nomi, numeri e testi comuni`, `HudLayoutTest`, `PieceData`, `Task 12: Valori del server per il client (`client_rules`)`, `SuitBoneRulesTest`, `Platform`, `.act`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `PieceSlot` connect `list` to `RepairRule`, `org.junit.jupiter.api.Test`, `HeavyFrameGameTests`, `12. Parte 3c: decisioni (15 novembre)`, `GameTestKit.java`, `Sound`, `DamageRouterTest`, `.cell`, `net.minecraft.world.item.ItemStack`, `net.minecraft.world.phys.Vec3`, `FrameState`, `.readPiece`, `DamageGameTests`, `ModuleType`, `PresetTags`, `ExoframeGeometryTest`, `SuitSummary`, `objects`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `HudLevel`, `FrameInteractions`, `net.minecraft.client.gui.GuiGraphics`, `Review Focus`, `RepairRuleTest`, `.canInstall`, `RegistryFileTest.java`, `HudLayoutTest`, `2.3 Gli altri test`, `PieceData`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRulesTest`, `.assertPress`, `ItemDataAccess`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `org.junit.jupiter.api.Test` be split into smaller, more focused modules?**
   _Cohesion score 0.06 - nodes in this community are weakly interconnected._
-- **Why does `PieceSlot` connect `list` to `RepairRule`, `org.junit.jupiter.api.Test`, `HeavyFrameGameTests`, `12. Parte 3c: decisioni (15 novembre)`, `GameTestKit.java`, `Sound`, `DamageRouterTest`, `.cell`, `net.minecraft.world.item.ItemStack`, `net.minecraft.world.phys.Vec3`, `FrameState`, `.readPiece`, `DamageGameTests`, `ModuleType`, `PresetTags`, `ExoframeGeometryTest`, `SuitSummary`, `objects`, `Task 1: Le regole pure: `HudLevel`, `HudModel`, `HudLayout``, `HudLevel`, `FrameInteractions`, `net.minecraft.client.gui.GuiGraphics`, `Review Focus`, `RepairRuleTest`, `.canInstall`, `RegistryFileTest.java`, `HudLayoutTest`, `2.3 Gli altri test`, `PieceData`, `Task 1: I pulsanti: la tabella dei numeri, l'ordine dei controlli, la scelta, montare e smontare pezzi e cella (il 6 della 4a)`, `SuitBoneRulesTest`, `.assertPress`, `ItemDataAccess`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **Why does `ExoframeGeometryTest` connect `ExoframeGeometryTest` to `list`, `Avvio del client e layer sul giocatore (`client/`)`, `art/paint.py`, `ChargerBlockEntity`, `HeavyReachTest`, `GlowMaskTest`, `Strumenti dell'arte e CI: ricognizione per la 4p-3`, `exo.py`, `LangFilesTest`, `FirstPersonArmTest`, `SuitScaleTest`, `3. Le decisioni (R§5)`, `RegistryFileTest.java`, `Grafica di Redstone Exoframes`, `TierPaletteTest`, `5. Il progetto`, `SuitBoneRulesTest`, `HeavyGeometryTest`, `Il codice Java e i test che conoscono la geometria del pesante (ricognizione per la 4p-3, 24/12)`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `Model` be split into smaller, more focused modules?**
   _Cohesion score 0.07308377896613191 - nodes in this community are weakly interconnected._
