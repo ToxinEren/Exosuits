@@ -2,7 +2,7 @@
 """I file di config delle versioni prima, fatti da quello che il gioco scrive adesso: lo stesso testo senza cio' che
 ogni versione ha aggiunto. Con quei file server.sh avvia il server: chi aggiorna la mod tiene il suo, e il gioco prende
 i predefiniti di cio' che manca, senza una riga nel log e senza riscriverlo (design exoframe pesante §12.4, design M4
-§21.6).
+§21.6, design moduli §6).
 
     python3 -I tools/server/config_vecchia.py <file nuovo> <cartella>
 
@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # il percorso nel JSON e la forma nel testo, virgola davanti compresa. Chi aggiunge una voce alla config mette in cima
 # il file che il gioco scriveva fino ad allora, con quella voce.
 VERSIONI = (
+    ("config-4b2.json", {"station.buildCosts": r',\n    "buildCosts": \{\}'}),
     ("config-4p3.json", {
         "station.paintDyesPerRegion": r',\n    "paintDyesPerRegion": [^\n,]+',
         "station.presetDyesPerRegion": r',\n    "presetDyesPerRegion": [^\n,]+'}),

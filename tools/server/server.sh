@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Un server dedicato vero, su una variante: parte con i file di config delle versioni prima e non se ne lamenta (design
-# exoframe pesante §12.4, design M4 §21.6), e ritrova dopo un riavvio due telai piazzati, uno di oggi e uno pesante, con
-# i pezzi, i loro colori e la cella (design M4 §21.9).
+# exoframe pesante §12.4, design M4 §21.6, design moduli §6), e ritrova dopo un riavvio due telai piazzati, uno di oggi
+# e uno pesante, con i pezzi, i loro colori e la cella (design M4 §21.9).
 #
 #   EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante>
 #   EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante> riletti
@@ -13,7 +13,8 @@
 #   nuova     solo se fra le prove non c'e' ancora config-nuova.json, cioe' sulla prima variante che si prova: senza
 #             mondo e senza file di config. Al file che il server scrive config_vecchia.py toglie cio' che ogni
 #             versione ha aggiunto, e ogni volta deve restare, byte per byte, quello che il codice di prima ha scritto
-#             da se': senza le due tinte per regione config-4p3.json, senza anche la sezione "heavy" config-4b1.json
+#             da se': senza la tabella dei costi config-4b2.json, senza anche le due tinte per regione config-4p3.json,
+#             senza anche la sezione "heavy" config-4b1.json
 #   vecchia   config-4b1.json al suo posto e il mondo tolto: nessuna riga su cio' che manca, e il file resta com'e'
 #   telai     config-4p3.json al suo posto, con le stesse pretese, anche per l'avvio dopo; lo stesso mondo, con i due
 #             telai nel registro (telai.py, a server fermo): le loro entita' le crea il riallineamento, alla seconda

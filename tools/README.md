@@ -56,16 +56,16 @@ mano:
     EXO_SERVER_PROVE=<cartella> EXO_ACCEPT_EULA=true bash tools/server/server.sh <variante> [riletti]
 
 `EXO_ACCEPT_EULA=true` accetta l'EULA di Minecraft per quel server locale. Su ogni variante il server parte e si ferma
-tre volte, sulla prima quattro (design exoframe pesante §12.4, design M4 §21.6 e §21.9): che cosa si prova a ogni avvio,
-che cosa lo fa fallire e le uscite stanno in testa a `server.sh`.
+tre volte, sulla prima quattro (design exoframe pesante §12.4, design M4 §21.6 e §21.9, design moduli §6): che cosa si
+prova a ogni avvio, che cosa lo fa fallire e le uscite stanno in testa a `server.sh`.
 
 1. Solo sulla prima variante, senza mondo e senza config: il file che il server scrive da sé, tolto ciò che ogni
    versione ha aggiunto, è quello della versione prima, byte per byte.
-2. Con il file della 4b-1, senza la sezione `heavy` e senza le due tinte per regione: nessuna riga nel log che parli del
-   file, e il file resta com'è.
-3. Con quello della parte del pesante, a cui mancano solo le due tinte per regione, e le stesse pretese; e con due telai
-   scritti nel registro da `telai.py`, uno di oggi e uno pesante, con i sei pezzi, alcuni dipinti, e una cella: le due
-   entità nascono.
+2. Con il file della 4b-1, senza la sezione `heavy`, senza le due tinte per regione e senza la tabella dei costi:
+   nessuna riga nel log che parli del file, e il file resta com'è.
+3. Con quello della parte del pesante, a cui mancano le due tinte per regione e la tabella dei costi, e le stesse
+   pretese; e con due telai scritti nel registro da `telai.py`, uno di oggi e uno pesante, con i sei pezzi, alcuni
+   dipinti, e una cella: le due entità nascono.
 4. Dopo un riavvio, con lo stesso file: le due entità si rileggono dal disco, e il registro, che il server ha riscritto,
    ha gli stessi due record, con le durabilità, i colori e la cella.
 
@@ -74,10 +74,11 @@ Le prove (console, log, registro, `esito.txt`) vanno in `EXO_SERVER_PROVE`, mai 
 `versions/<variante>/run/`, la cartella di `runServer`: il mondo e il file di config che ci sono li toglie e li rifà, e
 riscrive `eula.txt` e `logs/latest.log`.
 
-I due file di config di prima, `config-4b1.json` e `config-4p3.json`, li hanno scritti da sé due server con il codice di
-quelle parti. Il confronto lo fa `config_vecchia.py`, con l'elenco `VERSIONI` in testa allo script: chi aggiunge una
-voce alla config vi mette in cima il file che il gioco scriveva fino ad allora, con quella voce, e la aggiunge al file
-del server finto (`finto` in `prova.sh`). I file NBT li legge e li scrive `tools/nbt.py`, che serve anche a
+I tre file di config di prima, `config-4b1.json`, `config-4p3.json` e `config-4b2.json`, li hanno scritti da sé tre
+server con il codice di quelle parti; con l'ultimo, a cui manca la sola tabella dei costi, qui non parte nessun server.
+Il confronto lo fa `config_vecchia.py`, con l'elenco `VERSIONI` in testa allo script: chi aggiunge una voce alla config
+vi mette in cima il file che il gioco scriveva fino ad allora, con quella voce, e la aggiunge al file del server finto
+(`finto` in `prova.sh`). I file NBT li legge e li scrive `tools/nbt.py`, che serve anche a
 `tools/client/preset_file.py`.
 
 ## Texture placeholder: `gen_placeholders.py`
