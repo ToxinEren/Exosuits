@@ -10,7 +10,7 @@ import java.util.OptionalInt;
 /**
  * Che cosa c'e' in un punto della schermata della stazione (design M4 §21.7), in Java puro: il widget che prende il
  * clic li' e, dove ce ne sono piu' d'uno uguali, quale. Serve al clic, al widget disegnato premuto o sotto il mouse, al
- * colore in prova, alla riga dei costi e ai suggerimenti: guardano tutti lo stesso bersaglio.
+ * colore in prova e alla riga dei costi: guardano tutti lo stesso bersaglio.
  *
  * @param index per {@link Widget#PLACE} il posto (0-5 i pezzi nell'ordine di {@code PieceSlot},
  *              {@link StationLayout#CELL_PLACE} la cella), per {@link Widget#REGION} il posto in {@link PaintRegion},

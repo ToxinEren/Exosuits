@@ -145,12 +145,18 @@ final class StationModulePanel {
                 top + r.y0() + StationLayout.MATERIAL_INSET, enough ? count : ChatFormatting.RED + count);
     }
 
-    /** Un pulsante della pagina, o "Craft", nel suo stato: {@code held} se e' premuto per la scelta che fa. */
+    /**
+     * "Craft" o un "Build" nel suo stato, con la scritta al centro ({@link StationLayout#labelX}), nel colore del testo
+     * se e' acceso e spenta se no; {@code held} vero se e' premuto per la scelta che fa.
+     */
     private void drawButton(GuiGraphics graphics, int left, int top, Rect r, String label, boolean on, boolean held,
             StationTarget button, StationTarget pressed, StationTarget hover) {
         ButtonState state = StationLayout.buttonState(on, held || button.equals(pressed), button.equals(hover));
-        StationRepairPanel.drawButton(graphics, font, left, top, r, StationLayout.allSprite(state),
-                Component.translatable(label), on);
+        StationPaintPanel.blit(graphics, left, top, StationLayout.allSprite(state), r);
+        Component text = Component.translatable(label);
+        graphics.drawString(font, text, left + StationLayout.labelX(r, font.width(text)),
+                top + r.y0() + (r.height() - font.lineHeight) / 2 + 1, on ? StationLayout.TEXT : StationLayout.TEXT_DIM,
+                false);
     }
 
     private List<Component> placeTooltip(StationView view, int place) {

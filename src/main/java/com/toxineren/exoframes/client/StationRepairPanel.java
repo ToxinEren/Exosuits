@@ -146,8 +146,7 @@ final class StationRepairPanel {
 
     /**
      * Un pulsante: il disegno del suo stato e l'etichetta centrata come quella di "Tutti", nel colore del testo se e'
-     * acceso, spenta se no. Lo usano anche le due regioni della vernice ({@link StationPaintPanel}) e i moduli
-     * ({@link StationModulePanel}).
+     * acceso, spenta se no. Lo usano anche le due regioni della vernice ({@link StationPaintPanel}).
      */
     static void drawButton(GuiGraphics graphics, Font font, int left, int top, Rect r, Sprite sprite, Component label,
             boolean on) {

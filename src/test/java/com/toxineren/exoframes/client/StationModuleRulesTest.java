@@ -322,12 +322,12 @@ class StationModuleRulesTest {
         for (String key : List.of(StationTexts.FREE, StationTexts.NO_COST)) {
             assertTrue(StationLayout.fitsCostLine(text(key), EnglishTexts::width), text(key));
         }
-        // le scritte dei due pulsanti, dentro il loro bordo
+        // le scritte dei due pulsanti, dentro il loro bordo e con lo stesso spazio ai due lati: l'ultima colonna di un
+        // avanzamento e' vuota
         assertEquals("Craft", text(StationTexts.CRAFT));
         assertEquals("Build", text(StationTexts.BUILD));
-        for (String label : List.of("Craft", "Build")) {
-            assertTrue(width(label) - 1 <= StationLayout.CRAFT.width() - 2, label + " is " + width(label));
-        }
+        assertEquals(177, StationLayout.labelX(StationLayout.CRAFT, width("Craft")), "177-203 in 175-205");
+        assertEquals(179, StationLayout.labelX(StationLayout.craftBuild(0), width("Build")), "179-201 in 175-205");
     }
 
     /** Il suggerimento del primo modulo della gamba sinistra, scelta, con quei pezzi. */

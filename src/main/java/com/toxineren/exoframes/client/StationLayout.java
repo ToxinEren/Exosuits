@@ -562,6 +562,15 @@ final class StationLayout {
         return 35 + 19 * row;
     }
 
+    /**
+     * L'ascissa della scritta di "Craft" e di "Build", larga {@code width} (gli avanzamenti del font): al centro del
+     * pulsante per i pixel che si vedono, perche' l'ultima colonna di un avanzamento e' vuota. "Craft" riempie quasi
+     * tutto il suo, e un pixel di lato si noterebbe.
+     */
+    static int labelX(Rect button, int width) {
+        return button.x0() + (button.width() - (width - 1)) / 2;
+    }
+
     /** La fascia dello sfondo ripetuta fino a riempire {@link #CRAFT_PAGE}, l'ultima volta tagliata. */
     private static List<Sprite> craftBackground(Rect band) {
         List<Sprite> bands = new ArrayList<>();
