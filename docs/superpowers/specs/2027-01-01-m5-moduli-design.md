@@ -54,9 +54,9 @@ Da prima, e valgono: sotto il 10 % di energia e con il pezzo rotto i moduli sono
 | `frame_state_sync`, con i due insiemi in più | server, al proprietario della tuta | come oggi: a ogni cambio, altrimenti al più ogni 5 tick |
 | `client_rules`, con `jetpackMaxSeconds` in più | server, a chi entra | come oggi |
 | `module_toggle` | client, al server | N |
-| `jet_input`, premuto o no | client, al server | a ogni cambio, e ogni 10 tick finché è premuto |
-| riassunto visivo della tuta, con moduli, alimentati, visore | server, a tutti, con il segnaposto del torso | a ogni cambio |
-| `module_signal`: getto, lama, atterraggio | server, ai vicini | a ogni evento; il getto anche ogni 10 tick |
+| `jet_input`, "sto spingendo" o no | client, al server | a ogni cambio, e ogni 10 tick finché spinge |
+| riassunto visivo della tuta, con i moduli di ogni pezzo, quali funzionano, e il visore acceso | server, a tutti, con il segnaposto del torso | a ogni cambio |
+| `module_signal`: getto, lama, atterraggio con il raggio dell'onda | server, ai vicini | a ogni evento; il getto anche ogni 10 tick |
 | dati d'apertura della stazione, con i costi | server, a chi apre | una volta |
 | `station_view`, con posti, moduli e conti | server, a chi ha la schermata aperta | come oggi |
 
@@ -94,7 +94,7 @@ La tabella sta in `station.buildCosts`, una voce per ogni cosa che si costruisce
 **7.1 La schermata.** Bozze in `ricognizioni/2027-01-01-m5-moduli/schermata-striscia.png` e `schermata-craft.png`; coordinate in RS §2, A.
 
 - In fondo al pannello del pezzo, nello spazio che M4 aveva riservato, una striscia con i posti del pezzo scelto e il pulsante **Craft**, spento con la cella scelta, e con "All" finché non c'è il rinforzo (§14).
-- "Craft" apre una pagina sopra riparazione e vernice: una riga per ogni modulo che va su quel pezzo, con i materiali, quanti ne mancano in rosso, e **Build**. Nome, striscia, preset, anteprima e inventario restano.
+- "Craft" apre una pagina sopra riparazione e vernice: una riga per ogni modulo che va su quel pezzo, con i materiali, quanti ne mancano in rosso, e **Build**. Nome, striscia, preset, anteprima e inventario restano. La pagina ha quattro righe fisse: ai moduli di questa parte ne bastano due per pezzo; con i pezzi dei livelli 2 e 3 la gamba arriva giusta a quattro, e oltre si aggiungeranno due schede.
 - Montare: il modulo sul mouse, clic su un posto della striscia o sul pezzo nella sagoma. Togliere: clic a mano vuota sul modulo, che va nell'inventario.
 - Ogni rifiuto ha la sua frase nella riga dei costi: pezzo sbagliato, nessun posto libero, già montato, livello troppo basso, manca un materiale. Un modulo per le gambe montato da un lato solo dice "Needs one on each leg".
 - Nessun disegno nuovo nello sfondo.
@@ -103,7 +103,7 @@ La tabella sta in `station.buildCosts`, una voce per ogni cosa che si costruisce
 
 **7.3 Il server.** In creativa non si paga, come per riparazione e vernice. Costruire usa ciò che c'è: conto e prelievo dall'inventario (`Payment`), consegna (`Handouts`), una scrittura per tick, risposta "You need". Montare e togliere stanno in `FrameFitting`, accanto ai pezzi, con i permessi dei pezzi. Nel core mancano due cose: togliere **un** modulo, e chiedere se si può montare senza scrivere.
 
-**7.4 Che cosa viaggia.** I costi con i dati d'apertura, una volta. Nella vista, per ogni pezzo, posti e moduli, e quanto si possiede di ogni materiale: resta sotto il kilobyte.
+**7.4 Che cosa viaggia.** I costi con i dati d'apertura, una volta. Nella vista, per ogni pezzo, posti, moduli e quali funzionano, e quanto si possiede di ogni materiale: resta sotto il kilobyte.
 
 ## 8. Il tasto N e lo schermo
 
@@ -145,14 +145,14 @@ Un effetto di visione notturna **locale** sul client, infinito, senza icona né 
 
 ## 12. Jetpack
 
-- **Quando parte**: Spazio tenuto in aria, appena si smette di salire; oppure ripremuto in aria, subito. Un salto corto resta un salto.
+- **Quando parte**: Spazio tenuto in aria, appena si smette di salire; oppure ripremuto in aria, subito. Un salto corto resta un salto. Lo decide il client, che conosce il tasto, e al server dice "sto spingendo", non "ho il tasto premuto": così un salto qualunque non paga nulla.
 - **Quanto spinge** (numeri in `FrameBuild`, perché server e client devono avere gli stessi): telaio di oggi 6 blocchi al secondo, circa 25 in quattro secondi; pesante 4 al secondo, circa 17. Di fianco ci si muove come in aria oggi. Sono i due numeri da provare in mano.
 - **Il conto**: quattro secondi (`modules.jetpackMaxSeconds`); a terra un secondo di ricarica per ogni secondo di volo. Una regola pura sola, sui due lati, ciascuno con il suo conto; il massimo lo manda il server.
-- **Il server**: riceve "premuto o no" a ogni cambio e ogni dieci tick; controlla se vale, toglie l'energia, **rifà la stessa spinta**, azzera la caduta, scala il conto. Senza rifare la spinta, un colpo in volo scaglierebbe il giocatore a terra, perché il server crederebbe che sta cadendo.
-- **Il controllo del volo.** Un server dedicato caccia chi resta in aria più di 80 tick, e un volo intero ne dura 117. Per ogni tick di spinta pagata si tolgono 2 tick dal conto del gioco: basta a chi gioca onestamente, e a un client truccato regala al più 12 secondi. Azzerare il conto ne regalerebbe cinque minuti. La ricarica la verifica il server, con un blocco sotto i piedi.
+- **Il server**: riceve "sto spingendo" o no a ogni cambio e ogni dieci tick; controlla se vale, toglie l'energia, **rifà la stessa spinta**, azzera la caduta, scala il conto. Senza rifare la spinta, un colpo in volo scaglierebbe il giocatore a terra, perché il server crederebbe che sta cadendo.
+- **Il controllo del volo.** Un server dedicato caccia chi resta in aria più di 80 tick, e un volo intero ne dura 117. Per ogni tick di spinta pagata si tolgono 2 tick dal conto del gioco: basta a chi gioca onestamente, e a un client truccato regala al più 12 secondi. Azzerare il conto ne regalerebbe cinque minuti. Su Forge e NeoForge il gioco conta anche chi cade, e con la tuta, che non si fa male, le cadute lunghe capiteranno: per chi la indossa, un tick in cui è sceso davvero non conta, come succede già su Fabric. La ricarica la verifica il server, con un blocco sotto i piedi.
 - **Non si accende** in acqua, in lava, su una scala a pioli, su un veicolo, nel volo della creativa, da spettatore.
 - **Gli altri** vedono fiamma e fumo e sentono il getto: un pacchetto ai vicini a ogni cambio e ogni dieci tick.
-- **V non conta finché il getto spinge**: uscire dalla tuta a 25 blocchi di altezza è morire.
+- **Dopo un volo, V non conta finché non si tocca terra** (o acqua, o una scala): chi lo tenesse premuto subito dopo la spinta uscirebbe a una quindicina di blocchi da terra, e morirebbe. Lo dice un messaggio sulla barra. È una cortesia del client, non una regola del server.
 - Un volo intero costa circa 300 RE, 900 nel pesante: 30 voli per cella, o 10.
 
 ## 13. Onda d'urto
@@ -164,11 +164,12 @@ Atterrando da **più di 6 blocchi** con il modulo su tutte e due le gambe: 200 R
 | telaio di oggi | 6 | 4 blocchi | circa 5 blocchi |
 | pesante | 9 | 6 blocchi | circa 7 blocchi |
 
-- **Chi**: le creature attorno ai piedi, da un blocco sotto a due sopra, se nessun muro le copre. Mai chi la indossa, i suoi animali, la sua squadra, gli spettatori, i supporti per armature. Oggetti a terra, cornici e telai piazzati non c'entrano. I villici sì, come con ogni altro attacco del gioco.
+- **Chi**: le creature attorno ai piedi, da un blocco sotto a due sopra (tre nel pesante), se nessun muro le copre. Mai chi la indossa, i suoi animali, la sua squadra, gli spettatori, i supporti per armature. Oggetti a terra, cornici e telai piazzati non c'entrano. I villici sì, come con ogni altro attacco del gioco.
 - **Giocatori**: solo con il PvP acceso; lo controlla il gioco, perché il danno ha un autore.
 - **Terreni protetti da altre mod**: si spinge solo chi è stato ferito davvero.
 - Un tipo di danno nostro, `redstone_exoframes:shockwave`, con il suo messaggio: "%1$s was flattened by %2$s".
 - Atterrare con il getto acceso non la fa partire: si spegne in alto e ci si lascia cadere. Con il jetpack fanno circa 32 onde per cella, 9 o 10 nel pesante.
+- **Si vede** un anello di polvere del blocco su cui si cade, largo quanto il raggio vero, che viaggia nel pacchetto.
 - Le gambe si consumano per la caduta come oggi.
 - Danno, raggio e spinta sono chiavi di config; per il pesante un moltiplicatore, 1,5.
 
@@ -185,9 +186,9 @@ Perché: con i pezzi Rottame ogni gamba ha un posto solo, e lo vogliono sia l'on
 
 **15.1 Un secondo renderer**, chiamato subito dopo quello della tuta e solo se la tuta ha moduli. Legge le geometrie, gli atlanti e le maschere dell'incarico, nella stessa posa, alla stessa scala, con la stessa apertura. Ripete il limite della testa del pesante (20 gradi), o la visiera si staccherebbe dall'elmo.
 
-**15.2 Prima, una base comune ai due renderer.** È il primo lavoro. Oggi metà del tempo del disegno va nella passata delle luci, che ridisegna tutta la tuta per 64 facce accese, e un quarto o più in una ricerca della libreria ripetuta a ogni osso. Con una base comune (un dato per osso, tenuto da parte; nella seconda passata solo i cubi con texel accesi) **tuta e moduli insieme costano meno della tuta di oggi** (RD §9, misurato sul processore). Tocca un disegno approvato, quindi la prova è che **gli scatti di riferimento non cambiano di un pixel**. Se non passa, la tuta resta com'è e la base la usano solo i moduli.
+**15.2 Prima, una base comune ai due renderer.** È il primo lavoro. Oggi metà del tempo del disegno va nella passata delle luci, che ridisegna tutta la tuta per 64 facce accese, e un quarto o più in una ricerca della libreria ripetuta a ogni osso. Con una base comune (un dato per osso, tenuto da parte; nella seconda passata solo i cubi con texel accesi) **tuta e moduli insieme costano meno della tuta di oggi** (RD §9, misurato sul processore). Tocca un disegno approvato, quindi si fa e si confronta **prima** di toccare la schermata della stazione, con due prove: senza gioco, la prima passata uguale vertice per vertice e la seconda uguale sui cubi accesi, sulle due versioni della libreria; nel client, uguali al byte gli scatti che da una corsa all'altra lo sono già (la fila, il buio, la stazione, le anteprime). La tuta indossata ondeggia da sé e non viene mai uguale: lì vale la prima prova. Se una delle due cade, la tuta resta com'è e la base la usano solo i moduli.
 
-**15.3 Che cosa arriva agli altri.** Ciò che dura va nel riassunto visivo della tuta, quello che il gioco manda già a tutti, anche a chi arriva dopo: i moduli di ogni pezzo, se sono alimentati, se il visore è acceso. Ciò che dura un attimo va in un pacchetto solo ai vicini, `module_signal`: getto acceso o spento (ripetuto ogni dieci tick), lama, atterraggio.
+**15.3 Che cosa arriva agli altri.** Ciò che dura va nel riassunto visivo della tuta, quello che il gioco manda già a tutti, anche a chi arriva dopo: i moduli di ogni pezzo, quali di loro funzionano (pezzo intero, posto, coppia, energia), se il visore è acceso. Ciò che dura un attimo va in un pacchetto solo ai vicini, `module_signal`: getto acceso o spento (ripetuto ogni dieci tick), lama, atterraggio.
 
 **15.4 Che cosa si muove.** Una posa dei moduli accanto a quella dell'apertura, passata da chi disegna; gli orologi stanno in un posto solo e contano i tick del giocatore.
 
@@ -201,11 +202,11 @@ Perché: con i pezzi Rottame ogni gamba ha un posto solo, e lo vogliono sia l'on
 
 Chi comincia a guardare vede tutto già al suo posto; si animano solo i cambi. Sui telai piazzati e nell'anteprima della stazione tutto è a riposo, visiera alzata.
 
-**15.5 Luci e usura.** Le spie sono accese quando il modulo è alimentato, la lente quando il visore è acceso, le fiamme sempre. Lente e fiamme si disegnano a colore pieno: nel gioco la "piena luce" vale solo fra 0,40 e 0,74 sulle facce che non guardano in su, e sembrerebbero spente. Il modulo si scurisce con il suo pezzo, quanto il pezzo: 0,77, 0,56 e 0,31 dell'integro nel telaio di oggi, 0,80, 0,59 e 0,45 nel pesante; con il pezzo rotto si spegne.
+**15.5 Luci e usura.** Le spie sono accese quando **quel** modulo funziona, come la sua icona sullo schermo, la lente quando il visore è acceso, le fiamme sempre. Lente e fiamme si disegnano a colore pieno: nel gioco la "piena luce" vale solo fra 0,40 e 0,74 sulle facce che non guardano in su, e sembrerebbero spente. Il modulo si scurisce con il suo pezzo, quanto il pezzo: 0,77, 0,56 e 0,31 dell'integro nel telaio di oggi, 0,80, 0,59 e 0,45 nel pesante; con il pezzo rotto si spegne.
 
-**15.6 Il resto.** Fumo e qualche fiammella del gioco dagli ugelli, creati dal client a fine tick. In prima persona, a mano vuota, si vedono custodia e lama del proprio braccio; con un'arma in mano il gioco non disegna il braccio, e la lama la dicono suono e icona. Il riquadro oltre il quale la tuta non si disegna si allarga: 1,0 invece di 0,5 blocchi, 1,6 invece di 0,8 nel pesante.
+**15.6 Il resto.** Fumo e qualche fiammella del gioco dagli ugelli, creati dal client a fine tick. Le particelle sono del gioco e non aspettano la grafica: si vedono subito anche su `main`. In prima persona, a mano vuota, si vedono custodia e lama del proprio braccio; con un'arma in mano il gioco non disegna il braccio, e la lama la dicono suono e icona. Il riquadro oltre il quale la tuta non si disegna si allarga: 1,0 invece di 0,5 blocchi, 1,6 invece di 0,8 nel pesante.
 
-**15.7 I modelli provvisori.** Finché non arrivano quelli veri, uno script fa sei file minimi con gli stessi nomi, le stesse ossa e gli stessi posti (c'è già: `ricognizioni/2027-01-01-m5-moduli/segnaposto.py`). Servono a costruire e a provare; **su `main` il disegno dei moduli sulla tuta resta spento**, dietro una costante che lo sviluppo può accendere, finché il proprietario non approva la grafica vera. Le icone degli oggetti sono provvisorie fino ad allora, come fu per gli oggetti delle milestone prima. Quando arriva si cambiano i file, la tabella delle corse e le impronte: nessuna logica.
+**15.7 I modelli provvisori.** Nel jar stanno solo i file approvati. Finché non ci sono, gli stessi file hanno tutte le ossa e nessun cubo, e **un modulo senza cubi non si disegna**: l'interruttore è la grafica stessa, modulo per modulo, senza costanti nel codice. Per costruire e provare, uno script fa modelli provvisori con le stesse ossa e gli stessi posti (c'è già, da allungare con il secondo segmento della lama del pesante: `ricognizioni/2027-01-01-m5-moduli/segnaposto.py`), in un pacchetto di risorse di prova che caricano solo le sequenze nel client, e che aggiunge ai file veri i moduli che ancora mancano. Le icone degli oggetti sono provvisorie fino ad allora, come fu per gli oggetti delle milestone prima. Quando arriva la grafica vera si cambiano i file, la tabella delle corse e le impronte: nessuna logica.
 
 ## 16. Le prove
 
@@ -215,7 +216,7 @@ Chi comincia a guardare vede tutto già al suo posto; si animano solo i cambi. S
 |---|---|---|
 | P1 | il secondo renderer, con i cubi della tuta stessa al posto dei moduli: con e senza, zero pixel diversi; due telai, tuta che si apre, buio, anteprima, contorno luminoso; una 1.20.1 e una 1.21.1 | 5a-1 |
 | P2 | il visore con l'effetto locale: pozione vera bevuta sopra e lasciata finire, cambio di dimensione, luce misurata in una scatola chiusa; una 1.20.1 e una 1.21.1 | 5a-1 |
-| P3 | il jetpack su un server dedicato, sulle quattro varianti: senza il rimedio si viene cacciati, con il rimedio mai; un colpo in volo non scaglia a terra; altezza e durata giuste | 5a-2 |
+| P3 | il jetpack su un server dedicato, sulle quattro varianti: senza il rimedio si viene cacciati, con il rimedio mai, nemmeno cadendo da 200 blocchi; un colpo in volo non scaglia a terra; altezza e durata giuste | 5a-2 |
 | P4 | un atterraggio vero su pietra, slime, fieno e letto, con mob attorno e uno dietro un muro | 5a-2 |
 
 **Poi, per ogni parte**: JUnit sulle regole pure; prove in mondo sulle quattro varianti; una sequenza nel client vero (costruire, montare, togliere, N, le icone nei cinque stati, ogni effetto); quattro server dedicati; checklist per il PC. Restano al PC: come si sente il volo, i suoni, due giocatori veri, gli shader con il visore.
@@ -226,7 +227,7 @@ Un ramo `/exoframe debug module` mette e toglie un modulo sul telaio, e tiene fe
 
 | Pezzo | Che cosa contiene | È finito quando |
 |---|---|---|
-| **5a-1** | la base comune del disegno; regole comuni, oggetti e costi, stazione, N, icone; servomotori, visore, lama, e il loro disegno con modelli provvisori | un giocatore costruisce i tre moduli, li monta e li usa, sulle quattro varianti; gli scatti di prima non sono cambiati |
+| **5a-1** | la base comune del disegno; regole comuni, oggetti e costi, stazione, N, icone; servomotori, visore, lama, e il loro disegno con modelli provvisori | un giocatore costruisce i tre moduli, li monta e li usa, sulle quattro varianti; la base comune non ha cambiato il disegno della tuta (§15.2) |
 | **5a-2** | jetpack, onda d'urto, telaio rinforzato, e il loro disegno con modelli provvisori | come sopra, e nessun server caccia chi vola |
 | **5a-3** | la grafica vera, quando arriva dalla sessione di design: controlli, immagini dal gioco, il sì del proprietario, al posto dei modelli provvisori | il proprietario ha detto sì alle immagini dal gioco |
 

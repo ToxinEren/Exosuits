@@ -63,6 +63,8 @@ Misurati: sono liberi da fermi e mentre braccia e gambe oscillano di 60 gradi av
 
 Quando si entra, la tuta si apre per mezzo secondo e i moduli si muovono con il loro pezzo: nel telaio di oggi l'elmo sale di 2 unità, le piastre delle braccia vanno in fuori di 2,5 e girano di 12 gradi; nel pesante l'elmo si inclina indietro di 25 gradi, le braccia vanno in fuori di 1 e girano di 15. Torso e gambe stanno fermi. Anche così i moduli non devono entrare in altro.
 
+**In prima persona**, a mano vuota, chi gioca vede il proprio avambraccio con la custodia e la lama: vanno rifinite da ogni lato, anche verso il corpo.
+
 ## 5. Che cosa si muove e che cosa si accende
 
 Il movimento lo fa il codice della mod: nel modello serve solo che **ogni parte che si muove, o che si accende da sola, sia un osso a parte**, con il perno nel punto attorno a cui gira o da cui parte. Nel pacchetto le parti stanno a riposo; quanto si muovono lo dice il `LEGGIMI` (asse, unità o gradi).
@@ -129,6 +131,6 @@ Alla consegna chi coordina rifà gli stessi controlli con strumenti suoi, e prov
 - per ogni modulo, un foglio con i due telai da vicino;
 - le cinque icone a grandezza vera e ingrandite, su fondo chiaro e scuro.
 
-**Poi il pacchetto**, uno zip con `modelli/`, `texture/`, `icone/`, `strumenti/`, `anteprime/` e un `LEGGIMI.md` con le misure, i perni, i movimenti di §5 e le impronte SHA-256 dei file. Va nella cartella del Drive del proprietario dove sta il pacchetto del pesante; se non si può, lo si dà al proprietario. Se conviene consegnare in due volte: prima visore, lama, servomotori e le cinque icone, poi jetpack e onda d'urto; il secondo pacchetto sostituisce il primo, e ciò che era approvato resta identico.
+**Poi il pacchetto**, uno zip con `modelli/`, `texture/`, `icone/`, `strumenti/`, `anteprime/` e un `LEGGIMI.md` con le misure, i perni, i movimenti di §5 e le impronte SHA-256 dei file. Va nella cartella del Drive del proprietario dove sta il pacchetto del pesante; se non si può, lo si dà al proprietario. Se conviene consegnare in due volte: prima visore, lama, servomotori e le cinque icone, poi jetpack e onda d'urto; il primo ha già tutte le ossa di §6, vuote quelle che mancano; il secondo lo sostituisce, e ciò che era approvato resta identico.
 
 **Nel pacchetto niente di altri**: il repository è pubblico. Immagini di riferimento, tavole e modelli di terzi restano fuori, e fuori restano i loro nomi, anche nei commenti e nei nomi dei file. Nomi di ossa, file e variabili in inglese, commenti e `LEGGIMI` in italiano.
