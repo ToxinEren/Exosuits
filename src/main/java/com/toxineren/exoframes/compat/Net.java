@@ -1,7 +1,10 @@
 package com.toxineren.exoframes.compat;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -41,6 +44,19 @@ public interface Net {
      * @throws IllegalArgumentException se il messaggio non e' del tipo registrato per l'id
      */
     <T> void sendToPlayer(ServerPlayer player, ResourceLocation id, T msg);
+
+    /**
+     * Invia al giocatore, in un pacco solo ({@code ClientboundBundlePacket}, con cui il gioco manda un'entita' nuova),
+     * un messaggio su un canale S2C registrato e, dietro, dei pacchetti del gioco, in quest'ordine. Il client gestisce
+     * tutto il pacco in una volta, e fra l'uno e l'altro non disegna nessun fotogramma (design M4 §23.12). Il gestore
+     * del messaggio non conti sull'ordine: su Fabric gira dopo i pacchetti che lo seguono, sempre prima del fotogramma.
+     * Dove {@link #sendToPlayer} salterebbe l'invio, perche' il client non ha il canale, partono solo i pacchetti del
+     * gioco.
+     *
+     * @throws IllegalStateException se l'id non e' registrato, o e' registrato per la direzione opposta (C2S)
+     * @throws IllegalArgumentException se il messaggio non e' del tipo registrato per l'id
+     */
+    <T> void sendBundled(ServerPlayer player, ResourceLocation id, T msg, List<Packet<ClientGamePacketListener>> then);
 
     /**
      * Invia al server un messaggio su un canale C2S registrato (solo dal client).

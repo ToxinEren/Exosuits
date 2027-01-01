@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -79,8 +80,9 @@ public interface GameTests {
      * I pacchetti mandati a un giocatore finto di {@link #mockServerPlayer} o di {@link #operatorPlayer}, in una lista
      * sola e nell'ordine di partenza, dalla sua creazione o dall'ultimo {@link #forgetPackets}; vuota per un altro
      * giocatore (design M4 §23.7). Solo quelli che {@link Kind} nomina: del gioco uno per uno, anche quando partono in
-     * gruppo; della mod al punto di invio ({@link Net#sendToPlayer}), anche quelli che poi il loader non spedisce (su
-     * NeoForge 1.21.1 il giocatore finto non ha il canale). Esiste solo per i test.
+     * un pacco solo; della mod al punto di invio ({@link Net#sendToPlayer}, {@link Net#sendBundled}), anche quelli che
+     * poi il loader non spedisce (su NeoForge 1.21.1 il giocatore finto non ha il canale). Chi e' partito insieme lo
+     * dice {@link Sent#bundle}. Esiste solo per i test.
      */
     List<Sent> packetsTo(ServerPlayer player);
 
@@ -319,7 +321,7 @@ public interface GameTests {
         EQUIPMENT,
         /** Il server sposta il giocatore a cui scrive ({@code ClientboundPlayerPositionPacket}). */
         POSITION,
-        /** Un messaggio della mod ({@link Net#sendToPlayer}). */
+        /** Un messaggio della mod ({@link Net#sendToPlayer}, {@link Net#sendBundled}). */
         MOD
     }
 
@@ -332,8 +334,10 @@ public interface GameTests {
      * @param detail per {@link Kind#EQUIPMENT} una {@code Map<EquipmentSlot, ItemStack>} con gli slot mandati, copie di
      * quel momento; per {@link Kind#MOD} il messaggio; altrimenti null
      * @param gameTime il tempo del mondo all'invio: uguale in due pacchetti dello stesso tick
+     * @param bundle il pacco in cui e' partito, lo stesso oggetto per tutti quelli che ci stanno dentro: il client li
+     * gestisce insieme, e fra l'uno e l'altro non disegna nulla; null se e' partito da solo
      */
-    record Sent(Kind kind, int entityId, Object detail, long gameTime) {
+    record Sent(Kind kind, int entityId, Object detail, long gameTime, ClientboundBundlePacket bundle) {
     }
 
     /**

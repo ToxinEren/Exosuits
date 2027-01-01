@@ -33,11 +33,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -56,11 +58,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Il primo istante dentro e fuori dal telaio (design M4 §23.3, §23.7). Telaio e tuta si danno il cambio nello stesso
- * tick, e prima arriva cio' che compare, poi sparisce cio' che c'era: l'ordine si legge nei pacchetti che partono per
- * chi entra, esce o muore e per chi lo guarda ({@link GameTests#packetsTo}). Il gestore dell'annuncio nel gioco gira
- * sul client; e' codice comune, e qui lo si chiama sul server con un giocatore finto. Che cosa si vede sullo schermo
- * lo guardano i filmati di {@code tools/client/m4e_shots.sh}; che cosa vede un altro giocatore, nessuno dei due. Le
- * regole comuni a tutte le classi di test e gli aiuti stanno in {@link GameTestKit}.
+ * tick, e prima arriva cio' che compare, poi sparisce cio' che c'era; all'ingresso in un pacco solo (§23.12). Si legge
+ * nei pacchetti che partono per chi entra, esce o muore e per chi lo guarda ({@link GameTests#packetsTo}). Il gestore
+ * dell'annuncio nel gioco gira sul client; e' codice comune, e qui lo si chiama sul server con un giocatore finto. Che
+ * cosa si vede sullo schermo lo guardano i filmati di {@code tools/client/m4e_shots.sh}; che cosa vede un altro
+ * giocatore, nessuno dei due. Le regole comuni a tutte le classi di test e gli aiuti stanno in {@link GameTestKit}.
  */
 public final class SuitMotionGameTests {
     /** Dove sta il telaio, relativo alla struttura: in mezzo al pavimento di {@link #onStage}. */
@@ -92,19 +94,20 @@ public final class SuitMotionGameTests {
         add(tests, "slotRepairAnnouncesNothing", SuitMotionGameTests::slotRepairAnnouncesNothing);
         add(tests, "announcedPlayerStandsStraightInTheFrame",
                 SuitMotionGameTests::announcedPlayerStandsStraightInTheFrame);
-        add(tests, "announcedLocalPlayerMovesOnlyFromAVehicle",
-                SuitMotionGameTests::announcedLocalPlayerMovesOnlyFromAVehicle);
+        add(tests, "announcedLocalPlayerStandsInPlaceAtOnce",
+                SuitMotionGameTests::announcedLocalPlayerStandsInPlaceAtOnce);
         add(tests, "cullingBoxIsWiderWhileTheSuitOpens", SuitMotionGameTests::cullingBoxIsWiderWhileTheSuitOpens);
         add(tests, "enterClickDoesNotSwing", SuitMotionGameTests::enterClickDoesNotSwing);
         return tests;
     }
 
     /**
-     * Entrando, nello stesso tick e una volta sola, a chi entra e a chi guarda: l'annuncio, con il posto e lo yaw del
-     * telaio, poi i quattro slot di chi entra, con i segnaposto che indossa, e solo dopo il telaio sparisce. A chi
-     * entra tutto arriva quando il server lo ha gia' messo al posto del telaio, cosi' la tuta non compare dove ha
-     * cliccato. Sul server anche la testa prende subito lo yaw del telaio, che il teletrasporto non le da': al tick
-     * dopo il gioco manderebbe a chi guarda quello di prima.
+     * Entrando, nello stesso tick, a chi entra e a chi guarda arriva un pacco solo (design M4 §23.12) con, in
+     * quest'ordine, l'annuncio, con il posto e lo yaw del telaio, i quattro slot di chi entra, con i segnaposto che
+     * indossa, e il telaio che sparisce: partiti uno alla volta, il client potrebbe disegnare un fotogramma fra l'uno e
+     * l'altro. A chi entra la sua posizione arriva dal gioco dopo il pacco, perche' prima si vedrebbe in piedi nel
+     * telaio ancora chiuso. Sul server anche la testa prende subito lo yaw del telaio, che il teletrasporto non le da':
+     * al tick dopo il gioco manderebbe a chi guarda quello di prima.
      */
     private static void enterSendsTheSuitBeforeTheFrameGoes(GameTestHelper helper) {
         onStage(helper, stage -> {
@@ -127,11 +130,11 @@ public final class SuitMotionGameTests {
                         + ", expected " + announcement);
                 int slots = stage.onlyOne(player, Kind.EQUIPMENT, wearer);
                 stage.assertSlots(player, slots, suit);
-                stage.assertBefore(player, announced, slots);
-                stage.assertBefore(player, slots, stage.onlyOne(player, Kind.REMOVE_ENTITY, frame));
+                // Il primo: a chi vedeva il telaio il gioco dice poi da se' che e' sparito, e il client non lo ha piu'.
+                stage.assertBundled(player, announced, slots, stage.first(player, Kind.REMOVE_ENTITY, frame));
             }
-            stage.assertBefore(wearer, stage.onlyOne(wearer, Kind.POSITION, wearer),
-                    stage.onlyOne(wearer, Kind.MOD, wearer));
+            stage.assertBefore(wearer, stage.first(wearer, Kind.REMOVE_ENTITY, frame),
+                    stage.onlyOne(wearer, Kind.POSITION, wearer));
         });
     }
 
@@ -361,12 +364,12 @@ public final class SuitMotionGameTests {
     }
 
     /**
-     * Il gestore dell'annuncio sul client di chi e' entrato: al posto del telaio il giocatore locale ce lo mette il
-     * gioco, e il gestore lo sposta solo se stava cavalcando, perche' il veicolo se lo riprenderebbe fino al tick dopo.
-     * Dalla barca finisce al suo posto, e chi stava con lui resta seduto; da terra, anche se nuotava, resta dov'e'.
-     * Dritto e a gambe ferme, tutte e due le volte.
+     * Il gestore dell'annuncio sul client di chi e' entrato: anche il giocatore locale sta subito al posto del telaio,
+     * dritto e a gambe ferme, perche' la sua posizione il gioco gliela manda solo dopo (design M4 §23.12), e fino ad
+     * allora la tuta si vedrebbe dove ha cliccato. Da una barca, e chi stava con lui resta seduto; da terra, anche se
+     * nuotava.
      */
-    private static void announcedLocalPlayerMovesOnlyFromAVehicle(GameTestHelper helper) {
+    private static void announcedLocalPlayerStandsInPlaceAtOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 spot = helper.absoluteVec(LOOKOUT);
         ServerPlayer local = arrive(helper, MOORING);
@@ -383,7 +386,7 @@ public final class SuitMotionGameTests {
             turnRunning(local, ASKEW);
             local.setPose(Pose.SWIMMING);
             helper.assertTrue(SuitMotion.accept(announcement(local, spot, STRAIGHT), level, local), "not accepted");
-            assertStandsStraight(helper, local, ground, "from the ground");
+            assertStandsStraight(helper, local, spot, "from the ground");
         } finally {
             boat.discard();
         }
@@ -499,8 +502,9 @@ public final class SuitMotionGameTests {
     private static void assertStandsStraight(GameTestHelper helper, ServerPlayer player, Vec3 spot, String when) {
         helper.assertTrue(!player.isPassenger(), when + " still riding " + player.getVehicle());
         helper.assertTrue(player.getPose() == Pose.STANDING, when + " the pose is " + player.getPose());
-        helper.assertTrue(player.position().distanceTo(spot) < 1e-6, when + " at " + player.position() + ", expected "
-                + spot);
+        Vec3 before = new Vec3(player.xOld, player.yOld, player.zOld);
+        helper.assertTrue(player.position().distanceTo(spot) < 1e-6 && before.distanceTo(spot) < 1e-6, when + " from "
+                + before + " to " + player.position() + ", expected " + spot);
         helper.assertTrue(player.yBodyRotO == STRAIGHT && player.yBodyRot == STRAIGHT, when + " the body turns from "
                 + player.yBodyRotO + " to " + player.yBodyRot + ", expected " + STRAIGHT);
         helper.assertTrue(player.yHeadRotO == STRAIGHT && player.yHeadRot == STRAIGHT, when + " the head turns from "
@@ -655,10 +659,17 @@ public final class SuitMotionGameTests {
          * se manca, se ce n'e' piu' d'uno o se non e' di questo tick.
          */
         int onlyOne(ServerPlayer to, Kind kind, Entity about) {
+            int count = places(to, kind, about).size();
+            helper.assertTrue(count == 1, name(to) + " was sent " + count + " " + kind + " of " + about
+                    + ", expected 1, in " + Compat.gameTests().packetsTo(to));
+            return first(to, kind, about);
+        }
+
+        /** Come {@link #onlyOne}, ma dopo il primo, di cui da' il posto, possono essercene altri. */
+        int first(ServerPlayer to, Kind kind, Entity about) {
             List<Sent> sent = Compat.gameTests().packetsTo(to);
             List<Integer> found = places(to, kind, about);
-            helper.assertTrue(found.size() == 1, name(to) + " was sent " + found.size() + " " + kind + " of "
-                    + about + ", expected 1, in " + sent);
+            helper.assertTrue(!found.isEmpty(), name(to) + " was not sent " + kind + " of " + about + ", in " + sent);
             long time = sent.get(found.get(0)).gameTime();
             helper.assertTrue(time == helper.getLevel().getGameTime(), name(to) + " was sent " + kind + " of " + about
                     + " at " + time + ", not in this tick, " + helper.getLevel().getGameTime());
@@ -669,6 +680,16 @@ public final class SuitMotionGameTests {
         void assertBefore(ServerPlayer to, int first, int second) {
             helper.assertTrue(first < second, name(to) + " was sent them the other way round: "
                     + Compat.gameTests().packetsTo(to));
+        }
+
+        /** Quelli in questi posti sono partiti per il giocatore in un pacco solo, in quest'ordine e senza altri. */
+        void assertBundled(ServerPlayer to, Integer... places) {
+            List<Sent> sent = Compat.gameTests().packetsTo(to);
+            ClientboundBundlePacket bundle = sent.get(places[0]).bundle();
+            List<Integer> together = bundle == null ? List.of() : IntStream.range(0, sent.size())
+                    .filter(i -> sent.get(i).bundle() == bundle).boxed().toList();
+            helper.assertTrue(together.equals(List.of(places)), name(to) + " was sent in one bundle " + together
+                    + ", expected " + List.of(places) + ", of " + sent);
         }
 
         /** Il pacchetto in quel posto porta i quattro slot dell'armatura, e nient'altro, con questi stack. */

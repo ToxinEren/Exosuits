@@ -7,7 +7,11 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.core.frame.EntryClock;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.SuitOpening;
+import com.toxineren.exoframes.entity.ExoframeEntity;
 import java.util.List;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -22,14 +26,16 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Il primo istante dentro e fuori dal telaio (design M4 §23.3): cio' che il server manda da se', nello stesso tick,
  * perche' telaio e tuta si diano il cambio senza un attimo vuoto ne' uno doppio, per chi entra, esce o muore e per chi
- * guarda. L'ordine lo tiene {@link FrameEntry}: prima parte cio' che compare, poi sparisce cio' che c'era. All'ingresso
- * un annuncio ({@link SuitMotionPacket}) dice ai client chi e' entrato e dove, e li' il gestore ({@link #accept}) lo
- * mette al posto del telaio, dritto e fermo: da solo il gioco lo farebbe scivolare fin li', girato com'era prima. Da
- * quel momento si contano i tick, e con loro la tuta gli si apre e gli si richiude addosso ({@link #opening}, §23.4).
+ * guarda. Prima arriva cio' che compare, poi sparisce cio' che c'era: uscendo e morendo l'ordine lo tiene
+ * {@link FrameEntry}, entrando sta tutto in un pacco solo ({@link #announce}, §23.12). Li' dentro un annuncio
+ * ({@link SuitMotionPacket}) dice ai client chi e' entrato e dove, e il gestore ({@link #accept}) lo mette al posto del
+ * telaio, dritto e fermo: da solo il gioco lo farebbe scivolare fin li', girato com'era prima. Da quel momento si
+ * contano i tick, e con loro la tuta gli si apre e gli si richiude addosso ({@link #opening}, §23.4).
  * <p>
- * Il solo pacchetto del gioco che la mod manda da se' e' quello degli slot, mai uno che sposta qualcuno: il gioco manda
- * le posizioni come differenze dall'ultima, e con una nostra in mezzo il client e il server le conterebbero da due
- * posti diversi. Codice comune, senza classi del client: il mondo e il giocatore locale il gestore li riceve.
+ * Dei pacchetti del gioco la mod manda da se' solo quello degli slot e, entrando, quello del telaio che sparisce, mai
+ * uno che sposta qualcuno: il gioco manda le posizioni come differenze dall'ultima, e con una nostra in mezzo il client
+ * e il server le conterebbero da due posti diversi. Codice comune, senza classi del client: il mondo e il giocatore
+ * locale il gestore li riceve.
  */
 public final class SuitMotion {
     /**
@@ -62,12 +68,19 @@ public final class SuitMotion {
     }
 
     /**
-     * Annuncia che il giocatore e' appena entrato nel telaio che stava in {@code feet} con quello yaw, a ogni giocatore
-     * del suo livello entro {@link #RANGE}, lui compreso. Chi chiama lo ha gia' messo li'.
+     * L'ingresso del giocatore, gia' vestito, in quel telaio, che sta in {@code feet} con quello yaw: a ogni giocatore
+     * del suo livello entro {@link #RANGE}, lui compreso, un pacco solo (design M4 §23.12) con l'annuncio, i quattro
+     * slot ({@link #armor}) e il telaio che sparisce. In tre invii il client potrebbe disegnare un fotogramma fra l'uno
+     * e l'altro, con il giocatore in piedi nel telaio ancora chiuso. Chi chiama sposta il giocatore solo dopo: la sua
+     * posizione il gioco gliela manda a parte, e arrivando prima farebbe vedere la stessa cosa a lui. Dopo toglie anche
+     * il telaio: il gioco lo ridice a chi lo vedeva, che non lo ha piu', e non succede nulla.
      */
-    static void announce(ServerPlayer player, Vec3 feet, float yaw) {
-        sendNear(player.serverLevel(), feet, SuitMotionPacket.ID,
-                new SuitMotionPacket(player.getId(), feet.x, feet.y, feet.z, yaw));
+    static void announce(ServerPlayer player, Vec3 feet, float yaw, ExoframeEntity frame) {
+        SuitMotionPacket announcement = new SuitMotionPacket(player.getId(), feet.x, feet.y, feet.z, yaw);
+        List<Packet<ClientGamePacketListener>> change = List.of(armor(player),
+                new ClientboundRemoveEntitiesPacket(frame.getId()));
+        near(player.serverLevel(), feet)
+                .forEach(near -> Compat.net().sendBundled(near, SuitMotionPacket.ID, announcement, change));
     }
 
     /**
@@ -75,25 +88,33 @@ public final class SuitMotion {
      * cioe' a chi puo' vedere la tuta che sta li'.
      */
     static <T> void sendNear(ServerLevel level, Vec3 spot, ResourceLocation id, T message) {
-        for (ServerPlayer near : level.players()) {
-            if (near.position().subtract(spot).horizontalDistanceSqr() <= RANGE * RANGE) {
-                Compat.net().sendToPlayer(near, id, message);
-            }
-        }
+        near(level, spot).forEach(near -> Compat.net().sendToPlayer(near, id, message));
+    }
+
+    /** I giocatori del livello entro {@link #RANGE} da quel punto, solo in orizzontale. */
+    private static List<ServerPlayer> near(ServerLevel level, Vec3 spot) {
+        return level.players().stream()
+                .filter(player -> player.position().subtract(spot).horizontalDistanceSqr() <= RANGE * RANGE).toList();
     }
 
     /**
-     * Manda adesso i quattro slot dell'armatura del giocatore, com'e' vestito in questo momento, a lui e a chi lo vede:
-     * testa, petto, gambe e piedi, con copie degli stack, anche quelli vuoti. Gli slot cambiano in silenzio
-     * ({@link Placeholders#setArmorSlot}) e da solo il gioco li manderebbe al tick dopo; li rimanda comunque, uguali,
-     * e non succede nulla. L'invio si chiede al livello del giocatore, che sa chi lo vede: il punto dove resta il
-     * telaio di un morto puo' stare in un altro livello.
+     * Manda adesso i quattro slot dell'armatura del giocatore ({@link #armor}) a lui e a chi lo vede, quando esce e
+     * quando muore. L'invio si chiede al livello del giocatore, che sa chi lo vede: il punto dove resta il telaio di un
+     * morto puo' stare in un altro livello.
      */
     static void sendArmor(ServerPlayer player) {
+        player.serverLevel().getChunkSource().broadcastAndSend(player, armor(player));
+    }
+
+    /**
+     * I quattro slot dell'armatura del giocatore, com'e' vestito in questo momento: testa, petto, gambe e piedi, con
+     * copie degli stack, anche quelli vuoti. Gli slot cambiano in silenzio ({@link Placeholders#setArmorSlot}) e da
+     * solo il gioco li manderebbe al tick dopo; li rimanda comunque, uguali, e non succede nulla.
+     */
+    private static ClientboundSetEquipmentPacket armor(ServerPlayer player) {
         List<Pair<EquipmentSlot, ItemStack>> slots = Placeholders.ARMOR_SLOTS.stream()
                 .map(slot -> Pair.of(slot, player.getItemBySlot(slot).copy())).toList();
-        player.serverLevel().getChunkSource().broadcastAndSend(player,
-                new ClientboundSetEquipmentPacket(player.getId(), slots));
+        return new ClientboundSetEquipmentPacket(player.getId(), slots);
     }
 
     /**
@@ -107,10 +128,10 @@ public final class SuitMotion {
      * due cose: la posa, che al tick dopo distenderebbe di nuovo il corpo e a chi guarda abbassa la tuta di un blocco,
      * e quanto il corpo e' gia' disteso ({@link SwimPose}), che da solo cala in mezzo secondo.
      * <p>
-     * Chi non e' il giocatore locale va anche al posto dell'annuncio, e uno scivolamento di un passo che finisce li'
-     * sostituisce quello in corso. Il giocatore locale al suo posto ce lo ha gia' messo il gioco, con il suo
-     * pacchetto; ce lo si rimette solo se cavalcava, perche' un tick caduto fra quel pacchetto e questo lo riporta sul
-     * veicolo.
+     * Al posto dell'annuncio ci va anche il giocatore locale: la sua posizione il gioco gliela manda subito dopo il
+     * pacco, uguale (§23.12), e fino ad allora la tuta si vedrebbe dove lui ha cliccato. Per gli altri uno scivolamento
+     * di un passo, che finisce li', sostituisce quello in corso. Nulla di tutto questo guarda gli slot o il telaio che
+     * sparisce, gli altri due del pacco: su Fabric il gestore gira dopo di loro ({@code Net.sendBundled}).
      * <p>
      * Non si fida e non lancia: un valore non finito, un'entita' che il client non conosce o che non e' un giocatore
      * non fanno nulla.
@@ -123,11 +144,8 @@ public final class SuitMotion {
             return false;
         }
         float yaw = message.yaw();
-        boolean riding = player.isPassenger();
         player.stopRiding();
-        if (player != local || riding) {
-            player.moveTo(message.x(), message.y(), message.z(), yaw, player.getXRot());
-        }
+        player.moveTo(message.x(), message.y(), message.z(), yaw, player.getXRot());
         if (player != local) {
             Compat.entityMotion().slideTo(player, player.position(), yaw, player.getXRot(), 1);
         }

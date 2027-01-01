@@ -6,10 +6,15 @@ import com.toxineren.exoframes.compat.PacketCodec;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 //? if >=1.21 {
@@ -41,10 +46,14 @@ import net.minecraft.network.FriendlyByteBuf;*/
  * la mod supera la negoziazione, e un invio senza controllo lancerebbe un'eccezione dentro l'evento di ingresso
  * (giocatore disconnesso con un messaggio fuorviante). Sugli altri target si invia sempre: un client senza il canale
  * ignora il pacchetto, e su 1.20.1 i canali del client arrivano al server solo dopo l'evento di ingresso, quindi il
- * controllo salterebbe a torto il sync di ingresso.
+ * controllo salterebbe a torto il sync di ingresso. In un pacco ({@link #sendBundled}) il messaggio entra come
+ * pacchetto del gioco, quello che {@code NetworkManager.toPacket} gli fa attorno; dove il controllo dice di no resta
+ * fuori solo lui.
  * <p>
  * Thread: i gestori sono sempre accodati al thread di gioco con {@code PacketContext.queue}. Su 1.20.1 il buffer
- * viene decodificato prima di accodare, perche' viene rilasciato appena il ricevitore ritorna.
+ * viene decodificato prima di accodare, perche' viene rilasciato appena il ricevitore ritorna. Un pacco il client lo
+ * apre gia' sul thread di gioco: li' Forge e NeoForge eseguono il gestore subito, e Fabric lo rimette in fondo alla
+ * coda, che il client svuota comunque prima di disegnare.
  */
 public final class NetImpl implements Net {
     private final Map<ResourceLocation, Channel<?>> channels = new ConcurrentHashMap<>();
@@ -91,20 +100,54 @@ public final class NetImpl implements Net {
     @Override
     public <T> void sendToPlayer(ServerPlayer player, ResourceLocation id, T msg) {
         Channel<T> channel = lookup(id, msg, true);
-        PacketRecorder.message(player, msg); // solo per i giocatori finti dei test, anche se poi l'invio si salta
-        //? if >=1.21 && neoforge {
-        if (!NetworkManager.canPlayerReceive(player, channel.payloadType)) {
-            if (skipped.add(id)) {
-                RedstoneExoframes.LOGGER.debug("Not sending packet {}: the client has not negotiated the channel", id);
-            }
+        PacketRecorder.message(player, msg, null); // solo per i giocatori finti dei test, anche se l'invio si salta
+        if (!hasChannel(player, id, channel)) {
             return;
         }
-        //?}
         //? if >=1.21 {
         NetworkManager.sendToPlayer(player, channel.wrap(msg));
         //?} else {
         /*NetworkManager.sendToPlayer(player, id, channel.encode(msg));*/
         //?}
+    }
+
+    @Override
+    @SuppressWarnings("unchecked") // un messaggio S2C lo gestisce il client in gioco, come gli altri del pacco
+    public <T> void sendBundled(ServerPlayer player, ResourceLocation id, T msg,
+            List<Packet<ClientGamePacketListener>> then) {
+        Channel<T> channel = lookup(id, msg, true);
+        List<Packet<ClientGamePacketListener>> packets = new ArrayList<>();
+        if (hasChannel(player, id, channel)) {
+            // un pacchetto per ogni giocatore, mai lo stesso a due: su 1.20.1 e' un buffer, che chi lo riceve rilascia
+            //? if >=1.21 {
+            Packet<?> message = NetworkManager.toPacket(NetworkManager.s2c(), channel.wrap(msg),
+                    player.registryAccess());
+            //?} else {
+            /*Packet<?> message = NetworkManager.toPacket(NetworkManager.s2c(), id, channel.encode(msg));*/
+            //?}
+            packets.add((Packet<ClientGamePacketListener>) message);
+        }
+        packets.addAll(then);
+        // copyOf e non la lista: su 1.21.1 il costruttore vuole Packet<? super ClientGamePacketListener>
+        ClientboundBundlePacket bundle = new ClientboundBundlePacket(List.copyOf(packets));
+        PacketRecorder.message(player, msg, bundle); // come in sendToPlayer
+        player.connection.send(bundle);
+    }
+
+    /**
+     * Falso solo su NeoForge 1.21.1, se il client del giocatore non ha negoziato il canale: il messaggio allora non
+     * parte (vedi sopra, "Invio S2C").
+     */
+    private boolean hasChannel(ServerPlayer player, ResourceLocation id, Channel<?> channel) {
+        //? if >=1.21 && neoforge {
+        if (!NetworkManager.canPlayerReceive(player, channel.payloadType)) {
+            if (skipped.add(id)) {
+                RedstoneExoframes.LOGGER.debug("Not sending packet {}: the client has not negotiated the channel", id);
+            }
+            return false;
+        }
+        //?}
+        return true;
     }
 
     @Override

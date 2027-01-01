@@ -23,10 +23,11 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Registratore dei pacchetti mandati ai giocatori finti dei test in mondo (design M4 §23.7): lo leggono solo
  * {@code GameTests.packetsTo} e {@code GameTests.forgetPackets}. Per ogni giocatore iscritto ({@link #enrol}) tiene una
- * lista sola, nell'ordine di partenza, dei pacchetti che {@link Kind} nomina: quelli del gioco glieli passa la
- * connessione del giocatore finto, i messaggi della mod {@link NetImpl#sendToPlayer}. Iscrive solo
- * {@code GameTestsImpl.mockPlayer}: nel gioco la mappa resta vuota, e per un giocatore vero non si annota nulla. I
- * giocatori finti restano nel server fino alla fine dei test, quindi nessuno si cancella.
+ * lista sola, nell'ordine di partenza, dei pacchetti che {@link Kind} nomina, ognuno con il pacco in cui e' partito:
+ * quelli del gioco glieli passa la connessione del giocatore finto, i messaggi della mod {@link NetImpl#sendToPlayer} e
+ * {@link NetImpl#sendBundled}. Iscrive solo {@code GameTestsImpl.mockPlayer}: nel gioco la mappa resta vuota, e per un
+ * giocatore vero non si annota nulla. I giocatori finti restano nel server fino alla fine dei test, quindi nessuno si
+ * cancella.
  */
 final class PacketRecorder {
     private static final Map<UUID, List<Sent>> SENT = new ConcurrentHashMap<>();
@@ -39,35 +40,45 @@ final class PacketRecorder {
         SENT.put(player.getUUID(), new ArrayList<>());
     }
 
-    /** Annota un pacchetto del gioco che parte per il giocatore, se {@link Kind} lo nomina; apre quelli in gruppo. */
+    /** Annota un pacchetto del gioco che parte per il giocatore, se {@link Kind} lo nomina; apre i pacchi. */
     static void packet(ServerPlayer player, Packet<?> packet) {
+        if (packet instanceof ClientboundBundlePacket bundle) {
+            for (Packet<?> part : bundle.subPackets()) {
+                packet(player, part, bundle);
+            }
+        } else {
+            packet(player, packet, null);
+        }
+    }
+
+    private static void packet(ServerPlayer player, Packet<?> packet, ClientboundBundlePacket bundle) {
         List<Sent> sent = SENT.get(player.getUUID());
         if (sent == null) {
             return;
         }
         long time = player.level().getGameTime();
-        if (packet instanceof ClientboundBundlePacket bundle) {
-            for (Packet<?> part : bundle.subPackets()) {
-                packet(player, part);
-            }
-        } else if (packet instanceof ClientboundAddEntityPacket add) {
-            sent.add(new Sent(Kind.ADD_ENTITY, add.getId(), null, time));
+        if (packet instanceof ClientboundAddEntityPacket add) {
+            sent.add(new Sent(Kind.ADD_ENTITY, add.getId(), null, time, bundle));
         } else if (packet instanceof ClientboundRemoveEntitiesPacket remove) {
             for (int id : remove.getEntityIds()) {
-                sent.add(new Sent(Kind.REMOVE_ENTITY, id, null, time));
+                sent.add(new Sent(Kind.REMOVE_ENTITY, id, null, time, bundle));
             }
         } else if (packet instanceof ClientboundSetEquipmentPacket equipment) {
-            sent.add(new Sent(Kind.EQUIPMENT, equipment.getEntity(), copied(equipment.getSlots()), time));
+            sent.add(new Sent(Kind.EQUIPMENT, equipment.getEntity(), copied(equipment.getSlots()), time, bundle));
         } else if (packet instanceof ClientboundPlayerPositionPacket) {
-            sent.add(new Sent(Kind.POSITION, player.getId(), null, time));
+            sent.add(new Sent(Kind.POSITION, player.getId(), null, time, bundle));
         }
     }
 
-    /** Annota un messaggio della mod per il giocatore. */
-    static void message(ServerPlayer player, Object message) {
+    /**
+     * Annota un messaggio della mod per il giocatore, e il pacco in cui parte, o null se parte da solo. Lo dice chi lo
+     * manda, perche' aprendo il pacco non si saprebbe: li' dentro su 1.20.1 il messaggio e' gia' scritto in un buffer,
+     * e su NeoForge 1.21.1 a un giocatore finto non parte.
+     */
+    static void message(ServerPlayer player, Object message, ClientboundBundlePacket bundle) {
         List<Sent> sent = SENT.get(player.getUUID());
         if (sent != null) {
-            sent.add(new Sent(Kind.MOD, -1, message, player.level().getGameTime()));
+            sent.add(new Sent(Kind.MOD, -1, message, player.level().getGameTime(), bundle));
         }
     }
 
