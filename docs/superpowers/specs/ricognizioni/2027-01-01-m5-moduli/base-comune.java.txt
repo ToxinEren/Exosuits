@@ -1,0 +1,111 @@
+import com.mojang.blaze3d.vertex.*;
+import com.toxineren.exoframes.compat.client.*;
+import com.toxineren.exoframes.compat.impl.SuitModelItem;
+import com.toxineren.exoframes.core.frame.*;
+import java.awt.image.BufferedImage;
+import java.util.*;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.*;
+import software.bernie.geckolib.cache.object.*;
+import software.bernie.geckolib.renderer.*;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+/** La tuta come la disegnerebbe una base comune ai due renderer: un dato per osso, per identita', e la passata delle luci
+ *  sui soli cubi con un texel acceso. Serve ai tempi; i colori e la visibilita' sono quelli di SuitBoneRules. */
+final class Proposta extends GeoArmorRenderer<SuitModelItem> {
+    private final Map<GeoBone, List<GeoCube>> litCubes = new IdentityHashMap<>();
+    private final Map<GeoBone, int[]> tint = new IdentityHashMap<>();
+    private final List<GeoBone> bones = new ArrayList<>();
+    private final ResourceLocation mask;
+    private final BufferedImage maskPixels;
+    private BakedGeoModel known;
+    private boolean glowing;
+    SuitView view;
+    final boolean suit;
+
+    Proposta(String name, BufferedImage maskPixels, boolean suit) {
+        super(new Banco.Modello(name));
+        this.mask = Banco.id("textures/entity/" + name + "_glowmask.png");
+        this.maskPixels = maskPixels;
+        this.suit = suit;
+        addRenderLayer(new GeoRenderLayer<SuitModelItem>(this) {
+            @Override public void render(PoseStack ps, SuitModelItem a, BakedGeoModel m, RenderType type, MultiBufferSource src,
+                    VertexConsumer b, float pt, int light, int overlay) {
+                RenderType glow = getRenderType(a, mask, src, pt);
+                glowing = true;
+                try {
+                    //#if 121
+                    reRender(m, ps, src, a, glow, src.getBuffer(glow), pt, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+                    //#else
+                    reRender(m, ps, src, a, glow, src.getBuffer(glow), pt, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+                    //#endif
+                } finally { glowing = false; }
+                if (src instanceof MultiBufferSource.BufferSource batch) batch.endBatch(glow);
+            }
+        });
+    }
+
+    void draw(Entity e, HumanoidModel<?> base, PoseStack ps, MultiBufferSource src, int light) {
+        //#if 121
+        prepForRender(e, Banco.stack, EquipmentSlot.CHEST, base, src, 0, 0, 0, 0, 0);
+        //#else
+        prepForRender(e, Banco.stack, EquipmentSlot.CHEST, base);
+        //#endif
+        defaultRender(ps, getAnimatable(), src, null, null, 0f, 0, light);
+    }
+
+    private void learn(BakedGeoModel model) {
+        if (model == known) return;
+        known = model;
+        litCubes.clear(); tint.clear(); bones.clear();
+        model.topLevelBones().forEach(this::learn);
+    }
+
+    private void learn(GeoBone bone) {
+        bones.add(bone);
+        List<GeoCube> lit = new ArrayList<>();
+        for (GeoCube cube : bone.getCubes()) for (GeoQuad q : cube.quads()) if (q != null && lit(q)) { lit.add(cube); break; }
+        litCubes.put(bone, lit);
+        tint.put(bone, new int[] {SuitBoneRules.region(bone.getName()).ordinal()});
+        bone.getChildBones().forEach(this::learn);
+    }
+
+    private boolean lit(GeoQuad q) {
+        float u0 = 9, u1 = -9, v0 = 9, v1 = -9;
+        for (GeoVertex v : q.vertices()) { u0 = Math.min(u0, v.texU()); u1 = Math.max(u1, v.texU()); v0 = Math.min(v0, v.texV()); v1 = Math.max(v1, v.texV()); }
+        int w = maskPixels.getWidth(), h = maskPixels.getHeight();
+        for (int y = (int) Math.floor(v0 * h + .01); y < Math.ceil(v1 * h - .01); y++)
+            for (int x = (int) Math.floor(u0 * w + .01); x < Math.ceil(u1 * w - .01); x++)
+                if ((maskPixels.getRGB(x, y) >>> 24) != 0) return true;
+        return false;
+    }
+
+    int litCount() { return litCubes.values().stream().mapToInt(List::size).sum(); }
+
+    @Override protected void applyBoneVisibilityBySlot(EquipmentSlot slot) {
+        learn(getGeoModel().getBakedModel(getGeoModel().getModelResource(animatable)));
+        if (suit) for (GeoBone b : bones) b.setHidden(!SuitBoneRules.visible(b.getName(), view));
+        else for (GeoBone b : bones) b.setHidden(false);
+    }
+
+    //#if 121
+    @Override public void renderCubesOfBone(PoseStack ps, GeoBone bone, VertexConsumer b, int light, int overlay, int colour) {
+        if (bone.isHidden()) return;
+        List<GeoCube> cubes = glowing ? litCubes.get(bone) : bone.getCubes();
+        if (cubes.isEmpty()) return;
+        if (suit && tint.get(bone)[0] != 2) colour = 0xFF000000 | SuitBoneRules.rgb(bone.getName(), view);
+        for (GeoCube cube : cubes) { ps.pushPose(); renderCube(ps, cube, b, light, overlay, colour); ps.popPose(); }
+    }
+    //#else
+    @Override public void renderCubesOfBone(PoseStack ps, GeoBone bone, VertexConsumer b, int light, int overlay, float red, float green, float blue, float alpha) {
+        if (bone.isHidden()) return;
+        List<GeoCube> cubes = glowing ? litCubes.get(bone) : bone.getCubes();
+        if (cubes.isEmpty()) return;
+        if (suit && tint.get(bone)[0] != 2) { int c = SuitBoneRules.rgb(bone.getName(), view); red = (c >> 16 & 255) / 255f; green = (c >> 8 & 255) / 255f; blue = (c & 255) / 255f; }
+        for (GeoCube cube : cubes) { ps.pushPose(); renderCube(ps, cube, b, light, overlay, red, green, blue, 1f); ps.popPose(); }
+    }
+    //#endif
+}

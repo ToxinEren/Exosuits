@@ -72,10 +72,10 @@ Il movimento lo fa il codice della mod: nel modello serve solo che **ogni parte 
 | Jetpack | la fiamma, una per propulsore, perno al centro dell'ugello | non si vede | si vede, e si allunga e si accorcia dal perno |
 | Onda d'urto | i martelli | su | scendono di circa 1 unità |
 | Visore notturno | la visiera con la lente, perno sulla cerniera | alzata sulla fronte, spenta | abbassata, lente verde accesa |
-| Lama | la lama, anche in due segmenti | tutta dentro la custodia | fuori |
+| Lama | la lama: un segmento nel telaio di oggi, **due nel pesante**, dove la corsa (9,5) è più lunga della custodia (6,75) | tutta dentro la custodia | fuori; ogni segmento resta infilato di almeno 0,5 unità in quello prima |
 | Servomotori | il disco o il tamburo, perno al centro, asse x | fermo | gira con il passo: gli angoli restano nello spazio libero |
 
-**Le luci** passano da una maschera grande come la texture: dove il texel è acceso la maschera ha **lo stesso colore** della texture e trasparenza 255, altrove è del tutto trasparente. Il gioco ridisegna quei texel a piena luce, o scuri quando la parte è spenta: quindi si dipingono sempre accesi. Il rosso è dell'energia della tuta; il visore è verde.
+**Le luci** passano da una maschera grande come la texture: dove il texel è acceso la maschera ha **lo stesso colore** della texture e trasparenza 255, altrove è del tutto trasparente. Il gioco ridisegna quei texel a piena luce, o scuri quando la parte è spenta: quindi si dipingono sempre accesi. Il rosso è dell'energia della tuta; il visore è verde. Lente e fiamme nel gioco si vedono a colore pieno da ogni lato, le altre luci ombreggiate come quelle della tuta.
 
 **Niente semitrasparenze**, nemmeno nelle fiamme: trasparenza solo 0 o 255. Le fiamme sono scatole annidate, dal giallo chiaro al centro all'arancio fuori, tutte accese. Fumo e scintille li aggiunge il gioco.
 
@@ -98,10 +98,10 @@ Il formato è quello delle due geometrie di oggi: `format_version` 1.12.0, una g
 | `moduleJetpack` | `armorBody` | `moduleJetpack_flameRight`, `moduleJetpack_flameLeft` |
 | `moduleShockwaveRight`, `moduleShockwaveLeft` | le gambe | `…_ram` |
 | `moduleNightVision` | `armorHead` | `moduleNightVision_visor` |
-| `moduleBladeRight`, `moduleBladeLeft` | le braccia | `…_edge` (`_edge2` se i segmenti sono due) |
+| `moduleBladeRight`, `moduleBladeLeft` | le braccia | `…_edge`; nel pesante anche `…_edge2`, figlio di `…_edge` |
 | `moduleServosRight`, `moduleServosLeft` | le gambe | `…_wheel` |
 
-Le parti di destra e di sinistra sono specchiate. In tutto, con i cinque moduli, al massimo **250 cubi per telaio**: le due tute ne mostrano 516 e 574.
+**I perni.** Un osso `module…` ha lo stesso perno del suo genitore; le ossa a parte hanno il loro, quello di §5. Le parti di destra e di sinistra sono specchiate. In tutto, con i cinque moduli, al massimo **250 cubi per telaio**: le due tute ne mostrano 516 e 574.
 
 ## 7. Le icone
 
@@ -114,7 +114,7 @@ Come per il pesante, con il pacchetto arrivano lo script che genera tutto e quel
 1. un cubo sta fuori dalla griglia, o un nome di osso, un perno o un genitore non torna con §6;
 2. una faccia è complanare con una della tuta o di un altro modulo e si sovrappone: servono almeno 0,1 unità;
 3. un modulo entra nella tuta (più di quanto serve ad attaccarlo, 0,5 unità), in un altro modulo, o nella tuta mentre braccia e gambe oscillano da −60 a +60 gradi attorno ai loro perni; e lo stesso con la tuta aperta (§4) e con ogni parte mobile a fine corsa. Per il visore conta la testa dritta e girata fino a 30 gradi per lato: oltre, o guardando in giù, anche l'elmo di oggi entra già nelle spalle e nel petto;
-4. la cella del telaio di oggi, la griglia accesa o gli occhi del pesante sono coperti dove §4 li vuole liberi;
+4. la cella del telaio di oggi, la griglia accesa o gli occhi del pesante sono coperti dove §4 li vuole liberi; un segmento della lama, a fine corsa, è infilato meno di 0,5 unità;
 5. un texel della maschera ha un colore diverso dalla texture, o una trasparenza che non è 0 o 255;
 6. due facce usano la stessa zona della texture con disegni diversi, o una faccia esce dalla texture;
 7. destra e sinistra non sono specchiate; i cubi sono più di 250.
