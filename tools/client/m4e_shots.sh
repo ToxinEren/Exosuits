@@ -1,22 +1,29 @@
 #!/usr/bin/env bash
-# La sequenza della parte 4e ("Animazioni") nel client vero, per ora della 4e-1, "il primo istante" (design M4 §23.3):
-# due esecuzioni di client_shot.sh, una con il telaio di oggi e una con il pesante, che riprendono sei ingressi, sei
-# uscite e un ingresso da una barca, e poi i controlli, un film alla volta, con film.py. Entrando e uscendo telaio e
-# tuta si danno il cambio nello stesso istante: mai un fotogramma senza ne' l'uno ne' l'altra, mai tutti e due insieme;
-# e la tuta di chi entra si vede subito dritta e ferma, in mezzo allo schermo. Che stia al posto del telaio il film non
-# lo puo' dire, perche' la telecamera segue chi entra dovunque finisca: lo dice il server, dopo ogni ingresso. Con il
-# telaio di oggi, altri due film in prima persona: le mani scendono e risalgono entrando, e tenendo R finche' si vede
-# la percentuale. Uno scatto dopo il clic prende un istante a caso, e un attimo vuoto dura al piu' un tick: per questo
-# si filma (design M4 §23.7).
+# La sequenza della parte 4e ("Animazioni") nel client vero: tre esecuzioni di client_shot.sh, e poi i controlli.
+# Le prime due, oggi e pesante, una per corporatura, sono della 4e-1, "il primo istante" (design M4 §23.3): riprendono
+# sei ingressi, sei uscite e un ingresso da una barca, e i controlli guardano un film alla volta, con film.py. Entrando
+# e uscendo telaio e tuta si danno il cambio nello stesso istante: mai un fotogramma senza ne' l'uno ne' l'altra, mai
+# tutti e due insieme; e la tuta di chi entra si vede subito dritta e ferma, in mezzo allo schermo. Che stia al posto
+# del telaio il film non lo puo' dire, perche' la telecamera segue chi entra dovunque finisca: lo dice il server, dopo
+# ogni ingresso. Con il telaio di oggi, altri due film in prima persona: le mani scendono e risalgono entrando, e
+# tenendo R finche' si vede la percentuale. Uno scatto dopo il clic prende un istante a caso, e un attimo vuoto dura al
+# piu' un tick: per questo si filma (design M4 §23.7).
+# La terza, pose, e' della 4e-2, "la tuta che si apre" (design M4 §23.4): scatti, non film, di tute che il comando di
+# prova "exoframe debug opening" tiene ferme a una percentuale dell'apertura. L'elmo e le braccia devono stare dove li
+# mette suit_reference.py, luci comprese, e chi non si apre non deve cambiare di un pixel. Tutte le tute di una
+# corporatura si disegnano con le stesse ossa: se un disegno non le riscrive tutte, la tuta prende la posa di quella
+# disegnata prima di lei.
 #
 #   EXO_ACCEPT_EULA=true bash tools/client/m4e_shots.sh <variante> <cartella>
+#   M4E_SOLO_POSE=1 EXO_ACCEPT_EULA=true bash tools/client/m4e_shots.sh <variante> <cartella>     la sola pose
 #
-# Le esecuzioni si chiamano oggi e pesante, ciascuna nella sua sottocartella. Finestra 960x540, mano destra ed
-# EXO_SHOT_PLAIN_VIEW=true, che toglie le ombre, l'ondeggiamento della vista e gli effetti sul campo visivo, anche
-# quello della velocita'. Il giocatore e' in creativa, sull'erba, di giorno, con lo sguardo orizzontale e la telecamera
-# alle sue spalle, salvo per le mani (passo 6); la tuta e' dipinta di magenta, che nel mondo non c'e'. Si chiama
-# Comparsa, qualunque sia EXO_SHOT_USER: il gioco sceglie dal nome la pelle di un giocatore offline, e quella di Exo ha
-# i capelli del rosso delle luci (vedi il commento accanto a u). I posti:
+# Ogni esecuzione sta nella sua sottocartella. Finestra 960x540, mano destra ed EXO_SHOT_PLAIN_VIEW=true, che toglie le
+# ombre, l'ondeggiamento della vista e gli effetti sul campo visivo, anche quello della velocita'. Il giocatore e' in
+# creativa, di giorno, e si chiama Comparsa, qualunque sia EXO_SHOT_USER: il gioco sceglie dal nome la pelle di un
+# giocatore offline, e quella di Exo ha i capelli del rosso delle luci (vedi il commento accanto a u).
+#
+# Le esecuzioni oggi e pesante. Il giocatore e' sull'erba, con lo sguardo orizzontale e la telecamera alle sue spalle,
+# salvo per le mani (passo 6); la tuta e' dipinta di magenta, che nel mondo non c'e'. I posti:
 #   F             0,5 -60 0,5, il posto del telaio, che guarda a nord (imbardata 180);
 #   D             0,5 -60 -0,8, davanti al telaio, a 1,3 blocchi, rivolto verso di lui (imbardata 0): da qui si entra;
 #   M             0,5 -60 -2,5, a tre blocchi, rivolto verso di lui: da qui si entra dalla barca, che in D starebbe a un
@@ -24,7 +31,7 @@
 #                 persona: da D il telaio starebbe anche nel riquadro del braccio, con 45917 pixel della sua vernice;
 #   la pietra     0 -60 -1, il blocco davanti al telaio, solo durante le uscite. Chi esce va davanti, dove il telaio lo
 #                 nasconderebbe alla telecamera; con la pietra va a sinistra, e i due si vedono fianco a fianco.
-# I passi di un'esecuzione:
+# I passi:
 #   1. ferma      "@attendi 12" (tools/client/README.md, regole degli scatti misurati); "exoframe debug wear [heavy]
 #                 scrap 0 FF00FF FF00FF" in F; tre clic sinistri a vuoto raddrizzano il corpo, che il tp non gira (ogni
 #                 colpo lo porta verso lo sguardo del 30 % a tick per cinque tick; per questo fra l'uno e l'altro c'e'
@@ -48,7 +55,42 @@
 #   7. fine       tp sul prato, per i tre scatti di client_shot.sh
 # F5 e F1 sono interruttori, e si premono una volta sola: un'esecuzione per corporatura.
 #
-# Controlli, quattordici per corporatura (<c> e' oggi o pesante) e due per le mani, ognuno su un film intero:
+# L'esecuzione pose. I posti:
+#   la fila       quattro telai a z 30,5, i piedi a y -60, rivolti a nord; da davanti A sta a destra, D a sinistra:
+#                   A   x -6,75  tutti i pezzi di Rottame, integri; negli scatti pezzi e al buio senza elmo
+#                   B   x -1,75  tutti i pezzi di Rottame, integri
+#                   C   x 2,75   tutti i pezzi di Rottame, nello stato visivo 2 (critici)
+#                   D   x 7,75   come B; negli scatti pezzi e al buio nudo, senza cella: spento
+#   chi guarda    sul pilastro di m4p3_shots.sh, alto 3, a otto blocchi dalla fila e con l'inclinazione 10. La vista e'
+#                 la stessa, la fila piu' larga: li' un pesante aperto arriverebbe davanti a quello accanto
+#   le stazioni   in 24 -60 1 per il telaio di oggi e in 0 -60 1 per il pesante, con il fronte a nord, e un telaio sopra
+# I passi (<c> e' oggi o pesante):
+#   1. vuota      "@attendi 12"; F1 toglie l'interfaccia, fino al passo 5; il pilastro, e lo scatto senza tute, lo
+#                 sfondo su cui il riferimento disegna la fila. Prima si passa da un chunk piu' a sud: sulla 1.20.1
+#                 l'ultima riga di chunk dell'orizzonte si vede solo se quella dopo era gia' caricata quando chi guarda
+#                 arriva
+#   2. la fila    del telaio di oggi: A, B e D li piazza "exoframe debug place scrap"; C il giocatore lo indossa ("debug
+#                 wear scrap 2") e lo lascia li' con V. <c>-riposo, con nessuno in prova; poi la prova di ognuno dei
+#                 quattro, e un secondo dopo lo scatto: <c>-0-100 (A e C a 0, B e D a 100), <c>-100-0 (scambiati) e
+#                 <c>-33-66 (A e C a 33, B e D a 66)
+#   3. i pezzi    un clic destro da accovacciati smonta l'elmo di A, e al posto di D ne va uno nudo; A e C a 50, D a
+#                 100, e a B la prova si toglie: <c>-pezzi
+#   4. il pesante "exoframe remove" toglie i quattro, e i passi 2 e 3 si rifanno con il pesante
+#   5. la propria F1 rimette l'interfaccia: senza, il gioco non disegna la mano. Con il telaio di oggi e poi con il
+#                 pesante: un telaio dipinto di magenta sulla stazione, e una tuta uguale addosso al giocatore, in prima
+#                 persona, da dove quel telaio sta tutto a sinistra del braccio: <c>-braccio-riposo. Un clic destro apre
+#                 la stazione: <c>-anteprima-riposo. Con la schermata aperta il telaio va a 100 e la propria tuta a 50:
+#                 <c>-anteprima-50. Di nuovo al posto di prima: <c>-braccio-50. F5, e da dietro <c>-addosso-50 e, tolta
+#                 la prova alla propria tuta, <c>-addosso-riposo. Toglierla serve anche alla tuta dopo: la prova e' del
+#                 giocatore, e un'altra tuta che si mette e' gia' aperta
+#   6. buio       con la fila del pesante: "fill ... outline" la chiude in una scatola di pietra con luce 0 dentro, piu'
+#                 alta di quella di m4p3_shots.sh; 8 s dopo, da davanti e con tutti a 0, buio-0; poi con tutti a 100 e
+#                 da un pilastro alto sei, in mezzo fra B e C, 30 gradi sopra gli occhi dei loro elmi ribaltati,
+#                 buio-100. Solo il pesante, perche' le luci dell'elmo di oggi sono verdi e lights conta le rosse; e con
+#                 l'interfaccia visibile, per la ragione scritta in m4p3_shots.sh
+#   7. fine       tp sul prato, per i tre scatti di client_shot.sh
+#
+# Controlli dei film, quattordici per corporatura (<c> e' oggi o pesante) e due per le mani, ognuno su un film intero:
 #   <c>/fermo         film.py ingresso fermo riferimento: tutti i fotogrammi "dopo", con il centro delle luci mai piu'
 #                     di STILL_TOL pixel lontano dal mezzo dello schermo. Se fallisce e' sbagliato lo strumento, non la
 #                     mod: un riferimento storto, o visto da un'altra parte, darebbe per buona una tuta storta come lui
@@ -77,6 +119,31 @@
 # numero 0:
 #   ffmpeg -i <film>.mkv -vf 'select=eq(n\,<numero>)' -fps_mode passthrough -frames:v 1 fotogramma.png
 #
+# Controlli di pose, sedici: sette per corporatura e due al buio. Lo scatto di una fila si divide in quattro strisce,
+# una per telaio (STRIPS), che insieme lo coprono tutto, e ogni striscia si misura da sola:
+#   pose/<c>-riposo   suit_reference.py compare con vuota: in ogni striscia al piu' OPEN_MAX pixel sbagliati, su almeno
+#                     SUIT_MIN del telaio. Dice che i quattro ci sono, chiusi, con i pezzi e nello stato che servono
+#                     agli altri scatti
+#   pose/<c>-0-100, pose/<c>-100-0, pose/<c>-33-66, pose/<c>-pezzi
+#                     per un telaio aperto la stessa misura, contro il riferimento aperto altrettanto; per uno fermo, a
+#                     0 o senza prova, arm_measure.sh differenza con <c>-riposo, e 0 pixel. Rifiutano un telaio fermo
+#                     che prende la posa di quello accanto; un osso che non si muove, o si muove troppo, poco o
+#                     dall'altra parte; un osso di un altro stato visivo; un telaio di oggi nudo che si apre
+#   pose/<c>-braccio  differenza fra <c>-braccio-50 e <c>-braccio-riposo nel riquadro del braccio (ARM_RECT): 0 pixel.
+#                     Perche' lo zero dica qualcosa, li' dev'esserci il braccio dipinto della tuta (ARM_MIN), il telaio
+#                     in vista deve essersi aperto (DOCKED_MIN), e la propria tuta anche: lo si legge da dietro, nel
+#                     riquadro del suo elmo (OWN_MIN). Rifiuta il braccio che si apre con la propria tuta, e quello che
+#                     prende la posa del telaio disegnato prima di lui
+#   pose/<c>-anteprima
+#                     lo stesso fra <c>-anteprima-50 e <c>-anteprima-riposo, nel ritaglio dell'anteprima (CLIP_RECT),
+#                     dove c'e' il telaio dipinto (PREVIEW_MIN). Rifiuta l'anteprima che si apre con il telaio che
+#                     mostra, o con chi la guarda
+#   pose/buio-0, pose/buio-100
+#                     suit_reference.py lights, lo scatto intero: ci sono tutte le luci del riferimento (mancanti=0) e
+#                     nessun'altra (fuori=0), e negli occhi di B e di C il riferimento ne ha almeno EYES_MIN. Rifiutano
+#                     una passata delle luci che non segue la tuta, e gli occhi che restano indietro quando l'elmo va
+# Da guardare, non misurati: <c>-0-100 e <c>-33-66, come si vede la tuta aperta, e <c>-addosso-50, la propria da dietro.
+#
 # Non prova: una tuta giusta ma troppo in alto o in basso, perche' in verticale non si misura nulla (entrando la
 # telecamera sale per qualche tick); una tuta storta di 7 gradi o meno, di meno di 10 nel pesante, e un telaio che nasce
 # girato di 3 gradi e mezzo o meno, di uno e mezzo nel pesante [calcolo]; una tuta a cui manca un pezzo solo, se ha meno
@@ -86,23 +153,30 @@
 # nell'altra mano. Prima della 4e-1 l'attimo vuoto e quello doppio duravano al piu' un fotogramma del gioco, e
 # capitavano in meno di meta' dei casi: che non possano piu' esserci lo provano i test in mondo, con l'ordine dei
 # pacchetti, e i film lo confermano.
+# E pose non prova: un movimento, perche' ogni scatto e' fermo; la corsa che richiude la tuta, che una percentuale non
+# ce l'ha; le ossa degli stati visivi 1 e 3, che stanno nello stesso elenco e che un JUnit confronta con i file della
+# geometria; il telaio aperto visto da dietro; la tuta indossata contro il riferimento, perche' oscilla; i numeri
+# dell'apertura, che il riferimento legge da tools/art/designs/suit_opening.json come il codice: se sono sbagliati lo
+# sono tutti e due.
 #
-# Dura circa sei minuti a cache calde (misurati 349 s su 1.21.1-neoforge e altrettanti su 1.20.1-fabric: 161-164 s la
-# prima esecuzione, 137-140 s la seconda, il resto i controlli), e lascia circa 1,3 GB di film.
+# Dura circa dieci minuti a cache calde, e lascia circa 1,3 GB di film: sei i film (misurati 349 s su 1.21.1-neoforge e
+# altrettanti su 1.20.1-fabric: 161-164 s oggi, 137-140 s pesante, il resto i controlli), tre e mezzo pose (misurati
+# 210 s su 1.21.1-neoforge e 216 s su 1.20.1-forge: 190 e 193 s l'esecuzione, il resto i controlli).
 #
-# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti e trenta valutati
-# anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le due esecuzioni sono
-# uscite con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se la prima esecuzione
-# fallisce la seconda non parte; una ripresa a cui mancano fotogrammi la fa fallire (client_shot.sh, il passo @filma). I
-# controlli girano solo se ci sono tutti i film e i tre scatti. Con M4E_SOLO_CONTROLLI=1 lo script salta le due
-# esecuzioni e rifa' i controlli sui film che le cartelle hanno gia': un log-check.txt non vuoto, o che manca, in una
-# delle due fa fallire anche cosi', e cosi' una cartella filmata con un'altra variante; la riga finale e' "OK
-# <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)". Uscita 2: uso sbagliato, anche una variante
-# che non e' delle quattro, oppure numpy o ffmpeg che mancano, o un ffmpeg di prima della 5.1 (li vuole film.py), prima
-# di ogni altra cosa. Le variabili d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria);
-# EXO_SHOT_USER, EXO_SHOT_W, EXO_SHOT_H, EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed
-# EXO_SHOT_AIM_LOG le imposta questo script, qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in
-# tools/client/README.md.
+# Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti e quarantasei
+# valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre
+# esecuzioni sono uscite con 0 e ogni controllo e' ok, altrimenti "FAIL <variante>: ..." su stderr (uscita 1). Se
+# un'esecuzione fallisce quelle dopo non partono; una ripresa a cui mancano fotogrammi la fa fallire (client_shot.sh, il
+# passo @filma). I controlli girano solo se ci sono tutti i film e tutti gli scatti. Con M4E_SOLO_POSE=1 lo script fa la
+# sola esecuzione pose e i suoi sedici controlli, non tocca le cartelle delle altre due, e la riga finale dice "(solo le
+# pose ferme)". Con M4E_SOLO_CONTROLLI=1 salta le esecuzioni e rifa' i controlli sui film e sugli scatti che le cartelle
+# hanno gia': un log-check.txt non vuoto, o che manca, in una di loro fa fallire anche cosi', e cosi' una cartella fatta
+# con un'altra variante; la riga finale e' "OK <variante>: scatti in <cartella> (esecuzione saltata, solo i controlli)".
+# Le due variabili si possono dare insieme. Uscita 2: uso sbagliato, anche una variante che non e' delle quattro, oppure
+# numpy o ffmpeg che mancano, o un ffmpeg di prima della 5.1 (li vuole film.py), prima di ogni altra cosa. Le variabili
+# d'ambiente sono quelle di client_shot.sh (EXO_ACCEPT_EULA obbligatoria); EXO_SHOT_USER, EXO_SHOT_W, EXO_SHOT_H,
+# EXO_SHOT_MAIN_HAND, EXO_SHOT_PLAIN_VIEW, EXO_SHOT_SPAWN_ANIMALS ed EXO_SHOT_AIM_LOG le imposta questo script,
+# qualunque valore abbiano nell'ambiente di chi lo chiama. Istruzioni in tools/client/README.md.
 set -u
 # La scena e' quella della config predefinita: una EXO_SHOT_SERVER_CONFIG ereditata dall'ambiente la cambierebbe.
 unset EXO_SHOT_SERVER_CONFIG
@@ -121,12 +195,16 @@ fi
 variant=$1
 out=$2
 SOLO=${M4E_SOLO_CONTROLLI:-}
+# Le esecuzioni, nell'ordine; con M4E_SOLO_POSE=1 la sola pose, senza i film.
+runs=(oggi pesante pose)
+[ "${M4E_SOLO_POSE:-}" != 1 ] || runs=(pose)
+filmed() { [ "${runs[0]}" = oggi ]; } # ci sono anche le due con i film
 # Lo scheletro comune delle sequenze. Una variante che non e' delle quattro esce con 2 prima di ogni altra cosa, anche
 # in "solo controlli".
 source "$here/measure_lib.sh" || exit 2
 known_variant "$variant" || exit 2
 # I controlli vogliono numpy e ffmpeg, dalla versione 5.1: se mancano, o se ffmpeg e' piu' vecchio, film.py lo dice
-# adesso, non dopo le due esecuzioni.
+# adesso, non dopo le esecuzioni. suit_reference.py vuole solo numpy.
 python3 -I "$here/film.py" --programmi || exit 2
 # Il nome del giocatore. La pelle che il gioco gli da' non ha un pixel rosso lampada; quella di Exo, di spalle davanti
 # al telaio, ne metteva 2400 nel primo fotogramma di un ingresso (misurato su 1.21.1-neoforge), piu' della meta' di
@@ -161,6 +239,50 @@ FIRST_WAIT=12
 # Quanti ingressi e quante uscite per esecuzione.
 TURNS=6
 
+# --- le pose ferme: la scena e le soglie ----------------------------------------------------------------------------
+# La fila: i nomi e le X di A, B, C e D; di tutti e quattro l'altezza dei piedi, la Z e l'imbardata (nord). Con le X di
+# m4p3_shots.sh, a quattro blocchi l'uno dall'altro, un pesante aperto arriva nelle colonne di quello accanto [calcolo].
+ROW=(A B C D)
+ROW_X=(-6.75 -1.75 2.75 7.75)
+ROW_Y=-60 ROW_Z=30.5 ROW_YAW=180
+# Chi guarda, nella forma del tp; con le virgole al posto degli spazi e' la camera del riferimento. Davanti alla fila,
+# come in m4p3_shots.sh, e dall'alto, in mezzo fra B e C: 30 gradi sopra gli occhi dei loro elmi ribaltati.
+FRONT="0.5 -57 22.5 0 10"
+ABOVE="0.5 -54 25.7 0 30"
+# Una striscia per telaio, alta quanto lo scatto: insieme lo coprono tutto, e nessun telaio, in nessuna posa della
+# sequenza, esce dalla sua [calcolo: fra un pesante aperto e quello accanto, aperto anche lui, restano 8 colonne].
+STRIPS=(254x540+706+0 226x540+480+0 226x540+254+0 254x540+0+0)
+# I pixel sbagliati ammessi in una striscia contro il riferimento: il doppio del massimo misurato, 5 su 1.21.1-neoforge
+# e 4 su 1.20.1-forge, in trenta strisce per variante. Sono arrotondamenti, come in m4p3_shots.sh. Un osso solo che
+# resta indietro ne da' almeno 104 nello scatto che lo mostra meglio, salvo gli occhi del pesante, 20 nello stato visivo
+# 0 e 17 nel 2; un telaio rimasto chiuso piu' di 4000 [calcolo]. Un'apertura sbagliata di tre punti su cento ne da'
+# almeno 70 dove l'elmo e le braccia sono a mezza corsa, a 33 e a 66 (misurato contro un riferimento aperto cosi').
+OPEN_MAX=10
+# I pixel di un telaio nel riferimento, almeno: la meta', arrotondata per difetto alla decina, di quello che ne ha di
+# meno (15647, il telaio di oggi chiuso, in B e in C).
+SUIT_MIN=7820
+# Gli occhi degli elmi di B e di C nella scatola buia, chiusi da davanti e aperti dall'alto: il riquadro delle loro luci
+# nel riferimento, allargato di 8 pixel per lato, e quanti ne aspetta almeno (30 da davanti e 29 dall'alto, in ognuno).
+EYES_FRONT=(42x23+575+196 42x23+343+196)
+EYES_ABOVE=(52x25+621+278 52x25+287+278)
+EYES_MIN=10
+# Il braccio in prima persona, con le due corporature: il riquadro di m3d_shots.sh, 286x205+674+335, e quello di
+# m4p1_shots.sh, 231x170+670+370, fino al bordo destro. E il ritaglio dell'anteprima della stazione, di m4a_shots.sh.
+ARM_RECT=290x205+670+335
+CLIP_RECT=184x232+596+74
+# Che cosa dev'esserci perche' uno zero li' dentro dica qualcosa, per il telaio di oggi e per il pesante. Ogni soglia e'
+# la meta' del valore misurato, arrotondata per difetto alla decina.
+# Il magenta del braccio della tuta (misurati 39962 e 13504) e quello del telaio nell'anteprima (18582 e 14146).
+ARM_MIN=(19980 6750)
+PREVIEW_MIN=(9290 7070)
+# Il telaio sulla stazione visto da dove si guarda il braccio, chiuso o aperto [calcolo], e i pixel che cambiano
+# andando a 100 (misurati 9151 e 13179, e in tutto lo scatto nessun altro).
+DOCKED_RECT=(216x210+198+58 233x271+160+73)
+DOCKED_MIN=(4570 6580)
+# L'elmo della propria tuta visto da dietro, e i pixel che cambiano andando a 50 (misurati 5333 e 1043).
+OWN_RECT=(108x60+426+206 44x40+460+228)
+OWN_MIN=(2660 520)
+
 # --- passi ----------------------------------------------------------------------------------------------------------
 F1="@tieni F1 0.2" # toglie o rimette l'interfaccia
 F5="@tieni F5 0.2" # la telecamera: prima persona, da dietro, di fronte, di nuovo prima persona
@@ -175,10 +297,13 @@ case "$variant" in
     1.20.1-*) cell='redstone_exoframes:redstone_cell{exoframes:{energy:5000}}' ;;
     *) cell='redstone_exoframes:redstone_cell[minecraft:custom_data={exoframes:{energy:5000}}]' ;;
 esac
-films=(oggi/mani-ingresso oggi/mani-r) # con la loro cartella
+# I film, con la loro cartella, e gli scatti delle pose ferme.
+films=(oggi/mani-ingresso oggi/mani-r)
+poses=(vuota buio-0 buio-100)
 for b in oggi pesante; do
     films+=("$b/fermo" "$b/ingresso-barca")
     for n in $(seq "$TURNS"); do films+=("$b/ingresso-$n" "$b/uscita-$n"); done
+    for s in riposo 0-100 100-0 33-66 pezzi {addosso,braccio,anteprima}-{riposo,50}; do poses+=("$b-$s"); done
 done
 
 # steps_of <corporatura e livello, come li vuole "debug wear">: i passi 1-5 di un'esecuzione, in steps
@@ -219,25 +344,137 @@ hands=(
     "execute if score #cella exo_shot matches 4900..5000"
 )
 
+# --- i passi delle pose ferme ---------------------------------------------------------------------------------------
+WEAR="execute as $u run exoframe debug wear"
+PLACE="execute as $u run exoframe debug place"
+LEAVE=("@attendi 2" "@tieni v 2" "@attendi 1") # il giocatore esce dal telaio, che resta li'
+# I piedi di un telaio della fila, per numero; e l'apertura di quello piazzato in un punto: "off" toglie la prova.
+feet() { echo "${ROW_X[$1]} $ROW_Y $ROW_Z"; }
+opening() { echo "execute positioned $1 run exoframe debug opening $2"; }
+# standing <tipo> <piedi>: li' c'e' un telaio piazzato di quel tipo
+standing() {
+    local x y z
+    read -r x y z <<<"$2"
+    echo "execute if entity @e[type=redstone_exoframes:$1,x=$x,y=$y,z=$z,distance=..0.2]"
+}
+# hold <apertura di A> <di B> <di C> <di D>: la fila si ferma cosi'
+hold() {
+    local i
+    for i in 0 1 2 3; do steps+=("$(opening "$(feet "$i")" "${@:i+1:1}")"); done
+    steps+=("@attendi 1")
+}
+# put <telaio> <che cosa>: il giocatore va al suo posto, rivolto come lui, e lo piazza
+put() { steps+=("tp $u $(feet "$1") $ROW_YAW 0" "$PLACE $2"); }
+# take <telaio>: lo si toglie da tre blocchi, guardandolo; pezzi e cella restano a terra
+take() { steps+=("tp $u ${ROW_X[$1]} $ROW_Y 27.5 0 0" "execute as $u run exoframe remove"); }
+
+# row_steps <oggi|pesante>: la fila di una corporatura e i suoi cinque scatti
+row_steps() {
+    local heavy="" type=exoframe pitch=-39.7 i
+    # da due blocchi, accovacciati, lo sguardo va in mezzo alla fascia della testa: a 2,6 dai piedi, a 4,5 nel pesante
+    [ "$1" = oggi ] || { heavy="heavy "; type=heavy_exoframe pitch=-63.6; }
+    for i in 0 1 3; do put "$i" "${heavy}scrap"; done
+    steps+=("tp $u $(feet 2) $ROW_YAW 0" "$WEAR ${heavy}scrap 2" "${LEAVE[@]}")
+    for i in 0 1 2 3; do steps+=("$(standing "$type" "$(feet "$i")")"); done
+    steps+=("tp $u $FRONT" "@attendi 3" "@scatto $1-riposo")
+    hold 0 100 0 100
+    steps+=("@scatto $1-0-100")
+    hold 100 0 100 0
+    steps+=("@scatto $1-100-0")
+    hold 33 66 33 66
+    steps+=("@scatto $1-33-66")
+    # A perde l'elmo, smontato a mano, e al posto di D ce n'e' uno nudo
+    steps+=(
+        "tp $u ${ROW_X[0]} $ROW_Y 28.5 0 $pitch" "@attendi 1" "@click destro maiuscole" "@attendi 1"
+        "clear $u redstone_exoframes:scrap_helmet"
+    )
+    take 3
+    put 3 "${heavy}bare"
+    steps+=("kill @e[type=minecraft:item]" "$(standing "$type" "$(feet 3)")" "tp $u $FRONT" "@attendi 2")
+    hold 50 off 50 100
+    steps+=("@scatto $1-pezzi")
+}
+# own_steps <oggi|pesante>: la propria tuta, a riposo e a 50, davanti a un telaio sulla stazione, a riposo e a 100
+own_steps() {
+    local heavy="" type=exoframe main="24 -60 1" side="23 -60 1" on="24.5 -59 1.5"
+    local arm="tp $u 21.5 -60 -5.5 0 15" touch="tp $u 24.5 -60 -0.5 0 55.3"
+    [ "$1" = oggi ] || {
+        heavy="heavy " type=heavy_exoframe main="0 -60 1" side="-1 -60 1" on="0.5 -59 1.5"
+        arm="tp $u -3.5 -60 -6.5 0 15" touch="tp $u 0.5 -60 -1.5 0 57.7"
+    }
+    steps+=(
+        "setblock $main redstone_exoframes:station[facing=north,part=main]"
+        "setblock $side redstone_exoframes:station[facing=north,part=side]"
+        "tp $u $on 180 15" "$WEAR ${heavy}scrap 0 FF00FF FF00FF" "${LEAVE[@]}" "$(standing "$type" "$on")"
+        "$arm" "$WEAR ${heavy}scrap 0 FF00FF FF00FF" "@attendi 4" "@scatto $1-braccio-riposo"
+        "$touch" "@attendi 1" "@click destro" "@attendi 2" "@punta 10 10" "@attendi 1"
+        "@scatto $1-anteprima-riposo"
+        "$(opening "$on" 100)" "execute as $u run exoframe debug opening 50" "@attendi 1" "@scatto $1-anteprima-50"
+        "@tieni Escape 0.2" "$arm" "@attendi 2" "@scatto $1-braccio-50"
+        "$F5" "@attendi 2" "@scatto $1-addosso-50"
+        "execute as $u run exoframe debug opening off" "@attendi 1" "@scatto $1-addosso-riposo" "$F5" "$F5"
+    )
+}
+# still_steps: i passi dell'esecuzione pose, in steps
+still_steps() {
+    local i
+    steps=(
+        # 1. via l'interfaccia, il pilastro, e la vista senza telai arrivando da sud
+        "@attendi $FIRST_WAIT" "$F1"
+        "fill 0 -60 22 0 -58 22 minecraft:stone" "tp $u 0.5 -60 38.5 0 0" "@attendi 3" "tp $u $FRONT" "@attendi 3"
+        "@scatto vuota"
+    )
+    # 2, 3 e 4. la fila di oggi, e al suo posto quella del pesante
+    row_steps oggi
+    for i in 0 1 2 3; do take "$i"; done
+    steps+=("@attendi 0.5" "kill @e[type=minecraft:item]")
+    row_steps pesante
+    # 5. la propria tuta, con l'interfaccia
+    steps+=("$F1")
+    own_steps oggi
+    own_steps pesante
+    # 6. il buio, attorno alla fila del pesante e a tutti e due i posti di chi guarda
+    steps+=("$WEAR off" "tp $u $FRONT" "fill -10 -61 20 11 -50 40 minecraft:stone outline")
+    hold 0 0 0 0
+    steps+=("@attendi 7" "@scatto buio-0" "fill 0 -60 25 0 -55 25 minecraft:stone" "tp $u $ABOVE")
+    hold 100 100 100 100
+    steps+=("@attendi 2" "@scatto buio-100")
+}
+
 # --- le esecuzioni --------------------------------------------------------------------------------------------------
-# shoot <oggi|pesante> <corporatura e livello>: un'esecuzione, nella sua sottocartella
+# shoot <oggi|pesante|pose>: un'esecuzione, nella sua sottocartella
 shoot() {
-    local dir=$out/$1
-    steps_of "$2"
-    [ "$1" != oggi ] || steps+=("${hands[@]}")
-    steps+=("tp $u 0.5 -60 -5.5 0 15" "@attendi 4") # 7. fine
+    case "$1" in
+        oggi)
+            steps_of scrap
+            steps+=("${hands[@]}") ;;
+        pesante) steps_of "heavy scrap" ;;
+        pose) still_steps ;;
+    esac
+    steps+=("tp $u 0.5 -60 -5.5 0 15" "@attendi 4") # la fine, per i tre scatti di client_shot.sh
     EXO_SHOT_USER=$u EXO_SHOT_W=960 EXO_SHOT_H=540 EXO_SHOT_MAIN_HAND=right EXO_SHOT_PLAIN_VIEW=true \
-        EXO_SHOT_SPAWN_ANIMALS=false EXO_SHOT_AIM_LOG=false run_shots "$1" "$dir" "${steps[@]}"
+        EXO_SHOT_SPAWN_ANIMALS=false EXO_SHOT_AIM_LOG=false run_shots "$1" "$out/$1" "${steps[@]}"
+}
+# shots_of <esecuzione>: i suoi scatti, in shots
+shots_of() {
+    case "$1" in
+        oggi) shots=(riferimento mani-riposo) ;;
+        pesante) shots=(riferimento) ;;
+        pose) shots=("${poses[@]}") ;;
+    esac
 }
 if [ "$SOLO" != 1 ]; then
     echo "=== $variant m4e"
-    fresh "$out/oggi" riferimento mani-riposo
-    fresh "$out/pesante" riferimento
-    for f in "${films[@]}"; do rm -f "$out/$f.mkv" "$out/$f.csv"; done
-    shoot oggi scrap && shoot pesante "heavy scrap"
+    for r in "${runs[@]}"; do
+        shots_of "$r"
+        fresh "$out/$r" "${shots[@]}"
+    done
+    if filmed; then
+        for f in "${films[@]}"; do rm -f "${out:?}/${f:?}.mkv" "${out:?}/${f:?}.csv"; done
+    fi
+    for r in "${runs[@]}"; do shoot "$r" || break; done
 else
-    logs_read oggi "$out/oggi"
-    logs_read pesante "$out/pesante"
+    for r in "${runs[@]}"; do logs_read "$r" "$out/$r"; done
 fi
 
 # --- controlli sui film ---------------------------------------------------------------------------------------------
@@ -301,15 +538,108 @@ hands_check() {
     verdict "oggi/$1" $? "$m" \
         "riposo almeno $REST_MIN, prima almeno un decimo di riposo, $zero, su almeno la meta' di riposo"
 }
-checks() {
-    build_checks oggi "$CENTRE_TODAY" "${ALONE_TODAY[@]}"
-    hands_check mani-ingresso ingresso
-    hands_check mani-r percentuale
-    build_checks pesante "$CENTRE_HEAVY" "${ALONE_HEAVY[@]}"
+
+# --- controlli sulle pose ferme -------------------------------------------------------------------------------------
+still=$out/pose
+# reference <compare|lights> <argomenti di suit_reference.py>: la riga della misura, oppure, come take_measure, una
+# parola che fa fallire il controllo che la usa.
+reference() { python3 -I "$here/suit_reference.py" "$@" 2>/dev/null || echo "misura-non-riuscita"; }
+# suit <oggi|pesante> <telaio> <scatto> <apertura>: come lo vuole suit_reference.py
+suit() {
+    local build=standard what=(armed armed armed armed) state=(0 0 2 0) lit=(on on on on)
+    [ "$1" = oggi ] || build=heavy
+    [ "$3" != pezzi ] || { what=(armed-helmet armed armed bare) lit=(on on on off); }
+    echo "$build:${ROW_X[$2]},$ROW_Y,$ROW_Z:$ROW_YAW:${what[$2]}:${state[$2]}:${lit[$2]}:$4"
+}
+# row_check <oggi|pesante> <scatto> <A> <B> <C> <D>: di ognuno l'apertura, o "-" se e' fermo
+row_check() {
+    local shot=$1-$2 i m n open got="" good=0
+    for i in 0 1 2 3; do
+        open=${@:i+3:1}
+        if [ "$open" = - ]; then
+            m=$(take_measure differenza "$still/$shot.png" "$still/$1-riposo.png" "${STRIPS[i]}")
+            [ "$(val "$m" pixel)" -eq 0 ] || good=1
+            got+="${got:+; }${ROW[i]} fermo $m"
+        else
+            m=$(reference compare "$still/$shot.png" "$still/vuota.png" --camera "${FRONT// /,}" \
+                --rect "${STRIPS[i]}" --suit "$(suit "$1" "$i" "$2" "$open")")
+            n=$(val "$m" sbagliati)
+            [ "$(val "$m" pixel)" -ge "$SUIT_MIN" ] && [ "$n" -ge 0 ] && [ "$n" -le "$OPEN_MAX" ] || good=1
+            got+="${got:+; }${ROW[i]} a $open $m"
+        fi
+    done
+    verdict "pose/$shot" "$good" "$got" \
+        "fermi pixel=0; gli altri al piu' $OPEN_MAX sbagliati, su almeno $SUIT_MIN del telaio"
+}
+# dark_check <apertura> <posto> <riquadro degli occhi di B> <di C>
+dark_check() {
+    local look=(lights "$still/buio-$1.png" --camera "${2// /,}") m n i eyes=() row=() good=1
+    for i in 0 1 2 3; do row+=("$(suit pesante "$i" pezzi "$1")"); done
+    m=$(reference "${look[@]}" --suit "${row[@]}")
+    for i in "$3" "$4"; do
+        n=$(reference "${look[@]}" --rect "$i" --suit "${row[@]}")
+        eyes+=("$(val "$n" attesi)")
+    done
+    [ "$(val "$m" fuori)" -eq 0 ] && [ "$(val "$m" mancanti)" -eq 0 ] \
+        && [ "${eyes[0]}" -ge "$EYES_MIN" ] && [ "${eyes[1]}" -ge "$EYES_MIN" ] && good=0
+    verdict "pose/buio-$1" "$good" "$m; attesi negli occhi di B ${eyes[0]}, di C ${eyes[1]}" \
+        "fuori=0, mancanti=0, attesi negli occhi di ognuno almeno $EYES_MIN"
+}
+# moved <oggi|pesante> <scatto> <riquadro>: i pixel cambiati fra lo scatto a riposo e quello con le prove in corso.
+# painted, con gli stessi argomenti: quelli magenta con le prove in corso
+moved() { val "$(take_measure differenza "$still/$1-$2-50.png" "$still/$1-$2-riposo.png" "$3")" pixel; }
+painted() { val "$(take_measure magenta "$still/$1-$2-50.png" "$3")" magenta; }
+# own_check <oggi|pesante>: i due controlli della propria tuta, il braccio e l'anteprima
+own_check() {
+    local i=0 n paint docked own good=1
+    [ "$1" = oggi ] || i=1
+    n=$(moved "$1" braccio "$ARM_RECT")
+    paint=$(painted "$1" braccio "$ARM_RECT")
+    docked=$(moved "$1" braccio "${DOCKED_RECT[i]}")
+    own=$(moved "$1" addosso "${OWN_RECT[i]}")
+    [ "$n" -eq 0 ] && [ "$paint" -ge "${ARM_MIN[i]}" ] && [ "$docked" -ge "${DOCKED_MIN[i]}" ] \
+        && [ "$own" -ge "${OWN_MIN[i]}" ] && good=0
+    verdict "pose/$1-braccio" "$good" \
+        "nel braccio cambiati $n, dipinti $paint; cambiati nel telaio in vista $docked, nell'elmo addosso $own" \
+        "0, almeno ${ARM_MIN[i]}; almeno ${DOCKED_MIN[i]}, almeno ${OWN_MIN[i]}"
+    good=1
+    n=$(moved "$1" anteprima "$CLIP_RECT")
+    paint=$(painted "$1" anteprima "$CLIP_RECT")
+    [ "$n" -eq 0 ] && [ "$paint" -ge "${PREVIEW_MIN[i]}" ] && good=0
+    verdict "pose/$1-anteprima" "$good" "nell'anteprima cambiati $n, dipinti $paint" "0, almeno ${PREVIEW_MIN[i]}"
+}
+still_checks() {
+    local b
+    for b in oggi pesante; do
+        row_check "$b" riposo 0 0 0 0
+        row_check "$b" 0-100 - 100 - 100
+        row_check "$b" 100-0 100 - 100 -
+        row_check "$b" 33-66 33 66 33 66
+        row_check "$b" pezzi 50 - 50 100
+        own_check "$b"
+    done
+    dark_check 0 "$FRONT" "${EYES_FRONT[@]}"
+    dark_check 100 "$ABOVE" "${EYES_ABOVE[@]}"
 }
 
-want_shots "$out/oggi" oggi/ riferimento mani-riposo
-want_shots "$out/pesante" pesante/ riferimento
-for f in "${films[@]}"; do [ -f "$out/$f.mkv" ] || missing+=("$f.mkv"); done
-run_checks checks $((2 * (2 + 2 * TURNS) + 2))
-finish "$out"
+checks() {
+    if filmed; then
+        build_checks oggi "$CENTRE_TODAY" "${ALONE_TODAY[@]}"
+        hands_check mani-ingresso ingresso
+        hands_check mani-r percentuale
+        build_checks pesante "$CENTRE_HEAVY" "${ALONE_HEAVY[@]}"
+    fi
+    still_checks
+}
+
+for r in "${runs[@]}"; do
+    shots_of "$r"
+    want_shots "$out/$r" "$r/" "${shots[@]}"
+done
+count=16 only=" (solo le pose ferme)"
+if filmed; then
+    for f in "${films[@]}"; do [ -f "$out/$f.mkv" ] || missing+=("$f.mkv"); done
+    count=$((count + 2 * (2 + 2 * TURNS) + 2)) only=""
+fi
+run_checks checks "$count"
+finish "$out$only"
