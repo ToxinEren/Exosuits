@@ -676,7 +676,7 @@ public final class SuitMotionGameTests {
             return found.get(0);
         }
 
-        /** I due posti di {@link #onlyOne} sono in quest'ordine. */
+        /** I due posti, di {@link #onlyOne} o di {@link #first}, sono in quest'ordine. */
         void assertBefore(ServerPlayer to, int first, int second) {
             helper.assertTrue(first < second, name(to) + " was sent them the other way round: "
                     + Compat.gameTests().packetsTo(to));
