@@ -1,0 +1,17 @@
+{
+  "ticks": 12,
+  "fully_open": 5,
+  "standard": {
+    "helmet_up":   {"amount": 2.0,  "open": [0, 3], "close": [8, 12], "snap": true},
+    "arms_out":    {"amount": 2.5,  "open": [0, 2], "close": [8, 10], "snap": true},
+    "arms_turned": {"amount": 12.0, "open": [2, 4], "close": [5, 8],  "snap": false},
+    "whole_arms": false
+  },
+  "heavy": {
+    "helmet_back": {"amount": 25.0, "open": [0, 4], "close": [7, 12], "snap": true},
+    "arms_out":    {"amount": 1.0,  "open": [0, 2], "close": [9, 11], "snap": true},
+    "arms_turned": {"amount": 15.0, "open": [1, 5], "close": [5, 9],  "snap": false},
+    "helmet_hinge": [26.5, 1.0],
+    "whole_arms": true
+  }
+}
