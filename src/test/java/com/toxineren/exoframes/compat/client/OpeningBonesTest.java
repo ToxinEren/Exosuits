@@ -80,6 +80,26 @@ class OpeningBonesTest {
     }
 
     /**
+     * Un pezzo ha altre ossa per ogni stato visivo, e si muove allo stesso modo in tutti: le tre regioni dei quattro
+     * stati, e la decalcomania, come la prima regione di quando e' integro.
+     */
+    @Test
+    void everyStateOfAPieceMovesTheSame() {
+        for (FrameBuild build : FrameBuild.values()) {
+            for (int percent : new int[] {50, 100}) {
+                Pose pose = SuitOpening.still(build, percent);
+                for (String bone : OpeningBones.BONES) {
+                    if (bone.startsWith("piece")) {
+                        String whole = bone.substring(0, bone.indexOf('_')) + "_s0_p1";
+                        assertEquals(OpeningBones.of(whole, build, pose), OpeningBones.of(bone, build, pose),
+                                build + " " + bone + " at " + percent + ", against " + whole);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * L'elmo del pesante va indietro attorno al suo asse da spalla a spalla, che non passa dal perno del suo osso: un
      * punto dell'asse resta dov'e' per tutta la corsa, e uno sopra l'asse va verso la schiena.
      */
