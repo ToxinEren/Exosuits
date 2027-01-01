@@ -118,7 +118,8 @@ public final class NetImpl implements Net {
         Channel<T> channel = lookup(id, msg, true);
         List<Packet<ClientGamePacketListener>> packets = new ArrayList<>();
         if (hasChannel(player, id, channel)) {
-            // un pacchetto per ogni giocatore, mai lo stesso a due: su 1.20.1 e' un buffer, che chi lo riceve rilascia
+            // un pacchetto per ogni giocatore, cosi' due non hanno mai lo stesso oggetto: su 1.20.1 dentro c'e' un
+            // buffer, e ogni connessione lo legge dal suo thread di rete quando lo manda
             //? if >=1.21 {
             Packet<?> message = NetworkManager.toPacket(NetworkManager.s2c(), channel.wrap(msg),
                     player.registryAccess());

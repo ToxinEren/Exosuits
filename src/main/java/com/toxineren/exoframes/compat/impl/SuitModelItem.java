@@ -41,7 +41,8 @@ public final class SuitModelItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // nessuna animazione: la posa viene dal modello umanoide di base
+        // nessuna animazione: la posa viene dal modello umanoide di base, e l'apertura della tuta ce la aggiunge il
+        // renderer a ogni disegno (design M4 §23.4)
     }
 
     @Override
