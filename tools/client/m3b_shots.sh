@@ -16,8 +16,7 @@
 #   05-prima-di-entrare      terza persona da dietro, a mano vuota davanti al telaio
 #   06-entrato-subito        subito dopo il clic destro a mano vuota e dopo mezzo secondo: la tuta grande nel punto
 #   07-entrato-mezzo-secondo del telaio, non il giocatore alla misura vanilla ne' tornato indietro (lo scatto a 0 s puo'
-#                            essere ancora quello di prima della risposta del server, o mostrare il
-#                            giocatore senza tuta: gli slot dell'armatura arrivano al tick dopo)
+#                            essere ancora quello di prima della risposta del server)
 #   08-dentro-da-dietro      dentro la tuta, da dietro; 09-dentro-davanti: davanti
 #   10-uscita-tasto-tenuto   V tenuto, a 0,6 s: l'avanzamento sulla barra delle azioni
 #   11-uscito                dopo l'uscita, ancora davanti: il giocatore con la sua armatura, un passo davanti al
