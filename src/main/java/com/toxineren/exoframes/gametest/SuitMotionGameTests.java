@@ -44,6 +44,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
@@ -296,7 +297,8 @@ public final class SuitMotionGameTests {
      * gradi, seduto in una barca a cinque blocchi, con il corpo e la testa che scivolano verso un altro posto e le
      * gambe che corrono. Dopo l'annuncio e' sceso, sta al suo posto, dritto e a gambe ferme, adesso e al tick prima;
      * lo scivolamento che gli resta finisce li', in un passo; e il tempo dall'ingresso si conta dal suo tick dopo, con
-     * la tuta che si apre. Chi rinasce non eredita il tempo: ha lo stesso id, ma e' un oggetto nuovo che non e' entrato in nessun telaio.
+     * la tuta che si apre. Un secondo annuncio, mentre nuota, lo lascia in piedi (design M4 §23.8). Chi rinasce non
+     * eredita il tempo: ha lo stesso id, ma e' un oggetto nuovo che non e' entrato in nessun telaio.
      * Prima, tre annunci da scartare non fanno nulla: uno yaw che non e' un numero, un'entita' che il client non
      * conosce, una che non e' un giocatore.
      */
@@ -340,6 +342,12 @@ public final class SuitMotionGameTests {
             helper.assertTrue(open.equals(SuitOpening.at(FrameBuild.HEAVY, 2.5f)), "three ticks later the suit is "
                     + "open by " + open + ", expected " + SuitOpening.at(FrameBuild.HEAVY, 2.5f));
 
+            // Da terra: chi scende da una barca il server lo mette in piedi da se', il client no.
+            turnRunning(player, ASKEW);
+            player.setPose(Pose.SWIMMING);
+            helper.assertTrue(SuitMotion.accept(announcement(player, spot, STRAIGHT), level, null), "not accepted");
+            assertStandsStraight(helper, player, spot, "after the announcement to a swimmer");
+
             ServerPlayer reborn = Compat.gameTests().respawn(player, false);
             helper.assertTrue(reborn != player && reborn.getId() == player.getId(),
                     "premise: reborn as the same object, or with another id: " + reborn);
@@ -355,8 +363,8 @@ public final class SuitMotionGameTests {
     /**
      * Il gestore dell'annuncio sul client di chi e' entrato: al posto del telaio il giocatore locale ce lo mette il
      * gioco, e il gestore lo sposta solo se stava cavalcando, perche' il veicolo se lo riprenderebbe fino al tick dopo.
-     * Dalla barca finisce al suo posto, e chi stava con lui resta seduto; da terra resta dov'e'. Dritto e a gambe
-     * ferme, tutte e due le volte.
+     * Dalla barca finisce al suo posto, e chi stava con lui resta seduto; da terra, anche se nuotava, resta dov'e'.
+     * Dritto e a gambe ferme, tutte e due le volte.
      */
     private static void announcedLocalPlayerMovesOnlyFromAVehicle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -373,6 +381,7 @@ public final class SuitMotionGameTests {
             Vec3 ground = helper.absoluteVec(OUTSIDE);
             local.moveTo(ground.x, ground.y, ground.z, ASKEW, 0f);
             turnRunning(local, ASKEW);
+            local.setPose(Pose.SWIMMING);
             helper.assertTrue(SuitMotion.accept(announcement(local, spot, STRAIGHT), level, local), "not accepted");
             assertStandsStraight(helper, local, ground, "from the ground");
         } finally {
@@ -486,9 +495,10 @@ public final class SuitMotionGameTests {
         player.walkAnimation.update(1f, 1f);
     }
 
-    /** A terra in quel punto, corpo e testa a {@link #STRAIGHT} e gambe ferme: adesso e al tick prima. */
+    /** In piedi a terra in quel punto, corpo e testa a {@link #STRAIGHT} e gambe ferme: adesso e al tick prima. */
     private static void assertStandsStraight(GameTestHelper helper, ServerPlayer player, Vec3 spot, String when) {
         helper.assertTrue(!player.isPassenger(), when + " still riding " + player.getVehicle());
+        helper.assertTrue(player.getPose() == Pose.STANDING, when + " the pose is " + player.getPose());
         helper.assertTrue(player.position().distanceTo(spot) < 1e-6, when + " at " + player.position() + ", expected "
                 + spot);
         helper.assertTrue(player.yBodyRotO == STRAIGHT && player.yBodyRot == STRAIGHT, when + " the body turns from "

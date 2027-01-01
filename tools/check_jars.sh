@@ -126,8 +126,11 @@ for value in json.load(sys.stdin).get("entrypoints", {}).values():
     #      (Camera.setup e la sua chiamata a getMaxZoom) e il pennello (BrushItem.calculateHitResult e la sua chiamata a
     #      ProjectileUtil.getHitResultOnViewVector) portano esattamente i nomi attesi dei loro bersagli per loader
     #      e versione, e cosi' il braccio in prima persona (PlayerRendererMixin) quelli dei suoi due bersagli,
-    #      renderHand e PlayerModel.setupAnim; i metadati del loader la dichiarano (fabric.mod.json "mixins",
-    #      MixinConfigs nel manifest su Forge, [[mixins]] in neoforge.mods.toml).
+    #      renderHand e PlayerModel.setupAnim; quello del culling porta anche i nomi dei due campi con cui il gioco
+    #      distende chi nuota, LivingEntity.swimAmount e swimAmountO (design M4 §23.8), i soli del gioco che un mixin
+    #      tocca: con un nome sbagliato il client di produzione si fermerebbe all'avvio, e quello di sviluppo, che gira
+    #      con i nomi Mojang, no; i metadati del loader la dichiarano (fabric.mod.json "mixins", MixinConfigs nel
+    #      manifest su Forge, [[mixins]] in neoforge.mods.toml).
     mixins=redstone_exoframes.mixins.json
     case "$mc" in
         1.20.1) level=JAVA_17; size_mixin=PlayerSize120Mixin; other_size_mixin=PlayerSize121Mixin
@@ -151,7 +154,7 @@ import json, re, sys, zipfile
 # Nomi esatti dei bersagli della grandezza reale, del culling, degli agganci comuni su Player, dello scatto, della
 # visuale (getFieldOfViewModifier), della telecamera (Camera.setup e getMaxZoom), del pennello (calculateHitResult e
 # getHitResultOnViewVector) e del braccio in prima persona (renderHand e PlayerModel.setupAnim) nel jar, per loader e
-# versione (dopo remapJar).
+# versione (dopo remapJar). Del mixin del culling anche i due campi del nuoto, che non hanno la parentesi.
 CULLING = "client.LivingEntityCullingMixin"
 RENDERER = "client.PlayerRendererMixin"
 SPRINT = "client.LocalPlayerSprintMixin"  # uguale al nome nel json: "mixin not in common + client" confronta quelli
@@ -164,25 +167,29 @@ COMMON = sorted([size_mixin, "PlayerSuitMixin"] + ([BRUSH] if mc == "1.20.1" els
 # e' quella della versione del jar, come la grandezza reale nella sezione comune.
 CLIENT = sorted(["client.ItemInHandLayerMixin", CULLING, RENDERER, SPRINT, FOV, camera_mixin])
 TARGETS = {
-    ("neoforge", "1.21.1"): {"PlayerSize121Mixin": [b"getDefaultDimensions("], CULLING: [b"getBoundingBoxForCulling("],
+    ("neoforge", "1.21.1"): {"PlayerSize121Mixin": [b"getDefaultDimensions("],
+                             CULLING: [b"getBoundingBoxForCulling(", b"swimAmount", b"swimAmountO"],
                              "PlayerSuitMixin": [b"hurtArmor(", b"isAffectedByFluids(", b"isPushedByFluid(",
                                                  b"updateSwimming("],
                              SPRINT: [b"hasEnoughFoodToStartSprinting("], FOV: [b"getFieldOfViewModifier("],
                              camera_mixin: [b"setup(", b"getMaxZoom("],
                              RENDERER: [b"renderHand(", b"setupAnim("]},
-    ("forge", "1.20.1"): {"PlayerSize120Mixin": [b"m_6972_(", b"m_6431_("], CULLING: [b"m_6921_("],
+    ("forge", "1.20.1"): {"PlayerSize120Mixin": [b"m_6972_(", b"m_6431_("],
+                          CULLING: [b"m_6921_(", b"f_20931_", b"f_20932_"],
                           "PlayerSuitMixin": [b"m_6472_(", b"m_6129_(", b"m_6063_(", b"m_5844_("],
                           SPRINT: [b"m_255269_("], FOV: [b"m_108565_("],
                           camera_mixin: [b"m_90575_(", b"m_90566_("],
                           BRUSH: [b"m_280200_(", b"m_278180_("],
                           RENDERER: [b"m_117775_(", b"m_6973_("]},
-    ("fabric", "1.20.1"): {"PlayerSize120Mixin": [b"method_18377(", b"method_18394("], CULLING: [b"method_5830("],
+    ("fabric", "1.20.1"): {"PlayerSize120Mixin": [b"method_18377(", b"method_18394("],
+                           CULLING: [b"method_5830(", b"field_6243", b"field_6264"],
                            "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
                            camera_mixin: [b"method_19321(", b"method_19318("],
                            BRUSH: [b"method_49999(", b"method_49998("],
                            RENDERER: [b"method_23205(", b"method_17087("]},
-    ("fabric", "1.21.1"): {"PlayerSize121Mixin": [b"method_55694("], CULLING: [b"method_5830("],
+    ("fabric", "1.21.1"): {"PlayerSize121Mixin": [b"method_55694("],
+                           CULLING: [b"method_5830(", b"field_6243", b"field_6264"],
                            "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
                            camera_mixin: [b"method_19321(", b"method_19318("],
@@ -195,7 +202,7 @@ MOJANG = (b"setModelProperties", b"renderArmWithItem", b"getDimensions(", b"getS
           b"getDefaultDimensions(", b"getBoundingBoxForCulling(", b"hurtArmor(", b"isAffectedByFluids(",
           b"isPushedByFluid(", b"updateSwimming(", b"hasEnoughFoodToStartSprinting(", b"renderHand(",
           b"setupAnim(", b"getFieldOfViewModifier(", b"setup(", b"getMaxZoom(", b"calculateHitResult(",
-          b"getHitResultOnViewVector(")
+          b"getHitResultOnViewVector(", b"swimAmount")
 with zipfile.ZipFile(jar) as z:
     files = set(z.namelist())
     try:

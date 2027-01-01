@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -101,6 +102,11 @@ public final class SuitMotion {
      * gambe si fermano, adesso e nel tick prima, perche' il disegno sta fra i due; una testa che stava girando altrove
      * finisce li' in un passo; e il conto dall'ingresso comincia ({@link #sinceEntry}).
      * <p>
+     * Chi nuotava, o andava a carponi, e' subito in piedi (design M4 §23.8): al posto del telaio in piedi ci si sta, e
+     * con la tuta non si nuota ({@link SuitMovement}), quindi e' cio' che il server dira' comunque al tick dopo. Sono
+     * due cose: la posa, che al tick dopo distenderebbe di nuovo il corpo e a chi guarda abbassa la tuta di un blocco,
+     * e quanto il corpo e' gia' disteso ({@link SwimPose}), che da solo cala in mezzo secondo.
+     * <p>
      * Chi non e' il giocatore locale va anche al posto dell'annuncio, e uno scivolamento di un passo che finisce li'
      * sostituisce quello in corso. Il giocatore locale al suo posto ce lo ha gia' messo il gioco, con il suo
      * pacchetto; ce lo si rimette solo se cavalcava, perche' un tick caduto fra quel pacchetto e questo lo riporta sul
@@ -132,6 +138,12 @@ public final class SuitMotion {
         player.lerpHeadTo(yaw, 1);
         player.walkAnimation.setSpeed(0f);
         player.walkAnimation.update(0f, 1f); // porta a zero anche la velocita' del tick prima
+        if (player.getPose() == Pose.SWIMMING) {
+            player.setPose(Pose.STANDING);
+        }
+        if (player instanceof SwimPose swimmer) { // sul client ogni giocatore
+            swimmer.exoframes$straighten();
+        }
         ENTRIES.start(player, player.tickCount);
         return true;
     }
