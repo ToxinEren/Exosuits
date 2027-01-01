@@ -182,9 +182,9 @@
 # dell'apertura, che il riferimento legge da tools/art/designs/suit_opening.json come il codice: se sono sbagliati lo
 # sono tutti e due.
 #
-# Dura circa dieci minuti a cache calde, e lascia circa 1,3 GB di film (misurati 570 s su 1.21.1-neoforge e 621 s su
-# 1.20.1-forge: 159-185 s l'esecuzione oggi, 144-151 s pesante, 189-205 s pose; il resto, al piu' un minuto e mezzo, i
-# controlli e le chiusure). La sola pose, con i suoi controlli, tre minuti e mezzo (misurati 210 e 216 s).
+# Dura da dieci a undici minuti a cache calde, e lascia circa 1,4 GB di film (misurati 577 e 637 s su 1.21.1-neoforge,
+# 593 e 657 s su 1.20.1-forge: 184-197 s l'esecuzione oggi, 140-148 s pesante, 176-202 s pose; il resto, al piu' due
+# minuti, i controlli e le chiusure). La sola pose, con i suoi controlli, tre minuti e mezzo (misurati 210 e 216 s).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti e quarantotto
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre
@@ -260,13 +260,13 @@ REST_MIN=22720
 # Quanti millisecondi dura l'apertura (ms di film.py): cento per parte attorno ai 590 della curva, e ai 570 del pesante
 # [calcolo]. Un film giusto puo' averne fino a 100 di meno: la tuta si vede la prima volta anche un tick intero dopo
 # l'inizio del conto (50), l'ultima volta con l'elmo su un disegno del gioco prima della fine (33), e i fotogrammi sono
-# uno ogni 17. Di piu', perche' il primo tick puo' farsi aspettare 50 (misurati da 566 a 633 e, nel pesante, da 500 a
-# 584, in 96 ingressi su 1.21.1-neoforge e 1.20.1-forge).
+# uno ogni 17. Di piu', perche' il primo tick puo' farsi aspettare 50 (misurati da 533 a 633 e, nel pesante, da 500 a
+# 600, in 124 ingressi su 1.21.1-neoforge e 1.20.1-forge).
 LASTS_TODAY=(490 690)
 LASTS_HEAVY=(470 670)
 # Di quanti pixel la tuta dello scatto aperta e' piu' larga che nel fotogramma piu' stretto di fermo, almeno: la meta'
 # di quanto si allarga aprendosi, 94 e 62 nel pesante [calcolo]. L'ondeggio delle braccia ne aggiunge fino a 17
-# (misurati 96 e 100, e nel pesante 71 e 77). Ogni ingresso deve averne tre quarti di quelli dello scatto.
+# (misurati da 91 a 103, e nel pesante da 66 a 77). Ogni ingresso deve averne tre quarti di quelli dello scatto.
 WIDE_TODAY=47
 WIDE_HEAVY=31
 # Quanti fotogrammi la tuta che compare da sola deve restare chiusa, almeno: un secondo, e un'apertura ne dura 0,6.
