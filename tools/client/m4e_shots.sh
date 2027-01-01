@@ -128,10 +128,12 @@
 #                     percentuale fino all'ultima, e fra 300 e 600 ms dopo almeno la meta', con R ancora giu'. Rifiuta
 #                     anche le mani che restano giu' finche' lo e' il tasto
 #   oggi/indossa, oggi/ritorno
-#                     film.py ingresso, con gli stessi riferimenti: dal primo fotogramma "dopo" in poi sono tutti
-#                     "dopo", e almeno STAYS_MIN; e nemmeno l'elmo resta su quanto in un'apertura (ms). Prima c'e' chi
-#                     e' senza tuta, o il Nether e la schermata di caricamento, e non si guarda. Rifiuta la tuta che si
-#                     apre addosso a chi non e' appena entrato in un telaio
+#                     film.py ingresso, con gli stessi riferimenti: almeno STAYS_MIN fotogrammi "dopo", e nessun altro
+#                     dal primo in poi; nemmeno prima uno in cui la tuta e' al suo posto ma si muove, che si riconosce
+#                     dalle luci della schiena; e l'elmo non resta su quanto in un'apertura (ms). In indossa, dove
+#                     prima c'e' solo chi e' senza tuta, nessuno e' "altro"; in ritorno lo sono il Nether e la
+#                     schermata di caricamento. Rifiuta la tuta che si apre addosso a chi non e' appena entrato in un
+#                     telaio, anche se compare gia' aperta e si richiude
 # E fra un passo e l'altro, sul server, due comandi che se non tornano fermano l'esecuzione: dopo ogni ingresso chi e'
 # entrato sta entro 0,1 blocchi da F, e la barca da cui e' entrato e' vuota.
 # Le classi dei fotogrammi, e che cosa guardano, stanno in testa a film.py, che accanto a ogni film scrive un .csv con
@@ -165,17 +167,18 @@
 # Da guardare, non misurati: <c>-0-100 e <c>-33-66, come si vede la tuta aperta, e <c>-addosso-50, la propria da dietro.
 #
 # Non prova: una tuta giusta ma troppo in alto o in basso, perche' in verticale si legge solo la fine dell'apertura
-# (entrando la telecamera sale per qualche tick); una tuta storta di 7 gradi o meno, di meno di 10 nel pesante, e un
-# telaio che nasce girato di 3 gradi e mezzo o meno, di uno e mezzo nel pesante [calcolo]; un pesante a cui manca
-# l'elmo, se non gli manca proprio alla fine dell'apertura: gli restano 96 centesimi della vernice [calcolo];
-# un'apertura che comincia un tick prima, che sta nella tolleranza e la prende un JUnit, o aperta quasi come si deve,
-# che si guarda da ferma in pose; che chi entra stia al posto del telaio dal primo istante, perche' il server lo dice a
-# film finito; il passo in avanti di chi esce, che qui va di lato; che cosa vede un altro giocatore; le mani nel
-# pesante, da mancini o con un oggetto nell'altra mano; il colpo di chiusura, che qui non si sente. Due casi di chi
-# compare vestito restano ai test in mondo: chi rinasce, che qui sarebbe senza tuta, perche' chi muore la lascia, e la
-# tuta che il server rimette nello slot del petto, dove l'inventario aperto copre le luci della schiena. Prima della
-# 4e-1 l'attimo vuoto e quello doppio duravano al piu' un fotogramma del gioco, e capitavano in meno di meta' dei casi:
-# che non possano piu' esserci lo provano i test in mondo, con l'ordine dei pacchetti, e i film lo confermano.
+# (entrando la telecamera sale per qualche tick); per la stessa ragione, il solo elmo che si muove nei primi 450 ms di
+# chi compare gia' vestito; una tuta storta di 7 gradi o meno, di meno di 10 nel pesante, e un telaio che nasce girato
+# di 3 gradi e mezzo o meno, di uno e mezzo nel pesante [calcolo]; un pesante a cui manca l'elmo, se non gli manca
+# proprio alla fine dell'apertura: gli restano 96 centesimi della vernice [calcolo]; un'apertura che comincia un tick
+# prima, che sta nella tolleranza e la prende un JUnit, o aperta quasi come si deve, che si guarda da ferma in pose; che
+# chi entra stia al posto del telaio dal primo istante, perche' il server lo dice a film finito; il passo in avanti di
+# chi esce, che qui va di lato; che cosa vede un altro giocatore; le mani nel pesante, da mancini o con un oggetto
+# nell'altra mano; il colpo di chiusura, che qui non si sente. Due casi di chi compare vestito restano ai test in mondo:
+# chi rinasce, che qui sarebbe senza tuta, perche' chi muore la lascia, e la tuta che il server rimette nello slot del
+# petto, dove l'inventario aperto copre le luci della schiena. Prima della 4e-1 l'attimo vuoto e quello doppio duravano
+# al piu' un fotogramma del gioco, e capitavano in meno di meta' dei casi: che non possano piu' esserci lo provano i
+# test in mondo, con l'ordine dei pacchetti, e i film lo confermano.
 # E pose non prova: un movimento, perche' ogni scatto e' fermo; la corsa che richiude la tuta, che una percentuale non
 # ce l'ha; le ossa degli stati visivi 1 e 3, che stanno nello stesso elenco e che un JUnit confronta con i file della
 # geometria; il telaio aperto visto da dietro; la tuta indossata contro il riferimento, perche' oscilla; i numeri
@@ -589,16 +592,29 @@ build_checks() {
         verdict "$1/uscita-$n" $? "$m" "$WHOLE"
     done
 }
-# appears_check <film>: la tuta compare chiusa e dritta, e da li' in poi non si muove: ne' le braccia ne' l'elmo
+# appears_check <film>: la tuta compare a riposo, e non si muove: ne' le braccia ne' l'elmo. Dei fotogrammi che non
+# sono "dopo" conta quelli che vengono dopo il primo (diversi), e quelli in cui, anche prima, una tuta al suo posto si
+# muove (muove): hanno almeno la meta' delle luci della schiena del primo "dopo", che senza una tuta vista da dietro
+# non ci sono (misurate al piu' 56 in dieci ritorni, contro le 3258 della tuta).
 appears_check() {
-    local dir=$out/oggi m after
+    local dir=$out/oggi m seen good=1 want="dopo almeno $STAYS_MIN, diversi=0, muove=0, ms meno di ${LASTS_TODAY[0]}"
     m=$(film ingresso "$dir/$1.mkv" "$dir/riferimento.png" "$dir/aperta.png" "$CENTRE_TODAY")
-    after=$(awk -F, '$NF == "dopo" { same++; next } same { other++ }
-        END { printf "dal primo dopo: uguali=%d diversi=%d\n", same, other }' "$dir/$1.csv" 2>/dev/null)
-    [ "$(val "$after" uguali)" -ge "$STAYS_MIN" ] && [ "$(val "$after" diversi)" -eq 0 ] \
-        && [ "$(val "$m" ms)" -lt "${LASTS_TODAY[0]}" ]
-    verdict "oggi/$1" $? "$m, $after" \
-        "dal primo dopo almeno $STAYS_MIN uguali e nessuno diverso, ms meno di ${LASTS_TODAY[0]}"
+    seen=$(awk -F, '
+        $NF == "dopo" { if (!lamps) lamps = $7; next }
+        NR > 1 { other[NR] = $7; if (lamps) after++ }
+        END {
+            for (n in other) if (lamps && 2 * other[n] >= lamps) moving++
+            printf "diversi=%d muove=%d\n", after, moving
+        }' "$dir/$1.csv" 2>/dev/null)
+    [ "$(val "$m" dopo)" -ge "$STAYS_MIN" ] && [ "$(val "$seen" diversi)" -eq 0 ] && [ "$(val "$seen" muove)" -eq 0 ] \
+        && [ "$(val "$m" ms)" -lt "${LASTS_TODAY[0]}" ] && good=0
+    # in indossa prima della tuta c'e' chi non l'ha, senza un pixel di vernice; in ritorno la schermata di caricamento,
+    # che sulla 1.21.1 e' tutta viola
+    if [ "$1" = indossa ]; then
+        [ "$(val "$m" altri)" -eq 0 ] || good=1
+        want="altri=0, $want"
+    fi
+    verdict "oggi/$1" "$good" "$m $seen" "$want"
 }
 # hands_check <film> <ingresso|percentuale>: il controllo delle mani in un film
 hands_check() {
