@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -188,7 +189,7 @@ class ConfigFileTest {
         tree.add("station", station);
         String text = gson.toJson(tree);
         for (String newKey : List.of("repairMaterialScrap", "repairUnitFraction", "paintDyesPerRegion",
-                "presetDyesPerRegion")) {
+                "presetDyesPerRegion", "buildCosts")) {
             assertFalse(text.contains(newKey), newKey + " in " + text);
         }
         Files.writeString(file(), text, UTF_8);
@@ -236,33 +237,101 @@ class ConfigFileTest {
         return config;
     }
 
+    /** Toglie dal file la tabella dei costi, che le parti prima dei moduli non scrivevano (design moduli §6). */
+    private static void removeTheCostTable(JsonObject tree) {
+        assertNotNull(tree.getAsJsonObject("station").remove("buildCosts"), "the defaults have no station.buildCosts");
+    }
+
     /**
      * Toglie dal file le tinte per regione, le due chiavi di station che le parti prima della vernice non scrivevano
-     * (design M4 §21.6).
+     * (design M4 §21.6), e con loro la tabella dei costi, che e' venuta dopo.
      */
     private static void removeTheDyeKeys(JsonObject tree) {
+        removeTheCostTable(tree);
         JsonObject station = tree.getAsJsonObject("station");
         assertNotNull(station.remove("paintDyesPerRegion"), "the defaults have no station.paintDyesPerRegion");
         assertNotNull(station.remove("presetDyesPerRegion"), "the defaults have no station.presetDyesPerRegion");
     }
 
-    /**
-     * Il file senza le tinte per regione si legge senza una riga: le due chiavi a 1, ogni altra com'e' scritta. E non
-     * si riscrive.
-     */
+    /** Il file senza le tinte per regione si legge senza una riga: le due chiavi a 1, ogni altra com'e' scritta. */
     private void assertTakesTheDyeKeysSilently(JsonObject tree, ExoframesConfig written) throws IOException {
         removeTheDyeKeys(tree);
+        ConfigFile.Result r = assertReadSilently(tree, written);
+        assertEquals(1, r.config().station.paintDyesPerRegion);
+        assertEquals(1, r.config().station.presetDyesPerRegion);
+    }
+
+    /** Il file di una parte prima si legge senza una riga, da' la config {@code written} e non si riscrive. */
+    private ConfigFile.Result assertReadSilently(JsonObject tree, ExoframesConfig written) throws IOException {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         Files.writeString(file(), gson.toJson(tree), UTF_8);
         byte[] before = Files.readAllBytes(file());
 
         ConfigFile.Result r = ConfigFile.load(file());
         assertEquals(List.of(), r.problems());
-        assertEquals(1, r.config().station.paintDyesPerRegion);
-        assertEquals(1, r.config().station.presetDyesPerRegion);
         assertEquals(gson.toJson(written), gson.toJson(r.config()));
         assertFalse(r.wroteDefaults());
         assertArrayEquals(before, Files.readAllBytes(file()));
+        return r;
+    }
+
+    @Test
+    void freshConfigHasAnEmptyTable() throws IOException {
+        // Il file si scrive una volta sola: con i costi dentro, chi ce l'ha terrebbe per sempre quelli vecchi (design
+        // moduli §6).
+        ConfigFile.Result r = ConfigFile.load(file());
+        assertTrue(r.wroteDefaults());
+        assertEquals(Map.of(), r.config().station.buildCosts);
+        String text = Files.readString(file(), UTF_8);
+        assertTrue(text.contains("    \"presetDyesPerRegion\": 1,\n    \"buildCosts\": {}\n  }"), text);
+
+        ConfigFile.Result again = ConfigFile.load(file());
+        assertEquals(List.of(), again.problems());
+        assertEquals(Map.of(), again.config().station.buildCosts);
+    }
+
+    @Test
+    void configFromBeforeTakesTheNewKeySilently() throws IOException {
+        // Il file scritto dalla parte 4b-2, prima dei moduli, con le tinte per regione cambiate a mano.
+        ExoframesConfig written = withTheStationChangedByHand();
+        written.station.paintDyesPerRegion = 2;
+        written.station.presetDyesPerRegion = 3;
+        JsonObject tree = new Gson().toJsonTree(written).getAsJsonObject();
+        removeTheCostTable(tree);
+        ConfigFile.Result r = assertReadSilently(tree, written);
+        assertEquals(Map.of(), r.config().station.buildCosts);
+    }
+
+    /** Il file con questa sola tabella dei costi. */
+    private ConfigFile.Result loadCosts(String table) throws IOException {
+        return loadText("{\"station\": {\"reachBlocks\": 3.5, \"buildCosts\": " + table + "}}");
+    }
+
+    @Test
+    void costsAreReadFromTheFile() throws IOException {
+        ConfigFile.Result r = loadCosts("{\"module_night_vision\": [], \"module_servos\": "
+                + "[{\"item\": \"minecraft:stick\", \"count\": 3}, {\"item\": \"minecraft:dirt\", \"count\": 1}]}");
+        assertEquals(List.of(), r.problems());
+        Map<String, List<ExoframesConfig.CostLine>> costs = r.config().station.buildCosts;
+        assertEquals(List.of("module_night_vision", "module_servos"), List.copyOf(costs.keySet()));
+        assertEquals(List.of(), costs.get("module_night_vision"));
+        assertEquals(List.of("3 minecraft:stick", "1 minecraft:dirt"),
+                costs.get("module_servos").stream().map(line -> line.count + " " + line.item).toList());
+
+        // Un materiale senza il suo numero, o una virgola di troppo, toglie la sola voce: il resto del file resta.
+        ConfigFile.Result wrong = loadCosts("{\"module_servos\": [{\"item\": \"minecraft:stick\"}], "
+                + "\"module_night_vision\": [{\"item\": \"minecraft:dirt\", \"count\": 1},]}");
+        assertEquals(List.of("station.buildCosts.module_servos: count 0 of minecraft:stick is invalid (must be between "
+                + "1 and 64), using the mod's own cost",
+                "station.buildCosts.module_night_vision: a material has no item, using the mod's own cost"),
+                wrong.problems());
+        assertEquals(Map.of(), wrong.config().station.buildCosts);
+        assertEquals(3.5, wrong.config().station.reachBlocks, 1e-12);
+
+        // Un numero con la virgola, o una chiave scritta due volte, riporta ai predefiniti tutto il file.
+        assertWholeFileRefused(loadCosts("{\"module_servos\": [{\"item\": \"minecraft:stick\", \"count\": 1.5}]}"),
+                "1.5");
+        assertWholeFileRefused(loadCosts("{\"module_servos\": [], \"module_servos\": []}"), "module_servos");
     }
 
     @Test

@@ -4,6 +4,9 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Configurazione del mod: POJO con campi pubblici, una sezione annidata per area. Ogni costruttore senza
@@ -138,7 +141,11 @@ public final class ExoframesConfig {
      *       alla stazione (design M4 §5.8);</li>
      *   <li>{@code paintDyesPerRegion}: quante tinte costa dipingere una regione di un pezzo, se cambia colore; 0 vuol
      *       dire gratis per tutti (design M4 §21.6);</li>
-     *   <li>{@code presetDyesPerRegion}: lo stesso, per ogni regione che un preset cambia.</li>
+     *   <li>{@code presetDyesPerRegion}: lo stesso, per ogni regione che un preset cambia;</li>
+     *   <li>{@code buildCosts}: i materiali di cio' che si costruisce alla stazione, sotto le chiavi di
+     *       {@code core/station/BuildCosts}. Nel file nasce vuota: una voce che manca vale il costo della mod, e una
+     *       voce con la lista vuota vuol dire gratis; che gli oggetti esistano lo controlla il server al suo avvio
+     *       ({@code station/BuildMaterials}, design moduli §6).</li>
      * </ul>
      */
     public static final class Station {
@@ -147,6 +154,25 @@ public final class ExoframesConfig {
         public double repairUnitFraction = 0.25;
         public int paintDyesPerRegion = 1;
         public int presetDyesPerRegion = 1;
+        public Map<String, List<CostLine>> buildCosts = new LinkedHashMap<>();
+    }
+
+    /**
+     * Un materiale di una voce di {@code station.buildCosts} (design moduli §6): l'id dell'oggetto, nella forma
+     * {@code spazio:percorso}, e quanti ne servono.
+     */
+    public static final class CostLine {
+        public String item;
+        public int count;
+
+        /** Vuoto, per chi legge il file: senza oggetto, e zero, che la convalida rifiuta se il file non li dice. */
+        public CostLine() {
+        }
+
+        public CostLine(String item, int count) {
+            this.item = item;
+            this.count = count;
+        }
     }
 
     /**

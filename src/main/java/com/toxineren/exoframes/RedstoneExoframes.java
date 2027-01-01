@@ -25,6 +25,7 @@ import com.toxineren.exoframes.frame.SuitMotion;
 import com.toxineren.exoframes.frame.SuitRestrictions;
 import com.toxineren.exoframes.frame.SuitSize;
 import com.toxineren.exoframes.frame.SuitTick;
+import com.toxineren.exoframes.gametest.BuildCostGameTests;
 import com.toxineren.exoframes.gametest.CarryOverGameTests;
 import com.toxineren.exoframes.gametest.CellGameTests;
 import com.toxineren.exoframes.gametest.ChargerGameTests;
@@ -45,6 +46,7 @@ import com.toxineren.exoframes.gametest.StationBlockGameTests;
 import com.toxineren.exoframes.gametest.StationMenuGameTests;
 import com.toxineren.exoframes.gametest.SuitMotionGameTests;
 import com.toxineren.exoframes.gametest.SurvivalGameTests;
+import com.toxineren.exoframes.station.BuildMaterials;
 import com.toxineren.exoframes.station.RepairMaterial;
 import com.toxineren.exoframes.station.StationNet;
 import dev.architectury.event.EventResult;
@@ -92,6 +94,7 @@ public final class RedstoneExoframes {
         DebugOpening.register(); // pacchetto S2C del comando che prova l'apertura della tuta, mandato a chi la vede
         StationNet.register(); // pacchetto S2C della vista del telaio alla stazione, mandato dal menu quando cambia
         RepairMaterial.register(); // il materiale che ripara il Rottame, risolto dalla config a ogni avvio del server
+        BuildMaterials.register(); // i costi di cio' che si costruisce alla stazione, risolti allo stesso modo
         CellSwap.registerNet(); // pacchetto C2S del cambio cella, su entrambi i lati
         EntryHints.register(); // la riga dei tasti torna a mostrarsi dopo l'uscita dal server
         FrameRealign.register(); // registro ed entita' dei telai piazzati allineati, ogni 5 secondi per livello
@@ -123,6 +126,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(StationMenuGameTests.class);
         Compat.gameTests().register(StationBlockGameTests.class);
         Compat.gameTests().register(StationActionGameTests.class);
+        Compat.gameTests().register(BuildCostGameTests.class);
         Compat.gameTests().register(FrameItemGameTests.class);
         Compat.gameTests().register(RepairGameTests.class);
         Compat.gameTests().register(PaintGameTests.class);

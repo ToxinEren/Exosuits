@@ -3,10 +3,15 @@ package com.toxineren.exoframes.core.config;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.station.BuildCost;
+import com.toxineren.exoframes.core.station.BuildCosts;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -46,6 +51,11 @@ import java.util.regex.Pattern;
  *   <li>tinte per ogni regione che cambia, nella verniciatura e nei preset (station.paintDyesPerRegion,
  *       station.presetDyesPerRegion): fra 0, gratis per tutti, e {@link #MAX_DYES_PER_REGION}, estremi compresi; fuori
  *       tornano al default (design M4 §21.6).</li>
+ *   <li>costi di cio' che si costruisce alla stazione (station.buildCosts): una voce che manca vale il costo della
+ *       mod, senza messaggi. Una che c'e' ha al piu' {@link BuildCost#MAX_LINES} materiali diversi, ognuno con un id
+ *       nella forma di station.repairMaterialScrap e da 1 a {@link BuildCost#MAX_COUNT} oggetti; nessun materiale vuol
+ *       dire gratis. Con un difetto qualunque si toglie intera, cioe' vale il costo della mod, con un messaggio solo;
+ *       una che la mod non conosce si salta, con il suo messaggio (design moduli §6).</li>
  * </ul>
  *
  * <p>I limiti superiori tengono i conti della parte 3c lontani dal trabocco: con questi tetti i prodotti che il
@@ -82,11 +92,15 @@ public final class ConfigValidation {
     /** Tinte massime per una regione che cambia, nella verniciatura e nei preset della stazione. */
     public static final int MAX_DYES_PER_REGION = 64;
     /**
-     * Caratteri massimi dell'id di un oggetto nella config ({@code station.repairMaterialScrap}): la chiave di
-     * traduzione che il gioco ne fa ({@code item.} o {@code block.} davanti, un punto al posto dei due punti) ne ha al
-     * piu' 100, il tetto di un testo in una risposta della stazione (design M4 §19.3).
+     * Caratteri massimi dell'id di un oggetto nella config ({@code station.repairMaterialScrap} e i materiali di
+     * {@code station.buildCosts}): la chiave di traduzione che il gioco ne fa ({@code item.} o {@code block.} davanti,
+     * un punto al posto dei due punti) ne ha al piu' 100, il tetto di un testo in una risposta della stazione (design
+     * M4 §19.3).
      */
     public static final int MAX_ITEM_ID_LENGTH = 94;
+    /** Com'e' l'id di un oggetto che va bene ({@link #isItemId}), per i messaggi. */
+    private static final String ITEM_ID_RULE = "must be namespace:path, at most " + MAX_ITEM_ID_LENGTH
+            + " characters";
 
     /** Esito: elenco delle correzioni (vuoto se la config era valida) e la config normalizzata (nuova istanza). */
     public record ValidationResult(List<String> problems, ExoframesConfig normalized) {
@@ -220,6 +234,7 @@ public final class ConfigValidation {
                     d.paintDyesPerRegion, MAX_DYES_PER_REGION);
             o.presetDyesPerRegion = c.nonNegative("station.presetDyesPerRegion", in.presetDyesPerRegion,
                     d.presetDyesPerRegion, MAX_DYES_PER_REGION);
+            validateBuildCosts("station.buildCosts", in.buildCosts, o.buildCosts, c);
         }
 
         if (present(input.heavy, "heavy", c)) {
@@ -294,6 +309,65 @@ public final class ConfigValidation {
                 c.problems.add(name + "." + type + ": this module has no such cost, value " + v + " ignored");
             }
         }
+    }
+
+    /**
+     * I costi di cio' che si costruisce alla stazione (design moduli §6): in {@code out}, che nasce vuota, passano
+     * copiate le voci che la mod conosce ({@link BuildCosts#keys()}) e che vanno bene per intero, anche senza materiali
+     * (gratis). Una voce che manca da {@code out} vale il costo della mod.
+     */
+    private static void validateBuildCosts(String name, Map<String, List<ExoframesConfig.CostLine>> in,
+            Map<String, List<ExoframesConfig.CostLine>> out, Ctx c) {
+        if (!presentMap(in, name, c)) {
+            return;
+        }
+        in.forEach((key, lines) -> {
+            if (!BuildCosts.keys().contains(key)) {
+                c.problems.add(name + "." + key + ": unknown entry, ignored");
+                return;
+            }
+            Optional<String> problem = costProblem(lines);
+            if (problem.isPresent()) {
+                c.problems.add(name + "." + key + ": " + problem.get() + ", using the mod's own cost");
+                return;
+            }
+            out.put(key, lines.stream().map(line -> new ExoframesConfig.CostLine(line.item, line.count)).toList());
+        });
+    }
+
+    /** Che cosa non va nei materiali di una voce, il primo difetto che si trova; vuoto se va bene. */
+    private static Optional<String> costProblem(List<ExoframesConfig.CostLine> lines) {
+        if (lines == null) {
+            return Optional.of("missing");
+        }
+        if (lines.size() > BuildCost.MAX_LINES) {
+            return Optional.of(lines.size() + " materials are too many (must be at most " + BuildCost.MAX_LINES + ")");
+        }
+        Set<String> items = new HashSet<>();
+        for (ExoframesConfig.CostLine line : lines) {
+            if (line == null || line.item == null) { // una virgola di troppo in fondo alla lista da' un materiale null
+                return Optional.of("a material has no item");
+            }
+            if (!isItemId(line.item)) {
+                return Optional.of(line.item + " is invalid (" + ITEM_ID_RULE + ")");
+            }
+            if (!items.add(line.item)) {
+                return Optional.of(line.item + " is listed twice");
+            }
+            if (line.count < 1 || line.count > BuildCost.MAX_COUNT) {
+                return Optional.of("count " + line.count + " of " + line.item + " is invalid (must be between 1 and "
+                        + BuildCost.MAX_COUNT + ")");
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Vero se il testo ha la forma dell'id di un oggetto: {@link #ITEM_ID} per intero e al piu'
+     * {@link #MAX_ITEM_ID_LENGTH} caratteri. Che l'oggetto esista non lo puo' dire il core.
+     */
+    private static boolean isItemId(String v) {
+        return v.length() <= MAX_ITEM_ID_LENGTH && ITEM_ID.matcher(v).matches();
     }
 
     private static boolean present(Object section, String name, Ctx c) {
@@ -412,18 +486,14 @@ public final class ConfigValidation {
             return v;
         }
 
-        /**
-         * L'id di un oggetto: nella forma {@link #ITEM_ID} per intero e al piu' {@link #MAX_ITEM_ID_LENGTH} caratteri;
-         * assente o fuori forma torna al default. Che l'oggetto esista non lo puo' dire il core.
-         */
+        /** L'id di un oggetto ({@link #isItemId}): assente o fuori forma torna al default. */
         String itemId(String name, String v, String def) {
             if (v == null) {
                 problems.add(name + ": missing, using default " + def);
                 return def;
             }
-            if (v.length() > MAX_ITEM_ID_LENGTH || !ITEM_ID.matcher(v).matches()) {
-                problems.add(name + ": " + v + " is invalid (must be namespace:path, at most " + MAX_ITEM_ID_LENGTH
-                        + " characters), using default " + def);
+            if (!isItemId(v)) {
+                problems.add(name + ": " + v + " is invalid (" + ITEM_ID_RULE + "), using default " + def);
                 return def;
             }
             return v;

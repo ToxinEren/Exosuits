@@ -7,8 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.config.ExoframesConfig.CostLine;
 import com.toxineren.exoframes.core.module.ModuleType;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -67,6 +70,7 @@ class ExoframesConfigTest {
         assertEquals(0.25, cfg.station.repairUnitFraction, 1e-9);
         assertEquals(1, cfg.station.paintDyesPerRegion);
         assertEquals(1, cfg.station.presetDyesPerRegion);
+        assertEquals(Map.of(), cfg.station.buildCosts);
         assertEquals(3.0, cfg.heavy.protectionMultiplier, 1e-9);
         assertEquals(3.0, cfg.heavy.consumptionMultiplier, 1e-9);
         assertEquals(3.0, cfg.heavy.speedPenaltyMultiplier, 1e-9);
@@ -236,6 +240,92 @@ class ExoframesConfigTest {
             assertEquals(List.of(wrong.field() + ": 65 is invalid (must be <= 64), using default 1"),
                     result.problems());
         }
+    }
+
+    /** L'esito della convalida di una config predefinita con questa sola voce nella tabella dei costi. */
+    private static ConfigValidation.ValidationResult withCost(String key, List<CostLine> lines) {
+        ExoframesConfig cfg = ExoframesConfig.defaults();
+        cfg.station.buildCosts.put(key, lines);
+        return ConfigValidation.validate(cfg);
+    }
+
+    /** I materiali che la voce ha nella config normalizzata, scritti "quanti id", nel loro ordine. */
+    private static List<String> materials(ConfigValidation.ValidationResult result, String key) {
+        return result.normalized().station.buildCosts.get(key).stream().map(line -> line.count + " " + line.item)
+                .toList();
+    }
+
+    /** La voce di un modulo con quei materiali si toglie dalla tabella, intera e con questo avviso solo. */
+    private static void assertCostRefused(String problem, CostLine... lines) {
+        ConfigValidation.ValidationResult result = withCost("module_servos", Arrays.asList(lines));
+        assertEquals(List.of("station.buildCosts.module_servos: " + problem + ", using the mod's own cost"),
+                result.problems());
+        assertEquals(Map.of(), result.normalized().station.buildCosts, problem);
+    }
+
+    /**
+     * La tabella dei costi (design moduli §6): una voce passa intera, o intera si toglie, cioe' vale il costo della
+     * mod, con un avviso solo; la lista vuota resta, e vuol dire gratis; una chiave sconosciuta si salta con il suo
+     * avviso.
+     */
+    @Test
+    void costLinesAreChecked() {
+        String longest = itemIdOfLength(ConfigValidation.MAX_ITEM_ID_LENGTH);
+        List<CostLine> four = List.of(new CostLine("minecraft:iron_ingot", 1),
+                new CostLine("some_mod:sub/path.item-2", 64), new CostLine(longest, 2),
+                new CostLine("minecraft:redstone", 3));
+        ConfigValidation.ValidationResult good = withCost("module_servos", four);
+        four.get(0).count = 50;
+        assertEquals(List.of(), good.problems());
+        assertEquals(List.of("module_servos"), List.copyOf(good.normalized().station.buildCosts.keySet()));
+        assertEquals(List.of("1 minecraft:iron_ingot", "64 some_mod:sub/path.item-2", "2 " + longest,
+                "3 minecraft:redstone"), materials(good, "module_servos"), "a copy of the lines, in order");
+
+        ConfigValidation.ValidationResult free = withCost("module_servos", List.of());
+        assertEquals(List.of(), free.problems());
+        assertEquals(Map.of("module_servos", List.of()), free.normalized().station.buildCosts, "an empty list stays");
+
+        CostLine iron = new CostLine("minecraft:iron_ingot", 4);
+        CostLine stick = new CostLine("minecraft:stick", 1);
+        assertCostRefused("5 materials are too many (must be at most 4)", iron, stick,
+                new CostLine("minecraft:stone", 1), new CostLine("minecraft:dirt", 1),
+                new CostLine("minecraft:clay", 1));
+        assertCostRefused("count 0 of minecraft:dirt is invalid (must be between 1 and 64)", iron,
+                new CostLine("minecraft:dirt", 0));
+        assertCostRefused("count 65 of minecraft:dirt is invalid (must be between 1 and 64)",
+                new CostLine("minecraft:dirt", 65), iron);
+        assertCostRefused("Minecraft:Dirt is invalid (must be namespace:path, at most 94 characters)", iron,
+                new CostLine("Minecraft:Dirt", 1));
+        String tooLong = itemIdOfLength(ConfigValidation.MAX_ITEM_ID_LENGTH + 1);
+        assertCostRefused(tooLong + " is invalid (must be namespace:path, at most 94 characters)",
+                new CostLine(tooLong, 1));
+        assertCostRefused("minecraft:iron_ingot is listed twice", iron, stick,
+                new CostLine("minecraft:iron_ingot", 1));
+        assertCostRefused("a material has no item", iron, new CostLine(null, 1));
+        assertCostRefused("a material has no item", iron, null);
+        // di tanti difetti si dice il primo
+        assertCostRefused("dirt is invalid (must be namespace:path, at most 94 characters)", new CostLine("dirt", 0),
+                new CostLine("minecraft:stone", 65), iron, iron);
+
+        ExoframesConfig cfg = ExoframesConfig.defaults();
+        cfg.station.buildCosts.put("module_servo", List.of(iron));
+        cfg.station.buildCosts.put("module_servos", null);
+        cfg.station.buildCosts.put("module_hydraulic_blade", List.of(iron, iron));
+        cfg.station.buildCosts.put("module_night_vision", List.of(stick, iron));
+        cfg.station.paintDyesPerRegion = 7;
+        ConfigValidation.ValidationResult mixed = ConfigValidation.validate(cfg);
+        assertEquals(List.of("station.buildCosts.module_servo: unknown entry, ignored",
+                "station.buildCosts.module_servos: missing, using the mod's own cost",
+                "station.buildCosts.module_hydraulic_blade: minecraft:iron_ingot is listed twice, using the mod's own "
+                        + "cost"), mixed.problems());
+        assertEquals(List.of("module_night_vision"), List.copyOf(mixed.normalized().station.buildCosts.keySet()));
+        assertEquals(List.of("1 minecraft:stick", "4 minecraft:iron_ingot"), materials(mixed, "module_night_vision"));
+        assertEquals(7, mixed.normalized().station.paintDyesPerRegion, "the other keys stay");
+
+        cfg.station.buildCosts = null;
+        ConfigValidation.ValidationResult none = ConfigValidation.validate(cfg);
+        assertEquals(List.of("station.buildCosts: missing, using defaults"), none.problems());
+        assertEquals(Map.of(), none.normalized().station.buildCosts);
     }
 
     @Test
