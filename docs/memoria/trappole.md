@@ -4,6 +4,7 @@ Ogni voce dice cosa succede e come si evita.
 
 ## Strumenti dell'assistente
 
+- **Un comando in background dura al più due ore** (già visto; di nuovo l'1/1/2027, due volte): al limite viene ucciso a metà di una prova. Una catena di corse si divide in pezzi sotto l'ora e mezza, contando anche l'attesa del posto pesante quando ci lavorano altri.
 - **Script dei workflow**:
   - Uno script con un carattere come ⚠️ (U+FE0F) scritto letterale viene rifiutato. Si scrive con l'escape: `'\u26A0\uFE0F'`.
   - Attenzione: nei parametri degli strumenti la sequenza barra rovescia, u e quattro cifre esadecimali diventa il carattere. Per scriverla come testo in un file la si costruisce con `chr(92)` in Python.
@@ -113,6 +114,8 @@ Ogni voce dice cosa succede e come si evita.
 - **Una sequenza scritta a tavolino si ripercorre passo per passo, chiedendosi che cosa c'è già nel mondo** (25/12, piano della 4e): un `setblock` che non cambia nulla è un comando fallito e ferma la corsa; un passo che lavora in sottofondo, come un film, lascia partire quelli dopo; in creativa la cella resta piena, e R risponde con un messaggio invece di contare; con lo sguardo orizzontale metà dello scatto è cielo.
 - **Il nome di un giocatore offline sceglie la sua pelle** (31/12): quella di `Exo` ha i capelli del rosso delle luci, e di spalle contava più della metà dei pixel delle luci della tuta. Le sequenze che misurano il rosso usano `Comparsa`, che di quel rosso non ne ha.
 - **Filmare lo schermo con `ffmpeg`** (31/12): senza `-fpsprobesize 0` e `-thread_queue_size 64` ogni film comincia con un buco di 34-100 ms, perché il programma legge tre fotogrammi per indovinare quanti sono al secondo e intanto non riprende. Il passo `@filma` di `client_shot.sh` le ha, e controlla da sé i fotogrammi persi.
+- **Mentre si filma, la macchina ferma** (1/1/2027): uno script leggero in un altro clone, anche con `nice -n 19`, ha fatto perdere un fotogramma a `ffmpeg`, e la corsa si è fermata. Chi filma non fa altro, e lo si dice agli altri agenti.
+- **La prova di `/exoframe debug opening` è del giocatore, non della tuta** (1/1/2027): la tuta indossata dopo la eredita. Dopo un `debug opening 100`, `off` prima di ogni altro scatto: un confronto "a riposo" è passato a vuoto così.
 - **Un'entità appena nata si disegna girata fino al suo primo tick** (31/12): `Entity.recreateFromPacket` non tocca lo yaw del tick prima, che resta 0. Vale per ogni entità nostra che non sia una `LivingEntity`.
 
 ## GeckoLib e disegno
