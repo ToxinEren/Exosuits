@@ -20,6 +20,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le carte**: il progetto è il §23 del design M4, com'è andata il §23.13; il piano `docs/superpowers/plans/2027-01-01-m4e2-la-tuta-che-si-apre.md`; i fascicoli, con i Ruling P1-P6 e i minori rimasti, in `docs/archivio/m4e2-esecuzione/` sul ramo `archivio/m3c-fascicoli` (`f566c3c`; gli strumenti rinnovati in `70cc81a`). La cartella del registro è cancellata; una copia, con gli script, in `<scratchpad>/registro-4e2-copia`. La checklist per il PC è `docs/test-in-gioco/m4e-animazioni.md`, per i due pezzi della 4e insieme.
 - **Aspetta il proprietario, senza fretta**: quale colpo di chiusura (A, quello di adesso, `block.netherite_block.place` a 0,6; B, `block.chain.place`): il video con tutti e due gli è stato mandato l'1/1 alle 10:28 UTC. Se non risponde resta A (design M4 §9, domanda 19; la velocità è la 20).
 - **Il ramo** `m4e-tuta-che-si-apre` va avanti dei commit di memoria scritti dopo l'unione; da lì nasce il ramo della parte dopo.
+- **Gli scatti del codice di `main`**, sulle quattro varianti, sono in `<scratchpad>/m4e2/dopo/` (undici sequenze, senza i film): sono il "prima" con cui confrontare le prove finali della parte dopo.
 - Ultracode è spento (27/12): agenti singoli, niente Workflow senza una richiesta del proprietario.
 
 **La 4e-1 "Il primo istante" è finita e sta su `main`** (`83ef076`, 1/1/2027, 02:26 UTC; CI verde sul ramo, corsa 53073924952, e su `main` la 53075741116, con i jar).
