@@ -268,10 +268,11 @@ REST_MIN=22720
 LASTS_TODAY=(490 690)
 LASTS_HEAVY=(470 670)
 # Di quanti pixel la tuta dello scatto aperta e' piu' larga che nel fotogramma piu' stretto di fermo, almeno: la meta'
-# di quanto si allarga aprendosi, 94 e 62 nel pesante [calcolo]. L'ondeggio delle braccia ne aggiunge fino a 17
-# (misurati da 91 a 103, e nel pesante da 66 a 77). Ogni ingresso deve averne tre quarti di quelli dello scatto.
-WIDE_TODAY=47
-WIDE_HEAVY=31
+# del valore misurato su 1.21.1-neoforge, arrotondata per difetto alla decina (100 e 103, e nel pesante 75 e 76; su
+# 1.20.1-forge 91 e 92, 66 e 67: cambia secondo dove lo scatto prende le braccia, che ondeggiano). Ogni ingresso deve
+# averne tre quarti di quelli dello scatto.
+WIDE_TODAY=50
+WIDE_HEAVY=30
 # Quanti fotogrammi la tuta che compare da sola deve restare chiusa, almeno: un secondo, e un'apertura ne dura 0,6.
 STAYS_MIN=60
 # Il primo passo: vedi il commento di testa.
