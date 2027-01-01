@@ -10,15 +10,16 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (1/1/2027, 14:37 UTC)
+## Dove siamo (1/1/2027, 15:13 UTC)
 
 **In corso: la milestone 5, che comincia dai moduli** (scelta del proprietario dell'1/1). Ramo `m5-moduli`, nato da `main` (`50b983d`) più i commit di memoria. **Siamo al progetto: niente codice finché il proprietario non approva il documento completo.**
 
 - **Che cosa ha già deciso il proprietario**: in `regole.md`, le tre voci dell'1/1 (si comincia dai moduli; tutti e cinque visibili sulla tuta, e le proposte del primo messaggio; modelli e texture li fa la sessione di design).
 - **La grafica** è fuori da qui: incarico in `docs/superpowers/specs/2027-01-01-m5-moduli-grafica-incarico.md` (posti misurati, ossa, formato, controlli), incollato dal proprietario nella sua chat di design l'1/1 (me l'ha detto verso le 14:46 UTC). Il pacchetto torna dal suo Drive o da lui; prima di entrare nel gioco si rifanno i controlli di §8 e serve il suo sì sulle immagini dal gioco.
-- **Qui**: tre ricognizioni in sola lettura (stazione, gioco, disegno nel gioco), rapporti in `<scratchpad>/m5/ricognizione/`, che poi vanno in `docs/superpowers/specs/ricognizioni/2027-01-01-m5-moduli/`. Poi il documento di progetto, il controllo di un costruttore, le domande al proprietario.
+- **Il progetto è scritto**: `docs/superpowers/specs/2027-01-01-m5-moduli-design.md`, con le tre ricognizioni in `docs/superpowers/specs/ricognizioni/2027-01-01-m5-moduli/` (stazione, gioco, disegno). Lo legge un costruttore che non l'ha scritto; poi va al proprietario, con due domande (§18: che cosa fa il telaio rinforzato; i costi). Dopo il suo sì: le prove da buttare P1 e P2 (§16), il piano, la costruzione in tre pezzi (5a-1, 5a-2, 5a-3).
+- **Gli strumenti della ricognizione** stanno in `<scratchpad>/m5/`: `misure/` (posti liberi attorno alle tute), `ricognizione/disegno-lavoro/banco/` (il disegno della tuta senza gioco: vertici, luci, tempi), `ricognizione/stazione-lavoro/` (bozze della schermata), `ricognizione/gioco-lavoro/` (il movimento del gioco rifatto a mano).
 - **Che cosa c'è già**: le regole pure dei dieci moduli in `core/module/` e `FrameRules` (costi, posti per pezzo, due gambe per l'onda d'urto, spenti sotto il 10 %), i moduli nello stato del telaio e nei dati dei pezzi, le chiavi di config, lo spazio riservato nella schermata della stazione (cinque posti da 18) e nell'HUD in alto a destra (design M4 §5). **Che cosa manca**: gli oggetti, la fabbricazione alla stazione, montarli, i tasti, l'HUD, gli effetti nel gioco, la grafica.
-- **Da tenere a mente**: un server senza `allow-flight` caccia chi resta in aria più di 80 tick, cioè proprio i quattro secondi del jetpack [javap]; nel pesante ogni consumo è per tre, moduli compresi (design del pesante §12.2).
+- **Da tenere a mente**: un server dedicato caccia chi resta in aria più di 80 tick, e un volo di jetpack ne dura 117: il rimedio è in §12 del progetto.
 
 **La 4e-2 "La tuta che si apre" è finita e sta su `main`** (`50b983d`, 1/1/2027, 13:15 UTC; CI verde sul ramo, corsa 53143029981, e su `main` la 53143654239, con i jar). L'ultima richiesta di lavoro del proprietario è "riprendi", il 31/12 verso le 17:10 UTC.
 
