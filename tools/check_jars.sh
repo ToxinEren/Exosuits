@@ -115,8 +115,9 @@ for value in json.load(sys.stdin).get("entrypoints", {}).values():
     # (e2) mixin: la configurazione e' alla radice, e' quella della versione (compatibilityLevel), richiesta, con
     #      defaultRequire 1, senza refmap; la sezione mixins (comune ai due lati) elenca esattamente, in qualunque
     #      ordine, la grandezza reale della versione del jar (PlayerSize120Mixin o PlayerSize121Mixin), PlayerSuitMixin
-    #      (usura e acqua, design par. 12.2) e, solo su 1.20.1, il raggio del pennello (BrushReach120Mixin, design
-    #      exoframe pesante §14.15); la classe della grandezza dell'altra versione e, su 1.21.1, quella del pennello non
+    #      (usura e acqua, design par. 12.2; il colpo della lama idraulica, design moduli §11: Player.attack e la sua
+    #      chiamata a setLastHurtMob) e, solo su 1.20.1, il raggio del pennello (BrushReach120Mixin, design exoframe
+    #      pesante §14.15); la classe della grandezza dell'altra versione e, su 1.21.1, quella del pennello non
     #      sono nel jar (le esclude build.gradle.kts); la sezione server e' vuota, la sezione client elenca esattamente
     #      le sei classi ammesse (CLIENT qui sotto, in qualunque ordine), l'ultima la telecamera della versione del jar
     #      (CameraDistance120Mixin o CameraDistance121Mixin), e quella dell'altra versione non e' nel jar (la esclude
@@ -170,27 +171,30 @@ TARGETS = {
     ("neoforge", "1.21.1"): {"PlayerSize121Mixin": [b"getDefaultDimensions("],
                              CULLING: [b"getBoundingBoxForCulling(", b"swimAmount", b"swimAmountO"],
                              "PlayerSuitMixin": [b"hurtArmor(", b"isAffectedByFluids(", b"isPushedByFluid(",
-                                                 b"updateSwimming("],
+                                                 b"updateSwimming(", b"attack(", b"setLastHurtMob("],
                              SPRINT: [b"hasEnoughFoodToStartSprinting("], FOV: [b"getFieldOfViewModifier("],
                              camera_mixin: [b"setup(", b"getMaxZoom("],
                              RENDERER: [b"renderHand(", b"setupAnim("]},
     ("forge", "1.20.1"): {"PlayerSize120Mixin": [b"m_6972_(", b"m_6431_("],
                           CULLING: [b"m_6921_(", b"f_20931_", b"f_20932_"],
-                          "PlayerSuitMixin": [b"m_6472_(", b"m_6129_(", b"m_6063_(", b"m_5844_("],
+                          "PlayerSuitMixin": [b"m_6472_(", b"m_6129_(", b"m_6063_(", b"m_5844_(", b"m_5706_(",
+                                              b"m_21335_("],
                           SPRINT: [b"m_255269_("], FOV: [b"m_108565_("],
                           camera_mixin: [b"m_90575_(", b"m_90566_("],
                           BRUSH: [b"m_280200_(", b"m_278180_("],
                           RENDERER: [b"m_117775_(", b"m_6973_("]},
     ("fabric", "1.20.1"): {"PlayerSize120Mixin": [b"method_18377(", b"method_18394("],
                            CULLING: [b"method_5830(", b"field_6243", b"field_6264"],
-                           "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
+                           "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790(",
+                                               b"method_7324(", b"method_6114("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
                            camera_mixin: [b"method_19321(", b"method_19318("],
                            BRUSH: [b"method_49999(", b"method_49998("],
                            RENDERER: [b"method_23205(", b"method_17087("]},
     ("fabric", "1.21.1"): {"PlayerSize121Mixin": [b"method_55694("],
                            CULLING: [b"method_5830(", b"field_6243", b"field_6264"],
-                           "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790("],
+                           "PlayerSuitMixin": [b"method_6105(", b"method_29920(", b"method_5675(", b"method_5790(",
+                                               b"method_7324(", b"method_6114("],
                            SPRINT: [b"method_46743("], FOV: [b"method_3118("],
                            camera_mixin: [b"method_19321(", b"method_19318("],
                            RENDERER: [b"method_23205(", b"method_17087("]},
@@ -202,7 +206,7 @@ MOJANG = (b"setModelProperties", b"renderArmWithItem", b"getDimensions(", b"getS
           b"getDefaultDimensions(", b"getBoundingBoxForCulling(", b"hurtArmor(", b"isAffectedByFluids(",
           b"isPushedByFluid(", b"updateSwimming(", b"hasEnoughFoodToStartSprinting(", b"renderHand(",
           b"setupAnim(", b"getFieldOfViewModifier(", b"setup(", b"getMaxZoom(", b"calculateHitResult(",
-          b"getHitResultOnViewVector(", b"swimAmount")
+          b"getHitResultOnViewVector(", b"swimAmount", b"attack(", b"setLastHurtMob(")
 with zipfile.ZipFile(jar) as z:
     files = set(z.namelist())
     try:

@@ -74,9 +74,10 @@ import net.minecraft.world.phys.Vec3;
  * <b>Sincronizzazione</b> (design §12.4). Il tick manda lo stato al proprietario con {@code syncTo} subito al primo
  * tick del record e a un cambio di effetti, di stato dell'energia o di condizione dei pezzi rispetto all'ultima
  * sincronizzazione; altrimenti al piu' ogni {@value #SYNC_INTERVAL} tick finche' c'e' qualcosa "da sincronizzare": un
- * consumo di almeno 1 RE o, dal danno, l'usura ({@link #markDirty}). Ogni {@code syncTo}, anche quelle strutturali
- * fuori dal tick, aggiorna nel record i valori mandati e il tick dell'ultima sincronizzazione e toglie il segno: un
- * ascoltatore di {@code onSynced}, che come tick usa l'ultimo {@code now} visto dal record.
+ * consumo di almeno 1 RE o, da fuori ({@link #markDirty}), l'usura di un colpo preso e il costo di uno dato con la lama
+ * idraulica. Ogni {@code syncTo}, anche quelle strutturali fuori dal tick, aggiorna nel record i valori mandati e il
+ * tick dell'ultima sincronizzazione e toglie il segno: un ascoltatore di {@code onSynced}, che come tick usa l'ultimo
+ * {@code now} visto dal record.
  * <p>
  * <b>Suggerimento sull'acqua</b> (design §12.6). Al primo tick del record in cui il giocatore tocca l'acqua, fuori
  * dallo spettatore, una riga nella barra delle azioni ({@link SuitMovement#WATER_HINT}); il segno sta nel record.
@@ -274,9 +275,9 @@ public final class SuitTick {
     }
 
     /**
-     * Segna il record del giocatore "da sincronizzare" (l'usura ha tolto almeno un punto a un pezzo): la
-     * sincronizzazione parte al primo tick ad almeno {@value #SYNC_INTERVAL} tick dall'ultima. Senza record nulla: il
-     * primo tick sincronizza comunque.
+     * Segna il record del giocatore "da sincronizzare" (l'usura ha tolto almeno un punto a un pezzo, o la lama
+     * idraulica il suo costo alla cella): la sincronizzazione parte al primo tick ad almeno {@value #SYNC_INTERVAL}
+     * tick dall'ultima. Senza record nulla: il primo tick sincronizza comunque.
      */
     static void markDirty(ServerPlayer player) {
         Record r = RECORDS.get(player);
@@ -290,7 +291,10 @@ public final class SuitTick {
         RECORDS.remove(player);
     }
 
-    /** True se il giocatore ha un record del tick (per i test). */
+    /**
+     * True se questo oggetto giocatore ha un record del tick, cioe' ha fatto almeno un tick nel telaio che indossa e ne
+     * ha addosso gli attributi ({@link HydraulicBlade}, e i test).
+     */
     public static boolean hasRecord(ServerPlayer player) {
         return RECORDS.containsKey(player);
     }

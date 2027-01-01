@@ -54,11 +54,16 @@ import java.util.UUID;*/
  * {@code applyReach} e {@code clearReach} non fanno nulla, {@code reach} e' vuota, e la portata del pesante la portano
  * i mixin, con la regola di {@code frame/SuitReach} (design exoframe pesante §3.4, §14.15).
  * <p>
- * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same},
+ * La lama idraulica (design moduli §11): {@code frame_attack_damage}, addendo di
+ * {@link FrameEffects#attackDamageBonus()} su {@code ATTACK_DAMAGE}, uguale sulle quattro varianti, con la regola della
+ * portata: c'e' solo con un bonus diverso da 0, e una tuta senza lama non crea l'istanza dell'attributo. Il gioco non
+ * manda questo attributo al client.
+ * <p>
+ * Le differenze di versione e di loader sono chiuse in {@code key}, {@code modifier}, {@code same}, {@code setBonus},
  * {@code speedChange}, {@code applyStep}, {@code clearStep}, {@code localStep}, {@code applyReach},
- * {@code clearReach}, {@code setBonus} e {@code reach}: su 1.21.1 l'id del modificatore e' il ResourceLocation stesso;
+ * {@code clearReach} e {@code reach}: su 1.21.1 l'id del modificatore e' il ResourceLocation stesso;
  * su 1.20.1 e' un UUID derivato dal ResourceLocation con {@code UUID.nameUUIDFromBytes}, quindi uguale a ogni avvio,
- * calcolato una volta sola in un campo statico per ciascuno dei sei modificatori (i due della portata servono solo su
+ * calcolato una volta sola in un campo statico per ciascuno dei sette modificatori (i due della portata servono solo su
  * Forge).
  */
 public final class FrameAttributesImpl implements FrameAttributes {
@@ -66,6 +71,7 @@ public final class FrameAttributesImpl implements FrameAttributes {
     private static final ResourceLocation KNOCKBACK = Ids.of("frame_knockback");
     private static final ResourceLocation ARMOR = Ids.of("frame_armor");
     private static final ResourceLocation TOUGHNESS = Ids.of("frame_toughness");
+    private static final ResourceLocation ATTACK_DAMAGE = Ids.of("frame_attack_damage");
     private static final ResourceLocation STEP = Ids.of("frame_step");
     private static final ResourceLocation BLOCK_REACH = Ids.of("frame_block_reach");
     private static final ResourceLocation ENTITY_REACH = Ids.of("frame_entity_reach");
@@ -80,6 +86,7 @@ public final class FrameAttributesImpl implements FrameAttributes {
         // armorPoints() e non protectionPoints: getArmorValue() tronca l'attributo, 19.995 diventerebbe 19
         set(e.getAttribute(Attributes.ARMOR), ARMOR, false, fx.armorPoints());
         set(e.getAttribute(Attributes.ARMOR_TOUGHNESS), TOUGHNESS, false, fx.toughness());
+        setBonus(e, Attributes.ATTACK_DAMAGE, ATTACK_DAMAGE, fx.attackDamageBonus());
         applyStep(e);
         applyReach(e, fx);
     }
@@ -90,6 +97,7 @@ public final class FrameAttributesImpl implements FrameAttributes {
         remove(e.getAttribute(Attributes.KNOCKBACK_RESISTANCE), KNOCKBACK);
         remove(e.getAttribute(Attributes.ARMOR), ARMOR);
         remove(e.getAttribute(Attributes.ARMOR_TOUGHNESS), TOUGHNESS);
+        setBonus(e, Attributes.ATTACK_DAMAGE, ATTACK_DAMAGE, 0.0);
         clearStep(e);
         clearReach(e);
     }
@@ -156,6 +164,18 @@ public final class FrameAttributesImpl implements FrameAttributes {
                 ? AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL : AttributeModifier.Operation.ADD_VALUE);
     }
 
+    /**
+     * Un modificatore addendo che c'e' solo con un bonus diverso da 0 ({@link #set}): quello della lama e i due della
+     * portata. Con 0 si toglie, e l'istanza dell'attributo si chiede solo se il modificatore c'e': chiederla la crea.
+     */
+    private static void setBonus(LivingEntity e, Holder<Attribute> attribute, ResourceLocation id, double bonus) {
+        if (bonus != 0.0) {
+            set(e.getAttribute(attribute), id, false, bonus);
+        } else if (e.getAttributes().hasModifier(attribute, key(id))) {
+            remove(e.getAttribute(attribute), id);
+        }
+    }
+
     @Override
     public double speedChange(Player player) {
         AttributeInstance inst = player.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -173,12 +193,13 @@ public final class FrameAttributesImpl implements FrameAttributes {
         remove(e.getAttribute(Attributes.STEP_HEIGHT), STEP);
     }
     //?} else {
-    /*// Gli UUID dei sei modificatori su 1.20.1, derivati una volta sola dai ResourceLocation; i due della portata
+    /*// Gli UUID dei sette modificatori su 1.20.1, derivati una volta sola dai ResourceLocation; i due della portata
     // servono solo su Forge (Fabric 1.20.1 non ha attributi della portata).
     private static final UUID SPEED_UUID = uuidOf(SPEED);
     private static final UUID KNOCKBACK_UUID = uuidOf(KNOCKBACK);
     private static final UUID ARMOR_UUID = uuidOf(ARMOR);
     private static final UUID TOUGHNESS_UUID = uuidOf(TOUGHNESS);
+    private static final UUID ATTACK_DAMAGE_UUID = uuidOf(ATTACK_DAMAGE);
     private static final UUID BLOCK_REACH_UUID = uuidOf(BLOCK_REACH);
     private static final UUID ENTITY_REACH_UUID = uuidOf(ENTITY_REACH);
 
@@ -197,6 +218,8 @@ public final class FrameAttributesImpl implements FrameAttributes {
             return ARMOR_UUID;
         } else if (id == TOUGHNESS) {
             return TOUGHNESS_UUID;
+        } else if (id == ATTACK_DAMAGE) {
+            return ATTACK_DAMAGE_UUID;
         } else if (id == BLOCK_REACH) {
             return BLOCK_REACH_UUID;
         } else if (id == ENTITY_REACH) {
@@ -215,6 +238,17 @@ public final class FrameAttributesImpl implements FrameAttributes {
     private static boolean same(AttributeModifier m, boolean multiplyTotal, double amount) {
         return m.getAmount() == amount && m.getOperation() == (multiplyTotal
                 ? AttributeModifier.Operation.MULTIPLY_TOTAL : AttributeModifier.Operation.ADDITION);
+    }
+
+    // Un modificatore addendo che c'e' solo con un bonus diverso da 0 (set): quello della lama e, su Forge, i due della
+    // portata. Con 0 si toglie, e l'istanza dell'attributo si chiede solo se il modificatore c'e': chiederla la crea, e
+    // quelle della portata per il giocatore non le crea nessun altro (Forge le legge con getAttributeValue).
+    private static void setBonus(LivingEntity e, Attribute attribute, ResourceLocation id, double bonus) {
+        if (bonus != 0.0) {
+            set(e.getAttribute(attribute), id, false, bonus);
+        } else if (e.getAttributes().hasModifier(attribute, key(id))) {
+            remove(e.getAttribute(attribute), id);
+        }
     }
 
     @Override
@@ -255,18 +289,6 @@ public final class FrameAttributesImpl implements FrameAttributes {
         setBonus(e, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH, 0.0);
     }
 
-    /**
-     * Un modificatore addendo della portata: c'e' solo con un bonus diverso da 0 ({@link #set}). Con 0 si toglie, e
-     * l'istanza dell'attributo si chiede solo se il modificatore c'e': chiederla la crea.
-     */
-    private static void setBonus(LivingEntity e, Holder<Attribute> attribute, ResourceLocation id, double bonus) {
-        if (bonus != 0.0) {
-            set(e.getAttribute(attribute), id, false, bonus);
-        } else if (e.getAttributes().hasModifier(attribute, key(id))) {
-            remove(e.getAttribute(attribute), id);
-        }
-    }
-
     @Override
     public Optional<Reach> reach(Player player) {
         return Optional.of(new Reach(player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE),
@@ -284,17 +306,6 @@ public final class FrameAttributesImpl implements FrameAttributes {
     private static void clearReach(LivingEntity e) {
         setBonus(e, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH, 0.0);
         setBonus(e, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH, 0.0);
-    }
-
-    // Un modificatore addendo della portata: c'e' solo con un bonus diverso da 0 (set). Con 0 si toglie, e l'istanza
-    // dell'attributo si chiede solo se il modificatore c'e': chiederla la crea, e per il giocatore non la crea nessun
-    // altro (Forge legge la portata con getAttributeValue).
-    private static void setBonus(LivingEntity e, Attribute attribute, ResourceLocation id, double bonus) {
-        if (bonus != 0.0) {
-            set(e.getAttribute(attribute), id, false, bonus);
-        } else if (e.getAttributes().hasModifier(attribute, key(id))) {
-            remove(e.getAttribute(attribute), id);
-        }
     }
 
     // Gli attributi, non getBlockReach e getEntityReach, che in creativa aggiungono un di piu' fuori dagli attributi.

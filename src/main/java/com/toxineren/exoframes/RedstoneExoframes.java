@@ -25,6 +25,7 @@ import com.toxineren.exoframes.frame.SuitMotion;
 import com.toxineren.exoframes.frame.SuitRestrictions;
 import com.toxineren.exoframes.frame.SuitSize;
 import com.toxineren.exoframes.frame.SuitTick;
+import com.toxineren.exoframes.gametest.BladeGameTests;
 import com.toxineren.exoframes.gametest.BuildCostGameTests;
 import com.toxineren.exoframes.gametest.CarryOverGameTests;
 import com.toxineren.exoframes.gametest.CellGameTests;
@@ -137,6 +138,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(SuitMotionGameTests.class);
         Compat.gameTests().register(DebugOpeningGameTests.class);
         Compat.gameTests().register(ModuleGameTests.class);
+        Compat.gameTests().register(BladeGameTests.class);
     }
 
     /** La configurazione in uso: i valori di specifica finche' non ne viene impostata un'altra con {@link #setConfig}. */

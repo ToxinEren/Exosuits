@@ -7,8 +7,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Gli effetti del telaio che passano dagli attributi vanilla dell'entita': velocita' di movimento, resistenza al
- * contraccolpo, armatura e robustezza dell'armatura, su 1.21.1 il gradino della tuta (passo di un blocco), e su
- * 1.21.1 e Forge 1.20.1 la portata del pesante.
+ * contraccolpo, armatura e robustezza dell'armatura, danno d'attacco della lama idraulica, su 1.21.1 il gradino della
+ * tuta (passo di un blocco), e su 1.21.1 e Forge 1.20.1 la portata del pesante.
  * <p>
  * I modificatori sono transitori (non salvati con l'entita') e hanno id stabili: un oggetto giocatore nuovo (ingresso
  * nel server, rinascita, ritorno dall'End, su 1.21.1 solo il primo) ha i soli valori base degli attributi. Li applica
@@ -32,6 +32,10 @@ import net.minecraft.world.entity.player.Player;
  * portano i mixin, quello della mira del client ({@code client/HeavyReach}) e quello degli oggetti che rifanno un
  * raggio loro, tutti e due con la regola di {@code frame/SuitReach} (design exoframe pesante §14.15). Ci passa anche
  * il pennello, che su Fabric e su Forge 1.20.1 ha un raggio fisso e non legge gli attributi.
+ * <p>
+ * La lama idraulica (design moduli §11): {@code frame_attack_damage}, addendo sul danno d'attacco del gioco, che c'e'
+ * solo finche' la lama si puo' usare. E' un attributo, e non un cambio del danno gia' calcolato, perche' carica,
+ * critici, striscio e armi funzionino come sempre. Quanto costa un colpo lo dice {@code frame/HydraulicBlade}.
  */
 public interface FrameAttributes {
     /**
@@ -46,10 +50,12 @@ public interface FrameAttributes {
     /**
      * Imposta i modificatori del telaio dagli effetti dati: velocita' come "moltiplica totale" di
      * {@code speedMultiplier - 1}; contraccolpo, armatura ({@link FrameEffects#armorPoints()}) e robustezza come
-     * addendi; su 1.21.1 anche il gradino, {@code redstone_exoframes:frame_step}, +0,4 su {@code generic.step_height};
-     * su 1.21.1 e Forge 1.20.1 la portata, {@code redstone_exoframes:frame_block_reach} e {@code frame_entity_reach},
-     * addendi di {@link FrameEffects#blockReachBonus()} ed {@link FrameEffects#entityReachBonus()}, ciascuno solo con
-     * un bonus diverso da 0 e altrimenti tolto.
+     * addendi; il danno della lama, {@code redstone_exoframes:frame_attack_damage}, addendo di
+     * {@link FrameEffects#attackDamageBonus()}; su 1.21.1 anche il gradino, {@code redstone_exoframes:frame_step}, +0,4
+     * su {@code generic.step_height}; su 1.21.1 e Forge 1.20.1 la portata, {@code redstone_exoframes:frame_block_reach}
+     * e {@code frame_entity_reach}, addendi di {@link FrameEffects#blockReachBonus()} ed
+     * {@link FrameEffects#entityReachBonus()}. Lama e portata ci sono solo con un bonus diverso da 0, altrimenti si
+     * tolgono.
      * <p>
      * Idempotente: un modificatore gia' presente con lo stesso importo e la stessa operazione non si tocca, cosi' una
      * applicazione senza cambi non fa reinviare nulla al client; uno diverso si toglie e si rimette. Lo chiama il tick
