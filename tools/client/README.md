@@ -359,7 +359,7 @@ Quelli della vista da dietro, provati su film fatti con fotogrammi veri: verdi t
 
 Entrando la tuta compariva girata di 90 gradi o più e con un braccio alzato, si girava in un terzo di secondo e restava storta di 12 gradi fino in fondo al film, con il centro delle luci a 460,7 (469,3-469,7 nel pesante). L'attimo vuoto e quello doppio durano al più un fotogramma del gioco e capitano in meno di metà dei casi; in una stessa corsa gli orologi di client e server restano sfasati allo stesso modo, e può non prenderne nessuno. Gli altri fotogrammi delle uscite, 19 in otto, hanno il telaio da solo ma girato: finché un'entità appena arrivata non fa il suo primo tick, il gioco la disegna fra l'imbardata 0 e la sua.
 
-**Con una tuta che non si apre è rosso ogni ingresso.** I 56 filmati prima della 4e-2, sulle quattro varianti, hanno `apre=0`, `largo` fra 14 e 17 e `ms=0`, e per il resto sono giusti come allora. Poi cinque difetti messi apposta nel codice, uno alla volta, nel client vero su 1.21.1-neoforge, con due giri per corporatura, gli ultimi due con il solo telaio di oggi:
+**Con una tuta che non si apre è rosso ogni ingresso.** I 56 filmati prima della 4e-2, sulle quattro varianti, hanno `apre=0`, `largo` fra 14 e 17 e `ms=0`, in uno 450, l'istante in cui si è fermata la telecamera; per il resto sono giusti come allora. Poi cinque difetti messi apposta nel codice, uno alla volta, nel client vero su 1.21.1-neoforge, con due giri per corporatura, gli ultimi due con il solo telaio di oggi:
 
 | Difetto | Cadono | Misure |
 |---|---|---|
