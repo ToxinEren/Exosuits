@@ -1,0 +1,6 @@
+What is particular to this task:
+
+- It changes only test scripts under tools/client/ and their README: nothing under src/. The measure (`film.py`) classifies every frame of a film of a real client; the sequence (`m4e_shots.sh`) makes the films and judges them with that measure.
+- Two numbers of the brief were changed by the coordinator after this task measured them: in Step 2 the lower limits of `ms` are 490 (today's frame) and 470 (the heavy), no longer 540 and 520, and in Step 1 the top of the paint is read from 450 ms, no longer 400. The reasons are in the report, "Dove mi scosto dal piano"; judge whether they hold, and what a wrong opening could now pass.
+- The point to look at with the most care: whether the new class `apre` lets through something that the script refused before (a suit that is out of place, turned, without a piece, two suits, a frame drawn between two packets, a suit that opens again or is still open at the end), and whether each new check can really fail. The evidence of the red runs is in /home/user/exosuits/.superpowers/sdd/2027-01-01-m4e2-la-tuta-che-si-apre/task-5-prove/.
+- Do not run the self-test, a film or the sequence: a real client is being measured on this machine while you read. The implementer's runs are in the folder above.
