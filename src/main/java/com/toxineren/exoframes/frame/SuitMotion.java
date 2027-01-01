@@ -5,6 +5,8 @@ import com.mojang.datafixers.util.Pair;
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.core.frame.EntryClock;
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import java.util.List;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * perche' telaio e tuta si diano il cambio senza un attimo vuoto ne' uno doppio, per chi entra, esce o muore e per chi
  * guarda. L'ordine lo tiene {@link FrameEntry}: prima parte cio' che compare, poi sparisce cio' che c'era. All'ingresso
  * un annuncio ({@link SuitMotionPacket}) dice ai client chi e' entrato e dove, e li' il gestore ({@link #accept}) lo
- * mette al posto del telaio, dritto e fermo: da solo il gioco lo farebbe scivolare fin li', girato com'era prima.
+ * mette al posto del telaio, dritto e fermo: da solo il gioco lo farebbe scivolare fin li', girato com'era prima. Da
+ * quel momento si contano i tick, e con loro la tuta gli si apre e gli si richiude addosso ({@link #opening}, §23.4).
  * <p>
  * Il solo pacchetto del gioco che la mod manda da se' e' quello degli slot, mai uno che sposta qualcuno: il gioco manda
  * le posizioni come differenze dall'ultima, e con una nostra in mezzo il client e il server le conterebbero da due
@@ -139,5 +142,31 @@ public final class SuitMotion {
      */
     public static float sinceEntry(Player player, float partialTick) {
         return ENTRIES.since(player, player.tickCount, partialTick);
+    }
+
+    /**
+     * Quanto e' aperta la tuta di quella corporatura addosso al giocatore, con la frazione del tick in corso (design M4
+     * §23.4): quanto dice il comando di prova ({@link DebugOpening}), se la sta tenendo aperta, altrimenti quanto dice
+     * il tempo dall'ingresso. Chi non ne ha avuto l'annuncio la vede chiusa. Si legge una volta per disegno.
+     */
+    public static SuitOpening.Pose opening(Player player, FrameBuild build, float partialTick) {
+        return DebugOpening.pose(player, build, partialTick)
+                .orElseGet(() -> SuitOpening.at(build, sinceEntry(player, partialTick)));
+    }
+
+    /**
+     * Vero finche' la tuta di quella corporatura addosso al giocatore puo' essere aperta ({@link #opening}), in un
+     * istante qualunque del tick in corso: per il riquadro di scarto ({@link SuitSize#cullingBox}).
+     */
+    static boolean mayBeOpen(Player player, FrameBuild build) {
+        return sinceEntry(player, 0f) < SuitOpening.TICKS || DebugOpening.pose(player, build, 0f).isPresent();
+    }
+
+    /**
+     * L'ingresso da capo, senza muovere nessuno: il conto ricomincia, e con lui la tuta che si apre e le mani. E'
+     * {@code /exoframe debug opening play} sulla propria tuta ({@link DebugOpening}).
+     */
+    static void replay(Player player) {
+        ENTRIES.start(player, player.tickCount);
     }
 }

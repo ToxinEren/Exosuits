@@ -18,8 +18,10 @@ import net.minecraft.world.level.Level;
  * La prova di {@code /exoframe debug opening} (design M4 §23.4): una tuta indossata o un telaio piazzato che sta fermo,
  * aperto a una percentuale, o che si apre e si richiude quando lo si chiede. Senza, nessuno scatto dell'apertura si
  * potrebbe ripetere. Il server dice ai client quale tuta e che cosa fa ({@link #send}); chi riceve se lo annota
- * ({@link #accept}), e chi disegna quella tuta ci trova la posa ({@link #pose}). Non cambia nulla del gioco: il server
- * non ne tiene traccia, e un client che vede la tuta dopo, o che rientra nel mondo, la vede chiusa.
+ * ({@link #accept}), e chi disegna quella tuta ci trova la posa ({@link #pose}). Una tuta indossata che si apre e si
+ * richiude non e' una prova ma un ingresso da capo ({@link SuitMotion#replay}): cosi' si rivedono anche le
+ * mani. Non cambia nulla del gioco: il server non ne tiene traccia, e un client che vede la tuta dopo, o che rientra
+ * nel mondo, la vede chiusa.
  * <p>
  * Codice comune, senza classi del client: il mondo il gestore lo riceve.
  */
@@ -31,7 +33,7 @@ public final class DebugOpening {
      */
     private static final Map<Entity, DebugOpeningPacket> TRIALS = new MapMaker().weakKeys().makeMap();
 
-    /** Da quando corre la prova di chi ha avuto {@link DebugOpeningPacket#PLAY}. */
+    /** Da quando corre la prova del telaio piazzato che ha avuto {@link DebugOpeningPacket#PLAY}. */
     private static final EntryClock<Entity> PLAYED = new EntryClock<>(new MapMaker().weakKeys().makeMap());
 
     private DebugOpening() {
@@ -64,8 +66,8 @@ public final class DebugOpening {
 
     /**
      * Il gestore del messaggio, sul client: la prova di quell'entita' comincia, cambia o finisce. Con
-     * {@link DebugOpeningPacket#PLAY} il conto parte dal suo tick dopo ({@link EntryClock}), come quello di un
-     * ingresso.
+     * {@link DebugOpeningPacket#PLAY} il conto di un telaio piazzato parte dal suo tick dopo ({@link EntryClock}), come
+     * quello di un ingresso; per un giocatore riparte proprio quello del suo, e la prova che c'era finisce.
      * <p>
      * Non si fida e non lancia: un valore che non vuol dire niente, un'entita' che il client non conosce o che non e'
      * ne' un giocatore ne' un telaio piazzato non fanno nulla.
@@ -82,6 +84,11 @@ public final class DebugOpening {
             return true;
         }
         if (message.value() == DebugOpeningPacket.PLAY) {
+            if (entity instanceof Player player) {
+                TRIALS.remove(player);
+                SuitMotion.replay(player);
+                return true;
+            }
             PLAYED.start(entity, entity.tickCount);
         }
         TRIALS.put(entity, message);

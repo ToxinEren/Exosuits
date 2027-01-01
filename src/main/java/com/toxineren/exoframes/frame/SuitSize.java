@@ -139,14 +139,18 @@ public final class SuitSize {
 
     /**
      * Riquadro di culling: quello vanilla allargato in orizzontale, per lato, di {@link FrameBuild#cullingMargin()}
-     * della sua corporatura per un giocatore che indossa la tuta, altrimenti quello vanilla. Lo chiama il mixin client
-     * su {@code LivingEntity.getBoundingBoxForCulling}, per ogni entita' vivente disegnata.
+     * della sua corporatura per un giocatore che indossa la tuta, e anche di {@link FrameBuild#openingMargin()} finche'
+     * puo' essere aperta ({@link SuitMotion#mayBeOpen}, design M4 §23.4); altrimenti quello vanilla. Lo chiama il mixin
+     * client su {@code LivingEntity.getBoundingBoxForCulling}, per ogni entita' vivente disegnata.
      */
     public static AABB cullingBox(LivingEntity entity, AABB vanilla) {
         if (entity instanceof Player player) {
             Optional<FrameBuild> build = build(player);
             if (build.isPresent()) {
                 float margin = build.get().cullingMargin();
+                if (SuitMotion.mayBeOpen(player, build.get())) {
+                    margin += build.get().openingMargin();
+                }
                 return vanilla.inflate(margin, 0, margin);
             }
         }

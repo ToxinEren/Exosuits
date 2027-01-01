@@ -6,6 +6,7 @@ import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ModEntities;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.frame.DebugOpening;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import java.util.Objects;
 import java.util.Optional;
@@ -211,11 +212,15 @@ public final class ExoframeEntity extends CompatEntity {
     /**
      * Il riquadro di culling: quello dell'entita' allargato in orizzontale, per lato, del margine del telaio piazzato
      * della sua corporatura ({@link FrameBuild#placedCullingMargin()}: 1,0 per il telaio di oggi, 1,3 per il pesante),
-     * per le braccia della tuta e i pezzi (design exoframe pesante §3.3).
+     * per le braccia della tuta e i pezzi (design exoframe pesante §3.3); e di {@link FrameBuild#openingMargin()}
+     * finche' il comando di prova lo tiene aperto, perche' da solo un telaio piazzato non si apre (design M4 §23.4).
      */
     @Override
     public AABB getBoundingBoxForCulling() {
         double margin = build().placedCullingMargin();
+        if (DebugOpening.pose(this, build(), 0f).isPresent()) {
+            margin += build().openingMargin();
+        }
         return getBoundingBox().inflate(margin, 0.0, margin);
     }
 

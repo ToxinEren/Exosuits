@@ -186,6 +186,9 @@ public final class DebugOpeningGameTests {
      * partire chiuso: il conto comincia al suo tick dopo, e al tredicesimo la corsa e' finita, e con lei la prova.
      * {@code OFF} la toglie. Un valore che non vuol dire niente, un'entita' che non c'e' e una che non ha una tuta non
      * cambiano nulla, nemmeno la prova che c'e' gia'.
+     * <p>
+     * Su chi indossa la tuta una prova passa davanti al tempo dall'ingresso, e {@code PLAY} e' un ingresso da capo: la
+     * prova che c'era se ne va e riparte quel conto, con cui vanno anche le mani.
      */
     private static void debugOpeningHoldsPlaysAndStops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -220,6 +223,24 @@ public final class DebugOpeningGameTests {
             assertPose(helper, frame, 0f, SuitOpening.still(FrameBuild.HEAVY, 100), "held at 100");
             accept(helper, frame, DebugOpeningPacket.OFF);
             assertPose(helper, frame, 0f, null, "after off");
+
+            accept(helper, owner, 50);
+            owner.tickCount += 40;
+            assertWorn(helper, owner, 0.5f, SuitOpening.still(FrameBuild.HEAVY, 50), "held at 50 for 40 ticks");
+            helper.assertTrue(SuitMotion.sinceEntry(owner, 0.5f) == Float.POSITIVE_INFINITY,
+                    "holding a suit counted as an entry");
+            accept(helper, owner, DebugOpeningPacket.PLAY);
+            assertWorn(helper, owner, 0.9f, SuitOpening.Pose.REST, "in the tick of play");
+            helper.assertTrue(SuitMotion.sinceEntry(owner, 0.9f) == 0f, "play counts "
+                    + SuitMotion.sinceEntry(owner, 0.9f) + " ticks since the entry, expected 0");
+            owner.tickCount += 6;
+            assertWorn(helper, owner, 0.5f, SuitOpening.at(FrameBuild.HEAVY, 5.5f), "at the sixth tick of play");
+            accept(helper, owner, 100);
+            assertWorn(helper, owner, 0.5f, SuitOpening.still(FrameBuild.HEAVY, 100), "held at 100 in the middle");
+            accept(helper, owner, DebugOpeningPacket.OFF);
+            assertWorn(helper, owner, 0.5f, SuitOpening.at(FrameBuild.HEAVY, 5.5f), "no longer held, in the middle");
+            owner.tickCount += 7;
+            assertWorn(helper, owner, 0f, SuitOpening.Pose.REST, "at the thirteenth tick of play");
         } finally {
             removeFramesAndDrops(helper);
         }
@@ -281,6 +302,13 @@ public final class DebugOpeningGameTests {
     private static void accept(GameTestHelper helper, Entity entity, int value) {
         DebugOpeningPacket message = new DebugOpeningPacket(entity.getId(), value);
         helper.assertTrue(DebugOpening.accept(message, helper.getLevel()), "not accepted: " + message);
+    }
+
+    /** La tuta addosso al giocatore, un pesante, con quella frazione di tick si disegna in questa posa. */
+    private static void assertWorn(GameTestHelper helper, ServerPlayer player, float partialTick,
+            SuitOpening.Pose expected, String when) {
+        SuitOpening.Pose pose = SuitMotion.opening(player, FrameBuild.HEAVY, partialTick);
+        helper.assertTrue(pose.equals(expected), when + " the worn suit is at " + pose + ", expected " + expected);
     }
 
     /** La prova in corso sul pesante, con quella frazione di tick, da' questa posa; con null non ce n'e' nessuna. */

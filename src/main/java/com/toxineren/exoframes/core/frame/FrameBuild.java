@@ -22,13 +22,13 @@ public enum FrameBuild {
      * Il telaio di oggi: le costanti di oggi e la portata del gioco (design exoframe pesante §2.6); piazzato, le gambe
      * sotto 1,1 dai piedi, la testa da 2,2 e in mezzo solo il busto e le braccia (§12.6).
      */
-    STANDARD("standard", 1.65f, 0.8f, 0.5f, 4.5, 3.0, 1.1, 2.2, List.of()),
+    STANDARD("standard", 1.65f, 0.8f, 0.5f, 0.4f, 4.5, 3.0, 1.1, 2.2, List.of()),
     /**
      * Il pesante (design exoframe pesante §2.5, §3.3, §3.4): 0,8 x 4,95 in piedi, con gli occhi a 4,455 nella fessura
      * della visiera, e la portata di 5,75 sui blocchi e di 4,5 sulle entita'; piazzato, le gambe sotto 2,1 dai piedi,
      * la testa da 4,2 e in mezzo, dopo il busto e le braccia, anche l'elmo (§12.6).
      */
-    HEAVY("heavy", 2.75f, 0.8f, 0.8f, 5.75, 4.5, 2.1, 4.2, List.of(PieceSlot.HELMET));
+    HEAVY("heavy", 2.75f, 0.8f, 0.8f, 0.5f, 5.75, 4.5, 2.1, 4.2, List.of(PieceSlot.HELMET));
 
     /** La portata del gioco sui blocchi, in blocchi dagli occhi. */
     public static final double VANILLA_BLOCK_REACH = 4.5;
@@ -40,18 +40,20 @@ public enum FrameBuild {
     private final float heightScale;
     private final float width;
     private final float cullingMargin;
+    private final float openingMargin;
     private final double blockReach;
     private final double entityReach;
     private final double legsTop;
     private final double headBottom;
     private final List<PieceSlot> middleTail;
 
-    FrameBuild(String id, float heightScale, float width, float cullingMargin, double blockReach,
-            double entityReach, double legsTop, double headBottom, List<PieceSlot> middleTail) {
+    FrameBuild(String id, float heightScale, float width, float cullingMargin, float openingMargin,
+            double blockReach, double entityReach, double legsTop, double headBottom, List<PieceSlot> middleTail) {
         this.id = id;
         this.heightScale = heightScale;
         this.width = width;
         this.cullingMargin = cullingMargin;
+        this.openingMargin = openingMargin;
         this.blockReach = blockReach;
         this.entityReach = entityReach;
         this.legsTop = legsTop;
@@ -91,6 +93,15 @@ public enum FrameBuild {
      */
     public double placedCullingMargin() {
         return cullingMargin + 0.5;
+    }
+
+    /**
+     * Allargamento orizzontale, per lato, in piu' di {@link #cullingMargin} o di {@link #placedCullingMargin}, mentre
+     * la tuta si apre (design M4 §23.4): tutta aperta arriva a 1,80 blocchi dal centro nel telaio di oggi e a 2,20 nel
+     * pesante, da ferma.
+     */
+    public float openingMargin() {
+        return openingMargin;
     }
 
     /** L'altezza in piedi, anche del telaio piazzato: quella del giocatore vanilla, 1,8, per il fattore verticale. */

@@ -68,6 +68,24 @@ class FrameBuildTest {
         assertEquals(List.of(PieceSlot.HELMET), heavy.middleTail());
     }
 
+    /**
+     * Di quanto si allarga ancora il riquadro di culling mentre la tuta si apre (design M4 §23.4): abbastanza perche'
+     * quella tutta aperta ci stia, 1,80 blocchi dal centro nel telaio di oggi e 2,20 nel pesante. Il gioco, prima di
+     * guardare se si vede, gonfia il riquadro di altri 0,5.
+     */
+    @Test
+    void openingMargins() {
+        assertEquals(0.4, FrameBuild.STANDARD.openingMargin(), FLOAT_DELTA);
+        assertEquals(0.5, FrameBuild.HEAVY.openingMargin(), FLOAT_DELTA);
+        assertEquals(1.8, reach(FrameBuild.STANDARD), FLOAT_DELTA, "blocks covered from the middle, standard");
+        assertEquals(2.2, reach(FrameBuild.HEAVY), FLOAT_DELTA, "blocks covered from the middle, heavy");
+    }
+
+    /** Fin dove arriva dal centro, di lato, il riquadro di chi indossa la tuta mentre si apre. */
+    private static double reach(FrameBuild build) {
+        return build.width() / 2 + build.cullingMargin() + build.openingMargin() + 0.5;
+    }
+
     @Test
     void heavyEyesAreInTheVisorSlitAndTheBoxFitsUnderFive() {
         FrameBuild heavy = FrameBuild.HEAVY;

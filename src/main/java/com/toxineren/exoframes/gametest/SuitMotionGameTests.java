@@ -8,18 +8,24 @@ import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.GameTests.Kind;
 import com.toxineren.exoframes.compat.GameTests.Sent;
 import com.toxineren.exoframes.compat.GameTests.Slide;
+import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ModEntities;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import com.toxineren.exoframes.entity.ExoframeEntity;
+import com.toxineren.exoframes.frame.DebugOpening;
+import com.toxineren.exoframes.frame.DebugOpeningPacket;
+import com.toxineren.exoframes.frame.DebugWear;
 import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FrameInteractions;
 import com.toxineren.exoframes.frame.SlotGuard;
 import com.toxineren.exoframes.frame.SuitMotion;
 import com.toxineren.exoframes.frame.SuitMotionPacket;
+import com.toxineren.exoframes.frame.SuitSize;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -38,11 +44,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -85,6 +93,7 @@ public final class SuitMotionGameTests {
                 SuitMotionGameTests::announcedPlayerStandsStraightInTheFrame);
         add(tests, "announcedLocalPlayerMovesOnlyFromAVehicle",
                 SuitMotionGameTests::announcedLocalPlayerMovesOnlyFromAVehicle);
+        add(tests, "cullingBoxIsWiderWhileTheSuitOpens", SuitMotionGameTests::cullingBoxIsWiderWhileTheSuitOpens);
         add(tests, "enterClickDoesNotSwing", SuitMotionGameTests::enterClickDoesNotSwing);
         return tests;
     }
@@ -286,8 +295,8 @@ public final class SuitMotionGameTests {
      * Il gestore dell'annuncio sul client di chi guarda, dove chi e' entrato non e' il giocatore locale: girato di 180
      * gradi, seduto in una barca a cinque blocchi, con il corpo e la testa che scivolano verso un altro posto e le
      * gambe che corrono. Dopo l'annuncio e' sceso, sta al suo posto, dritto e a gambe ferme, adesso e al tick prima;
-     * lo scivolamento che gli resta finisce li', in un passo; e il tempo dall'ingresso si conta dal suo tick dopo. Chi
-     * rinasce non lo eredita: ha lo stesso id, ma e' un oggetto nuovo che non e' entrato in nessun telaio.
+     * lo scivolamento che gli resta finisce li', in un passo; e il tempo dall'ingresso si conta dal suo tick dopo, con
+     * la tuta che si apre. Chi rinasce non eredita il tempo: ha lo stesso id, ma e' un oggetto nuovo che non e' entrato in nessun telaio.
      * Prima, tre annunci da scartare non fanno nulla: uno yaw che non e' un numero, un'entita' che il client non
      * conosce, una che non e' un giocatore.
      */
@@ -327,6 +336,9 @@ public final class SuitMotionGameTests {
             float later = SuitMotion.sinceEntry(player, 0.5f);
             helper.assertTrue(now == 0f && later == 2.5f, "the time since the entry is " + now
                     + ", and three ticks later " + later + ", expected 0.0 and 2.5");
+            SuitOpening.Pose open = SuitMotion.opening(player, FrameBuild.HEAVY, 0.5f);
+            helper.assertTrue(open.equals(SuitOpening.at(FrameBuild.HEAVY, 2.5f)), "three ticks later the suit is "
+                    + "open by " + open + ", expected " + SuitOpening.at(FrameBuild.HEAVY, 2.5f));
 
             ServerPlayer reborn = Compat.gameTests().respawn(player, false);
             helper.assertTrue(reborn != player && reborn.getId() == player.getId(),
@@ -365,6 +377,47 @@ public final class SuitMotionGameTests {
             assertStandsStraight(helper, local, ground, "from the ground");
         } finally {
             boat.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Il riquadro di scarto della tuta che si apre (design M4 §23.4): ai lati ha 0,4 blocchi in piu' nel telaio di oggi
+     * e 0,5 nel pesante, dall'annuncio dell'ingresso fino al dodicesimo tick; al tredicesimo la tuta e' chiusa, e il
+     * riquadro com'era. Resta largo anche finche' il comando di prova tiene aperta una tuta, indossata o di un telaio
+     * piazzato, che in gioco non si apre mai.
+     */
+    private static void cullingBoxIsWiderWhileTheSuitOpens(GameTestHelper helper) {
+        ServerPlayer player = arrive(helper, LOOKOUT);
+        try {
+            for (FrameBuild build : FrameBuild.values()) {
+                double still = build == FrameBuild.STANDARD ? 0.5 : 0.8;
+                double open = build == FrameBuild.STANDARD ? 0.9 : 1.3;
+                DebugWear.wear(player, build, SuitSummary.BARE);
+                assertCulling(helper, player, still, build + " before the announcement");
+                helper.assertTrue(SuitMotion.accept(announcement(player, player.position(), STRAIGHT),
+                        helper.getLevel(), null), "not accepted");
+                assertCulling(helper, player, open, build + " at the announcement");
+                player.tickCount += 12;
+                assertCulling(helper, player, open, build + " twelve ticks later");
+                player.tickCount += 1;
+                assertCulling(helper, player, still, build + " thirteen ticks later");
+
+                ExoframeEntity frame = placeFrame(helper, ownedBy(player, build), SPOT, 0f);
+                assertCulling(helper, frame, still + 0.5, "placed " + build);
+                for (Entity suit : List.of(player, frame)) {
+                    double margin = suit == frame ? still + 0.5 : still;
+                    double opening = suit == frame ? open + 0.5 : open;
+                    hold(helper, suit, 50);
+                    assertCulling(helper, suit, opening, build + " held at 50, " + suit);
+                    hold(helper, suit, DebugOpeningPacket.OFF);
+                    assertCulling(helper, suit, margin, build + " no longer held, " + suit);
+                }
+                removeFrame(helper.getLevel().getServer(), frame);
+            }
+        } finally {
+            leaveTestFrame(player);
+            removeFramesAndDrops(helper);
         }
         helper.succeed();
     }
@@ -444,6 +497,21 @@ public final class SuitMotionGameTests {
                 + player.yHeadRotO + " to " + player.yHeadRot + ", expected " + STRAIGHT);
         helper.assertTrue(player.walkAnimation.speed(0f) == 0f && player.walkAnimation.speed(1f) == 0f, when
                 + " the legs run from " + player.walkAnimation.speed(0f) + " to " + player.walkAnimation.speed(1f));
+    }
+
+    /** Il riquadro di scarto dell'entita' e' il suo riquadro allargato ai lati di tanto, alla stessa altezza. */
+    private static void assertCulling(GameTestHelper helper, Entity entity, double margin, String when) {
+        AABB box = entity.getBoundingBox();
+        AABB culling = entity instanceof Player player ? SuitSize.cullingBox(player, box)
+                : entity.getBoundingBoxForCulling();
+        helper.assertTrue(near(culling, box.inflate(margin, 0.0, margin)), when + ": culling box " + culling
+                + ", expected " + margin + " more on the sides than " + box);
+    }
+
+    /** Il messaggio del comando di prova su quella tuta, come lo riceve un client. */
+    private static void hold(GameTestHelper helper, Entity suit, int value) {
+        helper.assertTrue(DebugOpening.accept(new DebugOpeningPacket(suit.getId(), value), helper.getLevel()),
+                "not accepted: " + value + " on " + suit);
     }
 
     /** Il clic nel busto del telaio con quella mano, e cio' che tiene, da' quel risultato sul client e sul server. */
