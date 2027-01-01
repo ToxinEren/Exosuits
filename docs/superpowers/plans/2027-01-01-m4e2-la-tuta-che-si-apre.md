@@ -222,6 +222,25 @@ Nessuno ha ancora visto che cosa vede un altro giocatore, né con la 4e-1 né co
 - [ ] **Step 2: I documenti**, ognuno riletto contro il codice. `python3 -I tools/art/names.py` sui file cambiati: nessuna riga nuova.
 - [ ] **Step 3: Commit.**
 
+### Task 9: L'ingresso in un pacco solo
+
+Aggiunto il 1° gennaio 2027, dopo il Task 6: circa un ingresso su cento ha un fotogramma disegnato fra un pacchetto e l'altro. Il progetto è design M4 §23.12. Si fa accanto al Task 5, prima dell'ondata di correzioni.
+
+**Files:**
+- Modify: `compat/Net.java`, `compat/impl/NetImpl.java`, `frame/SuitMotion.java` (`announce`, `accept`), `frame/FrameEntry.java` (`enter`); `compat/impl/PacketRecorder.java` e `compat/GameTests.java` quanto basta perché un test sappia che cosa ha viaggiato insieme
+- Test: `gametest/SuitMotionGameTests.java`
+- Modify: `docs/compat.md`, le voci `Net`, "Pacchetti mandati" e "Il primo istante: che cosa resta"; i Javadoc che diventano falsi
+
+**Interfaces:**
+- Consumes: `SuitMotionPacket` e il suo canale, che non cambiano; `SuitMotion.sendNear`, che resta per `DebugOpening`; `SuitMotion.sendArmor`, che resta per l'uscita e la morte; `NetworkManager.toPacket` di Architectury (9.2: lato, id, buffer; 13.0: lato, payload, `RegistryAccess`)
+- Produces: `<T> void Net.sendBundled(ServerPlayer player, ResourceLocation id, T msg, List<Packet<ClientGamePacketListener>> then)`; `SuitMotion.announce(ServerPlayer player, Vec3 feet, float yaw, ExoframeEntity frame)`
+
+- [ ] **Step 1: I test, rossi.** `enterSendsTheSuitBeforeTheFrameGoes`: a chi entra e a chi guarda un pacco solo con, in quest'ordine, l'annuncio, i quattro slot con i segnaposto, il telaio tolto; a chi entra la posizione del gioco arriva dopo il pacco. Deve cadere con i tre mandati separati e con un ordine diverso. `announcedLocalPlayerMovesOnlyFromAVehicle` diventa `announcedLocalPlayerStandsInPlaceAtOnce`: dalla barca e da terra, al posto dell'annuncio, dritto. Gli altri test sui pacchetti (distanza, ingresso rifiutato, uscita, morte) restano e passano.
+- [ ] **Step 2: Il codice**, come in §23.12. L'invio separato degli slot all'ingresso si toglie.
+- [ ] **Step 3: Le quattro varianti**: JUnit, test in mondo, `check_jars.sh`, `check_compat.sh`.
+- [ ] **Step 4: La conta nel client vero**, con la patch e gli strumenti del Task 6 su una copia da buttare: ingressi con il giocatore nel telaio ancora chiuso **0**, telaio e tuta insieme **0**, né l'uno né l'altra **0**, su almeno 468 ingressi su 1.21.1-neoforge (prima 8) e 252 su ciascuna delle altre tre. Le uscite si contano e non si giudicano.
+- [ ] **Step 5: I documenti e il commit.**
+
 ## Fine del pezzo (chi coordina)
 
 1. **Prima del Task 3**: gli scatti del codice di prima, dalla testa di `m4e-primo-istante`, sulle quattro varianti, fuori dal repository.
@@ -239,3 +258,4 @@ Nessuno ha ancora visto che cosa vede un altro giocatore, né con la 4e-1 né co
 6. **L'oggetto nell'altra mano segue il braccio del pesante** (A25, D32): fermo, resterebbe per un terzo di secondo a sei decimi di blocco dalla mano (dieci pixel dal perno, girati di 15 gradi, più uno, a scala 3). Costo: una trasformazione in più, provata con un JUnit.
 7. **Gli ingressi veri si accendono nel Task 4**, non con il disegno: fino ad allora i filmati della 4e-1 restano verdi e dicono se il renderer nuovo ha rotto qualcosa. Costo: nessuno.
 8. **La misura della durata passa dalla cima della vernice**, non dai bordi: i gomiti rientrano ben prima che l'elmo si chiuda. Costo: una misura in verticale, che vale solo quando la telecamera è ferma.
+9. **L'ingresso viaggia in un pacco solo** (Task 9, design M4 §23.12), perché il Task 6 ha visto che circa un ingresso su cento ha un fotogramma in mezzo. Costo: un metodo in più in `Net`, e la posizione del giocatore locale che la mod scrive un attimo prima del gioco. L'uscita resta com'è: lì il doppio non si distingue.

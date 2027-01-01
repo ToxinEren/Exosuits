@@ -1333,7 +1333,7 @@ Questa sezione è il progetto della **4e, "Animazioni"** (§6, D7), scritto il 2
 
 ### 23.3 La 4e-1: il primo istante
 
-**Sul server**, in `FrameEntry.enter`, subito dopo il teletrasporto, la testa prende lo yaw del telaio (`setYHeadRot`): il teletrasporto non la tocca, e al tick dopo il gioco potrebbe mandare ancora quella di prima. Poi, in quest'ordine e nello stesso tick:
+**Sul server**, in `FrameEntry.enter`, subito dopo il teletrasporto, la testa prende lo yaw del telaio (`setYHeadRot`): il teletrasporto non la tocca, e al tick dopo il gioco potrebbe mandare ancora quella di prima. Poi, in quest'ordine e nello stesso tick (dalla 4e-2 i tre viaggiano in un pacco solo, prima del teletrasporto: §23.12):
 
 1. l'annuncio `suit_motion` a ogni giocatore di quel mondo entro 160 blocchi, chi entra compreso: è la distanza a cui un client vede un telaio (`content/ModEntities`), contata come fa il gioco solo in orizzontale. `Net` non ha un invio a chi sta vicino: il giro sui giocatori lo fa `SuitMotion`;
 2. i quattro slot dell'armatura, con copie degli stack, a chi entra e a chi lo vede: `ServerChunkCache.broadcastAndSend` con un `ClientboundSetEquipmentPacket`, le stesse firme sui quattro jar. Al tick dopo il gioco li rimanda da sé, uguali, e non succede nulla;
@@ -1423,7 +1423,7 @@ Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se
 
 **Il resto del pezzo:**
 
-- **la testa del pilota** resta spenta come oggi, sui due telai: con la A l'elmo di oggi si alza di 2 pixel, e fino a 2,25 non se ne vede nessuno; nel pesante, con il torso montato, non si vedrebbe comunque. `PilotPose` e `PlayerRendererMixin` non cambiano;
+- **la testa del pilota** resta spenta come oggi, sui due telai: con la A l'elmo di oggi si alza di 2 pixel, e fino a 2,25 non se ne vede nessuno; nel pesante, con il torso montato, non si vedrebbe comunque. Le parti che si spengono (`PilotPose.hiddenParts`) non cambiano;
 - **il riquadro di scarto** (`SuitSize.cullingBox`), più largo solo mentre si muove: 0,40 blocchi ai lati nel telaio di oggi, 0,50 nel pesante. Senza, al bordo dello schermo la tuta sparisce per qualche fotogramma;
 - **chi entra nuotando** (§23.8): quando arriva l'annuncio vanno a zero i due campi in cui il gioco tiene la posa del nuoto (`swimAmount` e `swimAmountO` di `LivingEntity`, privati), con un metodo in più nel mixin del client che c'è già su quella classe, e la posa torna in piedi: con la tuta non si nuota, e il server lo dirà al tick dopo. In `PilotPose.onScale`, come si pensava il 31 dicembre, si raddrizzerebbe solo il corpo: le braccia resterebbero quelle della bracciata, alzate sopra la testa, per mezzo secondo;
 - **l'oggetto nell'altra mano**, nel pesante, segue il braccio, che lì si muove intero (A25, D32): fermo, resterebbe per un terzo di secondo a sei decimi di blocco dalla mano;
@@ -1543,3 +1543,19 @@ Il codice fa ciò che dice §23.3. Qui sta ciò che l'esecuzione ha trovato o pr
 **Che cosa guarda solo la checklist** (`docs/test-in-gioco/m4e-animazioni.md`): che cosa vede un altro giocatore, che non ha ancora visto nessuno; i suoni; quanto è fluido il cambio su una scheda grafica vera; una rete vera; le altre mod.
 
 **Per la 4e-2.** Il piano c'è già, `docs/superpowers/plans/2027-01-01-m4e2-la-tuta-che-si-apre.md`, e tiene conto di ciò che la 4e-1 lascia: il conto dall'ingresso, la misura dei filmati, chi entra nuotando. Non parla di due cose, che restano dov'erano: **il gancio d'avvio di §20** e il portale che scatta appena lo si tocca (§23.3). La 4e-1 non ha toccato `RepairMaterial`, e di `SuitTick` solo la riga accanto a `settle`.
+
+### 23.12 La 4e-2: l'ingresso in un pacco solo
+
+**Perché.** La prova di chi guarda (S8, §23.5), con un giocatore finto nel mondo del client vero, ha contato 1 167 ingressi. In dieci, tutti e tre i pacchetti di §23.3 arrivati ma non insieme, il client ha disegnato un fotogramma in mezzo. In nove si vede chi è entrato in piedi fra le gambe del telaio ancora chiuso, e nel pesante si nota; in uno telaio e tuta insieme. §23.3 lo ammetteva senza averlo contato. Nel cloud dura un fotogramma; su una rete vera, se si perde un pacchetto, può durare di più [dedotto].
+
+**Che cosa cambia.** L'annuncio, i quattro slot e il telaio che sparisce partono insieme, in un `ClientboundBundlePacket`: il pacco con cui il gioco manda già un'entità nuova. Il client gestisce tutto ciò che c'è dentro in un compito solo, sulle quattro varianti [javap; fonti delle due librerie], e nessun fotogramma può più cadere in mezzo.
+
+- `Net.sendBundled(giocatore, id, messaggio, pacchetti)`: un messaggio della mod e, dietro, dei pacchetti del gioco. Dove il client non ha il canale (§ `Net`, NeoForge) partono solo i secondi.
+- `SuitMotion.announce` riceve anche il telaio e manda il pacco a chi sta entro 160 blocchi. Chi sta più lontano, su un server che alza la distanza delle entità, vede la tuta un tick dopo che il telaio è sparito: è nel limite già dichiarato in `docs/compat.md`.
+- In `FrameEntry.enter` il pacco parte **prima** del teletrasporto. Chi entra riceve dal gioco anche la sua posizione, in un invio a parte che nel pacco non si può mettere; se arrivasse prima, lui stesso si vedrebbe nel telaio chiuso.
+- Per questo `SuitMotion.accept` mette al posto del telaio anche il giocatore locale, sempre e non solo se cavalcava. La posizione del gioco arriva subito dopo, uguale.
+- `frame.discard()` resta dov'è: il gioco rimanda a chi vedeva il telaio che è sparito, e il client non lo conosce più. Gli slot il gioco li rimanda al tick dopo, uguali.
+
+**L'uscita e la morte restano com'erano.** Lì il fotogramma in mezzo (6 su 1 167) mostra telaio e tuta uguali, uno sull'altra: a occhio non si distinguono. Il telaio che compare lo manda il gioco in un pacco suo, e per aggiungerci gli slot servirebbe un mixin su una classe del server.
+
+**Le prove.** In mondo: i tre nello stesso pacco e in quell'ordine, a chi entra e a chi guarda; il giocatore locale messo al posto da a piedi e da una barca. Nel client vero la stessa conta di prima, sulle quattro varianti: nessun fotogramma in mezzo in 468 ingressi su 1.21.1-neoforge, dove prima erano 8, e in 252 su ciascuna delle altre.
