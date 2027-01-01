@@ -195,9 +195,10 @@
 # la tuta indossata contro il riferimento, perche' oscilla; i numeri dell'apertura, che il riferimento legge da
 # tools/art/designs/suit_opening.json come il codice: se sono sbagliati lo sono tutti e due.
 #
-# Dura da dieci a undici minuti a cache calde, e lascia circa 1,4 GB di film (misurati 577 e 637 s su 1.21.1-neoforge,
-# 593 e 657 s su 1.20.1-forge: 184-197 s l'esecuzione oggi, 140-148 s pesante, 176-202 s pose; il resto, al piu' due
-# minuti, i controlli e le chiusure). La sola pose, con i suoi controlli, tre minuti e mezzo (misurati 210 e 216 s).
+# Dura da dieci a undici minuti a cache calde, e lascia circa 1,4 GB di film (misurati 577, 601 e 637 s su
+# 1.21.1-neoforge, 593 e 657 s su 1.20.1-forge, 606 s su 1.21.1-fabric: 184-197 s l'esecuzione oggi, 140-148 s pesante,
+# 176-202 s pose; il resto, al piu' due minuti, i controlli e le chiusure). La sola pose, con i suoi controlli, tre
+# minuti e mezzo (misurati 210 e 216 s).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti e quarantotto
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre
@@ -274,14 +275,15 @@ REST_MIN=22720
 # [calcolo]. Un film giusto puo' averne fino a 100 di meno: la tuta si vede la prima volta anche un tick intero dopo
 # l'inizio del conto (50), l'ultima volta con l'elmo su un disegno del gioco prima della fine (33), e i fotogrammi sono
 # uno ogni 17. Di piu', perche' il primo tick puo' farsi aspettare 50 (misurati da 533 a 633 e, nel pesante, da 500 a
-# 600, in 124 ingressi su 1.21.1-neoforge e 1.20.1-forge). Le braccia si chiudono prima dell'elmo (braccia di film.py,
-# misurati da 400 a 517 e da 333 a 517): oltre il secondo dei due numeri non possono essere ancora aperte.
+# 600, in 152 ingressi su 1.21.1-neoforge, 1.20.1-forge e 1.21.1-fabric). Le braccia si chiudono prima dell'elmo
+# (braccia di film.py, misurati da 400 a 517 e da 333 a 517): oltre il secondo dei due numeri non possono essere ancora
+# aperte.
 LASTS_TODAY=(490 690)
 LASTS_HEAVY=(470 670)
 # Di quanti pixel la tuta dello scatto aperta e' piu' larga che nel fotogramma piu' stretto di fermo, almeno: la meta'
-# del valore misurato su 1.21.1-neoforge, arrotondata per difetto alla decina (100 e 103, e nel pesante 75 e 76; su
-# 1.20.1-forge 91 e 92, 66 e 67: cambia secondo dove lo scatto prende le braccia, che ondeggiano). Ogni ingresso deve
-# averne tre quarti di quelli dello scatto.
+# del valore misurato su 1.21.1-neoforge, arrotondata per difetto alla decina (da 100 a 103, e nel pesante da 71 a 76;
+# su 1.20.1-forge 91 e 92, 66 e 67, su 1.21.1-fabric 94 e 68: cambia secondo dove lo scatto prende le braccia, che
+# ondeggiano). Ogni ingresso deve averne tre quarti di quelli dello scatto.
 WIDE_TODAY=50
 WIDE_HEAVY=30
 # Quanti fotogrammi la tuta che compare da sola deve restare chiusa, almeno: un secondo, e un'apertura ne dura 0,6.
