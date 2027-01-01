@@ -10,10 +10,13 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (1/1/2027, 14:11 UTC)
+## Dove siamo (1/1/2027, 14:37 UTC)
 
-**In corso: la milestone 5, che comincia dai moduli** (scelta del proprietario dell'1/1, verso le 14:09 UTC). Siamo al progetto: letti i documenti e il codice, al proprietario va la proposta con le domande; niente codice finché non dice di sì. Il ramo nuovo nasce da `m4e-tuta-che-si-apre`, che è `main` (`50b983d`) più i commit di memoria.
+**In corso: la milestone 5, che comincia dai moduli** (scelta del proprietario dell'1/1). Ramo `m5-moduli`, nato da `main` (`50b983d`) più i commit di memoria. **Siamo al progetto: niente codice finché il proprietario non approva il documento completo.**
 
+- **Che cosa ha già deciso il proprietario**: in `regole.md`, le tre voci dell'1/1 (si comincia dai moduli; tutti e cinque visibili sulla tuta, e le proposte del primo messaggio; modelli e texture li fa la sessione di design).
+- **La grafica** è fuori da qui: incarico in `docs/superpowers/specs/2027-01-01-m5-moduli-grafica-incarico.md` (posti misurati, ossa, formato, controlli), da incollare dal proprietario nella sua chat di design. Il pacchetto torna dal suo Drive o da lui; prima di entrare nel gioco si rifanno i controlli di §8 e serve il suo sì sulle immagini dal gioco.
+- **Qui**: tre ricognizioni in sola lettura (stazione, gioco, disegno nel gioco), rapporti in `<scratchpad>/m5/ricognizione/`, che poi vanno in `docs/superpowers/specs/ricognizioni/2027-01-01-m5-moduli/`. Poi il documento di progetto, il controllo di un costruttore, le domande al proprietario.
 - **Che cosa c'è già**: le regole pure dei dieci moduli in `core/module/` e `FrameRules` (costi, posti per pezzo, due gambe per l'onda d'urto, spenti sotto il 10 %), i moduli nello stato del telaio e nei dati dei pezzi, le chiavi di config, lo spazio riservato nella schermata della stazione (cinque posti da 18) e nell'HUD in alto a destra (design M4 §5). **Che cosa manca**: gli oggetti, la fabbricazione alla stazione, montarli, i tasti, l'HUD, gli effetti nel gioco, la grafica.
 - **Da tenere a mente**: un server senza `allow-flight` caccia chi resta in aria più di 80 tick, cioè proprio i quattro secondi del jetpack [javap]; nel pesante ogni consumo è per tre, moduli compresi (design del pesante §12.2).
 
