@@ -55,6 +55,27 @@ class SuitClosingTest {
     }
 
     /**
+     * Di chi il giro dei tick vede per la prima volta non c'e' un conto di prima, e vale infinito: puo' essere entrato
+     * da un pezzo, e a qualunque tick sia non si sente nulla. Dal tick dopo il suo colpo cade come gli altri.
+     */
+    @Test
+    void whoIsSeenForTheFirstTimeMakesNoSound() {
+        for (int tick = 0; tick <= 20; tick++) {
+            assertFalse(SuitClosing.sounds(null, tick, HELMET), "seen for the first time at tick " + tick);
+        }
+        assertFalse(SuitClosing.sounds(null, NEVER, HELMET), "seen for the first time, never entered");
+        assertTrue(SuitClosing.sounds(11f, 12f, HELMET), "seen at tick 11, then at tick 12");
+    }
+
+    /** Chi non ha la tuta, perche' non l'ha mai avuta, se l'e' tolta o e' morto, non ha un tick in cui si chiude. */
+    @Test
+    void whoHasNoSuitMakesNoSound() {
+        for (int tick = 1; tick <= 20; tick++) {
+            assertFalse(SuitClosing.sounds(tick - 1f, tick, OptionalInt.empty()), "without the suit at tick " + tick);
+        }
+    }
+
+    /**
      * Una tuta che compare gia' addosso, entrando nel mondo o arrivando in vista: nessun annuncio, quindi un conto
      * infinito, oppure la prima volta che il giro la vede, quindi infinito il conto di prima.
      */

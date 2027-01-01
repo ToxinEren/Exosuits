@@ -53,6 +53,15 @@ public final class SuitClosing {
                 && now >= closesAt.getAsInt();
     }
 
+    /**
+     * Vero se il colpo di un giocatore cade in questo tick, con il conto a {@code now}. {@code last} e' il conto che
+     * aveva alla fine del tick prima, null se il giro lo vede adesso per la prima volta, e allora vale infinito;
+     * {@code closesAt} il tick in cui si chiude la sua tuta, vuoto se non ne ha una o se non si muove. Java puro.
+     */
+    static boolean sounds(Float last, float now, OptionalInt closesAt) {
+        return closes(last == null ? Float.POSITIVE_INFINITY : last, now, closesAt);
+    }
+
     private static void tick(Minecraft minecraft) {
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -60,10 +69,10 @@ public final class SuitClosing {
         }
         for (Player player : level.players()) {
             float now = SuitMotion.sinceEntry(player, 0f);
-            Float last = LAST.put(player, now);
-            float before = last == null ? Float.POSITIVE_INFINITY : last;
             SuitView view = SuitLayer.suitView(player); // non lancia; null: senza tuta
-            if (view != null && closes(before, now, SuitOpening.closesAt(view.build(), view.pieces().keySet()))) {
+            OptionalInt closesAt = view == null ? OptionalInt.empty()
+                    : SuitOpening.closesAt(view.build(), view.pieces().keySet());
+            if (sounds(LAST.put(player, now), now, closesAt)) {
                 level.playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.NETHERITE_BLOCK_PLACE,
                         SoundSource.PLAYERS, VOLUME, PITCH, false);
             }
