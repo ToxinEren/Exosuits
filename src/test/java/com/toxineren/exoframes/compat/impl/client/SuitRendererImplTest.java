@@ -216,18 +216,20 @@ class SuitRendererImplTest {
             for (Look look : looks(build)) {
                 String what = build + " " + look.name();
                 Drawing drawing = draw(renderer, look);
-                List<Cube> lit = litCubes(model, drawing, mask);
+                List<Cube> cubes = cubes(model, drawing, mask);
 
                 Set<String> dark = new TreeSet<>();
                 for (Face face : drawing.lights()) {
-                    if (lit.stream().noneMatch(cube -> cube.faces().contains(face.corners()))) {
-                        dark.add(boneOf(face, model, drawing));
+                    Cube cube = cubes.stream().filter(drawn -> drawn.faces().contains(face.corners())).findFirst()
+                            .orElseThrow();
+                    if (cube.litTexels() == 0) {
+                        dark.add(cube.bone());
                     }
                 }
                 assertEquals(Set.of(), dark, what + ": bones with a cube redrawn by the lights though none of its"
                         + " texels is lit");
-                assertEquals(lit.stream().mapToInt(cube -> cube.faces().size()).sum(), drawing.lights().size(),
-                        what + ": faces redrawn by the lights");
+                assertEquals(lit(cubes).stream().mapToInt(cube -> cube.faces().size()).sum(),
+                        drawing.lights().size(), what + ": faces redrawn by the lights");
 
                 boolean on = look.view().lit();
                 for (Face face : drawing.lights()) {
@@ -248,7 +250,7 @@ class SuitRendererImplTest {
             for (Look look : looks(build)) {
                 String what = build + " " + look.name();
                 Drawing drawing = draw(renderer, look);
-                List<Cube> lit = litCubes(model, drawing, mask);
+                List<Cube> lit = lit(cubes(model, drawing, mask));
                 assertNotEquals(List.of(), lit, "premise: " + what + " has lit cubes");
 
                 List<List<Float>> redrawn = corners(drawing.lights());
@@ -300,7 +302,7 @@ class SuitRendererImplTest {
     @Test
     void reloadReadsTheMaskAgain() throws ReflectiveOperationException, IOException {
         for (FrameBuild build : FrameBuild.values()) {
-            Look look = looks(build).get(1);
+            Look look = looks(build).get(1); // i sei pezzi integri
             MaskFile mask = new MaskFile(maskOf(build));
             SuitRendererImpl renderer = drawing(build, mask);
             BakedGeoModel model = load(build);
@@ -316,8 +318,8 @@ class SuitRendererImplTest {
             model = load(build);
             Drawing reloaded = draw(renderer, look);
 
-            List<List<Float>> wanted = litCubes(model, reloaded, mask).stream().flatMap(cube -> cube.faces().stream())
-                    .toList();
+            List<List<Float>> wanted = lit(cubes(model, reloaded, mask)).stream()
+                    .flatMap(cube -> cube.faces().stream()).toList();
             assertEquals(List.of(), chosen.faces().stream().filter(face -> !wanted.contains(face)).toList(),
                     "premise: faces of the chosen cube of " + build + " that the new mask leaves dark");
             assertEquals(wanted, corners(reloaded.lights()), build + " lights after the reload");
@@ -327,8 +329,7 @@ class SuitRendererImplTest {
             load(build);
             Drawing unread = draw(renderer, look);
 
-            assertEquals(drawing.suit().size(), unread.lights().size(), build + " faces of the lights without a mask");
-            assertEquals(corners(drawing.suit()).hashCode(), corners(unread.lights()).hashCode(),
+            assertEquals("", difference(corners(drawing.suit()), corners(unread.lights())),
                     build + " lights without a mask, against the whole suit");
         }
     }
@@ -556,7 +557,7 @@ class SuitRendererImplTest {
     }
 
     /** La prima faccia diversa fra due passate, o una stringa vuota se sono uguali. */
-    private static String difference(List<Face> wanted, List<Face> drawn) {
+    private static String difference(List<?> wanted, List<?> drawn) {
         for (int i = 0; i < Math.min(wanted.size(), drawn.size()); i++) {
             if (!wanted.get(i).equals(drawn.get(i))) {
                 return "face " + i + ": " + drawn.get(i) + " instead of " + wanted.get(i);
@@ -576,8 +577,8 @@ class SuitRendererImplTest {
         return cubes;
     }
 
-    private static List<Cube> litCubes(BakedGeoModel model, Drawing drawing, MaskFile mask) {
-        return cubes(model, drawing, mask).stream().filter(cube -> cube.litTexels() > 0).toList();
+    private static List<Cube> lit(List<Cube> cubes) {
+        return cubes.stream().filter(cube -> cube.litTexels() > 0).toList();
     }
 
     private static int collect(List<GeoBone> bones, List<List<Float>> drawn, int from, BufferedImage mask,
@@ -595,15 +596,6 @@ class SuitRendererImplTest {
             }
         }
         return at;
-    }
-
-    /** L'osso del cubo di una faccia. */
-    private static String boneOf(Face face, BakedGeoModel model, Drawing drawing) {
-        List<Cube> cubes = new ArrayList<>();
-        collect(model.topLevelBones(), corners(drawing.suit()), 0, new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB),
-                cubes);
-        return cubes.stream().filter(cube -> cube.faces().contains(face.corners())).map(Cube::bone).findFirst()
-                .orElse("none");
     }
 
     private static int litTexels(List<Float> face, BufferedImage mask) {
