@@ -10,7 +10,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (1/1/2027, 09:52 UTC)
+## Dove siamo (1/1/2027, 13:00 UTC)
 
 **In corso: la 4e-2 "La tuta che si apre"**, versione A, sul ramo `m4e-tuta-che-si-apre` (nato da `main` a `83ef076`). Il proprietario ha scritto "riprendi" il 31/12 verso le 17:10 UTC.
 
@@ -20,9 +20,10 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Task 6, chi guarda: fatto.** Un giocatore finto nel mondo del client vero, 195 ingressi filmati su tre varianti e 972 contati: puliti. Ma in circa uno su cento il client disegnava un fotogramma fra un pacchetto e l'altro, con il giocatore nel telaio ancora chiuso.
 - **Task 9, il rimedio: fatto e riletto** (`9d6476c..6ee3e4f`; design M4 §23.12, ruling P4): annuncio, slot e telaio tolto in un pacco solo (`ClientboundBundlePacket`). Nel client vero **0 fotogrammi in mezzo su 1 224 ingressi**, sulle quattro varianti; prima 8 su 468. L'uscita resta com'è.
 - **Task 5, gli ingressi filmati: fatto e riletto** (`975b818..e43fea9`): `m4e_shots.sh` intera 48 controlli su 48 su 1.21.1-neoforge e 1.20.1-forge, 124 ingressi giusti; i limiti di sotto della durata sono 490 e 470 ms (ruling P5).
-- **Le ultime revisioni sono fatte** (codice 05:14, ingresso in un pacco 08:47, strumenti 08:50): nessun difetto serio, "pronto per l'unione". **L'unica ondata di correzioni** è sul ramo (`7af001d..e98b03d`): 624 JUnit e 376 test in mondo per variante; il giocatore locale si sposta solo entro 16 blocchi dal posto dell'annuncio (ruling P6). In ri-revisione; le mancano due corse vere di `m4e_shots.sh`.
-- **Task 8, checklist e documenti: fatto e corretto** (`e268f51..894073b`), con `@@` dove vanno i numeri delle prove finali (l'elenco dei posti in `task-8-report.md`): lo stesso agente li mette in un secondo giro, e confronta con il codice dell'ondata le righe sui 16 blocchi.
-- **Al lavoro**: Task 7, le prove finali nel client vero (`<scratchpad>/m4e2/dopo/`, confrontate con quelle di prima con `modelli/confronta.py`): 1.21.1-neoforge dal clone `corse` (codice `6ee3e4f`; dopo, `m3b` da rifare sul codice dell'ondata), le altre tre dal clone `corse2` (`e98b03d`), con `m4e` e i server dedicati. Finora cambia solo ciò che deve. Poi: verifica finale, `main`, archivio, video con l'audio per il proprietario (`<scratchpad>/m4e2/video/riprese.py`).
+- **Le ultime revisioni sono fatte**: nessun difetto serio, "pronto per l'unione". **L'unica ondata di correzioni** è sul ramo e riletta (`7af001d..e98b03d`, `1ac2cef`): il giocatore locale si sposta solo entro 16 blocchi dal posto dell'annuncio (ruling P6).
+- **Task 7, le prove finali: finito e verde.** 624 JUnit e 376 test in mondo per variante (verifica finale su `e2a9a91`); `m4e_shots.sh` 48 controlli su 48 sulle quattro varianti; dieci sequenze di prima sulle quattro e `m3a` su una; i quattro server dedicati. Confrontate con gli scatti di prima: a riposo uguali al byte.
+- **Task 8, checklist e documenti**: scritti e riletti (`e268f51..894073b`); al lavoro dalle 12:59 il secondo giro, con i numeri finali al posto di `@@` (clone `documenti`, ramo `m4e2-documenti-2`, `task-8-numeri-finali.md`).
+- **Poi**: `testa-finale.sh e2a9a91`, CI verde, `main` in avanti veloce, archivio (`manda-archivio.sh`, `prepara-strumenti.py`), messaggio al proprietario. Il video con l'audio gli è già stato mandato alle 10:28, con i due colpi di chiusura da scegliere: A, quello di adesso; B, `block.chain.place`. Non blocca niente.
 - Gli scatti del codice di prima stanno in `<scratchpad>/m4e2/prima/` e, per le sequenze della 4e-1, in `<scratchpad>/m4e1/corse/`.
 - Ultracode è spento (27/12): agenti singoli, niente Workflow senza una richiesta del proprietario.
 
@@ -60,7 +61,7 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Rimandi aperti dalla 4p-1**: li hanno chiusi la 4p-2 e la 4p-3, salvo quelli per le parti dopo, che stanno in design del pesante §13 e §15.
 - **Cose di prima che servono ancora**: l'ultima parte prima del pesante è la 4b-1 (`docs/archivio/m4b1-esecuzione/`, riporti nel design M4 §20); gli esiti degli spike del pesante sono nel design §10; il grafo in `graphify-out/` lo aggiorna e lo committa chi coordina dopo ogni task, a parte (file di istruzioni alla radice del repo).
 - **Aspettano il proprietario**: gli esiti delle checklist PC (nessuno da M1; le nuove sono `m4d-grafica.md`, `m4b-riparare-verniciare.md`, `m4p1-pesante-dentro-e-fuori.md`, `m4p2-pesante-banco-e-stazione.md`, `m4p3-grafica-pesante.md` e `m4e-animazioni.md`, con i jar della CI di `main`), le domande più vecchie di `mappa.md`.
-- **Limite**: tetto 0,80 del contatore dei sette giorni (regola del 27/11, vale dopo ogni azzeramento; implementatori nuovi fino a circa 0,75). Azzerato il 31/12 alle 16:00 UTC, il prossimo azzeramento il 7/1 alle 16:00 UTC. Letto 0,04 alle 17:11 del 31/12, 0,30 alle 23:54, 0,39 alle 08:52 dell'1/1. La settimana prima è finita a circa 0,79. L'altro progetto del proprietario usa lo stesso contatore e si ferma da sé al 40%. Con gli agenti costa circa 0,02-0,05 all'ora, 0,01 quando lavorano solo le macchine.
+- **Limite**: tetto 0,80 del contatore dei sette giorni (regola del 27/11, vale dopo ogni azzeramento; implementatori nuovi fino a circa 0,75). Azzerato il 31/12 alle 16:00 UTC, il prossimo azzeramento il 7/1 alle 16:00 UTC. Letto 0,04 alle 17:11 del 31/12, 0,30 alle 23:54, 0,40 alle 10:53 dell'1/1. La settimana prima è finita a circa 0,79. L'altro progetto del proprietario usa lo stesso contatore e si ferma da sé al 40%. Con gli agenti costa circa 0,02-0,05 all'ora, 0,01 quando lavorano solo le macchine.
 
 ## I file
 
