@@ -60,7 +60,7 @@ Dalla parte 4d la tuta ha le **luci accese**: la cella di redstone, le spie e il
 ## Cosa non c'è ancora (non è un errore)
 
 - **Riparare e verniciare** (parte 4b): la riparazione, il kit da campo, la verniciatura e i preset nella stazione. Con i jar della parte 4b-2 e di dopo ci sono (vedi le note in testa).
-- **Le animazioni della tuta** (parte 4e).
+- **Le animazioni della tuta** (parte 4e): con i jar della parte 4e-2 e di dopo la tuta si apre e si richiude quando ci si entra (`m4e-animazioni.md`).
 - **I moduli e le decalcomanie** (milestone 5).
 - **Le luci sui supporti per armature e nelle icone degli oggetti:** lì la tuta non si disegna, quindi nemmeno le sue luci.
 

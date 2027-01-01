@@ -127,7 +127,7 @@ Dalla parte 4a c'è la **stazione di manutenzione**, il banco dove si montano e 
 ## Cosa non c'è ancora (non è un errore)
 
 - **Riparare, il kit da campo, verniciare e i preset dei colori** (parte 4b). Per questo nella schermata restano vuoti la vaschetta scura sotto la barra della durata (il posto della tavolozza delle tinte) e il pannello in basso a destra, con tre righe e un riquadro scuro (i preset e la riga dei costi); e "Tutti" sceglie tutti i pezzi, che con la parte 4b si potranno riparare e dipingere insieme.
-- **Le animazioni** della tuta (parte 4e), come quella di apertura quando ci si entra.
+- **Le animazioni** della tuta (parte 4e): con i jar della parte 4e-2 e di dopo la tuta si apre e si richiude quando ci si entra (`m4e-animazioni.md`).
 
 ## Già verificato nella sessione cloud (27 novembre 2026)
 

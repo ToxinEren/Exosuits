@@ -70,7 +70,8 @@ In `config\redstone_exoframes.json` dell'istanza la sezione `station` ha quattro
 - **Un preset salvato dal telaio di oggi e applicato a un pesante** riporta al colore del livello le parti piccole delle gambe. È gratis, e la prova sull'anteprima lo mostra prima del clic.
 - **Un arresto brusco** (la corrente che salta, il gioco chiuso a forza) può far perdere i preset salvati dopo l'ultimo salvataggio del mondo; mai tinte o altri oggetti. Uscendo dal mondo, o chiudendo la finestra, il gioco salva.
 - **Riparare alla stazione pezzi di altri livelli:** solo il Rottame ha un materiale, e nel gioco ci sono solo pezzi Rottame.
-- **Le animazioni** della tuta (parte 4e) e **i moduli** (milestone 5).
+- **Le animazioni** della tuta (parte 4e): con i jar della parte 4e-2 e di dopo la tuta si apre e si richiude quando ci si entra (`m4e-animazioni.md`).
+- **I moduli** (milestone 5).
 
 ## Già verificato nella sessione cloud (25 dicembre 2026)
 

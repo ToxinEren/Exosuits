@@ -226,11 +226,22 @@ Nel gioco la direzione della faccia conta anche per le luci accese: una faccia r
 
 Generatore, controlli e impronte dell'atlante sono descritti in `tools/art/README.md`.
 
+## La tuta che si apre all'ingresso (parte 4e-2, scelta il 27 dicembre 2026)
+
+Un movimento è grafica: entra nel gioco solo con un sì esplicito del proprietario. Il 25 dicembre 2026 ha ricevuto due filmati, uno per telaio, con due versioni una accanto all'altra: la sobria (A, sei decimi di secondo) e la ricca (B, nove). **Ha scelto la A**, per tutti e due i telai, e nel gioco entrano quei numeri e nessun altro:
+
+- **il telaio di oggi** scosta le sole piastre delle braccia, di 2,5 px e 12 gradi, perché il braccio intero entrerebbe nel busto; l'elmo sale di 2 px e scopre una fascia scura;
+- **il pesante** allarga le braccia intere, di 1 px e 15 gradi, perché lì sarebbero le sole piastre a toccare; l'elmo va indietro di 25 gradi attorno a un asse da spalla a spalla;
+- in tutti e due l'elmo è l'ultimo a tornare, e sbatte; torso e gambe stanno fermi, e uscendo non si muove nulla.
+
+I filmati, la tabella con i tempi e la risposta sono in `docs/superpowers/specs/anteprime/2026-12-25-m4e/`; il file dei numeri, con la formula, è descritto in `tools/art/README.md`, "Apertura della tuta"; il resto nel design M4, §23.4 e §23.13. Nel gioco si guarda con la checklist `docs/test-in-gioco/m4e-animazioni.md`.
+
 ## Dove sta cosa
 
 - Generatore: `tools/art/` (istruzioni in `tools/art/README.md`); il telaio è in `tools/art/designs/frame.py`, i pezzi Rottame in `tools/art/designs/scrap.py`, la pittura degli stati in `tools/art/paint.py` (`wear`). La prova d'arte da cui vengono resta fuori dal repository.
 - Telaio pesante: generatore `tools/art/heavy.py`, con il pacchetto `tools/art/heavy_design/`; file generati `src/main/resources/assets/redstone_exoframes/geo/exoframe_heavy.geo.json`, `textures/entity/exoframe_heavy.png` e `exoframe_heavy_glowmask.png`. Le animazioni e le convenzioni sulle ossa sono quelle del telaio di oggi.
 - File generati: `src/main/resources/assets/redstone_exoframes/geo/`, `textures/entity/` (atlante e maschera luminosa), `animations/`.
+- Movimento dell'ingresso: i numeri sono in `tools/art/designs/suit_opening.json`, e nel gioco nelle costanti di `core/frame/SuitOpening`; nessuno script ne genera un file, e `animations/` resta vuota di movimenti.
 - Convenzioni sui nomi delle ossa e sui perni: `docs/superpowers/specs/2026-11-13-m3-telaio-design.md`, §5.1.
 - Stazione di manutenzione: generatore `tools/art/station.py` (con `bench.py`, `pixel.py` e `tools/art/station_designs/`), anteprime con `tools/art/preview/station.js`; file generati, della direzione A (`officina`): `src/main/resources/assets/redstone_exoframes/models/block/station_main.json` e `station_side.json`, `textures/block/station_*.png`, `textures/item/station.png`.
 - Schermata della stazione, disegni dell'HUD, vignetta del casco e icona del kit di riparazione: generatore `tools/art/gui.py` (con `gui_layout.py` e `gui_officina.py`), anteprime con `tools/art/preview/gui_preview.py`; file generati nel mod: `src/main/resources/assets/redstone_exoframes/textures/gui/station.png`, `hud.png` e `hud_vignette.png`, e dalla parte 4b-1, con `--kit`, l'icona del kit `textures/item/repair_kit.png`; i posti dei disegni sono le costanti di `client/StationLayout` e `client/HudLayout`.

@@ -2,7 +2,7 @@
 
 25 dicembre 2026. Anteprime per il proprietario, prima di costruire la parte 4e "Animazioni". Un movimento è grafica: entra nel gioco solo con un suo sì esplicito, e il silenzio non vale come sì (`docs/memoria/regole.md`).
 
-Non sono scatti del gioco: sono disegnate fuori, con i modelli, i colori e la luce veri (sotto, "Come sono fatte"). Nel client vero questi movimenti non li ha ancora visti nessuno.
+Non sono scatti del gioco: sono disegnate fuori, con i modelli, i colori e la luce veri (sotto, "Come sono fatte"). Quel giorno nel client vero questi movimenti non li aveva ancora visti nessuno; dalla parte 4e-2 la versione A è nel gioco (design M4 §23.13).
 
 ## I file
 

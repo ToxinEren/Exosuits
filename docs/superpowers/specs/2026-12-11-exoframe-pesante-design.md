@@ -32,7 +32,7 @@ Perché così: una corporatura dentro il sistema che c'è costa meno di una seco
 - La distanza della telecamera in terza persona, fino alla 4p-2: il proprietario l'ha chiesta più lontana il 18/12 (domanda 9), ed entra con la 4p-3 (§5.6).
 - Una posa ferma del pilota, una sagoma dell'HUD del pesante, un'ombra più grande, un nucleo sul petto (quest'ultimo solo se il proprietario lo chiede).
 - Un clic speciale per svuotare un pesante lasciato sotto un soffitto basso (§3.3).
-- Animazioni: le porta la 4e, e valgono anche per il pesante (design M4 §23). La 4e-1, il primo istante dell'ingresso e dell'uscita, è fatta; la 4e-2, la tuta che si apre quando ci si entra, viene dopo.
+- Animazioni: le porta la 4e, e valgono anche per il pesante (design M4 §23). Sono fatte la 4e-1, il primo istante dell'ingresso e dell'uscita, e la 4e-2, la tuta che si apre quando ci si entra: il pesante allarga le braccia intere e inclina l'elmo all'indietro.
 - Decalcomanie sul pesante (M5). La verniciatura della 4b-2 vale anche per il pesante (§7, punto 12).
 
 ### 1.4 Anti-obiettivi
