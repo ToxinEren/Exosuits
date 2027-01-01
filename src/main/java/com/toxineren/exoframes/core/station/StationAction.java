@@ -1,14 +1,15 @@
 package com.toxineren.exoframes.core.station;
 
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.module.ModuleType;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Un'azione della stazione di manutenzione: il numero di un pulsante del menu del gioco base decodificato (design M4
- * §5.6). Le azioni viaggiano tutte con {@code clickMenuButton}, e il numero dice il tipo ({@link Kind}) e l'argomento
- * ({@code arg}): lo slot nell'ordine di {@link PieceSlot}, la tinta nell'ordine di {@code DyeColor} o il preset (0-2
- * per i preset 1-3). La tabella:
+ * §5.6; per i moduli, design moduli §7.2). Le azioni viaggiano tutte con {@code clickMenuButton}, e il numero dice il
+ * tipo ({@link Kind}) e l'argomento ({@code arg}): lo slot nell'ordine di {@link PieceSlot}, la tinta nell'ordine di
+ * {@code DyeColor}, il preset (0-2 per i preset 1-3) o il modulo nell'ordine di {@link ModuleType}. La tabella:
  * <table>
  * <caption>I numeri dei pulsanti</caption>
  * <tr><th>Numeri</th><th>Azione</th></tr>
@@ -26,21 +27,26 @@ import java.util.Optional;
  * <tr><td>26</td><td>blocca o sblocca il telaio</td></tr>
  * <tr><td>32-47</td><td>primario della scelta con la tinta 0-15</td></tr>
  * <tr><td>48</td><td>primario della scelta al colore del livello</td></tr>
+ * <tr><td>49-58</td><td>costruisce il modulo, pagando con i materiali del giocatore</td></tr>
  * <tr><td>64-79</td><td>secondario della scelta con la tinta 0-15</td></tr>
  * <tr><td>80</td><td>secondario della scelta al colore del livello</td></tr>
+ * <tr><td>81-90</td><td>toglie il modulo dal pezzo scelto, nell'inventario: per tipo e non per posto, cosi' una lista
+ * cambiata da un altro giocatore non fa togliere quello sbagliato</td></tr>
  * <tr><td>96-98</td><td>applica il preset 1-3</td></tr>
  * <tr><td>100-102</td><td>salva nel preset 1-3</td></tr>
+ * <tr><td>103-108</td><td>monta sul pezzo dello slot il modulo che il giocatore ha sul cursore</td></tr>
  * </table>
  * Un numero che non c'e' (un buco della tabella, un negativo, uno oltre {@link #HIGHEST}) non e' nessuna azione:
  * {@link #decode} da' vuoto. Il numero piu' alto, {@link #HIGHEST}, sta nel byte con cui il pacchetto dei pulsanti di
- * 1.20.1 scrive il numero.
+ * 1.20.1 scrive il numero; oltre, 111 e' tenuto per il telaio rinforzato e 112-127 per i pezzi dei livelli 2-5 (design
+ * moduli §7.2).
  *
  * @param kind il tipo dell'azione
  * @param arg  l'argomento, fra 0 e {@code kind.count()} escluso
  */
 public record StationAction(Kind kind, int arg) {
-    /** Il numero piu' alto della tabella: "salva" del preset 3. */
-    public static final int HIGHEST = 102;
+    /** Il numero piu' alto della tabella: monta un modulo sulla gamba destra. */
+    public static final int HIGHEST = 108;
 
     /** I tipi delle azioni, ciascuno con il suo primo numero e quanti numeri ha di fila. */
     public enum Kind {
@@ -56,10 +62,13 @@ public record StationAction(Kind kind, int arg) {
         TOGGLE_LOCK(26, 1),
         PAINT_PRIMARY(32, 16),
         PRIMARY_TIER_COLOUR(48, 1),
+        BUILD_MODULE(49, 10),
         PAINT_SECONDARY(64, 16),
         SECONDARY_TIER_COLOUR(80, 1),
+        UNMOUNT_MODULE(81, 10),
         APPLY_PRESET(96, 3),
-        SAVE_PRESET(100, 3);
+        SAVE_PRESET(100, 3),
+        MOUNT_MODULE(103, 6);
 
         private final int first;
         private final int count;
@@ -118,23 +127,36 @@ public record StationAction(Kind kind, int arg) {
     }
 
     /**
-     * Vero se l'azione cambia il telaio o un preset di colori, e sul server ha quindi il limite di una per tick per
-     * menu; falso solo per le tre scelte, che restano libere.
+     * Vero se l'azione cambia il telaio, un preset di colori o l'inventario, e sul server ha quindi il limite di una
+     * per tick per menu; falso solo per le tre scelte, che restano libere.
      */
     public boolean writes() {
         return kind != Kind.SELECT_PIECE && kind != Kind.SELECT_CELL && kind != Kind.SELECT_ALL;
     }
 
     /**
-     * Lo slot di un'azione su un pezzo (scegliere, montare, smontare): quello dell'argomento, nell'ordine di
-     * {@link PieceSlot}.
+     * Lo slot di un'azione su un pezzo (scegliere, montare, smontare, montarci un modulo): quello dell'argomento,
+     * nell'ordine di {@link PieceSlot}.
      *
      * @throws IllegalStateException per un'azione che non e' su un pezzo
      */
     public PieceSlot slot() {
         return switch (kind) {
-            case SELECT_PIECE, MOUNT_PIECE, UNMOUNT_PIECE -> PieceSlot.values()[arg];
+            case SELECT_PIECE, MOUNT_PIECE, UNMOUNT_PIECE, MOUNT_MODULE -> PieceSlot.values()[arg];
             default -> throw new IllegalStateException(kind + " has no piece slot");
+        };
+    }
+
+    /**
+     * Il modulo di un'azione che ne nomina uno (costruire, togliere): quello dell'argomento, nell'ordine di
+     * {@link ModuleType}. Montare non lo nomina: il modulo e' quello del cursore.
+     *
+     * @throws IllegalStateException per un'azione che non nomina un modulo
+     */
+    public ModuleType module() {
+        return switch (kind) {
+            case BUILD_MODULE, UNMOUNT_MODULE -> ModuleType.values()[arg];
+            default -> throw new IllegalStateException(kind + " has no module");
         };
     }
 }

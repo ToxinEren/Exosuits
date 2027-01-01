@@ -31,10 +31,12 @@ import net.minecraft.world.phys.Vec3;
  * del telaio); usare il kit di riparazione {@code ANVIL_USE} ({@code PLAYERS}, nel punto del giocatore dentro la tuta e
  * in quello del telaio piazzato); dipingere il telaio dalla stazione, con una tinta o applicando un preset,
  * {@code DYE_USE}, uno per pulsante anche quando dipinge piu' pezzi, e salvare i suoi colori in un preset
- * {@code BOOK_PAGE_TURN} (tutti e due {@code PLAYERS}, nel punto del telaio; design M4 §5.17); la lama idraulica su un
- * colpo andato a segno {@code PISTON_EXTEND}, lo stesso dell'uscita ({@code PLAYERS}, nel punto di chi colpisce; design
- * moduli §8). Polvere aggiunta al caricatore e tramogge: nessun suono. Gli slot armatura continuano a cambiare in
- * silenzio: i suoni di ingresso e uscita sono questi, non quelli dell'armatura indossata.
+ * {@code BOOK_PAGE_TURN} (tutti e due {@code PLAYERS}, nel punto del telaio; design M4 §5.17); montare e togliere un
+ * modulo dalla stazione come un pezzo, e costruirne uno {@code SMITHING_TABLE_USE}, lo stesso della riparazione
+ * ({@code BLOCKS}, nel punto del telaio; design moduli §7.3); la lama idraulica su un colpo andato a segno
+ * {@code PISTON_EXTEND}, lo stesso dell'uscita ({@code PLAYERS}, nel punto di chi colpisce; design moduli §8). Polvere
+ * aggiunta al caricatore e tramogge: nessun suono. Gli slot armatura continuano a cambiare in silenzio: i suoni di
+ * ingresso e uscita sono questi, non quelli dell'armatura indossata.
  * <p>
  * Il registratore ({@link #record}) serve solo ai test in mondo, per controllare quale suono fa ogni azione: senza
  * registrazioni aperte {@link #play} suona e basta.
@@ -62,6 +64,7 @@ public final class FrameSounds {
         KIT(SoundEvents.ANVIL_USE, SoundSource.PLAYERS),
         PAINT(SoundEvents.DYE_USE, SoundSource.PLAYERS),
         PRESET_SAVED(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS),
+        BUILD(SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS),
         BLADE(SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS);
 
         private final SoundEvent event;

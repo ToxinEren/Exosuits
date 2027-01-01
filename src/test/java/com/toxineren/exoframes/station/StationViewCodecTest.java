@@ -11,15 +11,22 @@ import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ConfigValidation;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
+import com.toxineren.exoframes.core.station.BuildCost;
+import com.toxineren.exoframes.core.station.BuildCosts;
+import com.toxineren.exoframes.core.station.BuildOffers;
 import com.toxineren.exoframes.core.station.ColorPreset;
 import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.StationView;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,11 +41,11 @@ import org.junit.jupiter.api.Test;
  * {@code station_view} ({@link StationViewPacket}) e nei dati extra dell'apertura ({@link StationOpening}): si rilegge
  * uguale e il buffer resta vuoto, anche con la risposta dell'ultimo pulsante e i suoi due tipi di argomento (design M4
  * §19.3), con i dati della riparazione (design M4 §19.4: i punti di un'unita' per pezzo, l'id del materiale e il suo
- * conto) e con quelli della vernice (design M4 §21.7: le tinte, i costi e i preset). La vista piu' lunga che il server
- * puo' scrivere resta di 866 byte, sotto il kilobyte, e chi scrive e chi legge hanno lo stesso tetto per i testi della
- * risposta e per l'id del materiale. I byte della vista del telaio di oggi restano quelli di prima della corporatura,
- * con quelli della vernice in coda, e la vista del pesante ne differisce nel solo bit 6 delle bandierine (design
- * exoframe pesante §2.4).
+ * conto), con quelli della vernice (design M4 §21.7: le tinte, i costi e i preset) e con quelli dei moduli (design
+ * moduli §7.4: i posti e i moduli di ogni pezzo, e quanto il giocatore ha di ogni materiale). La vista piu' lunga che
+ * il server puo' scrivere resta di 999 byte, sotto il kilobyte, e chi scrive e chi legge hanno lo stesso tetto per i
+ * testi della risposta e per l'id del materiale. La vista del pesante differisce da quella del telaio di oggi nel solo
+ * bit 6 delle bandierine (design exoframe pesante §2.4). L'apertura porta anche il listino, che la vista non ripete.
  */
 class StationViewCodecTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
@@ -48,19 +55,19 @@ class StationViewCodecTest {
     private static final String IRON = "minecraft:iron_ingot";
 
     /**
-     * I byte di {@link #fullView()} scritti dal codec prima che la vista avesse la corporatura e la vernice, in
-     * esadecimale: la vista del telaio di oggi resta identica, byte per byte (design exoframe pesante §2.4), e la
-     * vernice sta in coda ({@link #NO_PAINT}). Una riga per voce del formato di {@link StationViewCodec}, nell'ordine:
-     * gli slot montati, i sei pezzi, la cella, le bandierine, la scelta, il materiale con il suo conto e, su due righe,
-     * la risposta.
+     * I byte di {@link #fullView()} fino alla risposta, in esadecimale, scritti a mano dal formato di
+     * {@link StationViewCodec}; in coda stanno la vernice ({@link #NO_PAINT}) e i conti dei materiali
+     * ({@link #NO_OWNED}). Una riga per voce, nell'ordine: gli slot montati, i sei pezzi, ognuno con i suoi posti e i
+     * suoi moduli alla fine, la cella, le bandierine, la scelta, il materiale con il suo conto e, su due righe, la
+     * risposta.
      */
     private static final String TODAYS_FULL_VIEW = "3f"
-            + "0573637261703cb401003a6ea5ffffffff2d"
-            + "0a696e647573747269616ce802e8020000000000ffffff00"
-            + "0761726d6f72656400880400ffffff0000000000"
-            + "096e657468657269746589058a05ffffffffffffffff00"
-            + "0970726f746f7479706501a006000000000000000000"
-            + "0573637261707fb40100123456ffffffff2d"
+            + "0573637261703cb401003a6ea5ffffffff2d" + "02" + "02" + "83" + "02"
+            + "0a696e647573747269616ce802e8020000000000ffffff00" + "03" + "00"
+            + "0761726d6f72656400880400ffffff0000000000" + "0a" + "02" + "85" + "86"
+            + "096e657468657269746589058a05ffffffffffffffff00" + "00" + "00"
+            + "0970726f746f7479706501a006000000000000000000" + "00" + "00"
+            + "0573637261707fb40100123456ffffffff2d" + "01" + "01" + "09"
             + "01fc39904e"
             + "3f"
             + "07"
@@ -73,6 +80,15 @@ class StationViewCodecTest {
      * e il byte delle bandierine, tutti a zero.
      */
     private static final String NO_PAINT = "00".repeat(19);
+
+    /** L'ultimo byte di una vista senza conti dei materiali (design moduli §7.4): quanti sono, nessuno. */
+    private static final String NO_OWNED = "00";
+
+    /** I conti dei materiali delle prove: da uno a cinque byte l'uno. */
+    private static final List<Integer> OWNED = List.of(0, 127, 128, 300, 16_384, Integer.MAX_VALUE, 5);
+
+    /** I byte di {@link #OWNED}, scritti a mano: quanti sono, poi i conti. */
+    private static final String OWNED_BYTES = "07" + "00" + "7f" + "8001" + "ac02" + "808001" + "ffffffff07" + "05";
 
     /**
      * La vernice delle prove: sedici conti tutti diversi, da uno a cinque byte, due costi diversi e tre preset pieni,
@@ -112,27 +128,31 @@ class StationViewCodecTest {
         return new ColorPreset(slots);
     }
 
-    /** Un telaio nudo, senza cella, con tutto spento e senza vernice: i suoi byte sono tutti zero. */
+    /** Un telaio nudo, senza cella, con tutto spento, senza vernice e senza materiali: i suoi byte sono tutti zero. */
     private static StationView bareView() {
         return new StationView(Map.of(), Optional.empty(), false, false, false, false, 0, false, false);
     }
 
     /**
      * I sei pezzi con durate diverse e i colori ai due estremi e non dipinti, con i punti di un'unita' (45 per i due
-     * Rottame, 0 per gli altri livelli), la cella, tutto vero, la scelta 7, il materiale con il suo conto e una
-     * risposta con un argomento semplice e uno da tradurre.
+     * Rottame, 0 per gli altri livelli), tre con dei moduli, che funzionano o no, la cella, tutto vero, la scelta 7, il
+     * materiale con il suo conto e una risposta con un argomento semplice e uno da tradurre.
      */
     private static StationView fullView() {
         Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
         pieces.put(PieceSlot.HELMET, new StationView.PieceInfo(Tier.SCRAP, 60, 180, 0x3A6EA5, Appearance.UNPAINTED,
-                45));
-        pieces.put(PieceSlot.TORSO, new StationView.PieceInfo(Tier.INDUSTRIAL, 360, 360, 0, 0xFFFFFF));
-        pieces.put(PieceSlot.LEFT_ARM, new StationView.PieceInfo(Tier.ARMORED, 0, 520, 0xFFFFFF, 0));
+                45, 2, List.of(new MountedModule(ModuleType.SCANNER, true),
+                        new MountedModule(ModuleType.NIGHT_VISION, false))));
+        pieces.put(PieceSlot.TORSO, new StationView.PieceInfo(Tier.INDUSTRIAL, 360, 360, 0, 0xFFFFFF, 0, 3,
+                List.of()));
+        pieces.put(PieceSlot.LEFT_ARM, new StationView.PieceInfo(Tier.ARMORED, 0, 520, 0xFFFFFF, 0, 0, 10,
+                List.of(new MountedModule(ModuleType.HYDRAULIC_BLADE, true),
+                        new MountedModule(ModuleType.DRILL, true))));
         pieces.put(PieceSlot.RIGHT_ARM, new StationView.PieceInfo(Tier.NETHERITE, 649, 650, Appearance.UNPAINTED,
                 Appearance.UNPAINTED));
         pieces.put(PieceSlot.LEFT_LEG, new StationView.PieceInfo(Tier.PROTOTYPE, 1, 800, 0, 0));
         pieces.put(PieceSlot.RIGHT_LEG, new StationView.PieceInfo(Tier.SCRAP, 127, 180, 0x123456,
-                Appearance.UNPAINTED, 45));
+                Appearance.UNPAINTED, 45, 1, List.of(new MountedModule(ModuleType.SERVOS, false))));
         return new StationView(pieces, Optional.of(new StationView.CellInfo(7_420, 10_000)), true, true, true, true,
                 StationView.SELECT_ALL, true, true, IRON, 6, Optional.of(new StationView.Reply(3, MISSING,
                         List.of(StationView.ReplyArg.plain("1"),
@@ -151,7 +171,7 @@ class StationViewCodecTest {
     private static StationView withBuild(StationView v, FrameBuild build) {
         return new StationView(v.pieces(), v.cell(), v.unlocked(), v.reinforced(), v.canToggleLock(), v.ownerOnly(),
                 v.selection(), v.hasStowed(), v.free(), v.materialId(), v.materialCount(), v.reply(), build,
-                v.paint());
+                v.paint(), v.owned());
     }
 
     /** I byte che il codec scrive per la vista. */
@@ -188,10 +208,11 @@ class StationViewCodecTest {
         StationView plain = fullView();
         assertEquals(6, plain.pieces().size());
         assertEquals(plain, roundTrip(plain));
-        assertEquals(TODAYS_FULL_VIEW + NO_PAINT, hex(plain), "the bytes of the full view");
-        StationView view = plain.withPaint(PAINT);
+        assertEquals(TODAYS_FULL_VIEW + NO_PAINT + NO_OWNED, hex(plain), "the bytes of the full view");
+        StationView view = plain.withPaint(PAINT).withOwned(OWNED);
         assertEquals(view, roundTrip(view));
-        assertEquals(TODAYS_FULL_VIEW + PAINT_BYTES, hex(view), "the bytes of the full view with its paint");
+        assertEquals(TODAYS_FULL_VIEW + PAINT_BYTES + OWNED_BYTES, hex(view),
+                "the bytes of the full view with its paint and the materials");
         for (PieceSlot missing : PieceSlot.values()) {
             // un bit spento per volta nel byte degli slot: ogni pezzo torna nel suo slot
             Map<PieceSlot, StationView.PieceInfo> five = new EnumMap<>(view.pieces());
@@ -208,11 +229,43 @@ class StationViewCodecTest {
         assertEquals(0, packetBuf.readableBytes(), "bytes left after reading the packet");
 
         StationOpening opening = new StationOpening(new BlockPos(1, -60, 2),
-                UUID.fromString("6c1f2a8e-93b4-4d57-a0e2-1b9f3c7d5e40"), view);
+                UUID.fromString("6c1f2a8e-93b4-4d57-a0e2-1b9f3c7d5e40"), view, new BuildOffers(Map.of()));
         FriendlyByteBuf openingBuf = new FriendlyByteBuf(Unpooled.buffer());
         opening.write(openingBuf);
         assertEquals(opening, StationOpening.read(openingBuf));
         assertEquals(0, openingBuf.readableBytes(), "bytes left after reading the opening");
+    }
+
+    /**
+     * I dati d'apertura portano il listino (design moduli §7.4), dopo la vista: quante voci, e per ognuna la chiave e
+     * le righe del suo costo, l'id dell'oggetto e quanti; una voce senza righe e' gratis. L'ordine delle voci, che non
+     * e' quello alfabetico, resta: da li' viene quello dei materiali, e quindi dei conti della vista.
+     */
+    @Test
+    void openingCarriesTheOffers() {
+        Map<String, BuildCost> costs = new LinkedHashMap<>();
+        costs.put("servos", new BuildCost(List.of(new BuildCost.Line("a:iron", 4), new BuildCost.Line("a:tnt", 64))));
+        costs.put("free", new BuildCost(List.of()));
+        costs.put("blade", new BuildCost(List.of(new BuildCost.Line("a:tnt", 1))));
+        StationOpening opening = new StationOpening(BlockPos.ZERO, new UUID(0, 0), bareView().withOwned(List.of(7, 0)),
+                new BuildOffers(costs));
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        opening.write(buf);
+        byte[] bytes = new byte[buf.readableBytes()];
+        buf.getBytes(buf.readerIndex(), bytes);
+        // il blocco (8 byte), il telaio (16) e la vista, poi le tre voci
+        assertEquals("00".repeat(8 + 16 + 7) + NO_PAINT + "02" + "07" + "00"
+                + "03"
+                + "06736572766f73" + "02" + "06613a69726f6e" + "04" + "05613a746e74" + "40"
+                + "0466726565" + "00"
+                + "05626c616465" + "01" + "05613a746e74" + "01", HexFormat.of().formatHex(bytes),
+                "the bytes of the opening");
+
+        StationOpening read = StationOpening.read(buf);
+        assertEquals(opening, read);
+        assertEquals(0, buf.readableBytes(), "bytes left after reading the opening");
+        assertEquals(List.of("servos", "free", "blade"), List.copyOf(read.offers().offers().keySet()));
+        assertEquals(List.of("a:iron", "a:tnt"), read.offers().materials());
     }
 
     @Test
@@ -222,7 +275,8 @@ class StationViewCodecTest {
         assertEquals(bare, read);
         assertTrue(read.pieces().isEmpty() && read.cell().isEmpty(), "pieces or a cell out of nothing: " + read);
         assertEquals(StationView.PaintInfo.NONE, read.paint(), "dyes or presets out of nothing");
-        assertArrayEquals(new byte[7 + 19], written(bare), "the bytes of the bare view, with no paint at the end");
+        assertArrayEquals(new byte[7 + 19 + 1], written(bare),
+                "the bytes of the bare view, with no paint and no materials at the end");
         // una bandierina accesa per volta: ognuna torna nel suo campo
         for (int flag = 0; flag < 6; flag++) {
             StationView one = new StationView(Map.of(), Optional.empty(), flag == 0, flag == 1, flag == 2, flag == 3,
@@ -254,10 +308,13 @@ class StationViewCodecTest {
     @Test
     void largestViewStaysWithinItsBudget() {
         Map<PieceSlot, StationView.PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
+        // tutti e dieci i moduli su ogni pezzo: la stazione non ce li mette, ma un comando si'
+        List<MountedModule> everyModule = Arrays.stream(ModuleType.values()).map(type -> new MountedModule(type, true))
+                .toList();
         for (PieceSlot slot : PieceSlot.values()) {
             // l'id di livello piu' lungo e gli interi variabili piu' lunghi: la vista piu' grande che si possa scrivere
             pieces.put(slot, new StationView.PieceInfo(Tier.INDUSTRIAL, Integer.MAX_VALUE, Integer.MAX_VALUE,
-                    0xFFFFFF, 0xFFFFFF, Integer.MAX_VALUE));
+                    0xFFFFFF, 0xFFFFFF, Integer.MAX_VALUE, everyModule.size(), everyModule));
         }
         // l'id del materiale al tetto e il conto piu' grande; la risposta piu' lunga: il numero piu' grande, la chiave
         // e i due argomenti al tetto
@@ -267,18 +324,26 @@ class StationViewCodecTest {
                 StationView.SELECT_ALL, true, true, hundred, Integer.MAX_VALUE, Optional.of(new StationView.Reply(
                         Integer.MAX_VALUE, hundred, List.of(StationView.ReplyArg.plain(hundred),
                                 StationView.ReplyArg.translatable(hundred)))));
-        // i sedici conti piu' grandi, i due costi al massimo della config e i tre preset pieni
+        // i sedici conti piu' grandi, i due costi al massimo della config e i tre preset pieni; poi il conto piu'
+        // grande per ogni materiale, tutti diversi da una voce all'altra, come una config li puo' scrivere
+        int materials = BuildCosts.keys().size() * BuildCost.MAX_LINES;
         StationView largest = unpainted.withPaint(new StationView.PaintInfo(
                 Collections.nCopies(DyePalette.DYES, Integer.MAX_VALUE), ConfigValidation.MAX_DYES_PER_REGION,
-                ConfigValidation.MAX_DYES_PER_REGION, PAINT.presets(), true));
+                ConfigValidation.MAX_DYES_PER_REGION, PAINT.presets(), true))
+                .withOwned(Collections.nCopies(materials, Integer.MAX_VALUE));
+        // gli 866 di prima; per ognuno dei sei pezzi i posti, quanti moduli e i dieci moduli, un byte l'uno; quanti
+        // materiali, e i dodici conti di cinque byte
+        int expected = 866 + 6 * (1 + 1 + 10) + 1 + 12 * 5;
+        assertEquals(999, expected);
         int size = written(largest).length;
-        assertEquals(866, size, "the largest view, as the Javadoc of StationViewCodec counts it");
+        assertEquals(expected, size, "the largest view, as the Javadoc of StationViewCodec counts it");
         assertTrue(size < 1_024, "the largest view takes " + size + " bytes, over the kilobyte of design M4 §5.5");
         assertEquals(largest, roundTrip(largest));
         StationView largestHeavy = withBuild(largest, FrameBuild.HEAVY);
-        assertEquals(866, written(largestHeavy).length, "the largest view of a heavy frame");
+        assertEquals(expected, written(largestHeavy).length, "the largest view of a heavy frame");
         assertEquals(largestHeavy, roundTrip(largestHeavy));
-        assertEquals(636 + 19, written(unpainted).length, "the same view without paint: as before, and its 19 zeros");
+        assertEquals(636 + 6 * 12 + 19 + 1, written(unpainted).length,
+                "the same view without paint and materials: their 19 zeros and one more");
     }
 
     @Test
@@ -309,8 +374,8 @@ class StationViewCodecTest {
         }
 
         // un id di 101 caratteri scritto a mano, senza tetto, dopo i primi quattro byte di un telaio nudo (gli slot, la
-        // cella, le bandierine e la scelta) e prima degli altri (il conto, la risposta e la vernice): chi legge lo
-        // rifiuta prima del record
+        // cella, le bandierine e la scelta) e prima degli altri (il conto, la risposta, la vernice e i materiali): chi
+        // legge lo rifiuta prima del record
         FriendlyByteBuf plain = new FriendlyByteBuf(Unpooled.buffer());
         StationViewCodec.INSTANCE.write(plain, bareView());
         FriendlyByteBuf forged = new FriendlyByteBuf(Unpooled.buffer());
@@ -352,11 +417,11 @@ class StationViewCodecTest {
         assertEquals(view, roundTrip(view));
 
         // una chiave di 101 caratteri scritta a mano, senza tetto, al posto della risposta, che sta prima dei 19 byte
-        // della vernice: chi legge la rifiuta prima del record
+        // della vernice e di quello dei materiali: chi legge la rifiuta prima del record
         FriendlyByteBuf plain = new FriendlyByteBuf(Unpooled.buffer());
         StationViewCodec.INSTANCE.write(plain, view.withReply(Optional.empty()));
         FriendlyByteBuf forged = new FriendlyByteBuf(Unpooled.buffer());
-        forged.writeBytes(plain, plain.readableBytes() - 1 - 19);
+        forged.writeBytes(plain, plain.readableBytes() - 1 - 19 - 1);
         assertFalse(plain.readBoolean(), "the byte the forged reply takes the place of");
         forged.writeBoolean(true);
         forged.writeVarInt(1);
@@ -373,7 +438,7 @@ class StationViewCodecTest {
     @Test
     void roundTripsDyesCostsAndPresets() {
         StationView view = bareView().withPaint(PAINT);
-        assertEquals("00".repeat(7) + PAINT_BYTES, hex(view), "the bytes of the bare view with its paint");
+        assertEquals("00".repeat(7) + PAINT_BYTES + NO_OWNED, hex(view), "the bytes of the bare view with its paint");
         StationView read = roundTrip(view);
         assertEquals(PAINT.dyes(), read.paint().dyes());
         assertEquals(1, read.paint().dyesPerRegion());
@@ -396,7 +461,7 @@ class StationViewCodecTest {
                 List.of(ColorPreset.EMPTY, second, third), false));
         // dopo i conti e i costi: i preset 2 e 3, l'elmo e la gamba destra con le loro coppie, il torso con la sua
         assertEquals("00".repeat(7 + 18) + "06" + "21" + "003a6ea5ffffffff" + "ffffffffffffffff"
-                + "02" + "ffffffff00000000", hex(view), "the bytes of the three presets");
+                + "02" + "ffffffff00000000" + NO_OWNED, hex(view), "the bytes of the three presets");
         List<ColorPreset> read = roundTrip(view).paint().presets();
         assertEquals(ColorPreset.EMPTY, read.get(0), "the empty preset");
         assertEquals(Set.of(PieceSlot.HELMET, PieceSlot.RIGHT_LEG), read.get(1).slots().keySet(),
@@ -407,7 +472,8 @@ class StationViewCodecTest {
 
     /**
      * La sola lettura dei preset (design M4 §21.5, punto 9) e' il bit 3 delle bandierine della vernice, l'ultimo byte
-     * di una vista senza preset: quelle del telaio, lucchetto compreso, e il resto della vista non cambiano.
+     * della vernice di una vista senza preset: quelle del telaio, lucchetto compreso, e il resto della vista non
+     * cambiano.
      */
     @Test
     void presetsReadOnlyTravels() {
@@ -422,6 +488,7 @@ class StationViewCodecTest {
         }
         StationView closed = bareView().withPaint(new StationView.PaintInfo(StationView.PaintInfo.NONE.dyes(), 0, 0,
                 StationView.PaintInfo.NONE.presets(), true));
-        assertEquals("00".repeat(7 + 18) + "08", hex(closed), "the bytes of the bare view with read-only presets");
+        assertEquals("00".repeat(7 + 18) + "08" + NO_OWNED, hex(closed),
+                "the bytes of the bare view with read-only presets");
     }
 }

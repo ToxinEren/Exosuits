@@ -112,19 +112,21 @@ import net.minecraft.world.phys.Vec3;
  * pesante §6.1), {@code SuitMotionGameTests} il primo istante dentro e fuori dal telaio (parte 4e-1),
  * {@code DebugOpeningGameTests} il comando che prova la tuta che si apre (parte 4e-2), {@code ModuleGameTests} i
  * moduli: gli oggetti, il comando che li mette e li toglie, e quelli del telaio indossato (design moduli §5, §6, §9),
- * {@code BladeGameTests} la lama idraulica (§11) e {@code BuildCostGameTests} i costi di cio' che si costruisce (§6).
+ * {@code BladeGameTests} la lama idraulica (§11), {@code BuildCostGameTests} i costi di cio' che si costruisce (§6) e
+ * {@code StationModuleGameTests} i moduli alla stazione, costruiti, montati e tolti (§7.2-§7.4).
  * Il banco dei test della stazione, {@link Bench}, e gli aiuti che vanno con lui ({@link #withPieces},
  * {@link #placedRecord}, {@link #assertPress}, {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti
- * {@code StationActionGameTests}; il banco, {@link #withPieces} e {@link #assertPress} {@code RepairGameTests}, e con
- * {@link #placedRecord} {@code PaintGameTests} e {@code PresetGameTests}; {@link #withPieces}, {@link #placedRecord} e,
- * per la vista di un pesante, il banco e {@link #assertPress} {@code StationMenuGameTests}, che conta i messaggi della
- * mod con un suo {@code modMessages}, che da' la lista; {@link #modMessages} {@code RepairKitGameTests}, e attraverso
- * {@link #assertAfter} {@code RepairGameTests}, {@code PaintGameTests} e {@code PresetGameTests}. Gli aiuti di un
- * pulsante che si paga ({@link #scrapAt}, {@link #countPayable}, {@link #reply}, {@link #assertAfter},
- * {@link #assertDurabilities}) ci stanno per la riparazione, la vernice e i preset, {@link #assertColours} per la
- * vernice e i preset, {@link #paintButton} per la sola vernice. Ogni classe ha un costruttore pubblico senza argomenti,
- * un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e una riga
- * {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
+ * {@code StationActionGameTests}; il banco, {@link #withPieces} e {@link #assertPress} {@code RepairGameTests}, con
+ * {@link #placedRecord} {@code PaintGameTests} e {@code PresetGameTests}, e con {@link #modMessages}
+ * {@code StationModuleGameTests}; {@link #withPieces}, {@link #placedRecord} e, per la vista di un pesante, il banco e
+ * {@link #assertPress} {@code StationMenuGameTests}, che conta i messaggi della mod con un suo {@code modMessages}, che
+ * da' la lista; {@link #modMessages} {@code RepairKitGameTests}, e attraverso {@link #assertAfter}
+ * {@code RepairGameTests}, {@code PaintGameTests} e {@code PresetGameTests}. Gli aiuti di un pulsante che si paga
+ * ({@link #scrapAt}, {@link #countPayable}, {@link #reply}, {@link #assertAfter}, {@link #assertDurabilities}) ci
+ * stanno per la riparazione, la vernice e i preset, {@link #countPayable} e {@link #reply} anche per i moduli,
+ * {@link #assertColours} per la vernice e i preset, {@link #paintButton} per la sola vernice. Ogni classe ha un
+ * costruttore pubblico senza argomenti, un metodo {@link GameTestGenerator}, {@code import static GameTestKit.*} e una
+ * riga {@code Compat.gameTests().register(Classe.class)} in {@code RedstoneExoframes.init()}. Un test e' un metodo
  * {@code private static void temaCaso(GameTestHelper helper)} che chiude con {@code helper.succeed()}, piu' una riga
  * {@code add(tests, "temaCaso", Classe::temaCaso);} nel generatore della sua classe ({@link #add}); i nomi sono unici
  * fra tutte le classi. tools/run_gametests.sh conta quelle righe in tutti i file di {@code gametest/} per sapere quanti
@@ -1232,8 +1234,9 @@ final class GameTestKit {
     /**
      * Il banco di un test della stazione (design M4 §19.4, scelta 15), per i test dei pulsanti
      * ({@code StationActionGameTests}), della riparazione ({@code RepairGameTests}), della vernice
-     * ({@code PaintGameTests}), dei preset di colori ({@code PresetGameTests}) e della vista di un pesante
-     * ({@code StationMenuGameTests}): la stazione dei test posata con il fronte a nord, con la meta' principale in
+     * ({@code PaintGameTests}), dei preset di colori ({@code PresetGameTests}), dei moduli
+     * ({@code StationModuleGameTests}) e della vista di un pesante ({@code StationMenuGameTests}): la stazione dei test
+     * posata con il fronte a nord, con la meta' principale in
      * {@link #MAIN}; il giocatore A in sopravvivenza due blocchi a sud ({@link #STAND}), rivolto a nord; i suoni di
      * {@link FrameSounds} registrati nel riquadro della struttura; e cio' che il test aggiunge (altri giocatori, di
      * solito in {@link #OTHER_STAND}, e telai). {@link #run} esegue il corpo del test: se il corpo non ha messo un

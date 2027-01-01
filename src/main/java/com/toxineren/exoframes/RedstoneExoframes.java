@@ -46,6 +46,7 @@ import com.toxineren.exoframes.gametest.RepairKitGameTests;
 import com.toxineren.exoframes.gametest.StationActionGameTests;
 import com.toxineren.exoframes.gametest.StationBlockGameTests;
 import com.toxineren.exoframes.gametest.StationMenuGameTests;
+import com.toxineren.exoframes.gametest.StationModuleGameTests;
 import com.toxineren.exoframes.gametest.SuitMotionGameTests;
 import com.toxineren.exoframes.gametest.SurvivalGameTests;
 import com.toxineren.exoframes.station.BuildMaterials;
@@ -129,6 +130,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(StationBlockGameTests.class);
         Compat.gameTests().register(StationActionGameTests.class);
         Compat.gameTests().register(BuildCostGameTests.class);
+        Compat.gameTests().register(StationModuleGameTests.class);
         Compat.gameTests().register(FrameItemGameTests.class);
         Compat.gameTests().register(RepairGameTests.class);
         Compat.gameTests().register(PaintGameTests.class);

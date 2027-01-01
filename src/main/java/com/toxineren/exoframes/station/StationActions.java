@@ -31,14 +31,16 @@ import net.minecraft.world.item.ItemStack;
  * stesso giocatore arrivano e si eseguono in ordine sul thread del server. Montare e smontare passano da
  * {@link FrameFitting}, la regola delle mani; il lucchetto dalla regola di {@code /exoframe lock|unlock}
  * ({@link FramePermissions#canToggleLock}); "Ripara" e "Tutto" dalle regole della riparazione ({@link RepairRule}),
- * pagando con {@link Payment}; la vernice e i preset di colori da {@link StationPaint}. I pulsanti non scrivono sulla
- * barra delle azioni: le loro risposte stanno nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le
- * scrive nella riga dei costi. Hanno una risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il
- * lucchetto che sblocca o blocca ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto"
- * quando non servono ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}), il materiale o le tinte che
- * mancano ({@link StationTexts#MISSING}), un preset con un colore che nessuna tinta fa ({@link StationTexts#NOT_A_DYE})
- * e il registro che rifiuta la scrittura ({@link StationTexts#FAILED}); le scelte, gli altri rifiuti e i cambi riusciti
- * di montaggio, smontaggio, riparazione, vernice e preset no.
+ * pagando con {@link Payment}; la vernice e i preset di colori da {@link StationPaint}; i moduli, costruiti, montati e
+ * tolti, da {@link StationModules} (design moduli §7.3). I pulsanti non scrivono sulla barra delle azioni: le loro
+ * risposte stanno nel menu e viaggiano con la vista (design M4 §19.3), e la schermata le scrive nella riga dei costi.
+ * Hanno una risposta solo lo slot occupato ({@link FrameInteractions#SLOT_TAKEN}), il lucchetto che sblocca o blocca
+ * ({@link StationTexts#UNLOCK_DONE}, {@link StationTexts#LOCK_DONE}), "Ripara" e "Tutto" quando non servono
+ * ({@link StationTexts#NOT_NEEDED}, {@link StationTexts#NONE_NEEDED}), il materiale o le tinte che mancano, anche per
+ * costruire ({@link StationTexts#MISSING}), un preset con un colore che nessuna tinta fa
+ * ({@link StationTexts#NOT_A_DYE}), un modulo che su quel pezzo non va ({@link StationModules#mount}) e il registro che
+ * rifiuta la scrittura ({@link StationTexts#FAILED}); le scelte, gli altri rifiuti e i cambi riusciti di montaggio,
+ * smontaggio, riparazione, vernice, preset e moduli no.
  */
 public final class StationActions {
     /** L'esito di un pulsante. */
@@ -59,8 +61,8 @@ public final class StationActions {
          */
         FAILED,
         /**
-         * Il telaio e' cambiato (un pezzo, la cella, le durate, i colori o il lucchetto), o il preset di colori e'
-         * salvato.
+         * Il telaio e' cambiato (un pezzo, un modulo, la cella, le durate, i colori o il lucchetto), il preset di
+         * colori e' salvato, o il modulo e' costruito.
          */
         DONE
     }
@@ -99,8 +101,11 @@ public final class StationActions {
      * giocatore (design M4 §5.10 e §21.5): applicarlo (96-98) e' la stessa vernice con i colori del preset
      * ({@link StationPaint#applyPreset}), e uno con un colore che nessuna tinta fa da' {@link Outcome#REFUSED} con la
      * risposta {@link StationTexts#NOT_A_DYE}; salvarlo (100-102; {@link StationPaint#savePreset}) non tocca il telaio
-     * e non costa nulla, e senza pezzi o in sola lettura da' {@link Outcome#REFUSED} senza risposta. Se il registro
-     * rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e {@link Outcome#FAILED}.</li>
+     * e non costa nulla, e senza pezzi o in sola lettura da' {@link Outcome#REFUSED} senza risposta. Oppure un modulo
+     * (design moduli §7.2 e §7.3): costruirlo (49-58; {@link StationModules#build}), che paga e consegna senza toccare
+     * il telaio; montare quello del cursore sul pezzo dello slot (103-108; {@link StationModules#mount}), con una
+     * risposta se li' non va; toglierlo dal pezzo scelto, per tipo (81-90; {@link StationModules#unmount}). Se il
+     * registro rifiuta la scrittura, la risposta {@link StationTexts#FAILED} e {@link Outcome#FAILED}.</li>
      * </ol>
      * Una risposta la mette il menu ({@code StationMenu.reply}), con un numero nuovo, e parte con la vista dopo
      * (design M4 §19.3).
@@ -145,6 +150,9 @@ public final class StationActions {
                     Appearance.UNPAINTED);
             case APPLY_PRESET -> StationPaint.applyPreset(menu, player, frame, action.arg());
             case SAVE_PRESET -> StationPaint.savePreset(player, frame, action.arg());
+            case BUILD_MODULE -> StationModules.build(menu, player, frame, action.module());
+            case MOUNT_MODULE -> StationModules.mount(menu, player, frame, action.slot());
+            case UNMOUNT_MODULE -> StationModules.unmount(menu, player, frame, action.module());
             case SELECT_PIECE, SELECT_CELL, SELECT_ALL -> throw new IllegalStateException("a selection is not a write: "
                     + action);
         };
@@ -246,7 +254,7 @@ public final class StationActions {
      * L'esito del risultato di {@link FrameFitting}: lo stesso nome, e lo slot occupato e' un {@link Outcome#REFUSED}
      * con la risposta {@link FrameInteractions#SLOT_TAKEN} (design M4 §19.3).
      */
-    private static Outcome outcome(StationMenu menu, FrameFitting.Result result) {
+    static Outcome outcome(StationMenu menu, FrameFitting.Result result) {
         return switch (result) {
             case DONE -> Outcome.DONE;
             case REFUSED -> Outcome.REFUSED;

@@ -16,6 +16,10 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
+import com.toxineren.exoframes.core.station.BuildCosts;
+import com.toxineren.exoframes.core.station.BuildOffers;
 import com.toxineren.exoframes.core.station.ColorPreset;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.RepairRule;
@@ -99,8 +103,11 @@ public final class StationMenuGameTests {
      */
     private static final BlockPos LONE_SIDE = new BlockPos(5, 1, 1);
 
-    /** Numeri che non sono nella tabella dei pulsanti (buchi e numeri fuori): nessuno fa nulla. */
-    private static final int[] NOT_BUTTONS = {15, 23, 103, 127, -1};
+    /**
+     * Numeri che non sono nella tabella dei pulsanti (buchi e numeri fuori): nessuno fa nulla. Fra questi i vicini dei
+     * pulsanti dei moduli, e quelli tenuti per cio' che si costruira' dopo, 111 e 112-127 (design moduli §7.2).
+     */
+    private static final int[] NOT_BUTTONS = {15, 23, 59, 63, 91, 95, 99, 109, 110, 111, 112, 127, -1};
 
     /** La ricerca senza telai a portata. */
     private static final StationFinder.Result NONE_IN_REACH =
@@ -625,9 +632,11 @@ public final class StationMenuGameTests {
      * {@code free} uguale alla capacita' {@code instabuild} di A e i dati della riparazione (design M4 §19.4): i punti
      * di un'unita' della config (45 per ogni pezzo Rottame), il lingotto di ferro e il suo conto, 0 perche' A non ne
      * ha, e quelli della vernice (design M4 §21.7): sedici conti a 0, perche' A non ha tinte, una tinta per regione,
-     * anche per un preset, e tre preset vuoti. Scritta in un buffer, la legge il menu del client,
-     * come la fabbrica del tipo; il buffer si rilascia subito dopo il costruttore, e solo dopo si confrontano
-     * posizione, {@code frameId} e vista: nulla si legge tardi dal buffer, che su Fabric 1.21.1 si rilascia appena il
+     * anche per un preset, e tre preset vuoti. Porta anche i moduli (design moduli §7.4): il posto dell'elmo, con il
+     * suo visore che funziona, i due del torso, sette conti a 0, e, fuori dalla vista, il listino, che con la config
+     * predefinita ha i costi della mod nel loro ordine. Scritta in un buffer, la legge il menu del client, come la
+     * fabbrica del tipo; il buffer si rilascia subito dopo il costruttore, e solo dopo si confrontano posizione,
+     * {@code frameId}, vista e listino: nulla si legge tardi dal buffer, che su Fabric 1.21.1 si rilascia appena il
      * costruttore torna. Il menu di {@code openStation} ha la stessa vista. Con un telaio con il solo torso la scelta
      * dell'apertura e' 1, con un telaio nudo 0.
      */
@@ -641,6 +650,7 @@ public final class StationMenuGameTests {
         FrameState state = ownedBy(a);
         state.mount(new Piece(PieceSlot.HELMET, Tier.SCRAP, 180, 60));
         state.setAppearance(PieceSlot.HELMET, new Appearance(0x3A6EA5, Appearance.UNPAINTED, List.of()));
+        state.restoreModules(PieceSlot.HELMET, List.of(ModuleType.NIGHT_VISION));
         state.mount(scrapPiece(PieceSlot.TORSO));
         state.insertCell(new EnergyCell(capacity, 3_000));
         ExoframeEntity frame = frameOnStation(helper, state, MAIN);
@@ -649,17 +659,24 @@ public final class StationMenuGameTests {
             BlockPos main = helper.absolutePos(MAIN);
             PlacedFrame record = placedRecord(helper, frame);
             double fraction = RedstoneExoframes.config().station.repairUnitFraction;
+            List<MountedModule> visor = List.of(new MountedModule(ModuleType.NIGHT_VISION, true));
             StationView expected = StationView.of(record.state(), true, true, 0, false, a.getAbilities().instabuild,
-                    piece -> RepairRule.unitPoints(piece, fraction), "minecraft:iron_ingot", 0)
+                    piece -> RepairRule.unitPoints(piece, fraction), piece -> piece.slot() == PieceSlot.TORSO ? 2 : 1,
+                    slot -> slot == PieceSlot.HELMET ? visor : List.of(), "minecraft:iron_ingot", 0)
                     .withPaint(new StationView.PaintInfo(Collections.nCopies(DyePalette.DYES, 0), 1, 1,
-                            Collections.nCopies(StationView.PaintInfo.PRESETS, ColorPreset.EMPTY), false));
+                            Collections.nCopies(StationView.PaintInfo.PRESETS, ColorPreset.EMPTY), false))
+                    .withOwned(Collections.nCopies(7, 0));
             helper.assertTrue(expected.pieces().get(PieceSlot.HELMET).equals(new StationView.PieceInfo(Tier.SCRAP, 60,
-                    180, 0x3A6EA5, Appearance.UNPAINTED, 45)) && durability(expected, PieceSlot.TORSO) == 180
+                    180, 0x3A6EA5, Appearance.UNPAINTED, 45, 1, visor)) && durability(expected, PieceSlot.TORSO) == 180
                     && expected.cell().equals(Optional.of(new StationView.CellInfo(3_000, capacity)))
                     && !expected.unlocked(), "premise: the record does not hold the test's frame: " + expected);
             StationOpening opening = StationMenu.opening(a, main, record);
             helper.assertTrue(opening.view().equals(expected),
                     "the opening carries " + opening.view() + ", expected " + expected);
+            BuildOffers offers = opening.offers();
+            helper.assertTrue(List.copyOf(offers.offers().keySet()).equals(List.copyOf(BuildCosts.keys()))
+                    && offers.offers().entrySet().stream().allMatch(offer -> BuildCosts.standard(offer.getKey())
+                            .equals(Optional.of(offer.getValue()))), "the opening carries the offers " + offers);
 
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             StationMenu client;
@@ -671,8 +688,9 @@ public final class StationMenuGameTests {
             }
             helper.assertTrue(buf.refCnt() == 0, "premise: the extra data buffer was not released");
             helper.assertTrue(client.stationPos().equals(main) && client.frameId().equals(frame.frameId())
-                    && client.view().equals(expected), "the client menu read " + client.stationPos() + ", "
-                    + client.frameId() + " and " + client.view());
+                    && client.view().equals(expected) && client.offers().equals(offers), "the client menu read "
+                    + client.stationPos() + ", " + client.frameId() + ", " + client.view() + " and "
+                    + client.offers());
 
             StationMenu menu = openStation(helper, a, MAIN);
             helper.assertTrue(menu.view().equals(expected), "the opened menu has the view " + menu.view());

@@ -7,6 +7,8 @@ import com.toxineren.exoframes.content.ModBlocks;
 import com.toxineren.exoframes.content.ModMenus;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.module.ModuleSlots;
+import com.toxineren.exoframes.core.station.BuildOffers;
 import com.toxineren.exoframes.core.station.RepairRule;
 import com.toxineren.exoframes.core.station.StationAction;
 import com.toxineren.exoframes.core.station.StationReach;
@@ -62,7 +64,9 @@ import net.minecraft.world.item.ItemStack;
  * per tick, e sul client {@link StationNet#apply} la mette nel menu aperto con quel numero. Con la vista viaggia
  * l'ultima risposta di un pulsante (design M4 §19.3): la tiene il menu del server, con il suo numero, che sale di uno a
  * ogni risposta ({@link #reply(String, StationView.ReplyArg...)}); all'apertura non ce n'e', quindi una riapertura non
- * rimostra nulla.
+ * rimostra nulla. Il listino di cio' che si costruisce ({@link #offers}) arriva solo nei dati extra, e il menu lo tiene
+ * finche' resta aperto, sui due lati: la vista porta i conti dei suoi materiali, e cio' che la schermata mostra e' cio'
+ * che si paga (design moduli §7.4).
  */
 public final class StationMenu extends AbstractContainerMenu {
     /** La chiave del titolo della schermata. */
@@ -95,6 +99,8 @@ public final class StationMenu extends AbstractContainerMenu {
     private final BlockPos stationPos;
     /** Il telaio su cui il menu si e' aperto. */
     private final UUID frameId;
+    /** Cio' che si costruisce, con i costi del server: quello dei dati extra. */
+    private final BuildOffers offers;
     /** Il livello della stazione sul server; null nel menu del client, che non lo conosce. */
     private final ServerLevel level;
     private final ContainerLevelAccess access;
@@ -156,6 +162,7 @@ public final class StationMenu extends AbstractContainerMenu {
         this.footprint = footprint;
         this.stationPos = opening.main();
         this.frameId = opening.frameId();
+        this.offers = opening.offers();
         this.selection = opening.view().selection();
         this.view = opening.view();
         this.lastSentView = opening.view();
@@ -192,12 +199,14 @@ public final class StationMenu extends AbstractContainerMenu {
 
     /**
      * L'apertura della stazione con la meta' principale in {@code main} sul telaio piazzato {@code frame}, quello che
-     * la ricerca ha scelto per il giocatore, con la vista del telaio per lui e la scelta iniziale
-     * ({@link StationView#initialSelection}: il primo pezzo montato, altrimenti l'elmo).
+     * la ricerca ha scelto per il giocatore, con la vista del telaio per lui, la scelta iniziale
+     * ({@link StationView#initialSelection}: il primo pezzo montato, altrimenti l'elmo) e il listino del server
+     * ({@link StationModules#offers}).
      */
     public static StationOpening opening(ServerPlayer player, BlockPos main, PlacedFrame frame) {
+        BuildOffers offers = StationModules.offers();
         return new StationOpening(main, frame.frameId(),
-                viewFor(player, frame, StationView.initialSelection(frame.state()), Optional.empty()));
+                viewFor(player, frame, offers, StationView.initialSelection(frame.state()), Optional.empty()), offers);
     }
 
     /**
@@ -208,11 +217,13 @@ public final class StationMenu extends AbstractContainerMenu {
      * frazione {@code station.repairUnitFraction} della config del server ({@link RepairRule}: 0 per un livello senza
      * materiale), l'id del materiale del Rottame che il server ha risolto ({@link RepairMaterial#scrap}) e quante
      * unita' ne ha il giocatore, contate come le paga, seconda mano compresa e mai il cursore ({@link Payment#count});
-     * infine i dati della vernice (design M4 §21.7), con le tinte contate allo stesso modo ({@link StationPaint#info}).
-     * L'apertura la chiede senza risposta, {@link #broadcastChanges} con l'ultima del menu: un cambio dell'inventario
-     * che cambia un conto fa ripartire la vista, come un cambio del telaio.
+     * i posti e i moduli di ogni pezzo, con quelli che funzionano, secondo le regole e la config del server (design
+     * moduli §5.4 e §7.4); infine i dati della vernice (design M4 §21.7), con le tinte contate allo stesso modo
+     * ({@link StationPaint#info}), e i conti dei materiali del listino ({@link StationModules#owned}). L'apertura la
+     * chiede senza risposta, {@link #broadcastChanges} con l'ultima del menu: un cambio dell'inventario che cambia un
+     * conto fa ripartire la vista, come un cambio del telaio.
      */
-    private static StationView viewFor(ServerPlayer player, PlacedFrame frame, int selection,
+    private static StationView viewFor(ServerPlayer player, PlacedFrame frame, BuildOffers offers, int selection,
             Optional<StationView.Reply> reply) {
         FrameState state = frame.state();
         ExoframesConfig config = RedstoneExoframes.config();
@@ -220,9 +231,12 @@ public final class StationMenu extends AbstractContainerMenu {
         Item material = RepairMaterial.scrap(player.getServer());
         return StationView.of(state, FramePermissions.canToggleLock(player, state), config.server.ownerOnlyFrames,
                 selection, frame.hasStowed(), player.getAbilities().instabuild,
-                piece -> RepairRule.unitPoints(piece, fraction), BuiltInRegistries.ITEM.getKey(material).toString(),
+                piece -> RepairRule.unitPoints(piece, fraction),
+                piece -> ModuleSlots.capacity(piece.slot(), piece.tier(), state.reinforced(), config.pieces),
+                slot -> RedstoneExoframes.rules().modulesOn(state, slot),
+                BuiltInRegistries.ITEM.getKey(material).toString(),
                 Payment.count(player, stack -> stack.is(material))).withReply(reply)
-                .withPaint(StationPaint.info(player, config.station));
+                .withPaint(StationPaint.info(player, config.station)).withOwned(StationModules.owned(player, offers));
     }
 
     /** La posizione della meta' principale della stazione. */
@@ -233,6 +247,15 @@ public final class StationMenu extends AbstractContainerMenu {
     /** L'identita' del telaio su cui il menu si e' aperto. */
     public UUID frameId() {
         return frameId;
+    }
+
+    /**
+     * Cio' che si costruisce alla stazione e quanto costa su questo server (design moduli §7.4): quello dei dati extra,
+     * uguale sui due lati per tutta la vita del menu. I conti della vista ({@link StationView#owned}) sono nell'ordine
+     * dei suoi materiali.
+     */
+    public BuildOffers offers() {
+        return offers;
     }
 
     /** La vista del telaio che la schermata mostra: quella dell'apertura, poi l'ultima arrivata dal server. */
@@ -326,10 +349,10 @@ public final class StationMenu extends AbstractContainerMenu {
 
     /**
      * Un pulsante della schermata. Sul server lo esegue {@link StationActions#press}, nell'ordine dei controlli di
-     * design §5.6, e da' vero per ogni scelta (anche se la scelta e' gia' quella), per un telaio cambiato e per un
-     * preset salvato (il gioco base manda allora al client il cursore); ogni altro esito da' falso. Sul client, dove la
-     * schermata lo chiama prima di mandare il numero, come i menu del gioco base: vero per ogni numero della tabella
-     * ({@link StationAction}), e per le tre scelte prima la predizione ({@link #select}).
+     * design §5.6, e da' vero per ogni scelta (anche se la scelta e' gia' quella), per un telaio cambiato, per un
+     * preset salvato e per un modulo costruito (il gioco base manda allora al client il cursore); ogni altro esito da'
+     * falso. Sul client, dove la schermata lo chiama prima di mandare il numero, come i menu del gioco base: vero per
+     * ogni numero della tabella ({@link StationAction}), e per le tre scelte prima la predizione ({@link #select}).
      */
     @Override
     public boolean clickMenuButton(Player player, int id) {
@@ -389,7 +412,7 @@ public final class StationMenu extends AbstractContainerMenu {
      * §5.13): rifatta dal record per chi ha aperto il menu, con la scelta e l'ultima risposta del menu, va al client
      * con il pacchetto {@code station_view} se e' diversa dall'ultima mandata (l'uguaglianza dei record) e se in questo
      * tick non se n'e' mandata un'altra; altrimenti aspetta il tick dopo. Cosi' ogni cambio del telaio, da qualunque
-     * parte venga (un altro giocatore, un comando, un danno), ogni cambio del materiale e delle tinte che il giocatore
+     * parte venga (un altro giocatore, un comando, un danno), ogni cambio dei materiali e delle tinte che il giocatore
      * ha (i conti della vista, seconda mano compresa) e ogni risposta nuova arrivano al client entro un tick, senza che
      * nessuno li annunci, e al piu' una volta per tick per menu. Senza record non manda nulla: il telaio non
      * c'e' piu' e {@link #stillValid} chiude il menu. Se il contatore dei tick del server torna indietro, il limite
@@ -423,7 +446,7 @@ public final class StationMenu extends AbstractContainerMenu {
         if (frame.isEmpty()) {
             return;
         }
-        StationView current = viewFor(player, frame.get(), selection, reply);
+        StationView current = viewFor(player, frame.get(), offers, selection, reply);
         if (current.equals(lastSentView)) {
             return;
         }

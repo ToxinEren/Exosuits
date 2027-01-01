@@ -4,6 +4,9 @@ import com.toxineren.exoframes.compat.PacketCodec;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
+import com.toxineren.exoframes.core.station.BuildOffers;
 import com.toxineren.exoframes.core.station.ColorPreset;
 import com.toxineren.exoframes.core.station.Colors;
 import com.toxineren.exoframes.core.station.DyePalette;
@@ -22,11 +25,12 @@ import net.minecraft.network.FriendlyByteBuf;
  * variabili, interi, booleani, byte e stringhe (l'id del livello, l'id del materiale e i testi della risposta), uguali
  * sui quattro buffer (su Fabric 1.21.1 un {@code FriendlyByteBuf} semplice, su NeoForge un
  * {@code RegistryFriendlyByteBuf}); niente NBT ne' codec degli stack. La vista piu' grande che il server possa scrivere
- * (sei pezzi con l'id di livello piu' lungo e gli interi variabili di 5 byte, l'id del materiale di
- * {@link StationView#MAX_TEXT} caratteri, la risposta piu' lunga, cioe' la chiave e due argomenti di
- * {@link StationView#MAX_TEXT} caratteri, e la vernice piu' lunga, 230 byte: sedici conti di 5 byte, i due costi al
- * massimo della config e tre preset con le sei coppie) occupa 866 byte (design M4 §21.7), sotto il kilobyte, contro il
- * limite di 32 600 byte dei dati extra di Forge e NeoForge.
+ * (sei pezzi con l'id di livello piu' lungo, gli interi variabili di 5 byte e tutti e dieci i moduli, l'id del
+ * materiale di {@link StationView#MAX_TEXT} caratteri, la risposta piu' lunga, cioe' la chiave e due argomenti di
+ * {@link StationView#MAX_TEXT} caratteri, la vernice piu' lunga, 230 byte: sedici conti di 5 byte, i due costi al
+ * massimo della config e tre preset con le sei coppie; e dodici conti di 5 byte, quanti materiali diversi possono
+ * volere le tre cose che si costruiscono) occupa 999 byte, sotto il kilobyte (design moduli §7.4), contro il limite di
+ * 32 600 byte dei dati extra di Forge e NeoForge.
  * <p>
  * Formato, nell'ordine:
  * <ol>
@@ -34,7 +38,8 @@ import net.minecraft.network.FriendlyByteBuf;
  * <li>per ogni slot montato, nell'ordine di {@link PieceSlot}: {@code writeUtf} dell'id del livello
  * ({@link Tier#id()}), {@code writeVarInt} della durata e della durata massima, {@code writeInt} del colore primario e
  * del secondario ({@code -1} se non dipinto), {@code writeVarInt} dei punti di un'unita' di materiale (design M4
- * §19.4);</li>
+ * §19.4), un byte con i posti per i moduli, un byte con quanti moduli ha e un byte per modulo, nell'ordine di
+ * montaggio: il tipo, nell'ordine di {@link ModuleType}, e il bit 7 acceso se li' funziona (design moduli §7.4);</li>
  * <li>{@code writeBoolean} della cella e, se c'e', {@code writeVarInt} della carica e della capacita';</li>
  * <li>un byte di bandierine: bit 0 {@code unlocked}, 1 {@code reinforced}, 2 {@code canToggleLock}, 3
  * {@code ownerOnly}, 4 {@code hasStowed}, 5 {@code free}, 6 la corporatura, spento per il telaio di oggi e acceso per
@@ -47,12 +52,15 @@ import net.minecraft.network.FriendlyByteBuf;
  * {@code writeUtf} della chiave, un byte con quanti argomenti e, per argomento, {@code writeBoolean} di "da
  * tradurre" e {@code writeUtf} del testo; i testi con il tetto {@link StationView#MAX_TEXT}, lo stesso quando si
  * leggono;</li>
- * <li>la vernice (design M4 §21.7), sempre, in coda, cosi' i byte di prima restano gli stessi: {@code writeVarInt} dei
- * sedici conti, nell'ordine di {@link DyePalette}, e dei due costi, di una tinta e di un preset; un byte di bandierine:
- * bit 0, 1 e 2 accesi se il preset 1, 2 e 3 non e' vuoto, bit 3 la sola lettura; per ogni preset non vuoto un byte con
- * un bit per slot che ha una coppia, come quello degli slot montati, e per ognuno, nell'ordine di {@link PieceSlot},
- * {@code writeInt} del colore primario e del secondario ({@code -1} quello del livello). Senza vernice
- * ({@link StationView.PaintInfo#NONE}) sono 19 byte a zero.</li>
+ * <li>la vernice (design M4 §21.7), sempre: {@code writeVarInt} dei sedici conti, nell'ordine di {@link DyePalette}, e
+ * dei due costi, di una tinta e di un preset; un byte di bandierine: bit 0, 1 e 2 accesi se il preset 1, 2 e 3 non e'
+ * vuoto, bit 3 la sola lettura; per ogni preset non vuoto un byte con un bit per slot che ha una coppia, come quello
+ * degli slot montati, e per ognuno, nell'ordine di {@link PieceSlot}, {@code writeInt} del colore primario e del
+ * secondario ({@code -1} quello del livello). Senza vernice ({@link StationView.PaintInfo#NONE}) sono 19 byte a
+ * zero;</li>
+ * <li>i materiali con cui si costruisce (design moduli §7.4): un byte con quanti sono e {@code writeVarInt} di quanti
+ * oggetti ne ha il giocatore, nell'ordine di {@link BuildOffers#materials()}. Quali sono e quanti ne servono lo dice il
+ * listino, che viaggia una volta sola con l'apertura.</li>
  * </ol>
  * La lettura rifa' i record con i loro costruttori: un livello sconosciuto, un testo oltre il tetto o un valore
  * incoerente lanciano, perche' la vista la scrive solo il server della stessa versione.
@@ -68,6 +76,9 @@ public final class StationViewCodec implements PacketCodec<StationView> {
     private static final int HAS_STOWED = 1 << 4;
     private static final int FREE = 1 << 5;
     private static final int BUILD_HEAVY = 1 << 6;
+
+    /** Nel byte di un modulo, il bit che dice se li' funziona: sopra i tipi, che sono dieci. */
+    private static final int MODULE_WORKS = 1 << 7;
 
     /** La sola lettura fra le bandierine della vernice: il bit dopo quelli dei tre preset. */
     private static final int PRESETS_READ_ONLY = 1 << StationView.PaintInfo.PRESETS;
@@ -87,6 +98,11 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 buf.writeInt(piece.primary());
                 buf.writeInt(piece.secondary());
                 buf.writeVarInt(piece.unitPoints());
+                buf.writeByte(piece.places());
+                buf.writeByte(piece.modules().size());
+                for (MountedModule module : piece.modules()) {
+                    buf.writeByte(module.type().ordinal() | flag(module.works(), MODULE_WORKS));
+                }
             }
         }
         buf.writeBoolean(view.cell().isPresent());
@@ -111,6 +127,10 @@ public final class StationViewCodec implements PacketCodec<StationView> {
             }
         });
         writePaint(buf, view.paint());
+        buf.writeByte(view.owned().size());
+        for (int count : view.owned()) {
+            buf.writeVarInt(count);
+        }
     }
 
     @Override
@@ -125,8 +145,9 @@ public final class StationViewCodec implements PacketCodec<StationView> {
                 int primary = buf.readInt();
                 int secondary = buf.readInt();
                 int unitPoints = buf.readVarInt();
+                int places = buf.readUnsignedByte();
                 pieces.put(slot, new StationView.PieceInfo(tier, durability, maxDurability, primary, secondary,
-                        unitPoints));
+                        unitPoints, places, readModules(buf)));
             }
         }
         Optional<StationView.CellInfo> cell = Optional.empty();
@@ -150,10 +171,26 @@ public final class StationViewCodec implements PacketCodec<StationView> {
             }
             reply = Optional.of(new StationView.Reply(serial, key, args));
         }
+        StationView.PaintInfo paint = readPaint(buf);
+        List<Integer> owned = new ArrayList<>();
+        int materials = buf.readUnsignedByte();
+        for (int i = 0; i < materials; i++) {
+            owned.add(buf.readVarInt());
+        }
         return new StationView(pieces, cell, (flags & UNLOCKED) != 0, (flags & REINFORCED) != 0,
                 (flags & CAN_TOGGLE_LOCK) != 0, (flags & OWNER_ONLY) != 0, selection, (flags & HAS_STOWED) != 0,
                 (flags & FREE) != 0, materialId, materialCount, reply,
-                (flags & BUILD_HEAVY) != 0 ? FrameBuild.HEAVY : FrameBuild.STANDARD, readPaint(buf));
+                (flags & BUILD_HEAVY) != 0 ? FrameBuild.HEAVY : FrameBuild.STANDARD, paint, owned);
+    }
+
+    private static List<MountedModule> readModules(FriendlyByteBuf buf) {
+        List<MountedModule> modules = new ArrayList<>();
+        int count = buf.readUnsignedByte();
+        for (int i = 0; i < count; i++) {
+            int module = buf.readUnsignedByte();
+            modules.add(new MountedModule(ModuleType.values()[module & ~MODULE_WORKS], (module & MODULE_WORKS) != 0));
+        }
+        return modules;
     }
 
     private static void writePaint(FriendlyByteBuf buf, StationView.PaintInfo paint) {

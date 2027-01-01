@@ -13,7 +13,11 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.FrameRules;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.module.ModuleSlots;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -30,7 +34,8 @@ import org.junit.jupiter.api.Test;
  * §19.4): i punti di un'unita' per pezzo, l'id del materiale e il suo conto, e i bisogni della scelta. La corporatura
  * del telaio (design exoframe pesante §2.4), che la scelta e la risposta tengono. I dati della vernice (design M4
  * §21.7): i colori dei pezzi, le tinte del giocatore, i due costi e i tre preset, copiati e uguali se fatti da dati
- * uguali.
+ * uguali. I posti e i moduli di ogni pezzo, e quanto il giocatore ha dei materiali con cui si costruisce (design moduli
+ * §7.4).
  */
 class StationViewTest {
     /** La chiave della risposta di "Ripara" senza materiale, con i suoi due argomenti (design M4 §19.3). */
@@ -202,7 +207,18 @@ class StationViewTest {
         assertThrows(NullPointerException.class, () -> new StationView.PaintInfo(null, 1, 1, presets, false));
         assertThrows(NullPointerException.class, () -> new StationView.PaintInfo(dyes, 1, 1, null, false));
         assertThrows(NullPointerException.class, () -> new StationView(none, Optional.empty(), false, false, false,
-                false, 0, false, false, "", 0, Optional.empty(), FrameBuild.STANDARD, null));
+                false, 0, false, false, "", 0, Optional.empty(), FrameBuild.STANDARD, null, List.of()));
+
+        // i posti, da nessuno a uno per tipo di modulo, e i moduli; i conti dei materiali (design moduli §7.4)
+        for (int places : new int[] {-1, ModuleType.values().length + 1}) {
+            assertThrows(IllegalArgumentException.class, () -> new StationView.PieceInfo(Tier.SCRAP, 90, 180,
+                    Appearance.UNPAINTED, Appearance.UNPAINTED, 0, places, List.of()), places + " places");
+        }
+        assertThrows(NullPointerException.class, () -> new StationView.PieceInfo(Tier.SCRAP, 90, 180,
+                Appearance.UNPAINTED, Appearance.UNPAINTED, 0, 1, null));
+        StationView bare = new StationView(none, Optional.empty(), false, false, false, false, 0, false, false);
+        assertThrows(IllegalArgumentException.class, () -> bare.withOwned(List.of(4, -1)));
+        assertThrows(NullPointerException.class, () -> bare.withOwned(null));
     }
 
     @Test
@@ -320,7 +336,7 @@ class StationViewTest {
         state.mount(new Piece(PieceSlot.HELMET, Tier.SCRAP, 180, 0));
         state.mount(new Piece(PieceSlot.LEFT_ARM, Tier.INDUSTRIAL, 240, 100));
         StationView view = StationView.of(state, true, false, 0, false, false, p -> RepairRule.unitPoints(p, 0.25),
-                "minecraft:iron_ingot", 6);
+                p -> 0, slot -> List.of(), "minecraft:iron_ingot", 6);
 
         assertEquals(new StationView.PieceInfo(Tier.SCRAP, 0, 180, Appearance.UNPAINTED, Appearance.UNPAINTED, 45),
                 view.pieces().get(PieceSlot.HELMET));
@@ -421,7 +437,7 @@ class StationViewTest {
         Optional<StationView.Reply> reply = Optional.of(new StationView.Reply(1, MISSING, List.of()));
         for (FrameBuild build : FrameBuild.values()) {
             StationView plain = StationView.of(new FrameState(cfg, build), true, true, 0, false, false,
-                    piece -> 0, "minecraft:iron_ingot", 6);
+                    piece -> 0, piece -> 0, slot -> List.of(), "minecraft:iron_ingot", 6);
             assertEquals(StationView.PaintInfo.NONE, plain.paint(), "from the state");
             StationView view = plain.withPaint(paint());
             assertEquals(paint(), view.paint(), "after the paint");
@@ -479,5 +495,94 @@ class StationViewTest {
         assertNotEquals(view, empty.withPaint(new StationView.PaintInfo(dyes, 1, 2, presets, true)));
         assertThrows(UnsupportedOperationException.class, () -> view.paint().dyes().set(5, 64));
         assertThrows(UnsupportedOperationException.class, () -> view.paint().presets().set(1, ColorPreset.EMPTY));
+    }
+
+    /** La vista dello stato con i posti e i moduli che le da' il server: quelli delle regole, con questa config. */
+    private StationView fitted(FrameState state) {
+        return StationView.of(state, true, false, 0, false, false, piece -> 0,
+                piece -> ModuleSlots.capacity(piece.slot(), piece.tier(), state.reinforced(), cfg.pieces),
+                slot -> new FrameRules(cfg).modulesOn(state, slot), "", 0);
+    }
+
+    /** Un pezzo Rottame nuovo con quei posti e quei moduli. */
+    private StationView.PieceInfo scrap(int places, MountedModule... modules) {
+        return new StationView.PieceInfo(Tier.SCRAP, 180, 180, Appearance.UNPAINTED, Appearance.UNPAINTED, 0, places,
+                List.of(modules));
+    }
+
+    /**
+     * I posti e i moduli di ogni pezzo montato (design moduli §7.4), nell'ordine di montaggio, e quali funzionano li':
+     * con un posto solo nell'elmo il secondo modulo resta montato e spento, e un servomotore senza il suo compagno non
+     * va. Con il telaio rinforzato e l'altro servomotore vanno tutti; con l'energia bassa nessuno. I posti che le
+     * regole danno si fermano fra nessuno e uno per tipo: la config non ha un tetto, e una stazione non si deve rompere
+     * per questo. Una vista fatta non cambia se cambia lo stato.
+     */
+    @Test
+    void viewCarriesPlacesModulesAndWhichWork() {
+        FrameState state = mounted(PieceSlot.HELMET, PieceSlot.TORSO, PieceSlot.LEFT_LEG, PieceSlot.RIGHT_LEG);
+        state.insertCell(new EnergyCell(10_000, 10_000));
+        state.restoreModules(PieceSlot.HELMET, List.of(ModuleType.SCANNER, ModuleType.NIGHT_VISION));
+        state.restoreModules(PieceSlot.LEFT_LEG, List.of(ModuleType.SERVOS));
+        StationView first = fitted(state);
+        assertEquals(Map.of(
+                PieceSlot.HELMET, scrap(1, new MountedModule(ModuleType.SCANNER, true),
+                        new MountedModule(ModuleType.NIGHT_VISION, false)),
+                PieceSlot.TORSO, scrap(2),
+                PieceSlot.LEFT_LEG, scrap(1, new MountedModule(ModuleType.SERVOS, false)),
+                PieceSlot.RIGHT_LEG, scrap(1)), first.pieces());
+
+        state.setReinforced(true);
+        state.restoreModules(PieceSlot.RIGHT_LEG, List.of(ModuleType.SERVOS));
+        assertEquals(Map.of(
+                PieceSlot.HELMET, scrap(2, new MountedModule(ModuleType.SCANNER, true),
+                        new MountedModule(ModuleType.NIGHT_VISION, true)),
+                PieceSlot.TORSO, scrap(3),
+                PieceSlot.LEFT_LEG, scrap(2, new MountedModule(ModuleType.SERVOS, true)),
+                PieceSlot.RIGHT_LEG, scrap(2, new MountedModule(ModuleType.SERVOS, true))), fitted(state).pieces());
+        assertEquals(scrap(1, new MountedModule(ModuleType.SERVOS, false)), first.pieces().get(PieceSlot.LEFT_LEG),
+                "the view made before");
+
+        state.insertCell(new EnergyCell(10_000, 500));
+        assertEquals(List.of(false, false, false, false), fitted(state).pieces().values().stream()
+                .flatMap(piece -> piece.modules().stream()).map(MountedModule::works).toList(), "at low energy");
+
+        List<MountedModule> modules = new ArrayList<>(List.of(new MountedModule(ModuleType.SERVOS, true)));
+        StationView.PieceInfo leg = new StationView.PieceInfo(Tier.SCRAP, 180, 180, Appearance.UNPAINTED,
+                Appearance.UNPAINTED, 0, 1, modules);
+        modules.clear();
+        assertEquals(scrap(1, new MountedModule(ModuleType.SERVOS, true)), leg, "after its source was emptied");
+
+        for (int places : new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE}) {
+            StationView clamped = StationView.of(state, true, false, 0, false, false, piece -> 0, piece -> places,
+                    slot -> List.of(), "", 0);
+            assertEquals(places < 0 ? 0 : ModuleType.values().length, clamped.pieces().get(PieceSlot.TORSO).places(),
+                    places + " places");
+        }
+    }
+
+    /**
+     * I conti dei materiali (design moduli §7.4): la vista dello stato non ne ha, {@code withOwned} li mette, copiati,
+     * e non cambia altro. La scelta, la risposta e la vernice, che rifanno il record, li tengono, e tengono i posti e i
+     * moduli dei pezzi: persi, la schermata li vedrebbe sparire a ogni clic.
+     */
+    @Test
+    void ownedTravelsWithTheSelectionTheReplyAndThePaint() {
+        FrameState state = mounted(PieceSlot.LEFT_LEG);
+        state.restoreModules(PieceSlot.LEFT_LEG, List.of(ModuleType.SERVOS));
+        StationView plain = fitted(state);
+        assertEquals(List.of(), plain.owned());
+
+        List<Integer> counts = new ArrayList<>(List.of(4, 0, 300));
+        StationView view = plain.withOwned(counts);
+        counts.set(0, 5);
+        Optional<StationView.Reply> reply = Optional.of(new StationView.Reply(1, MISSING, List.of()));
+        for (StationView made : List.of(view, view.withSelection(StationView.SELECT_ALL), view.withReply(reply),
+                view.withPaint(paint()), view.withSelection(3).withReply(reply).withPaint(paint()))) {
+            assertEquals(List.of(4, 0, 300), made.owned(), "the counts of " + made);
+            assertEquals(plain.pieces(), made.pieces(), "the pieces of " + made);
+        }
+        assertEquals(plain, view.withOwned(List.of()), "the counts change nothing else");
+        assertNotEquals(view, plain.withOwned(counts), "another count is another view");
+        assertThrows(UnsupportedOperationException.class, () -> view.owned().set(0, 64));
     }
 }

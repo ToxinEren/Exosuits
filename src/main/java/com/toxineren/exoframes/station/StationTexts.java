@@ -16,7 +16,10 @@ public final class StationTexts {
     public static final String CELL = GUI + "station.cell";
     /** L'intestazione della scelta di tutti i pezzi. */
     public static final String ALL_PIECES = GUI + "station.all_pieces";
-    /** Il suggerimento di un posto senza pezzo (o senza cella), con il suo nome: "Torso: vuoto". */
+    /**
+     * Il suggerimento di un posto senza pezzo (o senza cella), con il suo nome: "Torso: vuoto". E' anche la risposta a
+     * un modulo che andrebbe su quel pezzo, che non c'e' (design moduli §7.1).
+     */
     public static final String EMPTY_SLOT = GUI + "station.empty_slot";
     /** La durata e la durata massima nell'intestazione: "81 / 180". */
     public static final String DURABILITY = GUI + "station.durability";
@@ -139,7 +142,8 @@ public final class StationTexts {
      * La risposta quando manca cio' che si paga, con due argomenti, un numero come testo e un nome: di "Ripara" e di
      * "Tutto" senza neanche un'unita' di materiale (design M4 §19.3 e §19.4, scelta 4) "1" e il nome del materiale
      * ({@link RepairMaterial#nameArg}); della vernice senza abbastanza tinte (design M4 §21.3, punto 7) quante ne vuole
-     * tutto il clic e il nome della prima che manca ({@link DyeStacks#nameArg}).
+     * tutto il clic e il nome della prima che manca ({@link DyeStacks#nameArg}); di cio' che si costruisce (design
+     * moduli §7.3) quanti ne vuole il costo e il nome del primo materiale che non basta.
      */
     public static final String MISSING = "message." + RedstoneExoframes.MOD_ID + ".station.missing";
     /**
@@ -148,15 +152,34 @@ public final class StationTexts {
      * il suggerimento di "applica" spento per la stessa ragione (design M4 §21.4, punto 6).
      */
     public static final String NOT_A_DYE = "message." + RedstoneExoframes.MOD_ID + ".station.not_a_dye";
+    /**
+     * La risposta a un modulo sul pezzo sbagliato (design moduli §7.1): dove va. La chiave continua con il nome della
+     * famiglia del modulo in minuscolo ({@code ModuleFamily}).
+     */
+    public static final String GOES_ON_PREFIX = "message." + RedstoneExoframes.MOD_ID + ".station.goes_on.";
+    /** La risposta a un modulo su un pezzo che ha tutti i posti occupati (design moduli §7.1). */
+    public static final String NO_MODULE_SLOT = "message." + RedstoneExoframes.MOD_ID + ".station.no_module_slot";
+    /** La risposta a un modulo che quel pezzo ha gia' (design moduli §7.1). */
+    public static final String MODULE_FITTED = "message." + RedstoneExoframes.MOD_ID + ".station.module_fitted";
+    /**
+     * La risposta a un modulo che vuole un pezzo di un livello piu' alto (design moduli §7.1), con il nome di quel
+     * livello come argomento.
+     */
+    public static final String TIER_TOO_LOW = "message." + RedstoneExoframes.MOD_ID + ".station.tier_too_low";
 
-    /** Tutte le chiavi qui sopra, con i quattro nomi delle condizioni al posto del loro prefisso. */
+    /**
+     * Tutte le chiavi qui sopra, con i quattro nomi delle condizioni e le quattro famiglie dei moduli al posto dei
+     * loro prefissi.
+     */
     public static final List<String> KEYS = List.of(CELL, ALL_PIECES, EMPTY_SLOT, DURABILITY, ROTATE, ALL, EMPTY,
             UNMOUNT, HOLDS_ARMOR, HOLDS_ARMOR_HOW, LOCKED, UNLOCKED, OWNER_ONLY, EVERYONE, REINFORCED, REPAIR,
             REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, PRIMARY, SECONDARY, NO_SECONDARY,
             TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, AMOUNT, DYES, DYES_LACK, PRESET, PRESETS, PRESET_EMPTY,
             PRESET_APPLY, PRESET_NONE, PRESET_SAVE, PRESET_REPLACES, NOTHING_TO_SAVE, PRESETS_READ_ONLY,
             CONDITION_PREFIX + "intact", CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical",
-            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING, NOT_A_DYE);
+            CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING, NOT_A_DYE,
+            GOES_ON_PREFIX + "helmet", GOES_ON_PREFIX + "torso", GOES_ON_PREFIX + "arm", GOES_ON_PREFIX + "legs",
+            NO_MODULE_SLOT, MODULE_FITTED, TIER_TOO_LOW);
 
     private StationTexts() {
     }

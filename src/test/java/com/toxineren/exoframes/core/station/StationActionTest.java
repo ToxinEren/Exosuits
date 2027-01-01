@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.core.station.StationAction.Kind;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,9 +14,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * La tabella dei pulsanti della stazione (design M4 §5.6): ogni numero valido con la sua azione e il suo argomento, i
- * buchi della tabella e i numeri fuori, negativi compresi, che non sono nulla; ogni azione torna al suo numero, e il
- * piu' alto sta nel byte del pacchetto dei pulsanti di 1.20.1.
+ * La tabella dei pulsanti della stazione (design M4 §5.6; per i moduli, design moduli §7.2): ogni numero valido con la
+ * sua azione e il suo argomento, i buchi della tabella e i numeri fuori, negativi compresi, che non sono nulla; ogni
+ * azione torna al suo numero, e il piu' alto sta nel byte del pacchetto dei pulsanti di 1.20.1.
  */
 class StationActionTest {
     /** Gli slot nell'ordine dei numeri: elmo, torso, braccio sinistro e destro, gamba sinistra e destra. */
@@ -71,6 +72,34 @@ class StationActionTest {
         }
     }
 
+    /**
+     * I pulsanti dei moduli (design moduli §7.2): 49-58 costruisce e 81-90 toglie, per tipo; 103-108 monta, per pezzo.
+     * L'ordine dei tipi e' scritto qui: un tipo nuovo in mezzo agli altri sposterebbe i numeri di quelli dopo, e uno in
+     * piu' in fondo non avrebbe un pulsante.
+     */
+    @Test
+    void moduleButtonsHaveTheirNumbers() {
+        List<ModuleType> types = List.of(ModuleType.JETPACK, ModuleType.SHOCKWAVE, ModuleType.NIGHT_VISION,
+                ModuleType.SCANNER, ModuleType.REBREATHER, ModuleType.HYDRAULIC_BLADE, ModuleType.DRILL,
+                ModuleType.ENERGY_SHIELD, ModuleType.SCULK_DETECTOR, ModuleType.SERVOS);
+        assertEquals(types, List.of(ModuleType.values()));
+        for (int i = 0; i < types.size(); i++) {
+            assertAction(49 + i, Kind.BUILD_MODULE, i);
+            assertEquals(types.get(i), decoded(49 + i).module(), "number " + (49 + i));
+            assertAction(81 + i, Kind.UNMOUNT_MODULE, i);
+            assertEquals(types.get(i), decoded(81 + i).module(), "number " + (81 + i));
+        }
+        for (int i = 0; i < 6; i++) {
+            assertAction(103 + i, Kind.MOUNT_MODULE, i);
+            assertEquals(SLOTS.get(i), decoded(103 + i).slot(), "number " + (103 + i));
+        }
+        // chi costruisce e chi toglie non nomina un pezzo, chi monta non nomina un modulo: lo ha il cursore
+        assertThrows(IllegalStateException.class, () -> new StationAction(Kind.BUILD_MODULE, 0).slot());
+        assertThrows(IllegalStateException.class, () -> new StationAction(Kind.UNMOUNT_MODULE, 0).slot());
+        assertThrows(IllegalStateException.class, () -> new StationAction(Kind.MOUNT_MODULE, 0).module());
+    }
+
+    /** I buchi restano buchi: 111 e 112-127 sono tenuti per cio' che si costruira' dopo (design moduli §7.2). */
     @Test
     void holesAndNumbersOutsideTheTableDecodeToNothing() {
         List<Integer> nothing = new ArrayList<>(List.of(15, 23, 99, -1, -128, 128, 255, Integer.MIN_VALUE,
@@ -78,13 +107,13 @@ class StationActionTest {
         for (int n = 27; n <= 31; n++) {
             nothing.add(n);
         }
-        for (int n = 49; n <= 63; n++) {
+        for (int n = 59; n <= 63; n++) {
             nothing.add(n);
         }
-        for (int n = 81; n <= 95; n++) {
+        for (int n = 91; n <= 95; n++) {
             nothing.add(n);
         }
-        for (int n = 103; n <= 127; n++) {
+        for (int n = 109; n <= 127; n++) {
             nothing.add(n);
         }
         for (int n : nothing) {
@@ -105,9 +134,9 @@ class StationActionTest {
                 highest = Math.max(highest, n);
             }
         }
-        assertEquals(65, valid);
+        assertEquals(91, valid);
         assertEquals(StationAction.HIGHEST, highest);
-        assertEquals(102, StationAction.HIGHEST);
+        assertEquals(108, StationAction.HIGHEST);
         assertTrue(StationAction.HIGHEST <= Byte.MAX_VALUE, "the highest number does not fit the 1.20.1 byte");
     }
 
