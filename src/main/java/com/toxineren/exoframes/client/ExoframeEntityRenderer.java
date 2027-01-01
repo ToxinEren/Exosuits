@@ -7,6 +7,7 @@ import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.frame.SuitOpening;
 import com.toxineren.exoframes.entity.ExoframeEntity;
+import com.toxineren.exoframes.frame.DebugOpening;
 import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -26,7 +27,8 @@ import net.minecraft.world.entity.LivingEntity;
  * (in piedi, braccia lungo i fianchi, testa avanti, nessun passo ne' respiro). Lo spazio del modello e' quello che
  * {@code LivingEntityRenderer} e {@code PlayerRenderer} preparano per un giocatore, girato dello yaw dell'entita' come
  * il corpo di un'entita' viva: i piedi della tuta stanno sul blocco e la tuta e' alta quanto quella indossata da un
- * giocatore in piedi accanto. Nessun sollevamento da annullare: il telaio non ha pilota.
+ * giocatore in piedi accanto. Nessun sollevamento da annullare: il telaio non ha pilota. E' chiuso: la tuta si apre
+ * attorno a chi entra, e un telaio vuoto solo per prova ({@link DebugOpening}, design M4 §23.4).
  * <p>
  * L'ombra e' rotonda e ha il raggio di quella del giocatore vanilla ({@link #SHADOW_RADIUS}), cosi' entrare e uscire
  * da un telaio non la cambia. Il culling usa il riquadro allargato dell'entita'
@@ -69,7 +71,8 @@ public final class ExoframeEntityRenderer extends EntityRenderer<ExoframeEntity>
             // Come LivingEntityRenderer per il corpo e PlayerRenderer.scale per la scala: lo spazio del modello del
             // giocatore, con i piedi a y = FEET_Y (y verso il basso).
             SuitPreview.frameSpace(pose, entityYaw);
-            SuitDraw.draw(entity, restPose, pose, buffers, packedLight, partialTick, view, 0f, SuitOpening.Pose.REST);
+            SuitDraw.draw(entity, restPose, pose, buffers, packedLight, partialTick, view, 0f,
+                    DebugOpening.pose(entity, view.build(), partialTick).orElse(SuitOpening.Pose.REST));
             pose.popPose();
         }
         super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);

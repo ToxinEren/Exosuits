@@ -109,7 +109,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code RepairGameTests} la riparazione alla stazione e {@code RepairKitGameTests} il kit di riparazione da campo
  * (parte 4b-1), {@code PaintGameTests} la vernice alla stazione e {@code PresetGameTests} i preset di colori, i loro
  * pulsanti e il loro file (parte 4b-2), {@code HeavyFrameGameTests} il pesante dentro e fuori (design exoframe
- * pesante §6.1), e {@code SuitMotionGameTests} il primo istante dentro e fuori dal telaio (parte 4e-1).
+ * pesante §6.1), {@code SuitMotionGameTests} il primo istante dentro e fuori dal telaio (parte 4e-1), e
+ * {@code DebugOpeningGameTests} il comando che prova la tuta che si apre (parte 4e-2).
  * Il banco dei test della stazione, {@link Bench}, e gli aiuti che vanno con lui ({@link #withPieces},
  * {@link #placedRecord}, {@link #assertPress}, {@link #modMessages}) stanno qui perche' li usano piu' classi: tutti
  * {@code StationActionGameTests}; il banco, {@link #withPieces} e {@link #assertPress} {@code RepairGameTests}, e con

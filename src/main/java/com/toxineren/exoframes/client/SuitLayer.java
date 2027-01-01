@@ -6,6 +6,7 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.frame.SuitOpening;
+import com.toxineren.exoframes.frame.DebugOpening;
 import com.toxineren.exoframes.frame.Placeholders;
 import com.toxineren.exoframes.frame.SuitSize;
 import java.util.Map;
@@ -24,9 +25,9 @@ import net.minecraft.world.item.ItemStack;
  * del petto) e il segnaposto ha un riassunto visivo leggibile, costruisce la {@link SuitView} con la corporatura che
  * dice il segnaposto ({@link Placeholders#torsoBuild}, {@link SuitDraw#view}) e la disegna con {@link SuitDraw#draw},
  * annullando il sollevamento del pilota della stessa corporatura e, se e' accovacciato, il suo spostamento (design
- * exoframe pesante §2.4, §3.1, §14.13). In ogni altro caso non disegna nulla, e non lancia mai: un errore si scrive nel
- * log una volta per caricamento dei renderer (vedi {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una
- * tuta incompleta.
+ * exoframe pesante §2.4, §3.1, §14.13). La tuta e' chiusa, o aperta quanto dice la prova di {@link DebugOpening}
+ * (design M4 §23.4). In ogni altro caso non disegna nulla, e non lancia mai: un errore si scrive nel log una volta per
+ * caricamento dei renderer (vedi {@link SuitDraw}) e il fotogramma prosegue senza la tuta o con una tuta incompleta.
  * <p>
  * Il riassunto si decodifica una volta per stack, non a ogni fotogramma (vedi {@link #view(Player)}).
  */
@@ -54,10 +55,12 @@ public final class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
             // spostato: la tuta non lo segue, cosi' i suoi piedi restano sul corpo a terra in ogni posa. Lo spostamento
             // si toglie qui, il sollevamento lo toglie SuitDraw.draw, che non lancia: il pop arriva sempre.
             BuildLook look = BuildLook.of(view.build());
+            SuitOpening.Pose opening = DebugOpening.pose(player, view.build(), partialTick)
+                    .orElse(SuitOpening.Pose.REST);
             pose.pushPose();
             PilotPose.undoCrouch(pose, look, player.isCrouching());
             SuitDraw.draw(player, getParentModel(), pose, buffers, packedLight, partialTick, view,
-                    look.pilotRaisePx(), SuitOpening.Pose.REST);
+                    look.pilotRaisePx(), opening);
             pose.popPose();
         }
     }

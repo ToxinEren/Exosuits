@@ -28,15 +28,19 @@ import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameState;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.DebugEnergy;
+import com.toxineren.exoframes.frame.DebugOpening;
+import com.toxineren.exoframes.frame.DebugOpeningPacket;
 import com.toxineren.exoframes.frame.DebugWear;
 import com.toxineren.exoframes.frame.FrameLog;
 import com.toxineren.exoframes.frame.FramePermissions;
 import com.toxineren.exoframes.frame.FramePlacement;
 import com.toxineren.exoframes.frame.FrameRemoval;
 import com.toxineren.exoframes.frame.FrameSight;
+import com.toxineren.exoframes.frame.SuitSize;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.registry.registries.RegistrySupplier;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -51,12 +55,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Comando {@code /exoframe} (design §5.5). Si riferisce al telaio che chi lo esegue indossa oppure, se non ne indossa,
  * a quello piazzato che guarda entro {@link FrameSight#SIGHT} blocchi ({@link FrameSight#inSight}); serve un
- * giocatore, non la console. Per tutti:
+ * giocatore, non la console (tranne per {@code debug opening}). Per tutti:
  * <ul>
  * <li>{@code /exoframe unlock} e {@code /exoframe lock}: sblocca o blocca il telaio per gli altri giocatori; solo il
  * proprietario o un operatore (livello di permesso 2), e un telaio senza proprietario solo un operatore, la regola del
@@ -114,6 +121,18 @@ import net.minecraft.world.item.ItemStack;
  * <li>{@code /exoframe debug reinforced <true|false>}: sul telaio indossato o su quello piazzato che chi lo esegue
  * guarda, come {@code unlock} e {@code lock} ma senza il controllo del proprietario; scrive il valore com'e'.</li>
  * </ul>
+ * Il ramo {@code opening} prova la tuta che si apre attorno a chi entra (design M4 §23.4, {@link DebugOpening}), per
+ * chi la vede: non tocca il registro, e nel gioco non cambia nulla. Senza, nessuno scatto dell'apertura si potrebbe
+ * ripetere:
+ * <ul>
+ * <li>{@code /exoframe debug opening <0-100>}: la tiene aperta a quella percentuale, da 0, chiusa, a 100, tutta
+ * aperta;</li>
+ * <li>{@code /exoframe debug opening play}: la apre e la richiude una volta;</li>
+ * <li>{@code /exoframe debug opening off}: toglie la prova.</li>
+ * </ul>
+ * La tuta e' quella di chi lo esegue, se ne indossa una; altrimenti il telaio piazzato piu' vicino al punto del
+ * comando, entro {@link #OPENING_RANGE} blocchi, cosi' {@code execute positioned} ne sceglie uno fra tanti, anche dalla
+ * console.
  */
 public final class ExoframeCommand {
     private static final String COMMANDS = "commands.redstone_exoframes.";
@@ -127,11 +146,14 @@ public final class ExoframeCommand {
     private static final String NOT_OWNER = COMMANDS + "not_owner";
     /** Il livello di permesso degli operatori: rami {@code debug} e {@code remove}, telai altrui o senza padrone. */
     private static final int OPERATOR_LEVEL = 2;
+    /** Fin dove {@code debug opening} cerca un telaio piazzato, in blocchi dal punto del comando ai suoi piedi. */
+    private static final double OPENING_RANGE = 8.0;
     private static final String STATE = "state";
     private static final String PRIMARY = "primary";
     private static final String SECONDARY = "secondary";
     private static final String ENERGY = "re";
     private static final String VALUE = "value";
+    private static final String PERCENT = "percent";
     private static final Pattern HEX_COLOR = Pattern.compile("[0-9A-Fa-f]{6}");
     private static final DynamicCommandExceptionType INVALID_COLOR = new DynamicCommandExceptionType(
             value -> Component.translatable(LANG + "invalid_color", value));
@@ -188,7 +210,17 @@ public final class ExoframeCommand {
                         .then(Commands.literal("reinforced")
                                 .then(Commands.argument(VALUE, BoolArgumentType.bool())
                                         .executes(context -> setReinforced(context,
-                                                BoolArgumentType.getBool(context, VALUE)))))));
+                                                BoolArgumentType.getBool(context, VALUE)))))
+                        .then(Commands.literal("opening")
+                                .then(Commands.argument(PERCENT, IntegerArgumentType.integer(0, 100))
+                                        .executes(context -> holdOpening(context,
+                                                IntegerArgumentType.getInteger(context, PERCENT))))
+                                .then(Commands.literal("play")
+                                        .executes(context -> opening(context, DebugOpeningPacket.PLAY,
+                                                Component.translatable(LANG + "opening.playing"))))
+                                .then(Commands.literal("off")
+                                        .executes(context -> opening(context, DebugOpeningPacket.OFF,
+                                                Component.translatable(LANG + "opening.off")))))));
     }
 
     /**
@@ -366,6 +398,45 @@ public final class ExoframeCommand {
         source.sendSuccess(() -> Component.translatable(LANG + "reinforced.done", String.valueOf(reinforced)),
                 false);
         return 1;
+    }
+
+    /** {@code debug opening <percent>}: {@link #opening}, con la percentuale nella risposta. */
+    private static int holdOpening(CommandContext<CommandSourceStack> context, int percent) {
+        return opening(context, percent, Component.translatable(LANG + "opening.held", percent));
+    }
+
+    /**
+     * {@code debug opening}: manda {@code value} ({@link DebugOpening#send}) sulla tuta di {@link #suitToOpen}, e
+     * risponde {@code answer}. 0 e un errore se non ce n'e' nessuna.
+     */
+    private static int opening(CommandContext<CommandSourceStack> context, int value, Component answer) {
+        CommandSourceStack source = context.getSource();
+        Optional<Entity> suit = suitToOpen(source);
+        if (suit.isEmpty()) {
+            source.sendFailure(Component.translatable(LANG + "opening.no_frame"));
+            return 0;
+        }
+        // il livello della tuta: con "execute in" quello del comando puo' essere un altro
+        DebugOpening.send((ServerLevel) suit.get().level(), suit.get(), value);
+        source.sendSuccess(() -> answer, false);
+        return 1;
+    }
+
+    /**
+     * La tuta a cui si riferisce {@code debug opening}: chi esegue il comando, se ne indossa una, altrimenti il telaio
+     * piazzato con i piedi piu' vicini al punto del comando, entro {@link #OPENING_RANGE} blocchi.
+     */
+    private static Optional<Entity> suitToOpen(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer(); // null dalla console
+        if (player != null && SuitSize.wearsSuit(player)) {
+            return Optional.of(player);
+        }
+        Vec3 spot = source.getPosition();
+        // un blocco piu' larga: la scatola trova i riquadri dei telai, e i piedi stanno sul bordo
+        AABB around = new AABB(spot, spot).inflate(OPENING_RANGE + 1.0);
+        return source.getLevel().getEntitiesOfClass(ExoframeEntity.class, around).stream().map(Entity.class::cast)
+                .filter(frame -> frame.distanceToSqr(spot) <= OPENING_RANGE * OPENING_RANGE)
+                .min(Comparator.comparingDouble(frame -> frame.distanceToSqr(spot)));
     }
 
     /**

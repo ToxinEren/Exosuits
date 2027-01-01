@@ -14,6 +14,7 @@ import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.frame.FrameRules;
 import com.toxineren.exoframes.frame.CellSwap;
 import com.toxineren.exoframes.frame.ClientRules;
+import com.toxineren.exoframes.frame.DebugOpening;
 import com.toxineren.exoframes.frame.EntryHints;
 import com.toxineren.exoframes.frame.FrameEntry;
 import com.toxineren.exoframes.frame.FrameRealign;
@@ -29,6 +30,7 @@ import com.toxineren.exoframes.gametest.CellGameTests;
 import com.toxineren.exoframes.gametest.ChargerGameTests;
 import com.toxineren.exoframes.gametest.DamageGameTests;
 import com.toxineren.exoframes.gametest.DataGameTests;
+import com.toxineren.exoframes.gametest.DebugOpeningGameTests;
 import com.toxineren.exoframes.gametest.EnergyGameTests;
 import com.toxineren.exoframes.gametest.ExoframeGameTests;
 import com.toxineren.exoframes.gametest.FrameItemGameTests;
@@ -87,6 +89,7 @@ public final class RedstoneExoframes {
         FrameEntry.registerNet(); // pacchetto C2S dell'uscita dal telaio, su entrambi i lati
         ClientRules.register(); // pacchetto S2C con i valori del server che il client conta, mandato a chi entra
         SuitMotion.register(); // pacchetto S2C dell'ingresso in un telaio, mandato a chi e' vicino
+        DebugOpening.register(); // pacchetto S2C del comando che prova l'apertura della tuta, mandato a chi la vede
         StationNet.register(); // pacchetto S2C della vista del telaio alla stazione, mandato dal menu quando cambia
         RepairMaterial.register(); // il materiale che ripara il Rottame, risolto dalla config a ogni avvio del server
         CellSwap.registerNet(); // pacchetto C2S del cambio cella, su entrambi i lati
@@ -127,6 +130,7 @@ public final class RedstoneExoframes {
         Compat.gameTests().register(HeavyFrameGameTests.class);
         Compat.gameTests().register(PresetGameTests.class);
         Compat.gameTests().register(SuitMotionGameTests.class);
+        Compat.gameTests().register(DebugOpeningGameTests.class);
     }
 
     /** La configurazione in uso: i valori di specifica finche' non ne viene impostata un'altra con {@link #setConfig}. */

@@ -7,6 +7,8 @@ import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.core.frame.EntryClock;
 import java.util.List;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -60,10 +62,18 @@ public final class SuitMotion {
      * del suo livello entro {@link #RANGE}, lui compreso. Chi chiama lo ha gia' messo li'.
      */
     static void announce(ServerPlayer player, Vec3 feet, float yaw) {
-        SuitMotionPacket message = new SuitMotionPacket(player.getId(), feet.x, feet.y, feet.z, yaw);
-        for (ServerPlayer near : player.serverLevel().players()) {
-            if (near.position().subtract(feet).horizontalDistanceSqr() <= RANGE * RANGE) {
-                Compat.net().sendToPlayer(near, SuitMotionPacket.ID, message);
+        sendNear(player.serverLevel(), feet, SuitMotionPacket.ID,
+                new SuitMotionPacket(player.getId(), feet.x, feet.y, feet.z, yaw));
+    }
+
+    /**
+     * Manda un messaggio su un canale S2C registrato a ogni giocatore del livello entro {@link #RANGE} da quel punto,
+     * cioe' a chi puo' vedere la tuta che sta li'.
+     */
+    static <T> void sendNear(ServerLevel level, Vec3 spot, ResourceLocation id, T message) {
+        for (ServerPlayer near : level.players()) {
+            if (near.position().subtract(spot).horizontalDistanceSqr() <= RANGE * RANGE) {
+                Compat.net().sendToPlayer(near, id, message);
             }
         }
     }
