@@ -30,6 +30,7 @@ bash tools/client/arm_measure.sh --selftest
 bash tools/client/client_shot.sh --selftest
 bash tools/client/measure_lib.sh --selftest
 python3 -I tools/client/suit_reference.py --selftest
+python3 -I tools/client/film.py --selftest
 L
 t=$SECONDS; bash tools/run_gametests.sh >"$O/gametest.log" 2>&1; e=$?; echo "run_gametests esce $e in $((SECONDS - t)) s"; [ $e = 0 ] || ko=1
 grep -E '^(OK|KO)' "$O/gametest.log"

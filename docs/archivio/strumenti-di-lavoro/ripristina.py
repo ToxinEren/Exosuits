@@ -23,7 +23,7 @@ SEGNAPOSTI = {
     '@N3@': r13('Pynhqr'),
     '@N4@': r13('fbaarg'),
 }
-da = [os.path.relpath(os.path.join(d, f), QUI) for c in ('registro-4b2-copia', 'm4e', 'workflow')
+da = [os.path.relpath(os.path.join(d, f), QUI) for c in ('registro-4e2-copia', 'm4e', 'workflow')
       for d, _, fs in os.walk(os.path.join(QUI, c)) for f in fs]
 gia = [f for f in da if os.path.exists(os.path.join(BLOCCO, f))]
 if gia:

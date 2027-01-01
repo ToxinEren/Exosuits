@@ -1,4 +1,4 @@
-"""Prepara i fascicoli della 4b-2 per il ramo d'archivio: copia i .md ripuliti in una cartella e dice che cosa resta.
+"""Prepara i fascicoli della parte per il ramo d'archivio: copia i .md ripuliti in una cartella e dice che cosa resta.
 
 Uso: python3 -I archivia.py <cartella di uscita, che non deve esserci>
 Non tocca git e non cambia gli originali. Esce 1 se resta un nome vietato, un percorso o un identificativo.
@@ -29,7 +29,7 @@ LEFT = re.compile(r'/tmp/@N1@|/root/\.|session_[0-9A-Za-z]{10}|\ba[0-9a-f]{16}\b
 bad = 0
 n = 0
 names = sorted(os.listdir(W))
-for sub in ('onda',):
+for sub in ('onda', 'finale'):
     if os.path.isdir(os.path.join(W, sub)):
         os.makedirs(os.path.join(out, sub))
         names += sorted(sub + '/' + f for f in os.listdir(os.path.join(W, sub)))

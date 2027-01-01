@@ -1,0 +1,747 @@
+diff --git a/src/main/java/com/toxineren/exoframes/RedstoneExoframes.java b/src/main/java/com/toxineren/exoframes/RedstoneExoframes.java
+index 4480f8a..657afd0 100644
+--- a/src/main/java/com/toxineren/exoframes/RedstoneExoframes.java
++++ b/src/main/java/com/toxineren/exoframes/RedstoneExoframes.java
+@@ -96,6 +96,7 @@ public final class RedstoneExoframes {
+         EntryHints.register(); // la riga dei tasti torna a mostrarsi dopo l'uscita dal server
+         FrameRealign.register(); // registro ed entita' dei telai piazzati allineati, ogni 5 secondi per livello
+         ExoframeCommand.register();
++        com.toxineren.exoframes.frame.Guarda.register(); // PROVA DA BUTTARE
+         TickEvent.PLAYER_PRE.register(SuitSize::tick); // grandezza reale: ricalcolo quando cambia la tuta, sui due lati
+         SafeSpots.register(); // ultima posizione sicura di chi indossa un telaio, ogni secondo, solo sul server
+         SlotGuard.register(); // segnaposto allineati al registro a ogni tick, lancio dei segnaposto annullato
+diff --git a/src/main/java/com/toxineren/exoframes/client/ExoframeEntityRenderer.java b/src/main/java/com/toxineren/exoframes/client/ExoframeEntityRenderer.java
+index f680f33..c606ad0 100644
+--- a/src/main/java/com/toxineren/exoframes/client/ExoframeEntityRenderer.java
++++ b/src/main/java/com/toxineren/exoframes/client/ExoframeEntityRenderer.java
+@@ -66,6 +66,7 @@ public final class ExoframeEntityRenderer extends EntityRenderer<ExoframeEntity>
+     public void render(ExoframeEntity entity, float entityYaw, float partialTick, PoseStack pose,
+             MultiBufferSource buffers, int packedLight) {
+         SuitView view = view(entity);
++        GuardaClient.placed(entity, entityYaw, partialTick); // PROVA DA BUTTARE
+         if (view != null) {
+             pose.pushPose();
+             // Come LivingEntityRenderer per il corpo e PlayerRenderer.scale per la scala: lo spazio del modello del
+diff --git a/src/main/java/com/toxineren/exoframes/client/GuardaClient.java b/src/main/java/com/toxineren/exoframes/client/GuardaClient.java
+new file mode 100644
+index 0000000..81b9116
+--- /dev/null
++++ b/src/main/java/com/toxineren/exoframes/client/GuardaClient.java
+@@ -0,0 +1,109 @@
++package com.toxineren.exoframes.client;
++
++import com.mojang.blaze3d.systems.RenderSystem;
++import com.toxineren.exoframes.RedstoneExoframes;
++import com.toxineren.exoframes.compat.client.SuitView;
++import com.toxineren.exoframes.core.frame.SuitOpening;
++import com.toxineren.exoframes.entity.ExoframeEntity;
++import com.toxineren.exoframes.frame.DebugOpening;
++import com.toxineren.exoframes.frame.Guarda;
++import com.toxineren.exoframes.frame.SuitMotion;
++import java.io.IOException;
++import java.io.Writer;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Locale;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.player.AbstractClientPlayer;
++import net.minecraft.util.Mth;
++
++/**
++ * PROVA DA BUTTARE (design M4 §23.5, S8): che cosa disegna il client, fotogramma per fotogramma, in {@code guarda.log}
++ * nella cartella del gioco. Ogni fotogramma ha un numero, scritto anche sullo schermo, in alto a sinistra, in ventiquattro
++ * quadretti di otto pixel (bianco, nero, venti cifre binarie dalla piu' grande, nero, bianco): un film si legge con il
++ * suo registro accanto. Le righe:
++ * <ul>
++ * <li>{@code F <numero> <millisecondi>}: comincia un fotogramma;</li>
++ * <li>{@code P ...}: un giocatore disegnato, dove e come, e la sua tuta se ce l'ha;</li>
++ * <li>{@code T ...}: un telaio piazzato disegnato;</li>
++ * <li>{@code E ...}: cio' che e' successo fra il fotogramma prima e il prossimo (annunci, colpi di chiusura).</li>
++ * </ul>
++ */
++public final class GuardaClient {
++    private static final int BITS = 20;
++    private static final int SQUARE = 8;
++    private static final int GL_COLOR_BUFFER_BIT = 0x4000;
++
++    private static final StringBuilder LINES = new StringBuilder();
++    private static int frame;
++    private static Writer out;
++
++    private GuardaClient() {
++    }
++
++    static void register() {
++        Path file = Path.of("guarda.log").toAbsolutePath(); // il gioco di sviluppo parte nella sua cartella
++        try {
++            out = Files.newBufferedWriter(file);
++        } catch (IOException e) {
++            throw new IllegalStateException("cannot write " + file, e);
++        }
++        Guarda.client = GuardaClient::note;
++    }
++
++    static void note(String text) {
++        LINES.append("E ").append(text).append('\n');
++    }
++
++    static void player(AbstractClientPlayer p, SuitView view, float pt, float legs, float legsAmount) {
++        SuitOpening.Pose o = view == null ? SuitOpening.Pose.REST : SuitMotion.opening(p, view.build(), pt);
++        LINES.append(String.format(Locale.ROOT, "P %s tuta=%s x=%.4f y=%.4f z=%.4f corpo=%.2f testa=%.2f gambe=%.4f "
++                + "passo=%.3f nuoto=%.3f posa=%s braccio=%.3f dentro=%.3f apre=%.3f,%.3f,%.3f,%.3f tick=%d pt=%.3f%n",
++                p.getScoreboardName(), view == null ? "no" : view.build(), Mth.lerp(pt, p.xOld, p.getX()),
++                Mth.lerp(pt, p.yOld, p.getY()), Mth.lerp(pt, p.zOld, p.getZ()),
++                Mth.wrapDegrees(Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot)),
++                Mth.wrapDegrees(Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot)), legsAmount, legs, p.getSwimAmount(pt),
++                p.getPose(), p.getAttackAnim(pt), SuitMotion.sinceEntry(p, pt), o.helmetUpPx(), o.helmetBackDeg(),
++                o.armsOutPx(), o.armsTurnedDeg(), p.tickCount, pt));
++    }
++
++    static void placed(ExoframeEntity e, float yaw, float pt) {
++        LINES.append(String.format(Locale.ROOT, "T %d %s x=%.4f y=%.4f z=%.4f yaw=%.2f prova=%s%n", e.getId(), e.build(),
++                Mth.lerp(pt, e.xOld, e.getX()), Mth.lerp(pt, e.yOld, e.getY()), Mth.lerp(pt, e.zOld, e.getZ()),
++                Mth.wrapDegrees(yaw), DebugOpening.pose(e, e.build(), pt).isPresent()));
++    }
++
++    /** In testa a {@code GameRenderer.render}. */
++    public static void begin() {
++        if (out == null) {
++            return; // la mod non si e' ancora registrata
++        }
++        frame++;
++        LINES.append("F ").append(frame).append(' ').append(System.nanoTime() / 10000 / 100.0).append('\n');
++    }
++
++    /** In coda: il numero sullo schermo, e le righe nel registro. */
++    public static void end() {
++        if (out == null) {
++            return;
++        }
++        int top = Minecraft.getInstance().getWindow().getHeight() - SQUARE;
++        for (int i = 0; i < BITS + 4; i++) {
++            boolean white = i == 0 || i == BITS + 3 || i > 1 && i < BITS + 2 && (frame >> BITS + 1 - i & 1) == 1;
++            float c = white ? 1f : 0f;
++            RenderSystem.enableScissor(i * SQUARE, top, SQUARE, SQUARE);
++            RenderSystem.clearColor(c, c, c, 1f);
++            RenderSystem.clear(GL_COLOR_BUFFER_BIT, false);
++            RenderSystem.disableScissor();
++        }
++        try {
++            out.write(LINES.toString());
++            LINES.setLength(0);
++            if (frame % 30 == 0) {
++                out.flush();
++            }
++        } catch (IOException e) {
++            RedstoneExoframes.LOGGER.error("guarda.log", e);
++        }
++    }
++}
+diff --git a/src/main/java/com/toxineren/exoframes/client/RedstoneExoframesClient.java b/src/main/java/com/toxineren/exoframes/client/RedstoneExoframesClient.java
+index bed1c82..80c7a76 100644
+--- a/src/main/java/com/toxineren/exoframes/client/RedstoneExoframesClient.java
++++ b/src/main/java/com/toxineren/exoframes/client/RedstoneExoframesClient.java
+@@ -28,6 +28,7 @@ public final class RedstoneExoframesClient {
+         CellSwapKey.register();
+         SuitHands.register(); // dopo il tasto del cambio cella, di cui legge il conto
+         SuitClosing.register();
++        GuardaClient.register(); // PROVA DA BUTTARE
+         AimLog.register(); // solo con la proprieta' di sviluppo (design exoframe pesante §10.2)
+         // Le preferenze si leggono prima dei tasti che le cambiano.
+         ClientPrefs.load();
+diff --git a/src/main/java/com/toxineren/exoframes/client/SuitClosing.java b/src/main/java/com/toxineren/exoframes/client/SuitClosing.java
+index 1c064ea..8f9ed06 100644
+--- a/src/main/java/com/toxineren/exoframes/client/SuitClosing.java
++++ b/src/main/java/com/toxineren/exoframes/client/SuitClosing.java
+@@ -64,6 +64,8 @@ public final class SuitClosing {
+             float before = last == null ? Float.POSITIVE_INFINITY : last;
+             SuitView view = SuitLayer.suitView(player); // non lancia; null: senza tuta
+             if (view != null && closes(before, now, SuitOpening.closesAt(view.build(), view.pieces().keySet()))) {
++                GuardaClient.note("COLPO " + player.getScoreboardName() + " " + view.build() + " prima=" + before
++                        + " adesso=" + now + " in " + player.position()); // PROVA DA BUTTARE
+                 level.playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.NETHERITE_BLOCK_PLACE,
+                         SoundSource.PLAYERS, VOLUME, PITCH, false);
+             }
+diff --git a/src/main/java/com/toxineren/exoframes/client/SuitLayer.java b/src/main/java/com/toxineren/exoframes/client/SuitLayer.java
+index 468419a..b6cbdd5 100644
+--- a/src/main/java/com/toxineren/exoframes/client/SuitLayer.java
++++ b/src/main/java/com/toxineren/exoframes/client/SuitLayer.java
+@@ -50,6 +50,7 @@ public final class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
+             float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw,
+             float headPitch) {
+         SuitView view = suitView(player);
++        GuardaClient.player(player, view, partialTick, limbSwing, limbSwingAmount); // PROVA DA BUTTARE
+         if (view != null) {
+             // Il disegno del giocatore e' sollevato nello spazio del modello dal mixin del renderer (PilotPose, in coda
+             // a PlayerRenderer.scale), di quanto dice la corporatura della stessa vista, e da accovacciato anche
+diff --git a/src/main/java/com/toxineren/exoframes/compat/impl/GameTestsImpl.java b/src/main/java/com/toxineren/exoframes/compat/impl/GameTestsImpl.java
+index 5eda28c..483310e 100644
+--- a/src/main/java/com/toxineren/exoframes/compat/impl/GameTestsImpl.java
++++ b/src/main/java/com/toxineren/exoframes/compat/impl/GameTestsImpl.java
+@@ -139,22 +139,40 @@ public final class GameTestsImpl implements GameTests {
+      * {@code alwaysCreative} dice sempre {@code isCreative()}, altrimenti segue la modalita' di gioco.
+      */
+     private static ServerPlayer mockPlayer(GameTestHelper helper, int permissionLevel, boolean alwaysCreative) {
+-        GameProfile profile = new GameProfile(UUID.randomUUID(), "test-mock-player");
++        return join(helper.getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player"), permissionLevel,
++                alwaysCreative, null, 0f);
++    }
++
++    /**
++     * PROVA DA BUTTARE (design M4 §23.5, S8): lo stesso giocatore finto, con un nome, nel mondo di un client vero, con i
++     * piedi gia' in {@code feet} quando compare. Vede la sua pelle intera, e cio' che il server gli manda si butta.
++     */
++    public static ServerPlayer spectated(ServerLevel level, GameProfile profile, Vec3 feet, float yaw) {
++        return join(level, profile, 0, false, feet, yaw);
++    }
++
++    private static ServerPlayer join(ServerLevel level, GameProfile profile, int permissionLevel,
++            boolean alwaysCreative, Vec3 feet, float yaw) {
+         //? if >=1.21 {
+         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+-        MockPlayer player = new MockPlayer(helper.getLevel().getServer(), helper.getLevel(), profile,
+-                cookie.clientInformation(), permissionLevel, alwaysCreative);
++        MockPlayer player = new MockPlayer(level.getServer(), level, profile, cookie.clientInformation(),
++                permissionLevel, alwaysCreative);
+         //?} else {
+-        /*MockPlayer player = new MockPlayer(helper.getLevel().getServer(), helper.getLevel(), profile,
+-                permissionLevel, alwaysCreative);*/
++        /*MockPlayer player = new MockPlayer(level.getServer(), level, profile, permissionLevel, alwaysCreative);*/
+         //?}
+-        PacketRecorder.enrol(player);
+-        Connection connection = new RecordedConnection(player);
++        if (feet == null) {
++            PacketRecorder.enrol(player);
++        } else {
++            player.absMoveTo(feet.x, feet.y, feet.z, yaw, 0f);
++            player.setYHeadRot(yaw);
++            player.showWholeSkin();
++        }
++        Connection connection = new RecordedConnection(player, feet != null);
+         new EmbeddedChannel(connection); // channelActive imposta il canale della connessione
+         //? if >=1.21 {
+-        helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
++        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+         //?} else {
+-        /*helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player);*/
++        /*level.getServer().getPlayerList().placeNewPlayer(connection, player);*/
+         //?}
+         return player;
+     }
+@@ -232,6 +250,11 @@ public final class GameTestsImpl implements GameTests {
+         }*/
+         //?}
+ 
++        /** PROVA DA BUTTARE: cappello, giacca, maniche e pantaloni della pelle, che un client vero chiede da se'. */
++        void showWholeSkin() {
++            getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 127);
++        }
++
+         @Override
+         public boolean isCreative() {
+             return alwaysCreative || super.isCreative();
+@@ -265,21 +288,29 @@ public final class GameTestsImpl implements GameTests {
+      */
+     private static final class RecordedConnection extends Connection {
+         private final ServerPlayer player;
++        private final boolean deaf; // PROVA DA BUTTARE: cio' che gli arriva si butta
+ 
+-        RecordedConnection(ServerPlayer player) {
++        RecordedConnection(ServerPlayer player, boolean deaf) {
+             super(PacketFlow.SERVERBOUND);
+             this.player = player;
++            this.deaf = deaf;
+         }
+ 
+         //? if >=1.21 {
+         @Override
+         public void send(Packet<?> packet, PacketSendListener listener, boolean flush) {
++            if (deaf) {
++                return;
++            }
+             PacketRecorder.packet(player, packet);
+             super.send(packet, listener, flush);
+         }
+         //?} else {
+         /*@Override
+         public void send(Packet<?> packet, PacketSendListener listener) {
++            if (deaf) {
++                return;
++            }
+             PacketRecorder.packet(player, packet);
+             super.send(packet, listener);
+         }*/
+diff --git a/src/main/java/com/toxineren/exoframes/frame/Guarda.java b/src/main/java/com/toxineren/exoframes/frame/Guarda.java
+new file mode 100644
+index 0000000..91ab4e4
+--- /dev/null
++++ b/src/main/java/com/toxineren/exoframes/frame/Guarda.java
+@@ -0,0 +1,396 @@
++package com.toxineren.exoframes.frame;
++
++import com.mojang.authlib.GameProfile;
++import com.mojang.brigadier.CommandDispatcher;
++import com.mojang.brigadier.arguments.FloatArgumentType;
++import com.mojang.brigadier.arguments.StringArgumentType;
++import com.mojang.brigadier.context.CommandContext;
++import com.toxineren.exoframes.RedstoneExoframes;
++import com.toxineren.exoframes.compat.Compat;
++import com.toxineren.exoframes.compat.impl.GameTestsImpl;
++import com.toxineren.exoframes.content.CellItem;
++import com.toxineren.exoframes.content.ModItems;
++import com.toxineren.exoframes.content.PieceItem;
++import com.toxineren.exoframes.core.armor.Appearance;
++import com.toxineren.exoframes.core.armor.PieceSlot;
++import com.toxineren.exoframes.core.frame.FrameBuild;
++import com.toxineren.exoframes.core.frame.FrameState;
++import com.toxineren.exoframes.entity.ExoframeEntity;
++import dev.architectury.event.events.common.CommandRegistrationEvent;
++import dev.architectury.event.events.common.TickEvent;
++import dev.architectury.registry.registries.RegistrySupplier;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.Deque;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.Optional;
++import java.util.UUID;
++import java.util.function.Consumer;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.commands.Commands;
++import net.minecraft.commands.arguments.coordinates.Vec3Argument;
++import net.minecraft.core.UUIDUtil;
++import net.minecraft.network.chat.Component;
++import net.minecraft.network.protocol.game.ServerboundInteractPacket;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.util.Mth;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.entity.vehicle.Boat;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.phys.Vec3;
++
++/**
++ * PROVA DA BUTTARE (design M4 §23.5, S8): giocatori finti nel mondo di un client vero, che fanno un copione a tick
++ * contati. Ogni tick vale come quello di un giocatore connesso: prima del tick del server il finto si sposta e clicca,
++ * cioe' quando il server legge i pacchetti di un client, e dopo il tick dei livelli gli si fa fare {@code doTick()} e lo
++ * si rimette dov'era, come fa {@code ServerGamePacketListenerImpl.tick}. Il clic passa da {@code handleInteract}, la
++ * strada di un clic vero, che arriva a {@link FrameEntry#enter}.
++ * <p>
++ * {@code /guarda}, permesso 2:
++ * <ul>
++ * <li>{@code finto <nome> <x y z> <yaw>}: lo fa comparire li', o ce lo riporta;</li>
++ * <li>{@code telaio <oggi|pesante> <x y z> <yaw> <RRGGBB>}: un telaio armato, dipinto, di un altro e sbloccato;</li>
++ * <li>{@code copione <nome> <passi>}: i passi, separati da {@code ;}, che partono con {@code via};</li>
++ * <li>{@code via}; {@code pulisci}, che toglie i telai, anche quelli addosso ai finti;</li>
++ * <li>{@code guasto <nessuno|annuncio|slot|tutti>}: l'annuncio, gli slot dello stesso tick, o tutti e due, non partono
++ * piu', com'era prima della 4e-1: per vedere che qui il difetto si vede.</li>
++ * </ul>
++ * I passi: {@code attendi <tick>}, {@code quando <giocatore> <tick>} (dopo che indossa un telaio), {@code corri <x> <z>
++ * [blocchi a tick]}, {@code cammina <x> <z>}, {@code nuota <x> <y> <z>}, {@code gira <yaw> <pitch>}, {@code agita
++ * <gradi>} (da li' in poi, andando, muove anche la testa, come chi muove il mouse), {@code sali} (sulla barca piu'
++ * vicina), {@code entra}, {@code esci}, {@code muori}, {@code daccapo <volte>} (in fondo: il copione in tutto si fa
++ * quelle volte, e anche ogni giro cambia quando clicca). Un clic vero arriva quando vuole: a ogni {@code via} il finto
++ * cambia, e clicca ed esce una volta appena prima del tick dei livelli, che manda subito dopo i pacchetti del gioco, e una
++ * volta appena dopo, quando quelli arrivano quasi un tick piu' tardi.
++ */
++public final class Guarda {
++    /** Dove vanno le righe del client; su un server dedicato da nessuna parte. */
++    public static volatile Consumer<String> client = line -> { };
++
++    private static final UUID LANDLORD = UUIDUtil.createOfflinePlayerUUID("Comparsa");
++    private static final double RUN = 0.2806; // 5,612 blocchi al secondo
++    private static final double WALK = 0.2159;
++    private static final double SWIM = 0.196;
++    private static final Map<String, Actor> ACTORS = new LinkedHashMap<>();
++    private static String fault = "nessuno";
++
++    private Guarda() {
++    }
++
++    public static void register() {
++        CommandRegistrationEvent.EVENT.register((dispatcher, registry, selection) -> commands(dispatcher));
++        TickEvent.SERVER_PRE.register(server -> ACTORS.values().forEach(Actor::act));
++        TickEvent.SERVER_POST.register(server -> ACTORS.values().forEach(Actor::tick));
++    }
++
++    private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
++        dispatcher.register(Commands.literal("guarda").requires(source -> source.hasPermission(2))
++                .then(Commands.literal("finto").then(Commands.argument("nome", StringArgumentType.word())
++                        .then(Commands.argument("dove", Vec3Argument.vec3(false))
++                                .then(Commands.argument("yaw", FloatArgumentType.floatArg())
++                                        .executes(Guarda::actor)))))
++                .then(Commands.literal("telaio").then(Commands.argument("corporatura", StringArgumentType.word())
++                        .then(Commands.argument("dove", Vec3Argument.vec3(false))
++                                .then(Commands.argument("yaw", FloatArgumentType.floatArg())
++                                        .then(Commands.argument("colore", StringArgumentType.word())
++                                                .executes(Guarda::frame))))))
++                .then(Commands.literal("copione").then(Commands.argument("nome", StringArgumentType.word())
++                        .then(Commands.argument("passi", StringArgumentType.greedyString())
++                                .executes(Guarda::script))))
++                .then(Commands.literal("via").executes(context -> {
++                    ACTORS.values().forEach(Actor::start);
++                    return answer(context, "via");
++                }))
++                .then(Commands.literal("guasto").then(Commands.argument("quale", StringArgumentType.word())
++                        .executes(context -> {
++                            fault = StringArgumentType.getString(context, "quale");
++                            return answer(context, "guasto " + fault);
++                        })))
++                .then(Commands.literal("pulisci").executes(Guarda::clear)));
++    }
++
++    static boolean broken(String what) {
++        return fault.equals(what) || fault.equals("tutti");
++    }
++
++    private static int answer(CommandContext<CommandSourceStack> context, String text) {
++        context.getSource().sendSuccess(() -> Component.literal(text), false);
++        return 1;
++    }
++
++    private static int actor(CommandContext<CommandSourceStack> context) {
++        String name = StringArgumentType.getString(context, "nome");
++        Vec3 feet = Vec3Argument.getVec3(context, "dove");
++        float yaw = FloatArgumentType.getFloat(context, "yaw");
++        ServerLevel level = context.getSource().getServer().overworld();
++        Actor actor = ACTORS.get(name);
++        if (actor == null || actor.player.isRemoved()) {
++            if (actor != null) {
++                level.getServer().getPlayerList().remove(actor.player); // chi e' morto: se ne fa uno nuovo
++            }
++            actor = new Actor(GameTestsImpl.spectated(level,
++                    new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name), feet, yaw));
++            ACTORS.put(name, actor);
++            actor.player.deathTime = 0; // chi era morto si rilegge dal disco com'era
++        }
++        actor.player.setHealth(actor.player.getMaxHealth());
++        actor.player.setAirSupply(actor.player.getMaxAirSupply()); // senza, alla terza vasca affoga
++        actor.script.clear();
++        actor.queued.clear();
++        actor.put(feet, yaw, 0f);
++        actor.player.setYHeadRot(yaw);
++        actor.player.setSprinting(false);
++        return answer(context, name + " " + look(actor.player));
++    }
++
++    private static int frame(CommandContext<CommandSourceStack> context) {
++        FrameBuild build = StringArgumentType.getString(context, "corporatura").equals("pesante") ? FrameBuild.HEAVY
++                : FrameBuild.STANDARD;
++        int colour = Integer.parseInt(StringArgumentType.getString(context, "colore"), 16);
++        FrameState state = new FrameState(RedstoneExoframes.config(), build);
++        state.setOwner(LANDLORD);
++        state.setUnlocked(true);
++        for (RegistrySupplier<PieceItem> supplier : ModItems.PIECES) {
++            PieceItem item = supplier.get();
++            for (PieceSlot slot : item.kind().slots()) {
++                state.mount(item.toPiece(new ItemStack(item), slot));
++                state.setAppearance(slot, new Appearance(colour, colour, List.of()));
++            }
++        }
++        state.insertCell(ModItems.REDSTONE_CELL.get().toCell(CellItem.charged()));
++        Optional<ExoframeEntity> placed = FramePlacement.place(context.getSource().getServer().overworld(), state,
++                Vec3Argument.getVec3(context, "dove"), FloatArgumentType.getFloat(context, "yaw"));
++        return placed.isEmpty() ? 0 : answer(context, build + " " + placed.get().getId());
++    }
++
++    private static int script(CommandContext<CommandSourceStack> context) {
++        Actor actor = ACTORS.get(StringArgumentType.getString(context, "nome"));
++        if (actor == null) {
++            return 0;
++        }
++        actor.queued.clear();
++        for (String step : StringArgumentType.getString(context, "passi").split(";")) {
++            actor.queued.add(step.trim().split("\\s+"));
++        }
++        return answer(context, actor.queued.size() + " passi");
++    }
++
++    private static int clear(CommandContext<CommandSourceStack> context) {
++        ServerLevel level = context.getSource().getServer().overworld();
++        for (Actor actor : ACTORS.values()) {
++            actor.script.clear();
++            actor.queued.clear();
++            if (Compat.frameState().wornFrameId(actor.player).isPresent()) {
++                DebugWear.remove(actor.player);
++            }
++        }
++        List<ExoframeEntity> frames = new ArrayList<>();
++        level.getAllEntities().forEach(entity -> {
++            if (entity instanceof ExoframeEntity frame) {
++                frames.add(frame);
++            }
++        });
++        for (ExoframeEntity frame : frames) {
++            Compat.frameState().removePlaced(level.getServer(), frame.frameId());
++            frame.discard();
++        }
++        return answer(context, frames.size() + " telai tolti");
++    }
++
++    /** Dove sta e com'e' un giocatore, in una riga: per il server e per il client. */
++    static String look(Player player) {
++        return String.format(Locale.ROOT, "%.3f,%.3f,%.3f corpo=%.1f testa=%.1f yaw=%.1f posa=%s gambe=%.3f tuta=%s",
++                player.getX(), player.getY(), player.getZ(), Mth.wrapDegrees(player.yBodyRot),
++                Mth.wrapDegrees(player.getYHeadRot()), Mth.wrapDegrees(player.getYRot()), player.getPose(),
++                player.walkAnimation.speed(), SuitSize.wearsSuit(player));
++    }
++
++    /** Un giocatore finto con il suo copione. */
++    private static final class Actor {
++        private final ServerPlayer player;
++        private final List<String[]> queued = new ArrayList<>();
++        private final Deque<String[]> script = new ArrayDeque<>();
++        private int waited;
++        private boolean seen;
++        private boolean moved;
++        private double shake;
++        private List<String[]> all = List.of();
++        private int laps;
++        private boolean late = true;
++        private Runnable afterTick;
++
++        Actor(ServerPlayer player) {
++            this.player = player;
++        }
++
++        void start() {
++            script.clear();
++            script.addAll(queued);
++            all = List.copyOf(queued);
++            laps = 1;
++            queued.clear();
++            waited = 0;
++            seen = false;
++            shake = 0.0;
++            late = !late;
++        }
++
++        /** Adesso, oppure appena dopo il tick dei livelli. */
++        private void now(Runnable what) {
++            if (late) {
++                afterTick = what;
++            } else {
++                what.run();
++            }
++        }
++
++        /** Prima del tick: i passi di adesso, anche piu' d'uno, ma uno spostamento solo. */
++        void act() {
++            moved = false;
++            while (!script.isEmpty() && step(script.peek())) {
++                script.poll();
++                waited = 0;
++                seen = false;
++            }
++        }
++
++        /** Dopo il tick dei livelli: quello che la sua connessione farebbe per un giocatore vero. */
++        void tick() {
++            if (player.isRemoved()) {
++                return;
++            }
++            Vec3 at = player.position();
++            float yaw = player.getYRot();
++            float pitch = player.getXRot();
++            player.connection.resetPosition();
++            player.xo = at.x;
++            player.yo = at.y;
++            player.zo = at.z;
++            player.doTick();
++            if (!player.isPassenger()) {
++                player.absMoveTo(at.x, at.y, at.z, yaw, pitch);
++            }
++            if (afterTick != null) {
++                afterTick.run();
++                afterTick = null;
++            }
++        }
++
++        void put(Vec3 to, float yaw, float pitch) {
++            player.absMoveTo(to.x, to.y, to.z, yaw, pitch);
++            player.serverLevel().getChunkSource().move(player);
++        }
++
++        /** Il passo; falso se al prossimo tick continua. */
++        private boolean step(String[] w) {
++            switch (w[0]) {
++                case "attendi":
++                    return waited(Integer.parseInt(w[1]));
++                case "quando":
++                    if (!seen) {
++                        ServerPlayer other = player.server.getPlayerList().getPlayerByName(w[1]);
++                        seen = other != null && SuitSize.wearsSuit(other);
++                    }
++                    return seen && waited(Integer.parseInt(w[2]));
++                case "corri":
++                    return go(number(w, 1), player.getY(), number(w, 2), w.length > 3 ? number(w, 3) : RUN, true);
++                case "cammina":
++                    return go(number(w, 1), player.getY(), number(w, 2), WALK, false);
++                case "nuota":
++                    return go(number(w, 1), number(w, 2), number(w, 3), SWIM, true);
++                case "gira":
++                    put(player.position(), (float) number(w, 1), (float) number(w, 2));
++                    return true;
++                case "agita":
++                    shake = number(w, 1);
++                    return true;
++                case "sali":
++                    player.serverLevel().getEntitiesOfClass(Boat.class, player.getBoundingBox().inflate(4.0)).stream()
++                            .min(Comparator.comparingDouble(player::distanceToSqr))
++                            .ifPresent(boat -> say("sale", player.startRiding(boat, true)));
++                    return true;
++                case "entra":
++                    now(this::click);
++                    return true;
++                case "esci":
++                    now(() -> say("esce", FrameEntry.exit(player)));
++                    return true;
++                case "daccapo":
++                    if (laps < Integer.parseInt(w[1])) {
++                        laps++;
++                        late = !late;
++                        script.addAll(all);
++                    }
++                    return true;
++                case "muori":
++                    player.kill();
++                    say("muore", true);
++                    return true;
++                default:
++                    throw new IllegalArgumentException("unknown step " + String.join(" ", w));
++            }
++        }
++
++        private static double number(String[] w, int i) {
++            return Double.parseDouble(w[i]);
++        }
++
++        private boolean waited(int ticks) {
++            if (waited >= ticks) {
++                return true;
++            }
++            waited++;
++            return false;
++        }
++
++        /** Un tick di strada in linea retta verso il punto, guardandolo; vero se e' arrivato. */
++        private boolean go(double x, double y, double z, double speed, boolean sprint) {
++            if (moved) {
++                return false;
++            }
++            moved = true;
++            Vec3 way = new Vec3(x, y, z).subtract(player.position());
++            double left = way.length();
++            player.setSprinting(sprint);
++            if (left < 1.0e-6) {
++                return true;
++            }
++            float yaw = way.horizontalDistanceSqr() < 1.0e-6 ? player.getYRot()
++                    : (float) Math.toDegrees(Math.atan2(-way.x, way.z));
++            double wave = player.level().getGameTime() * 1.1;
++            put(left <= speed ? new Vec3(x, y, z) : player.position().add(way.scale(speed / left)),
++                    yaw + (float) (shake * Math.sin(wave)), (float) (shake / 2.0 * Math.cos(wave)));
++            if (left <= speed) {
++                return true;
++            }
++            return false;
++        }
++
++        /** Il clic destro sul telaio piu' vicino, per la strada di un clic vero. */
++        private void click() {
++            Optional<ExoframeEntity> frame = player.serverLevel()
++                    .getEntitiesOfClass(ExoframeEntity.class, player.getBoundingBox().inflate(6.0)).stream()
++                    .min(Comparator.comparingDouble(player::distanceToSqr));
++            if (frame.isEmpty()) {
++                say("non trova un telaio", false);
++                return;
++            }
++            say("clicca a " + String.format(Locale.ROOT, "%.2f", player.distanceTo(frame.get())), true);
++            player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(frame.get(), false,
++                    InteractionHand.MAIN_HAND, new Vec3(0.0, 1.3, 0.0)));
++            player.setSprinting(false);
++            say("entra", Compat.frameState().wornFrameId(player).isPresent());
++        }
++
++        private void say(String what, boolean done) {
++            RedstoneExoframes.LOGGER.info("GUARDA tick={} {} {} {} {} {}", player.level().getGameTime(),
++                    late ? "dopo" : "prima", player.getScoreboardName(), what, done ? "si" : "NO", look(player));
++        }
++    }
++}
+diff --git a/src/main/java/com/toxineren/exoframes/frame/SuitMotion.java b/src/main/java/com/toxineren/exoframes/frame/SuitMotion.java
+index 572cd33..f861d0e 100644
+--- a/src/main/java/com/toxineren/exoframes/frame/SuitMotion.java
++++ b/src/main/java/com/toxineren/exoframes/frame/SuitMotion.java
+@@ -144,6 +144,7 @@ public final class SuitMotion {
+             return false;
+         }
+         float yaw = message.yaw();
++        String was = Guarda.look(player); // PROVA DA BUTTARE
+         player.stopRiding();
+         player.moveTo(message.x(), message.y(), message.z(), yaw, player.getXRot());
+         if (player != local) {
+@@ -163,6 +164,7 @@ public final class SuitMotion {
+             swimmer.exoframes$straighten();
+         }
+         ENTRIES.start(player, player.tickCount);
++        Guarda.client.accept("ANNUNCIO " + player.getScoreboardName() + " era " + was + " ora " + Guarda.look(player));
+         return true;
+     }
+ 
+diff --git a/src/main/java/com/toxineren/exoframes/mixin/client/GuardaMixin.java b/src/main/java/com/toxineren/exoframes/mixin/client/GuardaMixin.java
+new file mode 100644
+index 0000000..9413c55
+--- /dev/null
++++ b/src/main/java/com/toxineren/exoframes/mixin/client/GuardaMixin.java
+@@ -0,0 +1,22 @@
++package com.toxineren.exoframes.mixin.client;
++
++import com.toxineren.exoframes.client.GuardaClient;
++import net.minecraft.client.renderer.GameRenderer;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++
++/** PROVA DA BUTTARE (design M4 §23.5, S8): il numero di ogni fotogramma, vedi {@link GuardaClient}. */
++@Mixin(GameRenderer.class)
++abstract class GuardaMixin {
++    @Inject(method = "render", at = @At("HEAD"))
++    private void guarda$begin(CallbackInfo ci) {
++        GuardaClient.begin();
++    }
++
++    @Inject(method = "render", at = @At("TAIL"))
++    private void guarda$end(CallbackInfo ci) {
++        GuardaClient.end();
++    }
++}
+diff --git a/src/main/resources-mc1.20.1/redstone_exoframes.mixins.json b/src/main/resources-mc1.20.1/redstone_exoframes.mixins.json
+index 111e51a..5a9d4ef 100644
+--- a/src/main/resources-mc1.20.1/redstone_exoframes.mixins.json
++++ b/src/main/resources-mc1.20.1/redstone_exoframes.mixins.json
+@@ -10,6 +10,7 @@
+   ],
+   "client": [
+     "client.ItemInHandLayerMixin",
++    "client.GuardaMixin",
+     "client.LivingEntityCullingMixin",
+     "client.PlayerRendererMixin",
+     "client.LocalPlayerSprintMixin",
+diff --git a/src/main/resources-mc1.21.1/redstone_exoframes.mixins.json b/src/main/resources-mc1.21.1/redstone_exoframes.mixins.json
+index 8bf47c7..eaa6afd 100644
+--- a/src/main/resources-mc1.21.1/redstone_exoframes.mixins.json
++++ b/src/main/resources-mc1.21.1/redstone_exoframes.mixins.json
+@@ -9,6 +9,7 @@
+   ],
+   "client": [
+     "client.ItemInHandLayerMixin",
++    "client.GuardaMixin",
+     "client.LivingEntityCullingMixin",
+     "client.PlayerRendererMixin",
+     "client.LocalPlayerSprintMixin",

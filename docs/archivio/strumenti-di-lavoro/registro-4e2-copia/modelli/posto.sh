@@ -4,7 +4,7 @@
 # non passa da qui; esegue il comando e ne rende l'uscita. Scrive su stderr quando prende il posto e quando lo lascia.
 set -uo pipefail
 [ $# -gt 0 ] || { echo "uso: posto.sh <comando> [argomenti…]" >&2; exit 2; }
-L="${POSTO_LOCK:-@BLOCCO@/m4b2/posto.lock}"
+L="${POSTO_LOCK:-@BLOCCO@/m4e1/posto.lock}"
 P='exo.shot.tag|GradleWrapperMain|gradle-wrapper'
 exec 9>"$L"
 flock 9

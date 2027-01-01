@@ -2,7 +2,7 @@
 # uso: testa-finale.sh <sha su cui la verifica finale e' verde>: alla testa del ramo i controlli leggeri, e la prova che
 # dopo quella verifica sono cambiati solo testi, scatti, grafo e le sequenze del client (che girano fuori dalla build)
 set -uo pipefail
-cd /home/user/exosuits
+cd /home/user/exosuits; mkdir -p @BLOCCO@/verifica
 V=$(git rev-parse "$1") ko=0
 passo() { if "$@" > @BLOCCO@/verifica/ultimo.txt 2>&1; then echo "OK $*"; else echo "KO $*"; tail -5 @BLOCCO@/verifica/ultimo.txt; ko=1; fi; }
 echo "HEAD $(git rev-parse HEAD), verifica finale su ${V:0:7}, $(date -u '+%F %H:%M:%S') UTC"
@@ -13,7 +13,7 @@ altri=$(git diff --name-only "$V" HEAD -- . ':(exclude)docs' ':(exclude)README.m
 echo "in tools/client: $(git diff --stat "$V" HEAD -- tools/client | tail -1)"
 passo bash tools/check_sources.sh; passo bash tools/check_data.sh; passo bash tools/check_jars.sh
 passo nice -n 19 bash tools/check_art.sh
-passo python3 -I tools/art/names.py --selftest; passo python3 -I tools/client/suit_reference.py --selftest
+passo python3 -I tools/art/names.py --selftest; passo python3 -I tools/client/suit_reference.py --selftest; passo python3 -I tools/client/film.py --selftest
 passo bash tools/client/client_shot.sh --selftest; passo bash tools/client/measure_lib.sh --selftest; passo bash tools/client/arm_measure.sh --selftest
 for s in tools/client/*.sh; do bash -n "$s" || { echo "KO sintassi $s"; ko=1; }; done
 passo git diff --check "$(git merge-base origin/main HEAD)" HEAD

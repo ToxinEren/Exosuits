@@ -1,0 +1,13 @@
+allprojects { p ->
+    p.afterEvaluate {
+        def tag = p.findProperty("exo.shot.tag")
+        def loom = p.extensions.findByName("loom")
+        if (tag == null || loom == null) return
+        loom.runs.findByName("client")?.with {
+            runDir("run-shot-client")
+            vmArg("-Xmx2G")
+            vmArg("-Dexo.shot.tag=" + tag + "-client")
+            programArgs("--username", "Comparsa", "--quickPlaySingleplayer", "prova-4e", "--width", "960", "--height", "540")
+        }
+    }
+}

@@ -15,5 +15,5 @@ chore: grafo del codice aggiornato ($1)
 @FIRMA2@
 MSG
 echo "$(git rev-parse --short HEAD) gpgsig=$(git cat-file -p HEAD | grep -c ^gpgsig)"
-for i in 1 2 3 4; do git push origin m4b2-verniciare 2>&1 | tail -1 && break; sleep $((i*2)); done
+for i in 1 2 3 4; do git push origin m4e-tuta-che-si-apre 2>&1 | tail -1 && break; sleep $((i*2)); done
 git status --short | head -3

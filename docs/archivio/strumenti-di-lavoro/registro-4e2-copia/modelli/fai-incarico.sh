@@ -6,7 +6,7 @@ set -euo pipefail
 W=$(cd "$(dirname "$0")/.." && pwd)
 S=@ABILITA@/subagent-driven-development
 N=$1 T=$2 C=$3 R=$4 B=$5 P=$6 D=$7 G=${8:-} Q=$1${META:-}
-bash "$S/scripts/task-brief" "$C/docs/superpowers/plans/2026-12-25-m4b2-verniciare.md" "$N" "$W/task-$Q-brief.md"
+bash "$S/scripts/task-brief" "$C/docs/superpowers/plans/2027-01-01-m4e2-la-tuta-che-si-apre.md" "$N" "$W/task-$Q-brief.md"
 mkdir -p "$W/task-$Q-prove"
 { cat "$W/modelli/incarico-testa.md"; echo; cat "$W/task-$Q-contesto.md" "$W/modelli/incarico-comune.md"; [ -n "$G" ] && cat "$W/modelli/incarico-$G.md"; echo; cat "$W/modelli/incarico-coda.md"; } \
   | N="$N" Q="$Q" T="$T" C="$C" R="$R" B="$B" P="$P" D="$D" python3 -I -c '
