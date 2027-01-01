@@ -129,9 +129,9 @@
 #                     anche le mani che restano giu' finche' lo e' il tasto
 #   oggi/indossa, oggi/ritorno
 #                     film.py ingresso, con gli stessi riferimenti: dal primo fotogramma "dopo" in poi sono tutti
-#                     "dopo", e almeno STAYS_MIN; e nemmeno l'elmo si alza (ms=0). Prima c'e' chi e' senza tuta, o il
-#                     Nether e la schermata di caricamento, e non si guarda. Rifiuta la tuta che si apre addosso a chi
-#                     non e' appena entrato in un telaio
+#                     "dopo", e almeno STAYS_MIN; e nemmeno l'elmo resta su quanto in un'apertura (ms). Prima c'e' chi
+#                     e' senza tuta, o il Nether e la schermata di caricamento, e non si guarda. Rifiuta la tuta che si
+#                     apre addosso a chi non e' appena entrato in un telaio
 # E fra un passo e l'altro, sul server, due comandi che se non tornano fermano l'esecuzione: dopo ogni ingresso chi e'
 # entrato sta entro 0,1 blocchi da F, e la barca da cui e' entrato e' vuota.
 # Le classi dei fotogrammi, e che cosa guardano, stanno in testa a film.py, che accanto a ogni film scrive un .csv con
@@ -257,12 +257,13 @@ ALONE_TODAY=(447 730)
 ALONE_HEAVY=(412 751)
 # I pixel del braccio della tuta fermo, in mani-riposo: almeno la meta' (misurati 45442; quello del gioco ne ha 18075).
 REST_MIN=22720
-# Quanti millisecondi dura l'apertura, da quando compare la tuta a quando il suo elmo e' tornato giu'. Nella curva sono
-# 590, e 570 nel pesante [calcolo]; il primo tick puo' farsi aspettare 50, e altri 50 sono di tolleranza, perche' il
-# gioco disegna ogni 33, e il primo disegno con la tuta puo' arrivare a conto gia' cominciato (misurati da 583 a 650 e,
-# nel pesante, da 550 a 601, in 68 ingressi su 1.21.1-neoforge e 1.20.1-forge).
-LASTS_TODAY=(540 690)
-LASTS_HEAVY=(520 670)
+# Quanti millisecondi dura l'apertura (ms di film.py): cento per parte attorno ai 590 della curva, e ai 570 del pesante
+# [calcolo]. Un film giusto puo' averne fino a 100 di meno: la tuta si vede la prima volta anche un tick intero dopo
+# l'inizio del conto (50), l'ultima volta con l'elmo su un disegno del gioco prima della fine (33), e i fotogrammi sono
+# uno ogni 17. Di piu', perche' il primo tick puo' farsi aspettare 50 (misurati da 566 a 633 e, nel pesante, da 500 a
+# 584, in 96 ingressi su 1.21.1-neoforge e 1.20.1-forge).
+LASTS_TODAY=(490 690)
+LASTS_HEAVY=(470 670)
 # Di quanti pixel la tuta dello scatto aperta e' piu' larga che nel fotogramma piu' stretto di fermo, almeno: la meta'
 # di quanto si allarga aprendosi, 94 e 62 nel pesante [calcolo]. L'ondeggio delle braccia ne aggiunge fino a 17
 # (misurati 96 e 100, e nel pesante 71 e 77). Ogni ingresso deve averne tre quarti di quelli dello scatto.
@@ -594,8 +595,10 @@ appears_check() {
     m=$(film ingresso "$dir/$1.mkv" "$dir/riferimento.png" "$dir/aperta.png" "$CENTRE_TODAY")
     after=$(awk -F, '$NF == "dopo" { same++; next } same { other++ }
         END { printf "dal primo dopo: uguali=%d diversi=%d\n", same, other }' "$dir/$1.csv" 2>/dev/null)
-    [ "$(val "$after" uguali)" -ge "$STAYS_MIN" ] && [ "$(val "$after" diversi)" -eq 0 ] && [ "$(val "$m" ms)" -eq 0 ]
-    verdict "oggi/$1" $? "$m, $after" "dal primo dopo almeno $STAYS_MIN uguali e nessuno diverso, ms=0"
+    [ "$(val "$after" uguali)" -ge "$STAYS_MIN" ] && [ "$(val "$after" diversi)" -eq 0 ] \
+        && [ "$(val "$m" ms)" -lt "${LASTS_TODAY[0]}" ]
+    verdict "oggi/$1" $? "$m, $after" \
+        "dal primo dopo almeno $STAYS_MIN uguali e nessuno diverso, ms meno di ${LASTS_TODAY[0]}"
 }
 # hands_check <film> <ingresso|percentuale>: il controllo delle mani in un film
 hands_check() {

@@ -10,17 +10,17 @@ lo dice: la telecamera la segue. In un film in prima persona, invece, si prendon
 risale (design M4 §23.3; mani, qui sotto). Conta, non giudica.
 
 In verticale si legge una cosa sola, la cima della vernice, e solo in un ingresso: gli ultimi tick della tuta che si
-richiude (design M4 §23.4) li fa il solo elmo, che di lato non si vede. Vale da mezzo secondo dopo il primo fotogramma
-con la tuta in poi: prima sale la telecamera, che va con gli occhi di chi entra, e sullo schermo tutto scende (in 56
-ingressi di una tuta che non si apre la cima si fermava, entro una riga, dopo 350-450 ms).
+richiude (design M4 §23.4) li fa il solo elmo, che di lato non si vede. Vale da 450 millisecondi dopo il primo
+fotogramma con la tuta: prima sale la telecamera, che va con gli occhi di chi entra, e sullo schermo tutto scende (in 56
+ingressi di una tuta che non si apre la cima era ferma, entro una riga, dopo 350-450 ms).
 
   python3 -I tools/client/film.py ingresso <film> <riferimento.png> <aperta.png> <centro>
       <nome> fotogrammi=<N> prima=<N> dopo=<N> vuoti=<N> altri=<N> apre=<N> largo=<pixel> ms=<N>
       Il riferimento e' uno scatto della stessa tuta, ferma e dritta nel posto del telaio, e <aperta.png> lo stesso con
       la tuta tenuta tutta aperta ("exoframe debug opening 100"); <centro> e' quanti pixel il centro delle luci puo'
       stare lontano dal suo. largo e' di quanto la tuta, nel fotogramma in cui e' piu' larga, lo e' piu' che in quello
-      in cui lo e' di meno. ms e' quanto dura l'apertura: dal primo fotogramma con la tuta alla fine dell'ultimo con la
-      cima almeno 2 righe sopra quella del riferimento; 0 se da mezzo secondo in poi non ce n'e' nessuno.
+      in cui lo e' di meno. ms e' quanto dura l'apertura: dal primo fotogramma con la tuta all'ultimo con la cima almeno
+      2 righe sopra quella del riferimento; 0 se da 450 in poi non ce n'e' nessuno.
   python3 -I tools/client/film.py uscita <film> <centro> <sinistra> <destra>
       La stessa riga, senza le ultime tre voci; il riferimento e' l'ultimo fotogramma, dove il telaio e' rimasto solo;
       <sinistra> e <destra> sono i due bordi del telaio rimasto solo, che sta sempre nello stesso posto.
@@ -113,7 +113,7 @@ CLASSES = {'prima': 'prima', 'dopo': 'dopo', 'vuoto': 'vuoti', 'altro': 'altri'}
 
 # La tuta che si apre
 RAISED = 2    # finche' l'elmo e' su la cima della vernice sta almeno tante righe sopra quella del riferimento
-STEADY = 500  # da quanti millisecondi dopo il primo fotogramma con la tuta la cima si legge: prima sale la telecamera
+STEADY = 450  # da quanti millisecondi dopo il primo fotogramma con la tuta la cima si legge: prima sale la telecamera
 LAST = 500    # per quanti millisecondi, in fondo al film, la tuta dev'essere gia' chiusa
 
 # I riquadri delle mani, righe e colonne: valgono solo per uno schermo di questa misura
@@ -285,14 +285,13 @@ def classes(measured, when, reference, centre, wide=None, alone=None):
 
 
 def course(measured, when, found, reference):
-    """Di quanto si allarga la tuta in un ingresso, e quanto dura l'apertura: le voci largo e ms della riga. Un
-    fotogramma finisce quando comincia quello dopo."""
+    """Di quanto si allarga la tuta in un ingresso, e quanto dura l'apertura: le voci largo e ms della riga."""
     wide = [scene.right - scene.left for scene, kind in zip(measured, found) if kind in ('dopo', 'apre')]
     appeared = next((at for at, kind in zip(when, found) if kind not in ('prima', 'vuoto')), None)
-    ends = [end - appeared for at, end, scene in zip(when, [*when[1:], when[-1]], measured)
-            if appeared is not None and at - appeared >= STEADY and scene.top is not None
-            and scene.top <= reference.top - RAISED]
-    return max(wide) - min(wide) if wide else 0, ends[-1] if ends else 0
+    raised = [at - appeared for at, scene in zip(when, measured)
+              if appeared is not None and at - appeared >= STEADY and scene.top is not None
+              and scene.top <= reference.top - RAISED]
+    return max(wide) - min(wide) if wide else 0, raised[-1] if raised else 0
 
 
 def write_rows(film, header, rows):
@@ -568,15 +567,15 @@ def selftest():
         # L'apertura, nei dodici tick dopo il primo fotogramma con la tuta: l'elmo e' ancora su nell'undicesimo
         ticks = list(range(13))
         for name, counts, moving, *how in (
-                ('una tuta che si apre e si richiude', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=600', ticks),
+                ('una tuta che si apre e si richiude', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=550', ticks),
                 ('che parte aperta: il suo conto e\' quattro tick avanti', 'dopo=25 vuoti=0 altri=4',
                  'apre=0 largo=20 ms=0', ticks[4:]),
                 ('che parte aperta e si richiude piano: il tempo si conta da quando compare', 'dopo=27 vuoti=0 altri=6',
-                 'apre=0 largo=20 ms=600', [tick * 2 // 3 for tick in range(6, 19)]),
-                ('che apre il solo braccio sinistro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=600', ticks, 20,
+                 'apre=0 largo=20 ms=550', [tick * 2 // 3 for tick in range(6, 19)]),
+                ('che apre il solo braccio sinistro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks, 20,
                  1, 0),
-                ('o il solo destro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=600', ticks, 20, 0, 1),
-                ('in diciotto tick invece che in dodici', 'dopo=30 vuoti=0 altri=0', 'apre=9 largo=60 ms=900',
+                ('o il solo destro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks, 20, 0, 1),
+                ('in diciotto tick invece che in dodici', 'dopo=30 vuoti=0 altri=0', 'apre=9 largo=60 ms=850',
                  [tick * 2 // 3 for tick in range(19)]),
                 ('che non si richiude', 'dopo=2 vuoti=0 altri=10', 'apre=14 largo=60 ms=1250', ticks[:5] + [5] * 21, 0),
                 ('a cui resta su il solo elmo', 'dopo=20 vuoti=0 altri=0', 'apre=6 largo=60 ms=1250',
@@ -584,9 +583,9 @@ def selftest():
                 ('che non si apre', 'dopo=33 vuoti=0 altri=0', closed, [0] * 13),
                 ('che apre le braccia ma non l\'elmo', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=0', ticks, 20, 1,
                  1, 0),
-                ('l\'elmo ma non le braccia', 'dopo=33 vuoti=0 altri=0', 'apre=0 largo=0 ms=600', ticks, 20, 0, 0),
-                ('che si riapre', 'dopo=34 vuoti=0 altri=6', 'apre=6 largo=60 ms=1250', ticks * 2),
-                ('che si richiude per un istante solo', 'dopo=28 vuoti=0 altri=3', 'apre=3 largo=60 ms=650',
+                ('l\'elmo ma non le braccia', 'dopo=33 vuoti=0 altri=0', 'apre=0 largo=0 ms=550', ticks, 20, 0, 0),
+                ('che si riapre', 'dopo=34 vuoti=0 altri=6', 'apre=6 largo=60 ms=1200', ticks * 2),
+                ('che si richiude per un istante solo', 'dopo=28 vuoti=0 altri=3', 'apre=3 largo=60 ms=600',
                  ticks[:5] + [0] + ticks[5:])):
             opening(name, counts, moving, *how)
 
@@ -653,9 +652,9 @@ def selftest():
               (1, suit), (1, wide), (30, suit), moving='apre=1 largo=60 ms=0')
         entry('e un fotogramma dopo', 'fotogrammi=32 prima=1 dopo=30 vuoti=0 altri=1', (1, far), (1, suit), (1, wide),
               (29, suit))
-        # E per la cima, un fotogramma ogni 50 ms: si legge da mezzo secondo dopo il primo con la tuta
-        for name, before, rows, ms in (('l\'elmo su di 2 righe', 10, 2, 550), ('l\'elmo su di una riga', 10, 1, 0),
-                                       ('l\'elmo su prima di mezzo secondo', 9, 8, 0)):
+        # E per la cima, un fotogramma ogni 50 ms: si legge da 450 dopo il primo con la tuta
+        for name, before, rows, ms in (('l\'elmo su di 2 righe', 9, 2, 450), ('l\'elmo su di una riga', 9, 1, 0),
+                                       ('l\'elmo su prima di 450 ms', 8, 8, 0)):
             entry(name, f'fotogrammi={before + 7} prima=1 dopo={before + 6} vuoti=0 altri=0', (1, far), (before, suit),
                   (1, draw(helmet=rows)), (5, suit), moving=f'apre=0 largo=0 ms={ms}', rate=20)
         for name, centre, want in (('con <centro> 5, a 5 pixel', STRAIGHT - 5, as_last),
