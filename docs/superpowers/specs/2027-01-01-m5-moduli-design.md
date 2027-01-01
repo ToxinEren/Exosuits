@@ -16,6 +16,7 @@ Oggi la tuta protegge, ma non fa fare nulla che non si farebbe senza. Con i modu
 | verso le 14:25 | Si vedono montati sulla tuta tutti e cinque. Il resto della proposta era "se ti torna, rispondi solo a questa": si costruiscono alla stazione con i materiali dell'inventario; si montano e si smontano con il mouse; servomotori sempre accesi; visore con N; lama +6; jetpack tenendo Spazio in aria, quattro secondi, anche nel pesante ma più piano; onda d'urto oltre 6 blocchi, senza rompere blocchi; un'icona per modulo in alto a destra; niente menu con G per ora; due pezzi |
 | verso le 14:26 | Modelli e texture li fa la sessione di design, dall'incarico `2027-01-01-m5-moduli-grafica-incarico.md` |
 | verso le 18:07 | Sì a questo progetto, con i costi di §6; il telaio rinforzato dà un posto in più per i moduli su ogni pezzo (§14) |
+| verso le 22:20 | La grafica dei moduli e una mano nuova per il pesante, fatte dalla sessione di design e approvate da lui. Nei suoi giri di anteprime ha voluto: il visore **integrato nell'elmo**, che cambia solo colore in verde ("lo voglio integrato e cambia solo il colore in verde"); la custodia della lama più piccola ("troppo grosso"), e quindi una lama più corta; l'onda d'urto del pesante incastrata nel vuoto del tallone; mani del pesante che si aprono e si chiudono ("le vedo errate", quelle di prima) |
 
 Da prima, e valgono: sotto il 10 % di energia e con il pezzo rotto i moduli sono spenti; nel pesante ogni consumo è per tre; i testi della mod sono solo in inglese; la grafica entra nel gioco solo dopo il suo sì.
 
@@ -185,7 +186,7 @@ Perché: con i pezzi Rottame ogni gamba ha un posto solo, e lo vogliono sia l'on
 
 ## 15. Il disegno sulla tuta
 
-**15.1 Un secondo renderer**, chiamato subito dopo quello della tuta e solo se la tuta ha moduli. Legge le geometrie, gli atlanti e le maschere dell'incarico, nella stessa posa, alla stessa scala, con la stessa apertura. Ripete il limite della testa del pesante (20 gradi), o la visiera si staccherebbe dall'elmo.
+**15.1 Un secondo renderer**, chiamato subito dopo quello della tuta e solo se la tuta ha moduli. Legge le geometrie, gli atlanti e le maschere dell'incarico, nella stessa posa, alla stessa scala, con la stessa apertura. Ripete il limite della testa del pesante (20 gradi), o il visore si staccherebbe dall'elmo.
 
 **15.2 Prima, una base comune ai due renderer.** È il primo lavoro. Oggi metà del tempo del disegno va nella passata delle luci, che ridisegna tutta la tuta per 64 facce accese, e un quarto o più in una ricerca della libreria ripetuta a ogni osso. Con una base comune (un dato per osso, tenuto da parte; nella seconda passata solo i cubi con texel accesi) **tuta e moduli insieme costano meno della tuta di oggi** (RD §9, misurato sul processore). Tocca un disegno approvato, quindi si fa e si confronta **prima** di toccare la schermata della stazione, con due prove: senza gioco, la prima passata uguale vertice per vertice e la seconda uguale sui cubi accesi, sulle due versioni della libreria; nel client, uguali al byte gli scatti che da una corsa all'altra lo sono già (la fila, il buio, la stazione, le anteprime). La tuta indossata ondeggia da sé e non viene mai uguale: lì vale la prima prova. Se una delle due cade, la tuta resta com'è e la base la usano solo i moduli.
 
@@ -196,18 +197,20 @@ Perché: con i pezzi Rottame ogni gamba ha un posto solo, e lo vogliono sia l'on
 | Parte | Movimento |
 |---|---|
 | fiamma | compare in 3 tick, oscilla, sparisce in 3 |
-| lama | al colpo andato a segno: fuori in 2 tick, resta 8, rientra in 4; se le lame sono due, quella della mano che colpisce |
-| visiera | scende o sale in 6 tick; la lente si accende quando è giù |
-| martelli | giù in 1 tick, fermi 3, su in 5 |
+| lama | al colpo andato a segno: fuori in 2 tick, resta 8, rientra in 4; se le lame sono due, quella della mano che colpisce. La corsa è 5,5 unità nel telaio di oggi, 3,5 più 3,5 nel pesante |
+| visore | non si muove: le lastrine verdi dentro la fessura dell'elmo si mostrano a visore acceso e si nascondono a visore spento |
+| martelli | giù in 1 tick, fermi 3, su in 5; 0,75 unità nel telaio di oggi, 1,25 nel pesante |
 | ruote dei servomotori | girano con il passo |
 
-Chi comincia a guardare vede tutto già al suo posto; si animano solo i cambi. Sui telai piazzati e nell'anteprima della stazione tutto è a riposo, visiera alzata.
+Chi comincia a guardare vede tutto già al suo posto; si animano solo i cambi. Sui telai piazzati e nell'anteprima della stazione tutto è a riposo, visore spento.
 
 **15.5 Luci e usura.** Le spie sono accese quando **quel** modulo funziona, come la sua icona sullo schermo, la lente quando il visore è acceso, le fiamme sempre. Lente e fiamme si disegnano a colore pieno: nel gioco la "piena luce" vale solo fra 0,40 e 0,74 sulle facce che non guardano in su, e sembrerebbero spente. Il modulo si scurisce con il suo pezzo, quanto il pezzo: 0,77, 0,56 e 0,31 dell'integro nel telaio di oggi, 0,80, 0,59 e 0,45 nel pesante; con il pezzo rotto si spegne.
 
 **15.6 Il resto.** Fumo e qualche fiammella del gioco dagli ugelli, creati dal client a fine tick. Le particelle sono del gioco e non aspettano la grafica: si vedono subito anche su `main`. In prima persona, a mano vuota, si vedono custodia e lama del proprio braccio; con un'arma in mano il gioco non disegna il braccio, e la lama la dicono suono e icona. Il riquadro oltre il quale la tuta non si disegna si allarga: 1,0 invece di 0,5 blocchi, 1,6 invece di 0,8 nel pesante.
 
-**15.7 I modelli provvisori.** Nel jar stanno solo i file approvati. Finché non ci sono, gli stessi file hanno tutte le ossa e nessun cubo, e **un modulo senza cubi non si disegna**: l'interruttore è la grafica stessa, modulo per modulo, senza costanti nel codice. Per costruire e provare, uno script fa modelli provvisori con le stesse ossa e gli stessi posti (c'è già, da allungare con il secondo segmento della lama del pesante: `ricognizioni/2027-01-01-m5-moduli/segnaposto.py`), in un pacchetto di risorse di prova che caricano solo le sequenze nel client, e che aggiunge ai file veri i moduli che ancora mancano. Le icone degli oggetti sono provvisorie fino ad allora, come fu per gli oggetti delle milestone prima. Quando arriva la grafica vera si cambiano i file, la tabella delle corse e le impronte: nessuna logica.
+**15.7 La grafica.** È arrivata l'1 gennaio, la sera, prima che servissero modelli provvisori: nel jar entrano subito i file veri, con il loro generatore in `tools/art/`, e il sì definitivo del proprietario si chiede sulle immagini dal gioco, prima di `main`. Ciò che segue era il piano senza di loro.
+
+*Com'era previsto.* Nel jar stanno solo i file approvati. Finché non ci sono, gli stessi file hanno tutte le ossa e nessun cubo, e **un modulo senza cubi non si disegna**: l'interruttore è la grafica stessa, modulo per modulo, senza costanti nel codice. Per costruire e provare, uno script fa modelli provvisori con le stesse ossa e gli stessi posti (c'è già, da allungare con il secondo segmento della lama del pesante: `ricognizioni/2027-01-01-m5-moduli/segnaposto.py`), in un pacchetto di risorse di prova che caricano solo le sequenze nel client, e che aggiunge ai file veri i moduli che ancora mancano. Le icone degli oggetti sono provvisorie fino ad allora, come fu per gli oggetti delle milestone prima. Quando arriva la grafica vera si cambiano i file, la tabella delle corse e le impronte: nessuna logica.
 
 ## 16. Le prove
 
@@ -230,9 +233,9 @@ Un ramo `/exoframe debug module` mette e toglie un modulo sul telaio, e tiene fe
 |---|---|---|
 | **5a-1** | la base comune del disegno; regole comuni, oggetti e costi, stazione, N, icone; servomotori, visore, lama, e il loro disegno con modelli provvisori | un giocatore costruisce i tre moduli, li monta e li usa, sulle quattro varianti; la base comune non ha cambiato il disegno della tuta (§15.2) |
 | **5a-2** | jetpack, onda d'urto, telaio rinforzato, e il loro disegno con modelli provvisori | come sopra, e nessun server caccia chi vola |
-| **5a-3** | la grafica vera, quando arriva dalla sessione di design: controlli, immagini dal gioco, il sì del proprietario, al posto dei modelli provvisori | il proprietario ha detto sì alle immagini dal gioco |
+| ~~5a-3~~ | la grafica vera: arrivata l'1 gennaio, entra nella 5a-1 con la mano nuova del pesante | il proprietario ha detto sì alle immagini dal gioco |
 
-La 5a-3 può entrare prima, in due volte, se i pacchetti arrivano in due volte. Ogni pezzo arriva su `main` da solo. Dopo vengono i livelli 2 e 3, le decalcomanie e la pubblicazione.
+Ogni pezzo arriva su `main` da solo. Dopo vengono i livelli 2 e 3, le decalcomanie e la pubblicazione.
 
 ## 18. Che cosa decide il proprietario
 

@@ -2,6 +2,8 @@
 
 Milestone 5, prima parte. Il proprietario ha deciso l'1/1/2027 che i cinque moduli si vedono tutti sulla tuta, sui due telai, e che modelli e texture li costruisce la sessione di design. Questo documento è l'incarico: basta da solo, e dove dice "misurato" il numero viene dai file del repository.
 
+**Consegnato l'1 gennaio, la sera**, e approvato dal proprietario. Dove il pacchetto è diverso da questo incarico per sua decisione (visore integrato nell'elmo, lama più corta, onda d'urto del pesante nel tallone) vale il pacchetto: progetto dei moduli, §2 e §15.4.
+
 La costruzione nel gioco (oggetti, regole, tasti, disegno, suoni, particelle) la fa chi coordina la mod. Nel repository la sessione di design non scrive nulla: consegna un pacchetto (§9).
 
 ## 1. Che cosa serve
