@@ -159,9 +159,9 @@
 # dell'apertura, che il riferimento legge da tools/art/designs/suit_opening.json come il codice: se sono sbagliati lo
 # sono tutti e due.
 #
-# Dura circa dieci minuti a cache calde, e lascia circa 1,3 GB di film: sei i film (misurati 349 s su 1.21.1-neoforge e
-# altrettanti su 1.20.1-fabric: 161-164 s oggi, 137-140 s pesante, il resto i controlli), tre e mezzo pose (misurati
-# 210 s su 1.21.1-neoforge e 216 s su 1.20.1-forge: 190 e 193 s l'esecuzione, il resto i controlli).
+# Dura circa dieci minuti a cache calde, e lascia circa 1,3 GB di film (misurati 570 s su 1.21.1-neoforge e 621 s su
+# 1.20.1-forge: 159-185 s l'esecuzione oggi, 144-151 s pesante, 189-205 s pose; il resto, al piu' un minuto e mezzo, i
+# controlli e le chiusure). La sola pose, con i suoi controlli, tre minuti e mezzo (misurati 210 e 216 s).
 #
 # Uscita: una riga "ok <nome>: <misure>" o "KO <nome>: <misure> (atteso ...)" per controllo, tutti e quarantasei
 # valutati anche dopo un fallimento; l'ultima riga e' "OK <variante>: scatti in <cartella>" (uscita 0) se le tre
@@ -255,8 +255,9 @@ STRIPS=(254x540+706+0 226x540+480+0 226x540+254+0 254x540+0+0)
 # I pixel sbagliati ammessi in una striscia contro il riferimento: il doppio del massimo misurato, 5 su 1.21.1-neoforge
 # e 4 su 1.20.1-forge, in trenta strisce per variante. Sono arrotondamenti, come in m4p3_shots.sh. Un osso solo che
 # resta indietro ne da' almeno 104 nello scatto che lo mostra meglio, salvo gli occhi del pesante, 20 nello stato visivo
-# 0 e 17 nel 2; un telaio rimasto chiuso piu' di 4000 [calcolo]. Un'apertura sbagliata di tre punti su cento ne da'
-# almeno 70 dove l'elmo e le braccia sono a mezza corsa, a 33 e a 66 (misurato contro un riferimento aperto cosi').
+# 0 e 17 nel 2 [calcolo]. Un telaio rimasto chiuso ne da' piu' di 4000, e uno aperto di tre punti su cento in piu' o in
+# meno almeno 70, dove l'elmo e le braccia sono a mezza corsa, a 33 e a 66 (misurati, con questi scatti e un riferimento
+# aperto d'altro).
 OPEN_MAX=10
 # I pixel di un telaio nel riferimento, almeno: la meta', arrotondata per difetto alla decina, di quello che ne ha di
 # meno (15647, il telaio di oggi chiuso, in B e in C).
