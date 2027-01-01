@@ -1,6 +1,6 @@
 # Milestone 5, prima parte: i moduli — progetto
 
-Data: 1 gennaio 2027. Stato: da approvare dal proprietario; niente codice prima del suo sì. Ramo `m5-moduli`.
+Data: 1 gennaio 2027. Stato: **approvato dal proprietario** l'1 gennaio 2027, verso le 18:07 UTC ("Sì, un posto in più"). Ramo `m5-moduli`.
 
 **Da dove vengono le cose.** GIOCO è il documento di gioco del 4 novembre, GEN il design generale del 12 novembre, M4 quello della stazione, HP quello del pesante. Le tre ricognizioni di oggi stanno in `ricognizioni/2027-01-01-m5-moduli/`: RS (`stazione.md`), RG (`gioco.md`), RD (`disegno.md`). I fatti sul gioco, sui loader e sul codice, con file e riga, stanno lì: qui ci sono le decisioni. Una scelta senza segno è di chi coordina, e si può correggere; **[proprietario]** è una sua decisione.
 
@@ -15,6 +15,7 @@ Oggi la tuta protegge, ma non fa fare nulla che non si farebbe senza. Con i modu
 | verso le 14:09 | La milestone 5 comincia dai moduli: jetpack, onda d'urto, visore notturno, lama idraulica, servomotori |
 | verso le 14:25 | Si vedono montati sulla tuta tutti e cinque. Il resto della proposta era "se ti torna, rispondi solo a questa": si costruiscono alla stazione con i materiali dell'inventario; si montano e si smontano con il mouse; servomotori sempre accesi; visore con N; lama +6; jetpack tenendo Spazio in aria, quattro secondi, anche nel pesante ma più piano; onda d'urto oltre 6 blocchi, senza rompere blocchi; un'icona per modulo in alto a destra; niente menu con G per ora; due pezzi |
 | verso le 14:26 | Modelli e texture li fa la sessione di design, dall'incarico `2027-01-01-m5-moduli-grafica-incarico.md` |
+| verso le 18:07 | Sì a questo progetto, con i costi di §6; il telaio rinforzato dà un posto in più per i moduli su ogni pezzo (§14) |
 
 Da prima, e valgono: sotto il 10 % di energia e con il pezzo rotto i moduli sono spenti; nel pesante ogni consumo è per tre; i testi della mod sono solo in inglese; la grafica entra nel gioco solo dopo il suo sì.
 
@@ -175,7 +176,7 @@ Atterrando da **più di 6 blocchi** con il modulo su tutte e due le gambe: 200 R
 
 ## 14. Il telaio rinforzato
 
-Il telaio sa già di essere rinforzato: lo conserva, lo mostra con uno scudo nella schermata e nel suggerimento dell'oggetto, e oggi non fa nulla. GIOCO diceva "aumenta la durabilità base"; il 18/12 il proprietario l'ha rimandato ai moduli. **La proposta, da decidere (§18, domanda 1)**: ogni pezzo montato su un telaio rinforzato ha **un posto in più**.
+Il telaio sa già di essere rinforzato: lo conserva, lo mostra con uno scudo nella schermata e nel suggerimento dell'oggetto, e oggi non fa nulla. GIOCO diceva "aumenta la durabilità base"; il 18/12 il proprietario l'ha rimandato ai moduli. **[proprietario]**, 1/1/2027: ogni pezzo montato su un telaio rinforzato ha **un posto in più**.
 
 Perché: con i pezzi Rottame ogni gamba ha un posto solo, e lo vogliono sia l'onda d'urto sia i servomotori. Senza il rinforzo si sceglie; con il rinforzo ci stanno tutti e cinque. Con i livelli 2 e 3, che danno già posti in più, il rinforzo resta utile quando arriveranno gli altri moduli.
 
@@ -235,10 +236,12 @@ La 5a-3 può entrare prima, in due volte, se i pacchetti arrivano in due volte. 
 
 ## 18. Che cosa decide il proprietario
 
-| # | Domanda | La mia scelta, che vale intanto |
+Le due domande hanno avuto risposta l'1/1/2027, verso le 18:07 UTC: "Sì, un posto in più".
+
+| # | Domanda | Risposta |
 |---|---|---|
-| 1 | **Il telaio rinforzato**: un posto in più per i moduli su ogni pezzo; oppure pezzi che si consumano più lentamente, come diceva il documento di gioco; oppure tutti e due? | un posto in più |
-| 2 | I costi di §6 vanno bene? | quelli |
+| 1 | **Il telaio rinforzato**: un posto in più per i moduli su ogni pezzo, oppure pezzi che si consumano più lentamente, come diceva il documento di gioco? | un posto in più |
+| 2 | I costi di §6 vanno bene? | sì, con tutto il progetto |
 
 Le altre scelte di questo documento sono di chi coordina. Quelle che si notano di più giocando, e che si possono cambiare senza rifare nulla: l'altezza del volo (25 e 17 blocchi), la ricarica (un secondo per secondo), la forza dell'onda d'urto e che ferisca i villici, la lama che esce solo sul colpo a segno.
 
