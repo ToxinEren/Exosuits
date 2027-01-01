@@ -372,7 +372,7 @@ Poi F1 rimette l'interfaccia, senza la quale il gioco non disegna la mano, e vie
 
 | Difetto | Cadono | Misure |
 |---|---|---|
-| le ossa scritte solo quando la posa non è a riposo | `<c>-0-100`, `<c>-100-0`, `<c>-pezzi` e `<c>-braccio`, con le due corporature | un telaio fermo prende la posa di quello disegnato prima di lui: 4982-5598 pixel cambiati, e 9037-10 926 nel pesante; nel braccio 46 191 e 47 552 |
+| le ossa scritte solo quando la posa non è a riposo | `<c>-0-100`, `<c>-100-0`, `<c>-pezzi` e `<c>-braccio`, con le due corporature | un telaio fermo prende la posa di quello disegnato prima di lui: 4982-5598 pixel cambiati, e 9037-10 926 nel pesante; nel braccio 46 191 e 47 552. Il pesante sulla stazione, che nessuno ha aperto, è aperto già nello scatto a riposo, uguale al pixel a com'è a 100: prende la posa di quello della fila che gli sta dietro, e fra i due scatti cambia di 0 |
 | un osso in meno nell'elenco, `pieceRightArm_s0_p1` | `<c>-0-100`, `<c>-100-0`, `<c>-33-66` e `<c>-pezzi`, con le due corporature | nei telai con i pezzi nello stato 0, 965-1857 pixel sbagliati, e 1418-2516 nel pesante; in C, che è nel 2, nessuno in più. Il calcolo sul riferimento ne dava 962-1854 e 1415-2517 |
 | la passata delle luci disegnata con la tuta a riposo | `buio-100`; e di giorno `oggi-33-66` e i quattro scatti aperti del pesante | al buio `mancanti=58`, tutte le attese, e `fuori=6`; di giorno 62-66 pixel sbagliati nel telaio di oggi, il vetro verde della visiera disegnato anche dov'era, e 11-40 nel pesante, gli occhi e la spia di ogni braccio |
 | il braccio in prima persona disegnato con la posa della propria tuta | `<c>-braccio`, con le due corporature | 44 193 pixel cambiati nel braccio, e 36 238 nel pesante |
