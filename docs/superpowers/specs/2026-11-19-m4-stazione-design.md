@@ -1397,7 +1397,7 @@ Il terzo rimedio di quell'elenco, `SuitTick` e il portale che scatta appena lo s
 
 Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se cade anche quella resta C.
 
-**I numeri** sono quelli della tabella di `anteprime/2026-12-25-m4e/README.md`, nelle due righe della A, la versione scelta dal proprietario (§23.9): nel gioco entrano quelli e nessun altro. L'elmo di oggi sale soltanto, quello del pesante si inclina soltanto. La tabella diventa un file di dati solo in `tools/art/designs/`, che il disegnatore delle anteprime legge (oggi sta fuori dal repository: ci entra con questo pezzo) e un JUnit confronta con le costanti Java: chi approva un movimento deve vedere quello. Sui due telai:
+**I numeri** sono quelli della tabella di `anteprime/2026-12-25-m4e/README.md`, nelle due righe della A, la versione scelta dal proprietario (§23.9): nel gioco entrano quelli e nessun altro. L'elmo di oggi sale soltanto, quello del pesante si inclina soltanto. La tabella diventa un file di dati solo, `tools/art/designs/suit_opening.json`, che il disegnatore dei riferimenti (`tools/client/suit_reference.py`) legge e un JUnit confronta con le costanti Java: chi approva un movimento deve vedere quello. Gli script che hanno disegnato le anteprime restano fuori dal repository, nell'archivio. Sui due telai:
 
 - parte chiusa, si apre, si richiude in 12 tick, meno dei 19 che servono a V per uscire (G14); zeri esatti, anche di segno, all'inizio, alla fine e dopo;
 - aprire e raddrizzare seguono `t²(3−2t)`, l'ultima corsa di ogni pezzo `t²`;
@@ -1425,15 +1425,16 @@ Se B cade nella prova da buttare c'è la variante pulita di A (proposta §2); se
 
 - **la testa del pilota** resta spenta come oggi, sui due telai: con la A l'elmo di oggi si alza di 2 pixel, e fino a 2,25 non se ne vede nessuno; nel pesante, con il torso montato, non si vedrebbe comunque. `PilotPose` e `PlayerRendererMixin` non cambiano;
 - **il riquadro di scarto** (`SuitSize.cullingBox`), più largo solo mentre si muove: 0,40 blocchi ai lati nel telaio di oggi, 0,50 nel pesante. Senza, al bordo dello schermo la tuta sparisce per qualche fotogramma;
-- **chi entra nuotando** (§23.8): nei primi tick di un ingresso `PilotPose.onScale`, che gira già dopo la rotazione del nuoto, la toglie, con i soli metodi pubblici del gioco;
-- **il colpo di chiusura**: lo suona ogni client da sé, sull'ultima corsa dell'elmo. Dal server sarebbe un secondo suono all'ingresso, che `enterAndExitPlayPistonSoundsAndArmorStaysSilent` vieta. Quale suono si decide a orecchio sul PC, fra `NETHERITE_BLOCK_PLACE` e `CHAIN_PLACE`;
-- **il comando di prova** `/exoframe debug opening <0-100, play, off>`, permesso 2, risposte in inglese: ferma l'apertura a una percentuale, la fa correre o la spegne. Agisce su chi lo esegue se ha una tuta, altrimenti sul telaio piazzato più vicino al punto del comando, entro 8 blocchi. Passa da un pacchetto suo, `debug_opening`. Senza, nessuno scatto è ripetibile.
+- **chi entra nuotando** (§23.8): quando arriva l'annuncio vanno a zero i due campi in cui il gioco tiene la posa del nuoto (`swimAmount` e `swimAmountO` di `LivingEntity`, privati), con un metodo in più nel mixin del client che c'è già su quella classe, e la posa torna in piedi: con la tuta non si nuota, e il server lo dirà al tick dopo. In `PilotPose.onScale`, come si pensava il 31 dicembre, si raddrizzerebbe solo il corpo: le braccia resterebbero quelle della bracciata, alzate sopra la testa, per mezzo secondo;
+- **l'oggetto nell'altra mano**, nel pesante, segue il braccio, che lì si muove intero (A25, D32): fermo, resterebbe per un terzo di secondo a sei decimi di blocco dalla mano;
+- **il colpo di chiusura**: lo suona ogni client da sé, sull'ultima corsa dell'elmo; senza elmo, quando si chiudono le braccia; una tuta che non si muove non suona. Dal server sarebbe un secondo suono all'ingresso, che `enterAndExitPlayPistonSoundsAndArmorStaysSilent` vieta. Quale suono si decide a orecchio sul PC, fra `NETHERITE_BLOCK_PLACE` e `CHAIN_PLACE`;
+- **il comando di prova** `/exoframe debug opening <0-100, play, off>`, permesso 2, risposte in inglese: ferma l'apertura a una percentuale (0 chiusa, 100 tutta aperta: il tick 5, in cui nei due telai ogni pezzo è al suo massimo), la fa correre o la spegne. Agisce su chi lo esegue se ha una tuta, altrimenti sul telaio piazzato più vicino al punto del comando, entro 8 blocchi. Passa da un pacchetto suo, `debug_opening`. Senza, nessuno scatto è ripetibile.
 
 **L'uscita** non si muove (§23.9): chi esce le dà le spalle. La strada resta aperta, perché l'inizio si annota per oggetto e non per giocatore.
 
 ### 23.5 La prova da buttare
 
-Dopo la 4e-1, di cui usa l'annuncio. In un albero di lavoro a parte, mai committata; resta solo l'esito, in questa sezione. Che cosa si costruisce, le coordinate e le soglie di partenza sono nella proposta, §3. Sei corse: una a movimento fermo su 1.20.1-forge e 1.21.1-neoforge, una filmata su tutte e quattro.
+Dopo la 4e-1, di cui usa l'annuncio. **Non si butta più** (1° gennaio 2027): §23.4 e §23.6 dicono già le classi una per una, e il codice grezzo sarebbe stato quasi quello vero, scritto due volte. Le dieci prove sono i cancelli del codice vero, sul ramo della 4e-2; un ramo che non le passa non si unisce. Solo S8, che vuole un giocatore finto nel mondo del client, resta una prova a parte, mai committata. Le coordinate e le soglie di partenza sono nella proposta, §3. Sei corse: una a movimento fermo su 1.20.1-forge e 1.21.1-neoforge, una filmata su tutte e quattro.
 
 | | Passa se |
 |---|---|
@@ -1454,7 +1455,7 @@ Se cadono S1 o S2 manca un osso o una strada che non scrive gli zeri: si corregg
 | Pezzo | Nuove | Cambiate |
 |---|---|---|
 | 4e-1 | `frame/SuitMotionPacket`, `frame/SuitMotion` (registrazione, annuncio, slot, gestore), il conto dell'inizio in `core/frame/`, `client/SuitHands` | `FrameEntry` (`enter`, `exit`, `onDeath`), `FrameInteractions` (`clientResult`, `enter`, `unmount`), `CellSwapKey`, `FirstPersonArm`, `PilotPose`, `Handouts`, `FrameFitting`, `PortalArrival`, `ExoframeEntity` (`recreateFromPacket`); una cucitura per `lerpTo`. Per i test il registratore dei pacchetti (§23.7): `compat/GameTests`, `GameTestsImpl`, `NetImpl` |
-| 4e-2 | `core/frame/SuitOpening`, `compat/client/OpeningBones`, `frame/DebugOpening` e il suo pacchetto, il suono in `client/` | `SuitRenderer`, `SuitRendererImpl`, `ClientCompat` (che smista fra i due renderer), `SuitDraw` e i suoi tre chiamanti (`SuitLayer`, `ExoframeEntityRenderer`, `SuitPreview`), `SuitSize`, `ExoframeEntity.getBoundingBoxForCulling`, `ExoframeCommand` |
+| 4e-2 | `core/frame/SuitOpening`, `compat/client/OpeningBones`, `frame/DebugOpening` e il suo pacchetto, `client/SuitClosing` (il suono), `frame/SwimPose` | `SuitRenderer`, `SuitRendererImpl`, `ClientCompat` (che smista fra i due renderer), `SuitDraw` e i suoi tre chiamanti (`SuitLayer`, `ExoframeEntityRenderer`, `SuitPreview`), `SuitMotion`, `SuitSize`, `FrameBuild`, `ExoframeEntity.getBoundingBoxForCulling`, `PilotPose`, `ExoframeCommand`; una riga nei due mixin del client sul renderer del giocatore e su `LivingEntity` |
 
 I documenti e i Javadoc che diventano falsi sono elencati riga per riga nella proposta, §9. A quelli si aggiungono, per la 4e-1: `docs/test-in-gioco/m3c-giocarci.md:171` e `m3d-braccio.md:42` (le mani), `m4p2-pesante-banco-e-stazione.md:53` (`Handouts`) e `:54` (`PortalArrival`), `docs/compat.md:47` (l'elenco dei canali). Ognuno cambia nel task che lo rende falso. In tutta la 4e nessun mixin nuovo, nessun file `.geo.json`, di texture o di maschera cambiato, nessuna chiave di config, nessun dato salvato.
 
