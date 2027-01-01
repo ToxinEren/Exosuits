@@ -43,9 +43,10 @@ File generati (uguali sulle quattro varianti):
 - `textures/entity/exoframe_glowmask.png`: maschera luminosa, stessa forma dell'atlante: i texel accesi dei
   materiali luminosi (`cell`, `lamp`, `glass`; negli stati 2 e 3 alcuni sono spenti), con i colori dell'atlante e
   trasparenza 255, e trasparente (0) il resto. La usa lo strato delle luci della mod (`GlowLayer` in
-  `SuitRendererImpl`, design M4 par. 16), che ridisegna la tuta con la maschera, a luce piena e alla stessa
-  profondita': dove la maschera e' accesa ricopre la tuta con gli stessi colori, altrove non disegna nulla. Non e'
-  per gli strati di GeckoLib, anche se ha il nome che cercano (`<texture>_glowmask.png`): la mod non li usa.
+  `GeoSuitRenderer`, design M4 par. 16), che ridisegna con la maschera, a luce piena e alla stessa profondita', i cubi
+  della tuta con almeno un texel acceso: dove la maschera e' accesa li ricopre con gli stessi colori, altrove non
+  disegna nulla. Quali sono lo legge dalla maschera: nel codice non c'e' un elenco da aggiornare. Non e' per gli
+  strati di GeckoLib, anche se ha il nome che cercano (`<texture>_glowmask.png`): la mod non li usa.
   `GlowMaskTest` prova le tre proprieta' su cui lo strato conta (la grandezza dell'atlante, trasparenza 0 o 255, i
   colori dell'atlante nei texel accesi);
 - `animations/exoframe.animation.json`: `{"format_version": "1.8.0", "animations": {}}`;
