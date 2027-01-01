@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.gson.JsonArray;
@@ -26,8 +27,8 @@ import org.junit.jupiter.api.Test;
  * confrontata byte per byte da tools/check_art.sh) contro {@link StationLayout} e {@link HudLayout}: i nomi e i posti
  * dei disegni delle due texture, i rettangoli dei widget attorno a cui lo sfondo della schermata cuoce qualcosa e quelli
  * dei pezzi nelle figure della sagoma. Le prove delle PNG dicono che ogni texel sta in un disegno; questa dice che ogni
- * disegno ha il suo nome (due disegni della stessa grandezza con i nomi scambiati passano quelle prove) e che lo sfondo
- * cuoce prese, incavi e cornici dove il codice mette i widget.
+ * disegno ha il suo nome (due disegni della stessa grandezza con i nomi scambiati passano quelle prove), che lo
+ * sfondo cuoce prese, incavi e cornici dove il codice mette i widget, e che dove vanno i moduli resta liscio.
  */
 class GuiMapTest {
     /** La mappa del generatore, fuori dalle risorse del mod: non entra nei jar. */
@@ -63,6 +64,31 @@ class GuiMapTest {
             assertEquals(entry.getValue(), new StationLayout.Rect(r[0], r[1], r[2], r[3]),
                     entry.getKey() + ": the background bakes it elsewhere");
         }
+    }
+
+    /**
+     * Per i moduli lo sfondo non ha disegni (design moduli §7.1): non cuoce nulla sotto la striscia e "Craft", ne'
+     * nella fascia che la pagina "Craft" ripete come fondo. Il pannello centrale, che le contiene, non conta.
+     */
+    @Test
+    void nothingIsBakedWhereTheModulesGo() throws IOException {
+        Map<String, StationLayout.Rect> smooth = new LinkedHashMap<>();
+        for (int place = 0; place < StationLayout.MODULE_SLOTS; place++) {
+            smooth.put("place " + place, StationLayout.moduleSlot(place));
+        }
+        smooth.put("CRAFT", StationLayout.CRAFT);
+        // un disegno preso dallo sfondo sta nella texture dove sta nella schermata: FONDO comincia in 0,0
+        assertEquals(List.of(0, 0), List.of(StationLayout.FONDO.u(), StationLayout.FONDO.v()));
+        for (Sprite band : StationLayout.CRAFT_BACKGROUND) {
+            smooth.put("band " + band, new StationLayout.Rect(band.u(), band.v(), band.u() + band.width(),
+                    band.v() + band.height()));
+        }
+        rects(load().getAsJsonObject("sfondo")).forEach((name, r) -> {
+            if (!name.equals("pannello.pezzo")) {
+                smooth.forEach((what, s) -> assertTrue(s.x0() >= r[2] || r[0] >= s.x1() || s.y0() >= r[3]
+                        || r[1] >= s.y1(), what + " " + s + ": the background bakes " + name + " there"));
+            }
+        });
     }
 
     @Test

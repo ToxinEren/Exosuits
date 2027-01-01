@@ -15,11 +15,12 @@ import net.minecraft.world.level.block.Block;
  */
 public final class StationItem extends CompatBlockItem {
     /**
-     * Le chiavi delle righe del suggerimento, nell'ordine: a che cosa serve, dove va il telaio (due blocchi, la
-     * distanza predefinita: il client non conosce la config del server), come si apre.
+     * Le chiavi delle righe del suggerimento, nell'ordine: a che cosa serve per i pezzi e per i moduli, dove va il
+     * telaio (due blocchi, la distanza predefinita: il client non conosce la config del server), come si apre.
      */
     public static final List<String> TOOLTIP_KEYS = List.of(
             "tooltip." + RedstoneExoframes.MOD_ID + ".station.what",
+            "tooltip." + RedstoneExoframes.MOD_ID + ".station.modules",
             "tooltip." + RedstoneExoframes.MOD_ID + ".station.where",
             "tooltip." + RedstoneExoframes.MOD_ID + ".station.open");
 
@@ -27,7 +28,7 @@ public final class StationItem extends CompatBlockItem {
         super(block, properties);
     }
 
-    /** Tre righe grigie, una per chiave di {@link #TOOLTIP_KEYS}. */
+    /** Quattro righe grigie, una per chiave di {@link #TOOLTIP_KEYS}. */
     @Override
     public void tooltip(ItemStack stack, List<Component> lines, boolean advanced) {
         for (String key : TOOLTIP_KEYS) {

@@ -34,15 +34,16 @@ import java.util.function.ToIntFunction;
  * nella riga dei costi, le sue righe e i suoi tick (design M4 §19.3: {@link #replyLines}, {@link ReplyClock}); i
  * posti della vernice e dei preset (design M4 §21.4), cioe' le due regioni, le sedici tinte e il predefinito con le
  * loro zone del mouse, le righe dei preset e le due dei costi ({@link #fitLine}): che cosa fa la vernice lo dice
- * {@link StationPaintRules}, che cosa c'e' sotto il puntatore, in tutta la schermata, {@link StationTarget}; poi i
- * disegni della schermata nella loro texture (parte 4d, stile A: {@code textures/gui/station.png}, scritta da
- * tools/art/gui.py), con i nomi della mappa del generatore, anche quelli dei widget delle parti 4a-2 e 4b, e quale
- * disegno va con una condizione o con lo stato di un pulsante. I rettangoli sono in pixel dell'interfaccia, relativi
- * all'angolo in alto a sinistra della schermata, con il bordo destro e quello in basso esclusi; ogni disegno ha la
- * grandezza del rettangolo che riempie. Lo sfondo e' opaco (il mondo dietro la schermata non deve trasparire), i bordi
- * dei posti e i riempimenti della barra hanno i colori esatti della legenda, e nessun texel e' magenta per
- * tools/client/arm_measure.sh (il magenta, nella schermata, e' solo quello della tuta nell'anteprima): lo controlla
- * StationLayoutTest sulla PNG del mod, insieme ai colori dei testi.
+ * {@link StationPaintRules}; i posti dei moduli (design moduli §7.1), cioe' la striscia in fondo al pannello centrale,
+ * "Craft" e la pagina che apre: che cosa fanno lo dice {@link StationModuleRules}; che cosa c'e' sotto il puntatore,
+ * in tutta la schermata, lo dice {@link StationTarget}; poi i disegni della schermata nella loro texture (parte 4d,
+ * stile A: {@code textures/gui/station.png}, scritta da tools/art/gui.py), con i nomi della mappa del generatore, anche
+ * quelli dei widget delle parti 4a-2 e 4b, e quale disegno va con una condizione o con lo stato di un pulsante. I
+ * rettangoli sono in pixel dell'interfaccia, relativi all'angolo in alto a sinistra della schermata, con il bordo
+ * destro e quello in basso esclusi; ogni disegno ha la grandezza del rettangolo che riempie. Lo sfondo e' opaco (il
+ * mondo dietro la schermata non deve trasparire), i bordi dei posti e i riempimenti della barra hanno i colori esatti
+ * della legenda, e nessun texel e' magenta per tools/client/arm_measure.sh (il magenta, nella schermata, e' solo quello
+ * della tuta nell'anteprima): lo controlla StationLayoutTest sulla PNG del mod, insieme ai colori dei testi.
  */
 final class StationLayout {
     /** Larghezza della schermata. */
@@ -94,6 +95,21 @@ final class StationLayout {
     static final Rect TIER_COLOUR = new Rect(193, 88, 207, 110);
     /** La zona del mouse del predefinito, un pixel in piu' per lato: tocca quelle delle tinte ({@link #dyeZone}). */
     static final Rect TIER_COLOUR_ZONE = TIER_COLOUR.grow(1);
+    /** I posti della striscia dei moduli ({@link #moduleSlot}), al piu' (design moduli §7.1). */
+    static final int MODULE_SLOTS = 5;
+    /**
+     * Il pulsante "Craft", in fondo al pannello centrale accanto alla striscia dei moduli: apre e chiude la pagina dove
+     * si costruisce, {@link #CRAFT_PAGE} (design moduli §7.1).
+     */
+    static final Rect CRAFT = new Rect(175, 114, 205, 130);
+    /**
+     * La pagina che "Craft" apre (design moduli §7.1): copre la condizione, la barra della durata, la riparazione e la
+     * vernice, con cio' che lo sfondo cuoce attorno alla barra e alle tinte. Il nome, la freccia che smonta, la
+     * striscia e "Craft" restano.
+     */
+    static final Rect CRAFT_PAGE = new Rect(79, 33, 209, 112);
+    /** Le righe della pagina "Craft": {@link #craftIcon}, {@link #craftMaterial} e {@link #craftBuild}. */
+    static final int CRAFT_ROWS = 4;
     /** Il pannello dell'anteprima 3D della tuta. */
     static final Rect PREVIEW_PANEL = new Rect(215, 17, 309, 135);
     /** Il ritaglio dell'anteprima, dentro il suo pannello: la tuta non ne esce, e trascinarci dentro la gira. */
@@ -228,6 +244,12 @@ final class StationLayout {
      * dei posti, vaschetta della tavolozza, incavo della barra, fondo dell'anteprima, riga dei costi).
      */
     static final Sprite FONDO = new Sprite(0, 0, 316, 232);
+    /**
+     * Il fondo della pagina "Craft" ({@link #CRAFT_PAGE}), da mettere uno sotto l'altro dalla sua cima: la fascia di
+     * {@link #FONDO} fra la barra della durata e la tavolozza (79,50-209,86), che li' e' pannello liscio, ripetuta fino
+     * in fondo. La pagina non ha un disegno suo nella texture (design moduli §7.1).
+     */
+    static final List<Sprite> CRAFT_BACKGROUND = craftBackground(new Rect(79, 50, 209, 86));
     /** Il pulsante "Tutti" (41,103-71,119), normale. */
     static final Sprite TUTTI_NORMALE = new Sprite(318, 2, 30, 16);
     /** Il pulsante "Tutti" (41,103-71,119), sotto il mouse. */
@@ -387,6 +409,8 @@ final class StationLayout {
         FITTING_PIECE,
         /** Una cella. */
         CELL,
+        /** Un modulo: si monta sul pezzo del posto, se ci va (design moduli §7.1). */
+        MODULE,
         /** Altro: un pezzo di un altro tipo, un oggetto qualunque (e un pezzo, per il posto della cella). */
         OTHER
     }
@@ -505,6 +529,49 @@ final class StationLayout {
     }
 
     /**
+     * Un posto (0-4) della striscia dei moduli, sotto la vernice (design moduli §7.1): grande come il riquadro del
+     * materiale, con il suo disegno ({@link #materialSprite}). Quanti ne ha il pezzo scelto lo dice
+     * {@link StationModuleRules#places}.
+     */
+    static Rect moduleSlot(int place) {
+        int x = 81 + 18 * place;
+        return new Rect(x, 113, x + 18, 131);
+    }
+
+    /** L'icona del modulo di una riga (0-3) della pagina "Craft", con lo stesso disegno dei posti della striscia. */
+    static Rect craftIcon(int row) {
+        int y = craftTop(row);
+        return new Rect(81, y, 99, y + 18);
+    }
+
+    /** Un materiale (0-3) del costo di una riga della pagina "Craft", con lo stesso disegno. */
+    static Rect craftMaterial(int row, int column) {
+        int x = 101 + 18 * column;
+        int y = craftTop(row);
+        return new Rect(x, y, x + 18, y + 18);
+    }
+
+    /** Il pulsante "Build" di una riga della pagina "Craft", sopra a {@link #CRAFT} e grande uguale. */
+    static Rect craftBuild(int row) {
+        int y = craftTop(row) + 1;
+        return new Rect(CRAFT.x0(), y, CRAFT.x1(), y + CRAFT.height());
+    }
+
+    /** La cima di una riga della pagina "Craft": quattro righe alte 18, una ogni 19 pixel. */
+    private static int craftTop(int row) {
+        return 35 + 19 * row;
+    }
+
+    /** La fascia dello sfondo ripetuta fino a riempire {@link #CRAFT_PAGE}, l'ultima volta tagliata. */
+    private static List<Sprite> craftBackground(Rect band) {
+        List<Sprite> bands = new ArrayList<>();
+        for (int y = CRAFT_PAGE.y0(); y < CRAFT_PAGE.y1(); y += band.height()) {
+            bands.add(FONDO.part(band.x0(), band.y0(), band.width(), Math.min(band.height(), CRAFT_PAGE.y1() - y)));
+        }
+        return List.copyOf(bands);
+    }
+
+    /**
      * Il colore della condizione di un pezzo: la legenda e' quella dell'HUD, design §5.3 e §5.12
      * ({@link HudModel#conditionColor}), cosi' un cambio di colore si fa in un posto solo.
      */
@@ -596,7 +663,10 @@ final class StationLayout {
         return hover ? ButtonState.HOVER : ButtonState.NORMAL;
     }
 
-    /** Il disegno del pulsante "Tutti" ({@link #ALL_BUTTON}) nello stato dato; l'etichetta la scrive il codice. */
+    /**
+     * Il disegno del pulsante "Tutti" ({@link #ALL_BUTTON}) nello stato dato, e di quelli dei moduli, grandi uguale:
+     * "Craft" ({@link #CRAFT}) e "Build" ({@link #craftBuild}). L'etichetta la scrive il codice.
+     */
     static Sprite allSprite(ButtonState state) {
         return switch (Objects.requireNonNull(state, "state must not be null")) {
             case NORMAL -> TUTTI_NORMALE;
@@ -765,8 +835,9 @@ final class StationLayout {
      * non manda nulla. Con le maiuscole smonta cio' che e' montato nel posto (16 + slot, 22 la cella), qualunque cosa
      * ci sia sul cursore, e su un posto vuoto non fa nulla. Senza: con il cursore vuoto sceglie il posto (lo slot, 6 la
      * cella); con un pezzo del tipo del posto lo monta (8 + slot: se lo slot e' occupato lo dice il server); con una
-     * cella sul posto della cella la monta (14, o la scambia con quella montata); con altro non fa nulla. Il posto
-     * cliccato e' quello: diversamente dalle mani, nessun ripiego sull'altro lato. Il server ricontrolla tutto.
+     * cella sul posto della cella la monta (14, o la scambia con quella montata); con un modulo lo monta sul pezzo del
+     * posto (103 + slot: se li' non ci va il server risponde perche', design moduli §7.1); con altro non fa nulla. Il
+     * posto cliccato e' quello: diversamente dalle mani, nessun ripiego sull'altro lato. Il server ricontrolla tutto.
      *
      * @param place   il posto: 0-5 i pezzi nell'ordine di {@link PieceSlot}, {@link #CELL_PLACE} la cella
      * @param cursor  che cosa c'e' sul cursore, per quel posto
@@ -791,6 +862,7 @@ final class StationLayout {
             case FITTING_PIECE -> cell ? OptionalInt.empty() : OptionalInt.of(StationAction.button(Kind.MOUNT_PIECE,
                     place));
             case CELL -> cell ? OptionalInt.of(StationAction.button(Kind.MOUNT_CELL, 0)) : OptionalInt.empty();
+            case MODULE -> cell ? OptionalInt.empty() : OptionalInt.of(StationAction.button(Kind.MOUNT_MODULE, place));
             case OTHER -> OptionalInt.empty();
         };
     }
@@ -978,6 +1050,15 @@ final class StationLayout {
         Objects.requireNonNull(text, "text must not be null");
         Objects.requireNonNull(measure, "measure must not be null");
         return measure.applyAsInt(text) <= width ? text : cutLine(text, width, measure);
+    }
+
+    /**
+     * Vero se il testo sta intero in una delle due righe dei costi ({@link #COST_WIDTH}) secondo {@code measure}. Cio'
+     * che manca per costruire non si taglia: se non ci sta prende tutte e due le righe, a capo come una risposta
+     * ({@link #replyLines}; design moduli §7.1).
+     */
+    static boolean fitsCostLine(String text, ToIntFunction<String> measure) {
+        return measure.applyAsInt(text) <= COST_WIDTH;
     }
 
     /** Il testo tagliato in fondo e chiuso con "...", largo al piu' {@code width}, senza spazi prima dei puntini. */

@@ -7,8 +7,11 @@ import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.client.CompatContainerScreen;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.content.CellItem;
+import com.toxineren.exoframes.content.ModItems;
+import com.toxineren.exoframes.content.ModuleItem;
 import com.toxineren.exoframes.content.PieceItem;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.core.station.PaintPlan;
 import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.StationAction;
@@ -45,6 +48,10 @@ import net.minecraft.world.item.ItemStack;
  * <li>sotto di loro i widget della vernice (design M4 §21.4): le due regioni, le sedici tinte e il predefinito
  * ({@link StationPaintPanel}); la regione scelta vive nella schermata e parte da Primary a ogni apertura, e al server
  * non va nulla;</li>
+ * <li>in fondo al pannello centrale i moduli (design moduli §7.1; {@link StationModulePanel}): la striscia dei posti
+ * del pezzo scelto e "Craft", che apre al posto della riparazione e della vernice la pagina dove si costruiscono. Che
+ * sia aperta lo sa solo la schermata, che nasce con la pagina chiusa: scegliere un altro pezzo la lascia aperta, la
+ * cella e "Tutti" la chiudono, e al server non va nulla;</li>
  * <li>sotto l'anteprima le tre righe dei preset di colori, con cio' che e' salvato, "applica" e "salva" (design M4
  * §21.4, punti 5 e 6; {@link StationPresetPanel});</li>
  * <li>nella riga del titolo, se il telaio custodisce un'armatura, la riga che lo dice (come si ritira lo dice il suo
@@ -63,7 +70,7 @@ import net.minecraft.world.item.ItemStack;
  * la schermata, dal numero della vista dell'apertura, e {@code init()}, che il gioco richiama a ogni cambio della
  * finestra, non lo tocca: una risposta vecchia non torna. Quando non c'e' una risposta, che cosa costa il clic sotto
  * il mouse, su una tinta, sul predefinito, su "applica", su "Ripara" o su "Tutto": il nome sopra e il costo sotto
- * (design M4 §21.4, punto 8).</li>
+ * (design M4 §21.4, punto 8); su "Build" il modulo e che cosa manca (design moduli §7.1).</li>
  * </ul>
  * I clic sui widget (design §5.3 e §5.6): sui posti, su "Tutti", sulla freccia, su "Ripara", su "Tutto", sul
  * lucchetto, sulle tinte, sul predefinito, su "applica" e su "salva" il tasto sinistro manda al server il numero che
@@ -72,16 +79,19 @@ import net.minecraft.world.item.ItemStack;
  * 25 solo quando possono fare qualcosa: spenti non mandano nulla, design M4 §19.4, scelta 4),
  * {@link StationLayout#lockButton} (26 solo con {@code canToggleLock}) e {@link StationPaintRules#button} (32-48 per il
  * primario, 64-80 per il secondario e 96-98 per applicare un preset, solo se cambiano qualcosa e le tinte bastano;
- * 100-102 per salvarlo, solo se il telaio ha un pezzo e i preset si possono scrivere), come i menu del gioco base:
+ * 100-102 per salvarlo, solo se il telaio ha un pezzo e i preset si possono scrivere), e per i moduli
+ * {@link StationModuleRules#placeButton} (81-90 per toglierne uno, 103-108 per montare quello del cursore) e
+ * {@link StationModuleRules#buildButton} (49-58, solo se i materiali bastano), come i menu del gioco base:
  * prima il menu del client (che predice la scelta), poi il pacchetto dei pulsanti. Il server ricontrolla tutto, e ogni
- * cambio che si vede, salvo la scelta, arriva con la vista: anche il lucchetto, la riparazione, la vernice e i preset,
- * che il client non predice. Il clic su una regione accesa cambia solo la schermata. Un tasto premuto su un widget non
- * va al gioco base, e nemmeno il suo trascinamento e il suo rilascio: il gioco base, al rilascio, getterebbe la pila
- * del cursore (fuori dalla schermata) o la poserebbe in uno slot, e in creativa il pezzo appena montato e' ancora sul
- * cursore. Passando il mouse su un posto, sulla freccia, sul riquadro del materiale, su "Ripara", su "Tutto", su
- * "Secondary" spento per le gambe, su "applica", su "salva", sulla riga dell'armatura, sul lucchetto, sullo scudo o
- * sull'anteprima compare il suggerimento; come per gli slot del gioco base, non con un oggetto sul cursore. Le tinte e
- * il predefinito non ne hanno: coprirebbe la tuta che cambia colore.
+ * cambio che si vede, salvo la scelta, arriva con la vista: anche il lucchetto, la riparazione, la vernice, i preset e
+ * i moduli, che il client non predice. Il clic su una regione accesa, o su "Craft" acceso, cambia solo la schermata. Un
+ * tasto premuto su un widget non va al gioco base, e nemmeno il suo trascinamento e il suo rilascio: il gioco base, al
+ * rilascio, getterebbe la pila del cursore (fuori dalla schermata) o la poserebbe in uno slot, e in creativa il pezzo
+ * appena montato e' ancora sul cursore. Passando il mouse su un posto, sulla freccia, sul riquadro del materiale, su
+ * "Ripara", su "Tutto", su "Secondary" spento per le gambe, su "applica", su "salva", su un modulo montato, su cio' che
+ * la pagina "Craft" elenca, sulla riga dell'armatura, sul lucchetto, sullo scudo o sull'anteprima compare il
+ * suggerimento; come per gli slot del gioco base, non con un oggetto sul cursore. Le tinte e il predefinito non ne
+ * hanno: coprirebbe la tuta che cambia colore.
  */
 public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /** La texture della schermata, scritta da tools/art/gui.py: i posti dei disegni sono in {@link StationLayout}. */
@@ -117,6 +127,14 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
      * del telaio non ce l'ha, la dice {@link StationPaintRules#region}.
      */
     private PaintRegion chosenRegion = PaintRegion.PRIMARY;
+    /**
+     * Vero dopo il clic che apre la pagina "Craft" (design moduli §7.1), finche' un altro non la chiude o si sceglie la
+     * cella o "Tutti"; anche quando il gioco richiama {@link #init()}. Se si vede lo dice
+     * {@link StationModuleRules#pageOpen}: per un pezzo senza nulla da costruire ci sono la riparazione e la vernice.
+     */
+    private boolean craftOpen;
+    /** Le regole dei moduli, con il listino della stazione aperta, che non cambia. */
+    private final StationModuleRules moduleRules;
 
     /**
      * Per quanto si mostra la risposta della stazione: nasce con la schermata e non si rifa' in {@link #init()} (design
@@ -132,6 +150,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     private StationRepairPanel repairPanel;
     private StationPaintPanel paintPanel;
     private StationPresetPanel presetPanel;
+    private StationModulePanel modulePanel;
 
     public StationScreen(StationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -142,6 +161,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         this.inventoryLabelX = StationLayout.INVENTORY_LABEL.x0();
         this.inventoryLabelY = StationLayout.INVENTORY_LABEL.y0();
         this.replyClock = new StationLayout.ReplyClock(replySerial(menu.view()));
+        this.moduleRules = new StationModuleRules(menu.offers(), type -> ModItems.module(type).isPresent());
     }
 
     @Override
@@ -155,9 +175,10 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         repairPanel = new StationRepairPanel(font);
         paintPanel = new StationPaintPanel(font);
         presetPanel = new StationPresetPanel(font);
+        modulePanel = new StationModulePanel(font, moduleRules);
         shown = null;
-        // l'orologio della risposta e la regione scelta restano come sono: init() torna a ogni cambio della finestra
-        // (design M4 §19.3 e §21.4, punto 1)
+        // l'orologio della risposta, la regione scelta e la pagina aperta restano come sono: init() torna a ogni cambio
+        // della finestra (design M4 §19.3 e §21.4, punto 1; design moduli §7.1)
     }
 
     /**
@@ -174,21 +195,28 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     /**
      * Lo sfondo della texture (la schermata con i pannelli, le cornici degli slot dell'inventario e il fondo
      * dell'anteprima), poi il pannello del telaio, l'intestazione della scelta con la freccia, i widget della
-     * riparazione, quelli della vernice e le righe dei preset, nella riga del titolo lo scudo e il lucchetto, e
+     * riparazione e quelli della vernice, o la pagina "Craft" aperta, che copre anche la condizione e la barra
+     * dell'intestazione, la striscia dei moduli e le righe dei preset, nella riga del titolo lo scudo e il lucchetto, e
      * l'anteprima con le frecce. E' il primo disegno di ogni fotogramma, quindi qui si prende il bersaglio sotto il
      * mouse ({@link #hover}). La fusione accesa per i disegni si spegne in un {@code finally}.
      */
     @Override
     protected void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY) {
         StationView view = refresh();
-        hover = rotating ? null : StationTarget.at(mouseX - leftPos, mouseY - topPos).orElse(null);
+        boolean page = moduleRules.pageOpen(view, craftOpen);
+        hover = rotating ? null : StationTarget.at(mouseX - leftPos, mouseY - topPos, page).orElse(null);
         try {
             TEXTURE.blit(graphics, StationLayout.FONDO, leftPos, topPos);
             framePanel.draw(graphics, leftPos, topPos, view, pressed(Widget.ALL), hovered(Widget.ALL));
             header.draw(graphics, leftPos, topPos, view, pressed(Widget.UNMOUNT), hovered(Widget.UNMOUNT));
-            repairPanel.draw(graphics, leftPos, topPos, view, pressed(Widget.REPAIR), hovered(Widget.REPAIR),
-                    pressed(Widget.REPAIR_ALL), hovered(Widget.REPAIR_ALL));
-            paintPanel.draw(graphics, leftPos, topPos, view, chosenRegion, leftPressed, hover);
+            if (page) {
+                modulePanel.drawPage(graphics, leftPos, topPos, view, leftPressed, hover);
+            } else {
+                repairPanel.draw(graphics, leftPos, topPos, view, pressed(Widget.REPAIR), hovered(Widget.REPAIR),
+                        pressed(Widget.REPAIR_ALL), hovered(Widget.REPAIR_ALL));
+                paintPanel.draw(graphics, leftPos, topPos, view, chosenRegion, leftPressed, hover);
+            }
+            modulePanel.drawStrip(graphics, leftPos, topPos, view, page, leftPressed, hover);
             presetPanel.draw(graphics, leftPos, topPos, view, chosenRegion, leftPressed, hover);
             drawShieldAndLock(graphics, view);
             drawPreview(graphics, previewSuit(view));
@@ -236,15 +264,23 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * La risposta della stazione nella vaschetta della riga dei costi (design M4 §19.3), tradotta ({@link #text}), in
-     * una riga con la cima a {@link StationLayout#REPLY_TOP_ONE} o in due da {@link StationLayout#REPLY_TOP_TWO}
-     * ({@link StationLayout#replyLines}), nel colore del testo e senza ombra, come le altre scritte della schermata.
+     * La risposta della stazione nella vaschetta della riga dei costi (design M4 §19.3), tradotta ({@link #text}), nel
+     * colore del testo ({@link #drawSentence}).
      */
     private void drawReply(GuiGraphics graphics, StationView.Reply reply) {
-        List<String> lines = StationLayout.replyLines(text(reply.key(), reply.args()).getString(), font::width);
+        drawSentence(graphics, text(reply.key(), reply.args()), StationLayout.TEXT);
+    }
+
+    /**
+     * Una frase nella vaschetta della riga dei costi, in una riga con la cima a {@link StationLayout#REPLY_TOP_ONE} o
+     * in due da {@link StationLayout#REPLY_TOP_TWO} ({@link StationLayout#replyLines}), senza ombra, come le altre
+     * scritte della schermata.
+     */
+    private void drawSentence(GuiGraphics graphics, Component sentence, int colour) {
+        List<String> lines = StationLayout.replyLines(sentence.getString(), font::width);
         int y = lines.size() == 1 ? StationLayout.REPLY_TOP_ONE : StationLayout.REPLY_TOP_TWO;
         for (String line : lines) {
-            graphics.drawString(font, line, StationLayout.REPLY_X, y, StationLayout.TEXT, false);
+            graphics.drawString(font, line, StationLayout.REPLY_X, y, colour, false);
             y += StationLayout.REPLY_LINE_STEP;
         }
     }
@@ -253,8 +289,8 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
      * La riga dei costi del bersaglio sotto il mouse (design M4 §21.4, punto 8), nella stessa vaschetta: sopra il nome
      * di cio' che si usa, sotto che cosa costa il clic. Per una tinta, per il predefinito e per "applica" le dice
      * {@link StationPaintRules#costLines}; per "Ripara" e "Tutto" il nome e' quello del materiale e il costo quello di
-     * {@link StationPaintRules#repairCost}. Nulla per gli altri widget e quando quelle regole non danno righe. C'e'
-     * anche con un oggetto sul cursore.
+     * {@link StationPaintRules#repairCost}; quella di "Build" la fa {@link #drawBuildCost}. Nulla per gli altri widget
+     * e quando quelle regole non danno righe. C'e' anche con un oggetto sul cursore.
      */
     private void drawCostRow(GuiGraphics graphics, StationView view, StationTarget target) {
         List<StationPaintRules.Line> lines = StationPaintRules.costLines(view, chosenRegion, target);
@@ -264,6 +300,27 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
         }
         StationPaintRules.repairCost(view, target)
                 .ifPresent(cost -> drawCost(graphics, repairPanel.materialName(), cost));
+        if (target.widget() == Widget.BUILD) {
+            moduleRules.row(view, target.index()).ifPresent(type -> drawBuildCost(graphics, view, type));
+        }
+    }
+
+    /**
+     * La riga dei costi di "Build" (design moduli §7.1): il nome del modulo e sotto, in rosso, il primo materiale che
+     * manca, con la frase della risposta del server, o che costruirlo e' gratis. Se c'e' tutto basta il nome: quanto
+     * costa lo dice la riga della pagina. Una frase che non sta in una riga le prende tutte e due, da sola.
+     */
+    private void drawBuildCost(GuiGraphics graphics, StationView view, ModuleType type) {
+        Optional<Component> missing = moduleRules.missing(view, type).map(modulePanel::missing);
+        if (missing.isPresent() && !StationLayout.fitsCostLine(missing.get().getString(), font::width)) {
+            drawSentence(graphics, missing.get(), StationLayout.TEXT_MISSING);
+            return;
+        }
+        drawCostLine(graphics, ModuleItem.nameOf(type), StationLayout.COST_TOP_NAME, StationLayout.TEXT);
+        missing.ifPresent(cost -> drawCostLine(graphics, cost, StationLayout.COST_TOP_COST,
+                StationLayout.TEXT_MISSING));
+        moduleRules.freeKey(view, type).ifPresent(key -> drawCostLine(graphics, Component.translatable(key),
+                StationLayout.COST_TOP_COST, StationLayout.TEXT_DIM));
     }
 
     /**
@@ -314,12 +371,13 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
 
     /**
      * Un tasto premuto su un widget ({@link StationTarget}), anche spento, resta della schermata fino al suo rilascio
-     * e non va al gioco base; se e' il sinistro, manda il numero del widget o, su una regione, la sceglie, quando il
-     * clic fa qualcosa ({@link #act}). Il tasto sinistro nel ritaglio dell'anteprima comincia a girare la tuta. Il
-     * resto va al gioco base. Ogni tasto si ricorda per conto suo: una pressione fuori dai widget dimentica solo una
-     * pressione dello stesso tasto (se il suo rilascio si e' perso, non ruba quello di una pressione andata al gioco
-     * base), mentre il rilascio di un tasto tenuto su un widget resta della schermata anche se nel frattempo un altro
-     * tasto e' andato al gioco base. Una pressione sinistra smette di girare la tuta.
+     * e non va al gioco base; se e' il sinistro, manda il numero del widget o, su una regione, la sceglie, e su "Craft"
+     * apre o chiude la sua pagina, quando il clic fa qualcosa ({@link #act}). Il tasto sinistro nel ritaglio
+     * dell'anteprima comincia a girare la tuta. Il resto va al gioco base. Ogni tasto si ricorda per conto suo: una
+     * pressione fuori dai widget dimentica solo una pressione dello stesso tasto (se il suo rilascio si e' perso, non
+     * ruba quello di una pressione andata al gioco base), mentre il rilascio di un tasto tenuto su un widget resta
+     * della schermata anche se nel frattempo un altro tasto e' andato al gioco base. Una pressione sinistra smette di
+     * girare la tuta.
      */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -329,7 +387,7 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
             rotating = false;
             leftPressed = null;
         }
-        Optional<StationTarget> target = StationTarget.at(x, y);
+        Optional<StationTarget> target = StationTarget.at(x, y, moduleRules.pageOpen(menu.view(), craftOpen));
         if (target.isPresent()) {
             widgetButtons |= bit(button);
             if (button == InputConstants.MOUSE_BUTTON_LEFT) {
@@ -412,9 +470,12 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
      * spenti non mandano nulla (design M4 §19.4, scelta 4); il lucchetto blocca o sblocca il telaio se la vista dice
      * che il giocatore puo' ({@code canToggleLock}); una tinta e il predefinito dipingono la scelta nella regione che
      * si usa e "applica" da' ai pezzi i colori del suo preset, se cambiano qualcosa e le tinte bastano; "salva" mette
-     * nel suo preset i colori dei pezzi, se ce ne sono ({@link StationPaintRules#button}). Il clic su una regione
-     * accesa cambia solo la schermata, e al server non va nulla (design M4 §21.4, punto 1). Il client non cambia ne' il
-     * lucchetto ne' i pezzi ne' i loro colori ne' i preset: li cambia la vista che manda il server.
+     * nel suo preset i colori dei pezzi, se ce ne sono ({@link StationPaintRules#button}); un posto della striscia
+     * monta il modulo del cursore o toglie quello che ha, e "Build" costruisce quello della sua riga, se i materiali
+     * bastano ({@link StationModuleRules}). Il clic su una regione accesa cambia solo la schermata, e al server non va
+     * nulla (design M4 §21.4, punto 1); lo stesso quello su "Craft" acceso, che apre o chiude la sua pagina, e
+     * scegliere la cella o tutti i pezzi la chiude (design moduli §7.1). Il client non cambia ne' il lucchetto ne' i
+     * pezzi ne' i loro colori ne' i preset ne' i moduli: li cambia la vista che manda il server.
      */
     private void act(StationTarget target) {
         StationView view = menu.view();
@@ -435,8 +496,16 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
                 yield OptionalInt.empty();
             }
             case DYE, TIER_COLOUR, APPLY, SAVE -> StationPaintRules.button(view, chosenRegion, target);
+            case MODULE -> StationModuleRules.placeButton(view, index, cursor(view.selection()));
+            case CRAFT -> {
+                craftOpen = moduleRules.craftClicked(view, craftOpen);
+                yield OptionalInt.empty();
+            }
+            case BUILD -> moduleRules.buildButton(view, index);
         };
         number.ifPresent(this::send);
+        // la scelta nuova, che il menu del client ha gia' predetto
+        craftOpen &= StationModuleRules.keepsPage(menu.view());
     }
 
     /**
@@ -452,15 +521,18 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Che cosa c'e' sul cursore per il posto dato: niente, un pezzo che si monta in quello slot, una cella, o altro (un
-     * pezzo e' altro per il posto della cella).
+     * Che cosa c'e' sul cursore per il posto dato, o per la scelta: niente, un modulo, un pezzo che si monta in quello
+     * slot, una cella, o altro (un pezzo e' altro per il posto della cella, e con tutti i pezzi scelti).
      */
     private StationLayout.Cursor cursor(int place) {
         ItemStack carried = menu.getCarried();
         if (carried.isEmpty()) {
             return StationLayout.Cursor.EMPTY;
         }
-        if (place != StationLayout.CELL_PLACE && carried.getItem() instanceof PieceItem piece
+        if (carried.getItem() instanceof ModuleItem) {
+            return StationLayout.Cursor.MODULE;
+        }
+        if (place < StationLayout.CELL_PLACE && carried.getItem() instanceof PieceItem piece
                 && piece.kind().slots().contains(PieceSlot.values()[place])) {
             return StationLayout.Cursor.FITTING_PIECE;
         }
@@ -512,17 +584,22 @@ public final class StationScreen extends CompatContainerScreen<StationMenu> {
     }
 
     /**
-     * Le righe del suggerimento nel punto (x, y), relativo all'angolo della schermata; vuote fuori dai widget. I
-     * widget della riparazione hanno le righe di {@link StationRepairPanel#tooltip}, quelli della vernice quelle di
-     * {@link StationPaintPanel#tooltip} e i preset quelle di {@link StationPresetPanel#tooltip}; il lucchetto quelle di
-     * {@link StationLayout#lockTooltipKeys}, la prima nel colore del testo e le altre in grigio; lo scudo, se c'e',
+     * Le righe del suggerimento nel punto (x, y), relativo all'angolo della schermata; vuote fuori dai widget. I widget
+     * della riparazione hanno le righe di {@link StationRepairPanel#tooltip}, ma non sotto la pagina "Craft" aperta,
+     * quelli della vernice quelle di {@link StationPaintPanel#tooltip}, i moduli quelle di
+     * {@link StationModulePanel#tooltip} e i preset quelle di {@link StationPresetPanel#tooltip}; il lucchetto quelle
+     * di {@link StationLayout#lockTooltipKeys}, la prima nel colore del testo e le altre in grigio; lo scudo, se c'e',
      * dice che il telaio e' rinforzato.
      */
     private List<Component> tooltip(StationView view, double x, double y) {
+        boolean page = moduleRules.pageOpen(view, craftOpen);
         List<Component> lines = new ArrayList<>(framePanel.tooltip(view, x, y));
         lines.addAll(header.tooltip(x, y));
-        lines.addAll(repairPanel.tooltip(view, x, y));
+        if (!page) {
+            lines.addAll(repairPanel.tooltip(view, x, y));
+        }
         lines.addAll(paintPanel.tooltip(view, chosenRegion, hover));
+        lines.addAll(modulePanel.tooltip(view, page, x, y));
         lines.addAll(presetPanel.tooltip(view, chosenRegion, hover));
         if (view.hasStowed() && StationLayout.STOWED.contains(x, y)) {
             lines.add(Component.translatable(StationTexts.HOLDS_ARMOR_HOW));

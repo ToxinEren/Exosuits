@@ -114,6 +114,21 @@ public final class StationTexts {
     public static final String NOTHING_TO_SAVE = GUI + "station.nothing_to_save";
     /** Il suggerimento di "applica" e di "salva" quando i preset del server sono in sola lettura. */
     public static final String PRESETS_READ_ONLY = GUI + "station.presets_read_only";
+    /** L'etichetta del pulsante che apre e chiude la pagina dove si costruisce (design moduli §7.1). */
+    public static final String CRAFT = GUI + "station.craft";
+    /** L'etichetta del pulsante che costruisce il modulo della sua riga. */
+    public static final String BUILD = GUI + "station.build";
+    /**
+     * Il suggerimento di un modulo montato, sotto il suo nome, quando non va perche' non ha la sua coppia sull'altra
+     * gamba (design moduli §5.3 e §7.1).
+     */
+    public static final String MODULE_NEEDS_PAIR = GUI + "station.module_needs_pair";
+    /** Lo stesso, quando il modulo e' montato oltre i posti del pezzo (design moduli §5.1). */
+    public static final String MODULE_NO_PLACE = GUI + "station.module_no_place";
+    /** Lo stesso, quando il pezzo e' rotto. */
+    public static final String MODULE_PIECE_BROKEN = GUI + "station.module_piece_broken";
+    /** Il suggerimento di un modulo montato che non ha una di quelle ragioni: come si toglie. */
+    public static final String MODULE_TAKE_OFF = GUI + "station.module_take_off";
     /** Il nome di una condizione: la chiave continua con il nome della condizione in minuscolo. */
     public static final String CONDITION_PREFIX = GUI + "condition.";
     /**
@@ -143,7 +158,8 @@ public final class StationTexts {
      * "Tutto" senza neanche un'unita' di materiale (design M4 §19.3 e §19.4, scelta 4) "1" e il nome del materiale
      * ({@link RepairMaterial#nameArg}); della vernice senza abbastanza tinte (design M4 §21.3, punto 7) quante ne vuole
      * tutto il clic e il nome della prima che manca ({@link DyeStacks#nameArg}); di cio' che si costruisce (design
-     * moduli §7.3) quanti ne vuole il costo e il nome del primo materiale che non basta.
+     * moduli §7.3) quanti ne vuole il costo e il nome del primo materiale che non basta. La stessa frase sta nella riga
+     * dei costi con il mouse su "Build" spento (§7.1).
      */
     public static final String MISSING = "message." + RedstoneExoframes.MOD_ID + ".station.missing";
     /**
@@ -176,6 +192,7 @@ public final class StationTexts {
             REPAIR_ALL, REPAIR_TIP, REPAIR_REACH, COST, HAVE, FREE, MISSING_TIP, PRIMARY, SECONDARY, NO_SECONDARY,
             TIER_COLOUR, COST_HAVE, NO_COST, NO_CHANGE, AMOUNT, DYES, DYES_LACK, PRESET, PRESETS, PRESET_EMPTY,
             PRESET_APPLY, PRESET_NONE, PRESET_SAVE, PRESET_REPLACES, NOTHING_TO_SAVE, PRESETS_READ_ONLY,
+            CRAFT, BUILD, MODULE_NEEDS_PAIR, MODULE_NO_PLACE, MODULE_PIECE_BROKEN, MODULE_TAKE_OFF,
             CONDITION_PREFIX + "intact", CONDITION_PREFIX + "damaged", CONDITION_PREFIX + "critical",
             CONDITION_PREFIX + "broken", FAILED, UNLOCK_DONE, LOCK_DONE, NOT_NEEDED, NONE_NEEDED, MISSING, NOT_A_DYE,
             GOES_ON_PREFIX + "helmet", GOES_ON_PREFIX + "torso", GOES_ON_PREFIX + "arm", GOES_ON_PREFIX + "legs",

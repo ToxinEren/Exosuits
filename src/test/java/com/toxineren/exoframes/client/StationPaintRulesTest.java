@@ -1,12 +1,12 @@
 package com.toxineren.exoframes.client;
 
+import static com.toxineren.exoframes.client.EnglishTexts.english;
+import static com.toxineren.exoframes.client.EnglishTexts.text;
+import static com.toxineren.exoframes.client.EnglishTexts.width;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.toxineren.exoframes.client.StationPaintRules.Line;
 import com.toxineren.exoframes.client.StationTarget.Widget;
 import com.toxineren.exoframes.compat.client.SuitView;
@@ -23,10 +23,6 @@ import com.toxineren.exoframes.core.station.StationView;
 import com.toxineren.exoframes.core.station.StationView.PaintInfo;
 import com.toxineren.exoframes.core.station.StationView.PieceInfo;
 import com.toxineren.exoframes.station.StationTexts;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -35,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -80,18 +75,6 @@ class StationPaintRulesTest {
 
     /** Una pila di ogni tinta. */
     private static final List<Integer> PLENTY = Collections.nCopies(16, 64);
-
-    /** Il file di lingua della mod. */
-    private static JsonObject enUs;
-
-    @BeforeAll
-    static void loadEnglish() throws IOException {
-        try (InputStream in = StationPaintRulesTest.class.getResourceAsStream(
-                "/assets/redstone_exoframes/lang/en_us.json")) {
-            assertNotNull(in, "en_us.json");
-            enUs = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
-    }
 
     /** La tabella dei pulsanti: 32 + tinta e 48 per il primario, 64 + tinta e 80 per il secondario. */
     @Test
@@ -192,7 +175,7 @@ class StationPaintRulesTest {
             // il solo pulsante spento lo spiega
             assertEquals(List.of("Legs have no secondary color on this exoframe"),
                     StationPaintRules.tooltip(todaysLeg, SECONDARY, region(SECONDARY)).stream()
-                            .map(StationPaintRulesTest::english).toList());
+                            .map(EnglishTexts::english).toList());
             assertEquals(List.of(), StationPaintRules.tooltip(todaysLeg, SECONDARY, region(PRIMARY)));
 
             // con l'elmo Secondary torna da se'
@@ -421,25 +404,25 @@ class StationPaintRulesTest {
             lines.addAll(StationPaintRules.costLines(presetView(HEAVY, six, ALL, false, 64, have(LIME_DYE, count),
                     preset(LIME, LIME)), PRIMARY, apply(0)));
         }
-        List<String> texts = lines.stream().map(StationPaintRulesTest::english).toList();
+        List<String> texts = lines.stream().map(EnglishTexts::english).toList();
         assertTrue(texts.containsAll(List.of("Light Gray Dye", "Light Blue Dye", "Cost: 384, you have 2368",
                 "Cost: 384, you have 383", "Free in creative", "Free", "Tier color", "Nothing to change", "Preset 1",
                 "Dyes: 768", "Dyes: 768, you lack 768")), texts.toString());
         for (String text : texts) {
             assertTrue(width(text) <= 126, text + " is " + width(text) + " pixels wide");
-            assertEquals(text, StationLayout.fitLine(text, StationLayout.COST_WIDTH, StationPaintRulesTest::width));
+            assertEquals(text, StationLayout.fitLine(text, StationLayout.COST_WIDTH, EnglishTexts::width));
         }
         assertEquals(126, width("Cost: 384, you have 2368"), "the widest line");
 
         // una riga piu' lunga, qui di sei pixel, perde i caratteri della fine e si chiude con i puntini
         String longer = "Cost: 2368, you have 2368";
         assertEquals(132, width(longer));
-        String cut = StationLayout.fitLine(longer, StationLayout.COST_WIDTH, StationPaintRulesTest::width);
+        String cut = StationLayout.fitLine(longer, StationLayout.COST_WIDTH, EnglishTexts::width);
         assertEquals("Cost: 2368, you have 23...", cut);
         assertTrue(width(cut) <= 126, cut + " is " + width(cut) + " pixels wide");
         // lo spazio rimasto alla fine se ne va prima dei puntini, come nelle risposte
         assertEquals("Light...", StationLayout.fitLine("Light Gray Dye", width("Light ..."),
-                StationPaintRulesTest::width));
+                EnglishTexts::width));
 
         // le due righe riempiono la vaschetta 178,206-306,223, e finiscono dove finiscono quelle di una risposta
         int end = StationLayout.COST_X + StationLayout.COST_WIDTH;
@@ -826,7 +809,8 @@ class StationPaintRulesTest {
         Map<PieceSlot, PieceInfo> pieces = new EnumMap<>(PieceSlot.class);
         pieces.putAll(view.pieces());
         plan.after().forEach((slot, colours) -> pieces.computeIfPresent(slot, (same, old) -> new PieceInfo(old.tier(),
-                old.durability(), old.maxDurability(), colours.primary(), colours.secondary(), old.unitPoints())));
+                old.durability(), old.maxDurability(), colours.primary(), colours.secondary(), old.unitPoints(),
+                old.places(), old.modules())));
         return view(view.build(), pieces, view.selection());
     }
 
@@ -839,7 +823,7 @@ class StationPaintRulesTest {
     private static void assertCost(String name, String cost, boolean red, StationView view, PaintRegion chosen,
             StationTarget target) {
         List<Line> lines = StationPaintRules.costLines(view, chosen, target);
-        assertEquals(List.of(name, cost), lines.stream().map(StationPaintRulesTest::english).toList());
+        assertEquals(List.of(name, cost), lines.stream().map(EnglishTexts::english).toList());
         assertEquals(List.of(false, red), lines.stream().map(Line::missing).toList(), "red lines of " + lines);
     }
 
@@ -848,54 +832,5 @@ class StationPaintRulesTest {
         Line line = StationPaintRules.repairCost(view, target).orElseThrow();
         assertEquals(cost, english(line), target.toString());
         assertEquals(red, line.missing(), "red " + line);
-    }
-
-    /** La riga come la scrive un client in inglese. */
-    private static String english(Line line) {
-        return String.format(text(line.key()), line.args().stream()
-                .map(arg -> arg.translatable() ? text(arg.text()) : arg.text()).toArray());
-    }
-
-    /**
-     * Il testo inglese di una chiave: quello del file della mod o, per il nome di una tinta, quello del gioco, cioe' il
-     * suo nome con le iniziali maiuscole e "Dye".
-     */
-    private static String text(String key) {
-        if (key.startsWith("item.minecraft.") && key.endsWith("_dye")) {
-            StringBuilder name = new StringBuilder();
-            for (String word : key.substring("item.minecraft.".length()).split("_")) {
-                name.append(name.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0)))
-                        .append(word.substring(1));
-            }
-            return name.toString();
-        }
-        assertTrue(enUs.has(key), "en_us.json lacks " + key);
-        return enUs.get(key).getAsString();
-    }
-
-    /** La larghezza di un testo ASCII nel font del gioco, come la dice {@code Font.width}: gli avanzamenti sommati. */
-    private static int width(String text) {
-        return text.chars().map(StationPaintRulesTest::advance).sum();
-    }
-
-    /**
-     * L'avanzamento di un carattere ASCII stampabile nel font del gioco: le colonne del suo disegno piu' una vuota, e 4
-     * per lo spazio. Lo stesso su ogni versione.
-     */
-    private static int advance(int c) {
-        assertTrue(c >= 0x20 && c <= 0x7E, "not a printable ASCII character: " + c);
-        if ("!',.:;i|".indexOf(c) >= 0) {
-            return 2;
-        }
-        if ("`l".indexOf(c) >= 0) {
-            return 3;
-        }
-        if (" \"()*I[]t{}".indexOf(c) >= 0) {
-            return 4;
-        }
-        if ("<>fk".indexOf(c) >= 0) {
-            return 5;
-        }
-        return "@~".indexOf(c) >= 0 ? 7 : 6;
     }
 }

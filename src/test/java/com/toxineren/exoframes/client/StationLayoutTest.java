@@ -32,9 +32,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * La disposizione della schermata della stazione (design §5.3, §5.4 e §5.12): i riquadri dentro la schermata e senza
- * sovrapposizioni, lontani da quelli ancora da fare, la schermata intera alla grandezza minima dell'interfaccia, i
- * punti che le sequenze di tools/client/ cliccano a 960x540 con la scala 2, i colori delle condizioni, il giro
- * dell'anteprima, la vista della tuta dalla vista del telaio e nessun colore magenta per i controlli degli scatti; i
+ * sovrapposizioni, la schermata intera alla grandezza minima dell'interfaccia, i punti che le sequenze di
+ * tools/client/ cliccano a 960x540 con la scala 2, i colori delle condizioni, il giro dell'anteprima, la vista della
+ * tuta dalla vista del telaio e nessun colore magenta per i controlli degli scatti; i
  * posti sotto il puntatore e i numeri dei clic (design §5.3 e §5.6), l'intestazione che perde il massimo quando non ci
  * sta, il disegno di ogni widget nel suo stato, le righe del suggerimento del lucchetto dalla vista; i disegni della
  * texture della schermata (parte 4d), letti dalla PNG del mod: ogni texel in un disegno con il suo nome, lo sfondo
@@ -46,8 +46,9 @@ import org.junit.jupiter.api.Test;
  * clic sul lucchetto, solo con {@code canToggleLock}; la corporatura del telaio, che passa dalla sua vista a quella
  * della tuta (design exoframe pesante §12.11), e le luci dell'anteprima, dalla cella della vista (design exoframe
  * pesante §12.8); i posti della vernice e dei preset (design M4 §21.4), grandi quanto i loro disegni, e le sedici tinte
- * della tavolozza, che non contano come magenta. Che cosa c'e' sotto il puntatore lo prova StationTargetTest, che cosa
- * fa la vernice StationPaintRulesTest.
+ * della tavolozza, che non contano come magenta; la striscia dei moduli e la pagina "Craft", che copre la riparazione e
+ * la vernice con il pannello liscio dello sfondo (design moduli §7.1). Che cosa c'e' sotto il puntatore lo prova
+ * StationTargetTest, che cosa fa la vernice StationPaintRulesTest, che cosa fanno i moduli StationModuleRulesTest.
  */
 class StationLayoutTest {
     /** La scala dell'interfaccia della sequenza del client: finestra 960x540, interfaccia 480x270. */
@@ -63,12 +64,6 @@ class StationLayoutTest {
      * piu' (sta nei disegni della texture, CELL_RED di tools/art/gui_layout.py): lo legge solo questa prova.
      */
     private static final int CELL_RED = 0xFFC81E1E;
-
-    /**
-     * I riquadri dei widget di tools/art/gui_layout.py che la schermata non disegna ancora: i moduli. Nessun riquadro
-     * di questa schermata li tocca, salvo il pannello centrale che li contiene.
-     */
-    private static final List<Rect> RESERVED_4B = List.of(new Rect(81, 113, 171, 131));
 
     /** Una larghezza finta dei testi: 6 pixel per carattere, come le lettere larghe del font del gioco. */
     private static final ToIntFunction<String> SIX_PER_CHARACTER = text -> 6 * text.length();
@@ -101,12 +96,13 @@ class StationLayoutTest {
         }
         assertInside("ALL_BUTTON", StationLayout.ALL_BUTTON, "FRAME_PANEL", StationLayout.FRAME_PANEL);
         // nel pannello centrale la freccia per smontare sta accanto al nome, sopra le altre parti dell'intestazione;
-        // sotto la barra della durata il riquadro del materiale, "Ripara" e "Tutto", che non toccano l'intestazione, e
-        // sotto di loro le due regioni, le sedici tinte e il predefinito
+        // sotto la barra della durata il riquadro del materiale, "Ripara" e "Tutto", che non toccano l'intestazione,
+        // sotto di loro le due regioni, le sedici tinte e il predefinito, e in fondo i moduli
         Map<String, Rect> header = header();
         header.put("UNMOUNT", StationLayout.UNMOUNT);
         header.putAll(repairWidgets());
         header.putAll(paintWidgets());
+        header.putAll(moduleWidgets());
         for (Map.Entry<String, Rect> entry : header.entrySet()) {
             assertInside(entry.getKey(), entry.getValue(), "PIECE_PANEL", StationLayout.PIECE_PANEL);
         }
@@ -143,16 +139,6 @@ class StationLayoutTest {
         assertNoOverlap(framePanel);
         assertNoOverlap(header);
         assertNoOverlap(presets);
-
-        // i widget ancora da fare hanno i loro riquadri, che nessun altro tocca: il pannello centrale contiene i moduli
-        for (Map.Entry<String, Rect> entry : table().entrySet()) {
-            for (Rect reserved : RESERVED_4B) {
-                if (!entry.getKey().equals("PIECE_PANEL")) {
-                    assertFalse(overlap(entry.getValue(), reserved),
-                            entry.getKey() + " " + entry.getValue() + " overlaps the part 4b widget " + reserved);
-                }
-            }
-        }
 
         // le righe dei preset, nei riquadri che lo sfondo tiene per loro: il numero, la striscia dei colori, "applica"
         // e "salva" uno accanto all'altro, e le dodici caselle in fila dentro il bordo della striscia (design M4 §21.4)
@@ -207,6 +193,60 @@ class StationLayoutTest {
         }
     }
 
+    /**
+     * La pagina "Craft" aperta (design moduli §7.1): quattro righe uguali con l'icona, quattro materiali e "Build", che
+     * non si toccano. Copre la condizione, la barra, la riparazione e la vernice, con cio' che lo sfondo cuoce attorno
+     * alla barra e alle tinte, e nient'altro: il nome, la freccia, la striscia e "Craft" restano. Il suo fondo e' il
+     * pannello liscio dello sfondo, ripetuto: nessuna grafica nuova.
+     */
+    @Test
+    void craftPageCoversRepairAndPaintWithTheSmoothPanel() {
+        Rect page = StationLayout.CRAFT_PAGE;
+        assertEquals(new Rect(79, 33, 209, 112), page);
+        assertInside("CRAFT_PAGE", page, "PIECE_PANEL", StationLayout.PIECE_PANEL);
+        Map<String, Rect> rows = craftWidgets();
+        rows.forEach((name, r) -> assertInside(name, r, "CRAFT_PAGE", page));
+        assertNoOverlap(rows);
+        for (int row = 0; row < 4; row++) {
+            int y = 35 + 19 * row;
+            assertEquals(new Rect(81, y, 99, y + 18), StationLayout.craftIcon(row), "the icon of row " + row);
+            for (int column = 0; column < 4; column++) {
+                assertEquals(new Rect(101 + 18 * column, y, 119 + 18 * column, y + 18),
+                        StationLayout.craftMaterial(row, column), "material " + column + " of row " + row);
+            }
+            assertEquals(new Rect(175, y + 1, 205, y + 17), StationLayout.craftBuild(row), "build of row " + row);
+        }
+
+        // cio' che copre: con il canale della barra e la vaschetta delle tinte, che lo sfondo cuoce un pixel fuori
+        Map<String, Rect> covered = header();
+        covered.remove("NAME");
+        covered.putAll(repairWidgets());
+        covered.putAll(paintWidgets());
+        covered.replaceAll((name, r) -> name.equals("CONDITION") || name.equals("DURABILITY_NUMBERS") ? r : r.grow(1));
+        covered.forEach((name, r) -> assertInside(name, r, "CRAFT_PAGE", page));
+        // e cio' che resta
+        Map<String, Rect> left = moduleWidgets();
+        left.put("NAME", StationLayout.NAME);
+        left.put("UNMOUNT", StationLayout.UNMOUNT);
+        left.forEach((name, r) -> assertFalse(overlap(r, page), "the page covers " + name + " " + r));
+
+        // il fondo: una fascia sopra l'altra fino in fondo, ognuna dei due soli colori del pannello liscio
+        SpriteSheet sheet = SpriteSheet.load("station.png");
+        int height = 0;
+        for (Sprite band : StationLayout.CRAFT_BACKGROUND) {
+            assertEquals(page.width(), band.width(), "the width of " + band);
+            for (int y = 0; y < band.height(); y++) {
+                for (int x = 0; x < band.width(); x++) {
+                    int colour = sheet.argb(band, x, y);
+                    assertTrue(colour == 0xFF292D33 || colour == 0xFF1E2126, "texel " + x + "," + y + " of " + band
+                            + " is " + Integer.toHexString(colour) + ", not the smooth panel");
+                }
+            }
+            height += band.height();
+        }
+        assertEquals(page.height(), height, "the height of the page");
+    }
+
     @Test
     void screenPointsAtNineSixtyByFiveFortyMatchTheSequence() {
         assertEquals("632x464+164+38", onScreen(SCREEN));
@@ -236,6 +276,27 @@ class StationLayoutTest {
             assertEquals("24x20+" + left + "+" + top, onScreen(StationLayout.dye(dye)), "dye " + dye);
             assertEquals((left + 12) + "," + (top + 10), centreOnScreen(StationLayout.dye(dye)),
                     "the centre of dye " + dye);
+        }
+        // i moduli (design moduli §7.1): i cinque posti della striscia, "Craft", e le quattro righe della sua pagina
+        for (int place = 0; place < 5; place++) {
+            assertEquals("36x36+" + (326 + 36 * place) + "+264", onScreen(StationLayout.moduleSlot(place)),
+                    "place " + place);
+            assertEquals((344 + 36 * place) + ",282", centreOnScreen(StationLayout.moduleSlot(place)),
+                    "the centre of place " + place);
+        }
+        assertEquals("60x32+514+266", onScreen(StationLayout.CRAFT));
+        assertEquals("544,282", centreOnScreen(StationLayout.CRAFT));
+        assertEquals("260x158+322+104", onScreen(StationLayout.CRAFT_PAGE));
+        for (int row = 0; row < 4; row++) {
+            int middle = 126 + 38 * row;
+            assertEquals("344," + middle, centreOnScreen(StationLayout.craftIcon(row)), "icon " + row);
+            for (int column = 0; column < 4; column++) {
+                assertEquals("36x36+" + (366 + 36 * column) + "+" + (middle - 18),
+                        onScreen(StationLayout.craftMaterial(row, column)), "material " + column + " of row " + row);
+                assertEquals((384 + 36 * column) + "," + middle,
+                        centreOnScreen(StationLayout.craftMaterial(row, column)), "its centre");
+            }
+            assertEquals("544," + middle, centreOnScreen(StationLayout.craftBuild(row)), "build " + row);
         }
         assertEquals("28x44+550+214", onScreen(StationLayout.TIER_COLOUR));
         assertEquals("24x20+552+216", onScreen(StationLayout.tierColourWindow(PaintRegion.PRIMARY)));
@@ -479,8 +540,16 @@ class StationLayoutTest {
         assertEquals(OptionalInt.of(14), StationLayout.placeButton(6, Cursor.CELL, false, true));
         assertEquals(OptionalInt.empty(), StationLayout.placeButton(2, Cursor.CELL, false, false));
         assertEquals(OptionalInt.empty(), StationLayout.placeButton(4, Cursor.OTHER, false, false));
+        // un modulo va sul pezzo di quel posto, anche dove non ci va o il pezzo non c'e': perche' no lo dice il server
+        // (design moduli §7.1); sulla cella nulla
+        for (int place = 0; place < 6; place++) {
+            assertEquals(OptionalInt.of(103 + place), StationLayout.placeButton(place, Cursor.MODULE, false, true));
+            assertEquals(OptionalInt.of(103 + place), StationLayout.placeButton(place, Cursor.MODULE, false, false));
+        }
+        assertEquals(OptionalInt.empty(), StationLayout.placeButton(6, Cursor.MODULE, false, true));
         // con le maiuscole smonta cio' che e' montato, qualunque cosa ci sia sul cursore; un posto vuoto nulla
         assertEquals(OptionalInt.of(21), StationLayout.placeButton(5, Cursor.EMPTY, true, true));
+        assertEquals(OptionalInt.of(20), StationLayout.placeButton(4, Cursor.MODULE, true, true));
         assertEquals(OptionalInt.of(22), StationLayout.placeButton(6, Cursor.OTHER, true, true));
         assertEquals(OptionalInt.empty(), StationLayout.placeButton(0, Cursor.FITTING_PIECE, true, false));
         assertThrows(IllegalArgumentException.class, () -> StationLayout.placeButton(7, Cursor.EMPTY, false, false));
@@ -545,6 +614,10 @@ class StationLayoutTest {
         assertEquals(12, StationLayout.UNMOUNT.height());
         for (ButtonState state : ButtonState.values()) {
             assertSize("allSprite(" + state + ")", StationLayout.allSprite(state), StationLayout.ALL_BUTTON);
+            assertSize("allSprite(" + state + ")", StationLayout.allSprite(state), StationLayout.CRAFT);
+            for (int row = 0; row < 4; row++) {
+                assertSize("allSprite(" + state + ")", StationLayout.allSprite(state), StationLayout.craftBuild(row));
+            }
             assertSize("unmountSprite(" + state + ")", StationLayout.unmountSprite(state), StationLayout.UNMOUNT);
             for (Rect region : List.of(StationLayout.REGION_PRIMARY, StationLayout.REGION_SECONDARY)) {
                 assertSize("regionSprite(" + state + ")", StationLayout.regionSprite(state), region);
@@ -835,6 +908,17 @@ class StationLayoutTest {
         for (Material material : Material.values()) {
             assertSize("materialSprite(" + material + ")", StationLayout.materialSprite(material),
                     StationLayout.MATERIAL);
+            // e lo stesso disegno fa da posto ai moduli, sulla striscia e nella pagina (design moduli §7.1)
+            for (int place = 0; place < 5; place++) {
+                assertSize("materialSprite(" + material + ")", StationLayout.materialSprite(material),
+                        StationLayout.moduleSlot(place));
+            }
+            for (int row = 0; row < 4; row++) {
+                assertSize("materialSprite(" + material + ")", StationLayout.materialSprite(material),
+                        StationLayout.craftIcon(row));
+                assertSize("materialSprite(" + material + ")", StationLayout.materialSprite(material),
+                        StationLayout.craftMaterial(row, 3));
+            }
         }
         // l'icona del materiale, e sopra di lei il velo, dentro la cornice del riquadro
         Rect box = StationLayout.MATERIAL;
@@ -864,6 +948,9 @@ class StationLayoutTest {
         table.putAll(header());
         table.putAll(repairWidgets());
         table.putAll(paintWidgets());
+        table.putAll(moduleWidgets());
+        table.put("CRAFT_PAGE", StationLayout.CRAFT_PAGE);
+        table.putAll(craftWidgets());
         table.put("PREVIEW_PANEL", StationLayout.PREVIEW_PANEL);
         table.put("PREVIEW_CLIP", StationLayout.PREVIEW_CLIP);
         table.put("INVENTORY_LABEL", StationLayout.INVENTORY_LABEL);
@@ -916,6 +1003,29 @@ class StationLayoutTest {
             widgets.put("dye " + dye, StationLayout.dye(dye));
         }
         widgets.put("TIER_COLOUR", StationLayout.TIER_COLOUR);
+        return widgets;
+    }
+
+    /** In fondo al pannello centrale i cinque posti della striscia dei moduli e "Craft" (design moduli §7.1). */
+    private static Map<String, Rect> moduleWidgets() {
+        Map<String, Rect> widgets = new LinkedHashMap<>();
+        for (int place = 0; place < 5; place++) {
+            widgets.put("moduleSlot " + place, StationLayout.moduleSlot(place));
+        }
+        widgets.put("CRAFT", StationLayout.CRAFT);
+        return widgets;
+    }
+
+    /** Le quattro righe della pagina "Craft", al posto della riparazione e della vernice (design moduli §7.1). */
+    private static Map<String, Rect> craftWidgets() {
+        Map<String, Rect> widgets = new LinkedHashMap<>();
+        for (int row = 0; row < 4; row++) {
+            widgets.put("craftIcon " + row, StationLayout.craftIcon(row));
+            for (int column = 0; column < 4; column++) {
+                widgets.put("craftMaterial " + row + "," + column, StationLayout.craftMaterial(row, column));
+            }
+            widgets.put("craftBuild " + row, StationLayout.craftBuild(row));
+        }
         return widgets;
     }
 

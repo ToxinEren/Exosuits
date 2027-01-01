@@ -8,17 +8,20 @@ import com.toxineren.exoframes.client.StationLayout.Rect;
 import com.toxineren.exoframes.client.StationTarget.Widget;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
  * Che cosa c'e' sotto il puntatore nella schermata della stazione (design M4 §21.7): i widget di prima della vernice
  * dove li trovava la schermata, e in nessun altro punto; poi le due regioni e, nella vaschetta della tavolozza, le zone
  * delle sedici tinte e del predefinito, che si toccano (design M4 §21.4, punti 2 e 3); "applica" e "salva" nelle tre
- * righe dei preset (punto 5).
+ * righe dei preset (punto 5); la striscia dei moduli e "Craft", e con la sua pagina aperta "Build" al posto della
+ * riparazione e della vernice (design moduli §7.1).
  */
 class StationTargetTest {
     /** Il passo dei punti provati, in pixel dell'interfaccia: a scala 2 il puntatore sta anche a meta' pixel. */
@@ -48,7 +51,7 @@ class StationTargetTest {
                 double py = y;
                 assertEquals(expected.isPresent() ? 1 : 0, zones.stream().filter(r -> r.contains(px, py)).count(),
                         "zones at " + point);
-                assertEquals(expected, StationTarget.at(x, y), "at " + point);
+                assertEquals(expected, StationTarget.at(x, y, false), "at " + point);
             }
         }
         // il riquadro di una tinta, il colore con la sua cornice, sta un pixel dentro la sua zona
@@ -58,8 +61,8 @@ class StationTargetTest {
         assertEquals(new Rect(179, 100, 191, 110), StationLayout.dye(15));
 
         // sopra la vaschetta le due regioni, nell'ordine di PaintRegion: 0 il primario, 1 il secondario
-        assertFound(new StationTarget(Widget.REGION, 0), new Rect(81, 73, 143, 85));
-        assertFound(new StationTarget(Widget.REGION, 1), new Rect(145, 73, 207, 85));
+        assertFound(new StationTarget(Widget.REGION, 0), new Rect(81, 73, 143, 85), false);
+        assertFound(new StationTarget(Widget.REGION, 1), new Rect(145, 73, 207, 85), false);
     }
 
     /**
@@ -79,11 +82,11 @@ class StationTargetTest {
         today.put(new StationTarget(Widget.REPAIR, 0), StationLayout.REPAIR);
         today.put(new StationTarget(Widget.REPAIR_ALL, 0), StationLayout.REPAIR_ALL);
         today.put(new StationTarget(Widget.LOCK, 0), StationLayout.LOCK);
-        today.forEach(StationTargetTest::assertFound);
+        today.forEach((target, r) -> assertFound(target, r, false));
 
         for (double y = 0; y < StationLayout.HEIGHT; y += STEP) {
             for (double x = 0; x < StationLayout.WIDTH; x += STEP) {
-                Optional<StationTarget> found = StationTarget.at(x, y);
+                Optional<StationTarget> found = StationTarget.at(x, y, false);
                 if (found.isPresent() && today.containsKey(found.get())) {
                     String point = found.get() + " at " + x + "," + y;
                     assertTrue(today.get(found.get()).contains(x, y), point + " is out of its rectangle");
@@ -91,7 +94,8 @@ class StationTargetTest {
             }
         }
         for (Rect silent : List.of(StationLayout.MATERIAL, StationLayout.SHIELD, StationLayout.STOWED)) {
-            assertEquals(Optional.empty(), StationTarget.at(silent.x0(), silent.y0()), "the corner of " + silent);
+            assertEquals(Optional.empty(), StationTarget.at(silent.x0(), silent.y0(), false),
+                    "the corner of " + silent);
         }
     }
 
@@ -103,17 +107,71 @@ class StationTargetTest {
     void presetRowsAreFoundUnderThePointer() {
         for (int preset = 0; preset < 3; preset++) {
             int top = 150 + 18 * preset;
-            assertFound(new StationTarget(Widget.APPLY, preset), new Rect(261, top, 279, top + 16));
-            assertFound(new StationTarget(Widget.SAVE, preset), new Rect(283, top, 301, top + 16));
+            assertFound(new StationTarget(Widget.APPLY, preset), new Rect(261, top, 279, top + 16), false);
+            assertFound(new StationTarget(Widget.SAVE, preset), new Rect(283, top, 301, top + 16), false);
             Rect strip = StationLayout.presetStrip(preset);
-            assertEquals(Optional.empty(), StationTarget.at(strip.x0() + 3, strip.y0() + 3), "the strip of " + preset);
+            assertEquals(Optional.empty(), StationTarget.at(strip.x0() + 3, strip.y0() + 3, false),
+                    "the strip of " + preset);
         }
         Rect panel = StationLayout.PRESETS_PANEL;
         for (double y = panel.y0(); y < panel.y1(); y += STEP) {
             for (double x = panel.x0(); x < panel.x1(); x += STEP) {
-                assertEquals(inThePresets(x, y), StationTarget.at(x, y), "at " + x + "," + y);
+                assertEquals(inThePresets(x, y), StationTarget.at(x, y, false), "at " + x + "," + y);
             }
         }
+    }
+
+    /**
+     * La pagina "Craft" aperta si prende i clic della riparazione e della vernice (design moduli §7.1): nel suo
+     * riquadro ci sono solo i "Build" delle quattro righe, e fuori tutto resta com'era.
+     */
+    @Test
+    void openPageTakesTheClicksOfPaintAndRepair() {
+        Rect page = new Rect(79, 33, 209, 112);
+        Set<Widget> covered = EnumSet.noneOf(Widget.class);
+        for (double y = 0; y < StationLayout.HEIGHT; y += STEP) {
+            for (double x = 0; x < StationLayout.WIDTH; x += STEP) {
+                String point = "at " + x + "," + y;
+                Optional<StationTarget> closed = StationTarget.at(x, y, false);
+                if (page.contains(x, y)) {
+                    closed.ifPresent(target -> covered.add(target.widget()));
+                    assertEquals(inTheRows(x, y), StationTarget.at(x, y, true), point);
+                } else {
+                    assertEquals(closed, StationTarget.at(x, y, true), point);
+                }
+                assertFalse(closed.isPresent() && closed.get().widget() == Widget.BUILD, point + " with no page");
+            }
+        }
+        assertEquals(EnumSet.of(Widget.REPAIR, Widget.REPAIR_ALL, Widget.REGION, Widget.DYE, Widget.TIER_COLOUR),
+                covered, "what the page covers");
+    }
+
+    /**
+     * I cinque posti della striscia dei moduli e "Craft" si trovano con la pagina chiusa e con la pagina aperta; fra
+     * l'ultimo posto e "Craft" non c'e' nulla.
+     */
+    @Test
+    void moduleStripAndCraftAreFoundWithOrWithoutThePage() {
+        for (boolean open : new boolean[] {false, true}) {
+            for (int place = 0; place < 5; place++) {
+                Rect r = new Rect(81 + 18 * place, 113, 99 + 18 * place, 131);
+                for (double y = r.y0(); y < r.y1(); y += STEP) {
+                    for (double x = r.x0(); x < r.x1(); x += STEP) {
+                        assertEquals(Optional.of(new StationTarget(Widget.MODULE, place)),
+                                StationTarget.at(x, y, open), "at " + x + "," + y + ", page open " + open);
+                    }
+                }
+            }
+            assertEquals(Optional.empty(), StationTarget.at(171, 120, open), "after the strip, page open " + open);
+            assertFound(new StationTarget(Widget.CRAFT, 0), new Rect(175, 114, 205, 130), open);
+        }
+    }
+
+    /** I "Build" della pagina contati a mano: quattro, larghi 30 e alti 16, uno ogni 19 pixel dalla riga 36. */
+    private static Optional<StationTarget> inTheRows(double x, double y) {
+        int row = (int) Math.floor((y - 36) / 19);
+        return x >= 175 && x < 205 && row >= 0 && row < 4 && y - 36 - 19 * row < 16
+                ? Optional.of(new StationTarget(Widget.BUILD, row)) : Optional.empty();
     }
 
     /** Il pannello dei preset contato a mano: tre righe alte 16 ogni 18 pixel, e due colonne larghe 18. */
@@ -141,16 +199,20 @@ class StationTargetTest {
         return Optional.of(new StationTarget(Widget.DYE, 8 * row + column));
     }
 
-    /** Il bersaglio sta al centro e nei quattro angoli del rettangolo; un pixel piu' in la' di ogni angolo, nulla. */
-    private static void assertFound(StationTarget target, Rect r) {
+    /**
+     * Il bersaglio sta al centro e nei quattro angoli del rettangolo, con la pagina "Craft" aperta o chiusa; un pixel
+     * piu' in la' di ogni angolo, nulla.
+     */
+    private static void assertFound(StationTarget target, Rect r, boolean craftOpen) {
         double[][] inside = {{(r.x0() + r.x1()) / 2.0, (r.y0() + r.y1()) / 2.0}, {r.x0(), r.y0()},
             {r.x1() - 1, r.y0()}, {r.x0(), r.y1() - 1}, {r.x1() - 1, r.y1() - 1}};
         for (double[] point : inside) {
-            assertEquals(Optional.of(target), StationTarget.at(point[0], point[1]), "at " + point[0] + "," + point[1]);
+            assertEquals(Optional.of(target), StationTarget.at(point[0], point[1], craftOpen),
+                    "at " + point[0] + "," + point[1]);
         }
         double[][] outside = {{r.x0() - 1, r.y0() - 1}, {r.x1(), r.y0() - 1}, {r.x0() - 1, r.y1()}, {r.x1(), r.y1()}};
         for (double[] point : outside) {
-            assertFalse(StationTarget.at(point[0], point[1]).isPresent(),
+            assertFalse(StationTarget.at(point[0], point[1], craftOpen).isPresent(),
                     target + " or another widget at " + point[0] + "," + point[1]);
         }
     }

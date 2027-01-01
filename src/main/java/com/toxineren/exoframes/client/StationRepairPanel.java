@@ -111,8 +111,7 @@ final class StationRepairPanel {
 
     /**
      * Il riquadro nel suo stato; poi, salvo con nulla da riparare, l'icona dentro la cornice, con il conto se il
-     * giocatore ha del materiale e sotto il velo se non ne ha. Il velo si disegna piu' in alto dell'icona
-     * ({@link #OVER_ICON_Z}), cosi' le sta sopra anche con il controllo della profondita' acceso.
+     * giocatore ha del materiale e sotto il velo se non ne ha.
      */
     private void drawMaterial(GuiGraphics graphics, int left, int top, StationView view) {
         Material material = StationLayout.material(view);
@@ -127,19 +126,28 @@ final class StationRepairPanel {
         if (material == Material.ON) {
             graphics.renderItemDecorations(font, icon, x, y, StationLayout.countLabel(view.materialCount()));
         } else if (material == Material.OFF) {
-            graphics.pose().pushPose();
-            try {
-                graphics.pose().translate(0f, 0f, OVER_ICON_Z);
-                StationScreen.TEXTURE.blit(graphics, StationLayout.MATERIALE_VELO, x, y);
-            } finally {
-                graphics.pose().popPose();
-            }
+            drawVeil(graphics, x, y);
+        }
+    }
+
+    /**
+     * Il velo sopra un'icona gia' disegnata in quel punto, piu' in alto di lei ({@link #OVER_ICON_Z}), cosi' le sta
+     * sopra anche con il controllo della profondita' acceso. Lo usano anche i moduli ({@link StationModulePanel}).
+     */
+    static void drawVeil(GuiGraphics graphics, int x, int y) {
+        graphics.pose().pushPose();
+        try {
+            graphics.pose().translate(0f, 0f, OVER_ICON_Z);
+            StationScreen.TEXTURE.blit(graphics, StationLayout.MATERIALE_VELO, x, y);
+        } finally {
+            graphics.pose().popPose();
         }
     }
 
     /**
      * Un pulsante: il disegno del suo stato e l'etichetta centrata come quella di "Tutti", nel colore del testo se e'
-     * acceso, spenta se no. Lo usano anche le due regioni della vernice ({@link StationPaintPanel}).
+     * acceso, spenta se no. Lo usano anche le due regioni della vernice ({@link StationPaintPanel}) e i moduli
+     * ({@link StationModulePanel}).
      */
     static void drawButton(GuiGraphics graphics, Font font, int left, int top, Rect r, Sprite sprite, Component label,
             boolean on) {
@@ -205,9 +213,9 @@ final class StationRepairPanel {
 
     /**
      * L'icona dell'oggetto dell'id nel registro del client: vuota se l'id non si legge, se il registro non lo ha o se
-     * e' l'aria (una pila vuota).
+     * e' l'aria (una pila vuota). La usano anche i materiali con cui si costruisce ({@link StationModulePanel}).
      */
-    private static ItemStack materialIcon(String id) {
+    static ItemStack materialIcon(String id) {
         ResourceLocation location = ResourceLocation.tryParse(id);
         if (location == null || !BuiltInRegistries.ITEM.containsKey(location)) {
             return ItemStack.EMPTY;
