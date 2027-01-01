@@ -572,22 +572,24 @@ def selftest():
                  'apre=0 largo=20 ms=0', ticks[4:]),
                 ('che parte aperta e si richiude piano: il tempo si conta da quando compare', 'dopo=27 vuoti=0 altri=6',
                  'apre=0 largo=20 ms=550', [tick * 2 // 3 for tick in range(6, 19)]),
-                ('che apre il solo braccio sinistro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks, 20,
-                 1, 0),
-                ('o il solo destro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks, 20, 0, 1),
+                ('che apre il solo braccio sinistro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks,
+                 {'right': 0}),
+                ('o il solo destro', 'dopo=27 vuoti=0 altri=6', 'apre=0 largo=10 ms=550', ticks, {'left': 0}),
                 ('in diciotto tick invece che in dodici', 'dopo=30 vuoti=0 altri=0', 'apre=9 largo=60 ms=850',
                  [tick * 2 // 3 for tick in range(19)]),
-                ('che non si richiude', 'dopo=2 vuoti=0 altri=10', 'apre=14 largo=60 ms=1250', ticks[:5] + [5] * 21, 0),
+                ('che non si richiude', 'dopo=2 vuoti=0 altri=10', 'apre=14 largo=60 ms=1250', ticks[:5] + [5] * 21,
+                 {'rest': 0}),
                 ('a cui resta su il solo elmo', 'dopo=20 vuoti=0 altri=0', 'apre=6 largo=60 ms=1250',
-                 ticks[:10] + [9] * 16, 0),
+                 ticks[:10] + [9] * 16, {'rest': 0}),
                 ('che non si apre', 'dopo=33 vuoti=0 altri=0', closed, [0] * 13),
-                ('che apre le braccia ma non l\'elmo', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=0', ticks, 20, 1,
-                 1, 0),
-                ('l\'elmo ma non le braccia', 'dopo=33 vuoti=0 altri=0', 'apre=0 largo=0 ms=550', ticks, 20, 0, 0),
+                ('che apre le braccia ma non l\'elmo', 'dopo=27 vuoti=0 altri=0', 'apre=6 largo=60 ms=0', ticks,
+                 {'helmet': 0}),
+                ('l\'elmo ma non le braccia', 'dopo=33 vuoti=0 altri=0', 'apre=0 largo=0 ms=550', ticks,
+                 {'left': 0, 'right': 0}),
                 ('che si riapre', 'dopo=34 vuoti=0 altri=6', 'apre=6 largo=60 ms=1200', ticks * 2),
                 ('che si richiude per un istante solo', 'dopo=28 vuoti=0 altri=3', 'apre=3 largo=60 ms=600',
                  ticks[:5] + [0] + ticks[5:])):
-            opening(name, counts, moving, *how)
+            opening(name, counts, moving, how[0], **dict(*how[1:]))
 
         leaving('un\'uscita: la tuta, poi il telaio', 'fotogrammi=12 prima=6 dopo=6 vuoti=0 altri=0',
                 (6, aside), (6, beside))
