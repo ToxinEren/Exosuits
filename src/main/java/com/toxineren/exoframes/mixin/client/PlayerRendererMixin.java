@@ -21,7 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * insieme in coda a {@code scale(AbstractClientPlayer, PoseStack, float)} (non al ponte che prende un
  * {@code LivingEntity}): {@code LivingEntityRenderer.render} lo chiama dentro il proprio push/pop, dopo le rotazioni
  * della posa, quindi le due traslazioni sono nello spazio del modello e spariscono con quel pop, senza nulla da
- * annullare.
+ * annullare. Viene prima degli strati, quindi passa anche la frazione di tick del disegno, che gli agganci
+ * dell'oggetto impugnato ({@code ItemInHandLayerMixin}) non hanno (design M4 §23.4).
  * <p>
  * Bersagli verificati con javap sui jar di 1.20.1 e 1.21.1, vanilla e con le patch di Forge e NeoForge: {@code scale}
  * ha un solo {@code return} e una sola chiamata, dal ponte, tra il push e il pop di
@@ -43,7 +44,7 @@ abstract class PlayerRendererMixin {
             at = @At("TAIL"))
     private void exoframes$raisePilot(AbstractClientPlayer player, PoseStack pose, float partialTick,
             CallbackInfo ci) {
-        PilotPose.onScale(player, pose);
+        PilotPose.onScale(player, pose, partialTick);
     }
 
     @Inject(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;"

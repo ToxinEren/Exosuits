@@ -12,10 +12,12 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import com.toxineren.exoframes.client.PilotPose.BodyPart;
+import com.toxineren.exoframes.compat.client.OpeningBones;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.compat.client.SuitView.PieceView;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -29,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /** Parti del pilota che non si disegnano dentro la tuta (design, par. 4.7 e 5.2). */
@@ -342,6 +345,96 @@ class PilotPoseTest {
     }
 
     /**
+     * Mentre il pesante si apre attorno a chi entra si muove il suo braccio intero, e l'oggetto nell'altra mano lo
+     * segue (design M4 §23.4). Il braccio del corpo e' gia' girato, come quando si cammina, e la tuta e' tutta aperta:
+     * il punto d'impugnatura, passato per gli agganci dell'oggetto, sta dove lo porta l'osso del telaio
+     * ({@link #gripInTheSuit}), entro un centesimo di pixel. L'altra mano e' la sinistra, e la destra per un mancino.
+     */
+    @Test
+    void offhandItemFollowsTheHeavyArm() {
+        SuitOpening.Pose open = SuitOpening.at(FrameBuild.HEAVY, 5f);
+        for (boolean left : new boolean[] {true, false}) {
+            String bone = left ? "frameLeftArm" : "frameRightArm";
+            ModelPart arm = new ModelPart(List.of(), Map.of());
+            arm.setPos(left ? 5f : -5f, 2f, 0f);
+            arm.setRotation(0.5f, 0f, 0.1f);
+
+            double[] closed = gripInTheSuit(arm, left, OpeningBones.of(bone, FrameBuild.HEAVY, SuitOpening.Pose.REST));
+            double[] opened = gripInTheSuit(arm, left, OpeningBones.of(bone, FrameBuild.HEAVY, open));
+            assertTrue(distance(closed, opened) > 9, "premise: the hand of " + bone + " moves " + distance(closed,
+                    opened) + " pixels");
+
+            assertEquals(0, distance(closed, heldGrip(arm, left, SuitOpening.Pose.REST)), 0.01,
+                    "pixels from the grip to the hand of " + bone + ", closed");
+            assertEquals(0, distance(opened, heldGrip(arm, left, open)), 0.01,
+                    "pixels from the grip to the hand of " + bone + ", open");
+        }
+    }
+
+    /**
+     * Il telaio di oggi, aprendosi, muove le sole piastre, e i bracci che tengono gli oggetti restano fermi: in ogni
+     * istante dell'ingresso la posa dell'oggetto e' quella di prima, ingrandito della scala e portato nell'impugnatura,
+     * uguale al bit. Lo stesso nel pesante chiuso.
+     */
+    @Test
+    void heldItemsStayWithTheStandardFrame() {
+        for (boolean left : new boolean[] {true, false}) {
+            for (int quarter = 0; quarter <= 4 * SuitOpening.TICKS; quarter++) {
+                assertHeldStill(FrameBuild.STANDARD, left, SuitOpening.at(FrameBuild.STANDARD, quarter / 4f));
+            }
+            assertHeldStill(FrameBuild.HEAVY, left, SuitOpening.Pose.REST);
+        }
+    }
+
+    private static void assertHeldStill(FrameBuild build, boolean left, SuitOpening.Pose opening) {
+        BuildLook look = BuildLook.of(build);
+        PilotPose.Shift grip = PilotPose.handOffsetPx(look, left);
+        PoseStack expected = modelSpace();
+        expected.scale(look.scale(), look.scale(), look.scale());
+        expected.translate(grip.x() / 16f, grip.y() / 16f, grip.z() / 16f);
+        PoseStack held = modelSpace();
+        PilotPose.afterHandTransform(held, left, build, opening);
+        assertArrayEquals(matrix(expected), matrix(held), build + (left ? " left" : " right") + " hand, " + opening);
+    }
+
+    /**
+     * Dove gli agganci dell'oggetto portano il punto d'impugnatura del gioco base, in pixel del modello del giocatore
+     * (y verso il basso): dal perno del braccio del pilota a quello della tuta, il giro del braccio
+     * ({@code translateToHand}), e la mano della tuta aperta cosi'.
+     */
+    private static double[] heldGrip(ModelPart arm, boolean left, SuitOpening.Pose opening) {
+        PoseStack pose = new PoseStack();
+        PilotPose.beforeHandTransform(pose, arm, BuildLook.HEAVY, false);
+        arm.translateAndRotate(pose);
+        PilotPose.afterHandTransform(pose, left, FrameBuild.HEAVY, opening);
+        Vector3f grip = pose.last().pose().transformPosition((left ? VANILLA_GRIP_X_PX : -VANILLA_GRIP_X_PX) / 16f,
+                VANILLA_GRIP_Y_PX / 16f, VANILLA_GRIP_Z_PX / 16f, new Vector3f());
+        return new double[] {grip.x * 16.0, grip.y * 16.0, grip.z * 16.0};
+    }
+
+    /**
+     * Dove la tuta del pesante porta lo stesso punto, nelle stesse unita', con il suo osso del braccio mosso cosi'. Dal
+     * perno della spalla: il movimento dell'osso, con i segni e l'ordine di GeckoLib (si gira, poi si sposta; una rotZ
+     * positiva alza il braccio destro, una posX positiva va verso la sinistra), poi il giro del braccio del corpo,
+     * prima sulla x e poi sulla z; infine la tuta, grande tre volte attorno ai piedi, che stanno a y 24 piu' il
+     * sollevamento del pilota.
+     */
+    private static double[] gripInTheSuit(ModelPart arm, boolean left, OpeningBones.Move move) {
+        double[] grip = gripPoint(left, PilotPose.handOffsetPx(BuildLook.HEAVY, left));
+        double[] opened = turnZ(move.rotZ(), grip[0] - (left ? 5 : -5), 22 - grip[1], grip[2]);
+        opened[0] += move.posX();
+        double[] bent = turnX(arm.xRot, opened[0], opened[1], opened[2]);
+        double[] turned = turnZ(arm.zRot, bent[0], bent[1], bent[2]);
+        double scale = BuildLook.HEAVY.scale();
+        return new double[] {scale * (arm.x + turned[0]),
+            24 + BuildLook.HEAVY.pilotRaisePx() + scale * (arm.y - 24 + turned[1]), scale * (arm.z + turned[2])};
+    }
+
+    private static double distance(double[] a, double[] b) {
+        return Math.hypot(Math.hypot(a[0] - b[0], a[1] - b[1]), a[2] - b[2]);
+    }
+
+    /**
      * Il punto d'impugnatura del gioco base portato nella mano della tuta, in pixel della geometria (y verso l'alto,
      * piedi a 0): il perno del braccio della tuta (x = -5 per il destro, 5 per il sinistro; y = 22, il perno del
      * modello armatura) piu' il punto del gioco base nel sistema del braccio e lo spostamento dell'impugnatura. I conti
@@ -431,6 +524,13 @@ class PilotPoseTest {
         double cos = Math.cos(angle);
         double sin = Math.sin(angle);
         return new double[] {x, y * cos - z * sin, y * sin + z * cos};
+    }
+
+    /** Il punto girato attorno all'asse z, come il gioco gira una parte del modello. */
+    private static double[] turnZ(double angle, double x, double y, double z) {
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        return new double[] {x * cos - y * sin, x * sin + y * cos, z};
     }
 
     /** I due metodi dello spostamento da accovacciato lasciano la posa uguale al bit. */

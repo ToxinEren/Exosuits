@@ -1,8 +1,14 @@
 package com.toxineren.exoframes.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.toxineren.exoframes.compat.SuitBones;
+import com.toxineren.exoframes.compat.client.OpeningBones;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.SuitOpening;
+import com.toxineren.exoframes.frame.SuitMotion;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Map;
@@ -23,7 +29,8 @@ import net.minecraft.world.entity.LivingEntity;
  * solo insieme al torso; nel pesante il torso tutto il pilota, design exoframe pesante §3.2), e l'oggetto impugnato
  * passa nella mano della tuta, ingrandito della scala della corporatura ({@link BuildLook#scale}: {@link SuitScale#S}
  * nel telaio di oggi, 3 nel pesante), con l'impugnatura della sua mano ({@link #handOffsetPx(BuildLook, boolean)},
- * design exoframe pesante §3.5, §10.4).
+ * design exoframe pesante §3.5, §10.4). Mentre la tuta si apre attorno a chi entra l'oggetto segue il braccio del
+ * telaio, se si muove ({@link #afterHandTransform}, design M4 §23.4).
  * <p>
  * Il sollevamento e' nello spazio del modello, dopo le rotazioni della posa (sdraiato, nuoto, caduta della morte) e
  * dopo l'attributo {@code scale} di 1.21.1: pilota e tuta (che lo annulla in {@link SuitLayer}, nello stesso spazio)
@@ -61,6 +68,12 @@ public final class PilotPose {
 
     /** Altezza dei piedi nello spazio del modello del giocatore, in pixel (y verso il basso). */
     private static final float FEET_Y_PX = 24f;
+
+    /**
+     * La frazione di tick del giocatore che si sta disegnando: gli agganci dell'oggetto impugnato non l'hanno, e la
+     * lascia qui {@link #onScale}, che nello stesso disegno viene prima.
+     */
+    private static float partialTick;
 
     /** Parti del modello del giocatore che si possono nascondere, ognuna con il suo secondo strato della skin. */
     public enum BodyPart {
@@ -253,10 +266,22 @@ public final class PilotPose {
      * ({@link BuildLook#scale}: 1,65 nel telaio di oggi, 3 nel pesante, design exoframe pesante §3.5), e l'oggetto
      * passa dalla mano del gioco base a quella della tuta ({@link #handOffsetPx(BuildLook, boolean)}), nel sistema del
      * braccio: segue il braccio in ogni posa.
+     * <p>
+     * Fra le due cose, il braccio del telaio che si apre (design M4 §23.4): si muove dentro quello del corpo, dalla
+     * spalla, che e' il perno di tutti e due, e {@link OpeningBones#of} dice di quanto. Va in fuori e si gira in fuori,
+     * e basta: in questo spazio, in cui la x va verso la sinistra di chi indossa la tuta, i numeri sono quelli, con lo
+     * stesso segno. Nel telaio di oggi quel braccio sta fermo, e la posa non si tocca: resta uguale al bit.
      */
-    public static void afterHandTransform(PoseStack pose, boolean leftArm, BuildLook look) {
+    public static void afterHandTransform(PoseStack pose, boolean leftArm, FrameBuild build,
+            SuitOpening.Pose opening) {
+        BuildLook look = BuildLook.of(build);
         float scale = look.scale();
         pose.scale(scale, scale, scale);
+        OpeningBones.Move arm = OpeningBones.of(SuitBones.frame(leftArm ? "LeftArm" : "RightArm"), build, opening);
+        if (arm.posX() != 0f || arm.rotZ() != 0f) {
+            pose.translate(arm.posX() / 16f, 0f, 0f);
+            pose.mulPose(Axis.ZP.rotation(arm.rotZ()));
+        }
         Shift offset = handOffsetPx(look, leftArm);
         pose.translate(offset.x() / 16f, offset.y() / 16f, offset.z() / 16f);
     }
@@ -270,9 +295,11 @@ public final class PilotPose {
      * e se e' accovacciato lo sposta ({@link #applyCrouch}, design exoframe pesante §14.13): le due cose che
      * {@link SuitLayer} annulla per la tuta, e che spariscono con quel pop. Solo per chi indossa la tuta
      * ({@link SuitLayer#suitView}) e non e' spettatore (per lo spettatore il gioco non disegna i layer, quindi nemmeno
-     * la tuta), come gli altri punti d'ingresso; nessuno lancia.
+     * la tuta), come gli altri punti d'ingresso; nessuno lancia. Annota anche la frazione di tick di questo disegno,
+     * per {@link #onAfterHand}.
      */
-    public static void onScale(AbstractClientPlayer player, PoseStack pose) {
+    public static void onScale(AbstractClientPlayer player, PoseStack pose, float partialTick) {
+        PilotPose.partialTick = partialTick;
         if (!player.isSpectator()) {
             SuitView view = SuitLayer.suitView(player);
             if (view != null) {
@@ -313,13 +340,18 @@ public final class PilotPose {
         }
     }
 
-    /** Subito dopo {@code translateToHand} in {@code ItemInHandLayer.renderArmWithItem}; come prima. */
+    /**
+     * Subito dopo {@code translateToHand} in {@code ItemInHandLayer.renderArmWithItem}; come prima. La tuta e' aperta
+     * quanto la disegna {@link SuitLayer} ({@link SuitMotion#opening}), con la frazione di tick che ha annotato
+     * {@link #onScale}.
+     */
     public static void onAfterHand(LivingEntity entity, EntityModel<?> model, PoseStack pose, HumanoidArm arm) {
         if (model instanceof HumanoidModel<?> && entity instanceof AbstractClientPlayer player
                 && !player.isSpectator()) {
             SuitView view = SuitLayer.suitView(player);
             if (view != null) {
-                afterHandTransform(pose, arm == HumanoidArm.LEFT, BuildLook.of(view.build()));
+                afterHandTransform(pose, arm == HumanoidArm.LEFT, view.build(),
+                        SuitMotion.opening(player, view.build(), partialTick));
             }
         }
     }
