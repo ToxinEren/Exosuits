@@ -56,7 +56,7 @@ Nuovi della 4e-2, @@: `DebugOpeningGameTests` (5: il comando di prova, chi può 
 | Controllo | Che cosa prova |
 |---|---|
 | `fermo` | la misura stessa: una tuta ferma e dritta dà la stessa risposta in ogni fotogramma |
-| `ingresso-1` … `ingresso-6` | sei ingressi da davanti, per ciascun telaio: ogni fotogramma mostra il telaio o la tuta dritta, mai nessuno dei due, mai altro; la tuta compare chiusa, si apre dai due lati, si richiude nel tempo giusto e poi sta ferma; e sul server chi è entrato sta al posto del telaio |
+| `ingresso-1` … `ingresso-6` | sei ingressi da davanti, per ciascun telaio: ogni fotogramma mostra il telaio o la tuta dritta, mai nessuno dei due, mai altro; la tuta compare chiusa, si apre dai due lati, si richiude e poi sta ferma, e l'elmo è di nuovo giù nel tempo giusto; e sul server chi è entrato sta al posto del telaio |
 | `ingresso-barca` | un ingresso da una barca, per ciascun telaio: lo stesso, e sul server la barca è vuota |
 | `uscita-1` … `uscita-6` | sei uscite, per ciascun telaio: la tuta, poi il telaio fermo al suo posto con il giocatore accanto; mai due tute, mai il telaio girato |
 | `mani-ingresso` | in prima persona, con il telaio di oggi: la mano scende, per un attimo non si vede nulla, e poi sale il braccio della tuta; mai il braccio che compare di colpo al posto della mano |
