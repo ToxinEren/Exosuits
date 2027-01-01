@@ -10,9 +10,12 @@ Regola del proprietario (3/12): la compattazione del contesto fa perdere i detta
 - **Le regole hanno la data**; vale la più recente, quelle superate stanno in fondo a `regole.md`.
 - **Commit** solo di questi file, con i percorsi espliciti (`git commit -F - -- docs/memoria/<file>`), poi il push. Prima del commit il controllo dei nomi di `regole.md` ("Cosa non scrivere") non deve trovare niente.
 
-## Dove siamo (1/1/2027, 13:20 UTC)
+## Dove siamo (1/1/2027, 14:11 UTC)
 
-**Nessuna parte in corso: la milestone 4 è finita, con la 4e-2 su `main`.** Il prossimo passo è la milestone 5, l'alpha pubblica (design generale §8): livelli 2 e 3, cinque moduli, decalcomanie, pubblicazione. Comincia con un progetto, e il proprietario sceglie da dove (domanda nel messaggio di chiusura dell'1/1).
+**In corso: la milestone 5, che comincia dai moduli** (scelta del proprietario dell'1/1, verso le 14:09 UTC). Siamo al progetto: letti i documenti e il codice, al proprietario va la proposta con le domande; niente codice finché non dice di sì. Il ramo nuovo nasce da `m4e-tuta-che-si-apre`, che è `main` (`50b983d`) più i commit di memoria.
+
+- **Che cosa c'è già**: le regole pure dei dieci moduli in `core/module/` e `FrameRules` (costi, posti per pezzo, due gambe per l'onda d'urto, spenti sotto il 10 %), i moduli nello stato del telaio e nei dati dei pezzi, le chiavi di config, lo spazio riservato nella schermata della stazione (cinque posti da 18) e nell'HUD in alto a destra (design M4 §5). **Che cosa manca**: gli oggetti, la fabbricazione alla stazione, montarli, i tasti, l'HUD, gli effetti nel gioco, la grafica.
+- **Da tenere a mente**: un server senza `allow-flight` caccia chi resta in aria più di 80 tick, cioè proprio i quattro secondi del jetpack [javap]; nel pesante ogni consumo è per tre, moduli compresi (design del pesante §12.2).
 
 **La 4e-2 "La tuta che si apre" è finita e sta su `main`** (`50b983d`, 1/1/2027, 13:15 UTC; CI verde sul ramo, corsa 53143029981, e su `main` la 53143654239, con i jar). L'ultima richiesta di lavoro del proprietario è "riprendi", il 31/12 verso le 17:10 UTC.
 
