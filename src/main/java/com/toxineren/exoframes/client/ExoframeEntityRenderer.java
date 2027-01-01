@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.compat.client.SuitView;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
@@ -68,7 +69,7 @@ public final class ExoframeEntityRenderer extends EntityRenderer<ExoframeEntity>
             // Come LivingEntityRenderer per il corpo e PlayerRenderer.scale per la scala: lo spazio del modello del
             // giocatore, con i piedi a y = FEET_Y (y verso il basso).
             SuitPreview.frameSpace(pose, entityYaw);
-            SuitDraw.draw(entity, restPose, pose, buffers, packedLight, partialTick, view, 0f);
+            SuitDraw.draw(entity, restPose, pose, buffers, packedLight, partialTick, view, 0f, SuitOpening.Pose.REST);
             pose.popPose();
         }
         super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);

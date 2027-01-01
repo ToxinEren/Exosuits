@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.client.BuildLook;
 import com.toxineren.exoframes.compat.Ids;
+import com.toxineren.exoframes.compat.client.OpeningBones;
 import com.toxineren.exoframes.compat.client.SuitBoneRules;
 import com.toxineren.exoframes.compat.client.SuitRenderer;
 import com.toxineren.exoframes.compat.client.SuitView;
@@ -12,6 +13,7 @@ import com.toxineren.exoframes.compat.impl.SuitModelItem;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,7 +62,8 @@ import software.bernie.geckolib.renderer.DyeableGeoArmorRenderer;
  * <p>
  * La posa delle ossa di primo livello la copia GeckoLib dal modello di base; il renderer del pesante ferma poi la testa
  * della tuta a 20 gradi in giu' ({@link #applyBaseTransformations}, design exoframe pesante §3.2), quello del telaio di
- * oggi la lascia com'e'.
+ * oggi la lascia com'e'. Sotto di loro l'elmo e le braccia si aprono di quanto dice chi disegna (design M4 §23.4);
+ * quali ossa e di quanto lo decide {@link OpeningBones}. {@link #renderArm} disegna sempre il braccio chiuso.
  * <p>
  * Differenze chiuse: il package di {@code DyeableGeoArmorRenderer} e di {@code Color} ({@code renderer} e
  * {@code core.object} in GeckoLib 4.8, {@code renderer.specialty} e {@code util} in 4.9); {@code prepForRender} a 4
@@ -78,6 +81,7 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
     private final Set<String> reportedMissing = new HashSet<>();
     private SuitView view = BARE;
     private PieceSlot arm; // null: la tuta intera
+    private SuitOpening.Pose opening = SuitOpening.Pose.REST;
 
     /** Il renderer della tuta di una corporatura, con il suo modello ({@link SuitModel}) e la sua maschera. */
     public SuitRendererImpl(FrameBuild build) {
@@ -98,8 +102,8 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
 
     @Override
     public void render(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
-            int packedLight, float partialTick, SuitView view) {
-        draw(entity, base, pose, buffers, packedLight, partialTick, view, null);
+            int packedLight, float partialTick, SuitView view, SuitOpening.Pose opening) {
+        draw(entity, base, pose, buffers, packedLight, partialTick, view, null, opening);
     }
 
     @Override
@@ -108,16 +112,18 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
         if (arm != PieceSlot.RIGHT_ARM && arm != PieceSlot.LEFT_ARM) {
             throw new IllegalArgumentException("not an arm slot: " + arm);
         }
-        draw(entity, base, pose, buffers, packedLight, partialTick, view, arm);
+        draw(entity, base, pose, buffers, packedLight, partialTick, view, arm, SuitOpening.Pose.REST);
     }
 
     /** Il disegno comune: la tuta intera se {@code arm} e' null, altrimenti le sole ossa di quel braccio. */
     private void draw(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
-            int packedLight, float partialTick, SuitView view, PieceSlot arm) {
+            int packedLight, float partialTick, SuitView view, PieceSlot arm, SuitOpening.Pose opening) {
         Objects.requireNonNull(entity, "entity must not be null");
         Objects.requireNonNull(base, "base model must not be null");
+        Objects.requireNonNull(opening, "opening must not be null");
         this.view = Objects.requireNonNull(view, "view must not be null");
         this.arm = arm;
+        this.opening = opening;
         try {
             // Va ripreparato prima di ogni disegno: GeckoLib azzera questi campi dopo il disegno (non su Forge 4.8).
             //? if >=1.21 {
@@ -129,6 +135,7 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
         } finally {
             this.view = BARE;
             this.arm = null;
+            this.opening = SuitOpening.Pose.REST;
             // Su Forge 1.20.1 GeckoLib non azzera i campi dopo il disegno: senza questo il renderer terrebbe
             // l'ultima entita' disegnata (e con lei il livello) anche dopo l'uscita dal mondo.
             this.baseModel = null;
@@ -170,6 +177,13 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
      * fotogramma: la rotX scritta qui arriva al disegno, e anche alla passata delle luci, che rifa' {@code preRender}
      * (design exoframe pesante §10.3). Cambia solo l'osso: la parte del modello di base, e con lei la visuale, resta
      * com'e'. Stesse righe in GeckoLib 4.8 e 4.9: nessuna differenza per versione.
+     * <p>
+     * Infine quanto e' aperta la tuta del disegno in corso (design M4 §23.4): le ossa di {@link OpeningBones#BONES},
+     * che stanno sotto quelle di primo livello, prendono spostamento e rotazione da {@link OpeningBones#of}, tutte e a
+     * ogni chiamata, anche a zero. Sono le stesse ossa per ogni tuta della corporatura, e GeckoLib non le riporta a
+     * riposo in tempo: la passata delle luci le lascia segnate come cambiate, e al disegno dopo
+     * {@code handleAnimations} non le tocca. Scritte solo quando la tuta si apre, darebbero la sua posa a quella che si
+     * disegna dopo di lei, ferma, o al braccio in prima persona.
      */
     @Override
     protected void applyBaseTransformations(HumanoidModel<?> baseModel) {
@@ -180,6 +194,13 @@ public final class SuitRendererImpl extends DyeableGeoArmorRenderer<SuitModelIte
             if (head.getRotX() < lowest) {
                 head.setRotX(lowest);
             }
+        }
+        for (String name : OpeningBones.BONES) {
+            OpeningBones.Move move = OpeningBones.of(name, build, opening);
+            getGeoModel().getBone(name).ifPresent(bone -> {
+                bone.updatePosition(move.posX(), move.posY(), move.posZ());
+                bone.updateRotation(move.rotX(), 0f, move.rotZ());
+            });
         }
     }
 

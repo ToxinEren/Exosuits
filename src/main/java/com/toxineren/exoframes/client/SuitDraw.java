@@ -6,6 +6,7 @@ import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.compat.client.ClientCompat;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
@@ -60,11 +61,13 @@ public final class SuitDraw {
      * spazio del modello del giocatore come lo prepara {@code LivingEntityRenderer} (ribaltato, piedi a y =
      * {@link #FEET_Y}); {@code undoRaisePx} e' il sollevamento, in pixel del modello, che il chiamante ha gia'
      * applicato al disegno e che la tuta non deve seguire (quello del pilota per la tuta indossata, 0 per il telaio
-     * piazzato). Non lancia: {@code RuntimeException} e {@code LinkageError} (un GeckoLib diverso da quello atteso)
-     * vanno nel log una volta per caricamento dei renderer, e {@code pose} resta com'era.
+     * piazzato); {@code opening} e' quanto la tuta e' aperta in questo fotogramma (design M4 §23.4), e chi disegna una
+     * tuta ferma passa {@link SuitOpening.Pose#REST}. Non lancia: {@code RuntimeException} e {@code LinkageError} (un
+     * GeckoLib diverso da quello atteso) vanno nel log una volta per caricamento dei renderer, e {@code pose} resta
+     * com'era.
      */
     public static void draw(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
-            int packedLight, float partialTick, SuitView view, float undoRaisePx) {
+            int packedLight, float partialTick, SuitView view, float undoRaisePx, SuitOpening.Pose opening) {
         try {
             // Stack privato che parte dalla posa corrente: GeckoLib fa push e pop propri solo sul percorso normale, e
             // se lancia a meta' disegno le sue pose restano su questo stack, che si butta, invece che su quello del
@@ -83,7 +86,7 @@ public final class SuitDraw {
             local.translate(0f, FEET_Y, 0f);
             local.scale(scale, scale, scale);
             local.translate(0f, -FEET_Y, 0f);
-            ClientCompat.suitRenderer().render(entity, base, local, buffers, packedLight, partialTick, view);
+            ClientCompat.suitRenderer().render(entity, base, local, buffers, packedLight, partialTick, view, opening);
         } catch (RuntimeException | LinkageError e) {
             // Un'eccezione dal disegno di un'entita' farebbe chiudere il client: si salta il resto del disegno della
             // tuta e si avvisa.

@@ -6,6 +6,7 @@ import com.toxineren.exoframes.compat.impl.client.GuiEntityScaleImpl;
 import com.toxineren.exoframes.compat.impl.client.SuitRendererImpl;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
@@ -67,8 +68,8 @@ public final class ClientCompat {
 
         @Override
         public void render(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
-                int packedLight, float partialTick, SuitView view) {
-            rendererOf(view).render(entity, base, pose, buffers, packedLight, partialTick, view);
+                int packedLight, float partialTick, SuitView view, SuitOpening.Pose opening) {
+            rendererOf(view).render(entity, base, pose, buffers, packedLight, partialTick, view, opening);
         }
 
         @Override

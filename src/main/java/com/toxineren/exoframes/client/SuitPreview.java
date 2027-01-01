@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.toxineren.exoframes.compat.client.ClientCompat;
 import com.toxineren.exoframes.compat.client.GuiEntityScale;
 import com.toxineren.exoframes.compat.client.SuitView;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.LightTexture;
@@ -77,7 +78,9 @@ final class SuitPreview {
             // angolo 0: di fronte, come il corpo di un'entita' nell'inventario del gioco base
             frameSpace(pose, 180f - angleDegrees);
             Lighting.setupForEntityInInventory();
-            SuitDraw.draw(entity, model, pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT, 0f, view, 0f);
+            // sempre chiusa: l'entita' e' il giocatore locale, ma questa non e' la sua tuta
+            SuitDraw.draw(entity, model, pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT, 0f, view, 0f,
+                    SuitOpening.Pose.REST);
             // dentro il ritaglio: cio' che resta nel buffer lo disegnerebbe senza
             graphics.flush();
         } finally {

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.content.ModItems;
+import com.toxineren.exoframes.core.frame.SuitOpening;
 import com.toxineren.exoframes.frame.Placeholders;
 import com.toxineren.exoframes.frame.SuitSize;
 import java.util.Map;
@@ -56,7 +57,7 @@ public final class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
             pose.pushPose();
             PilotPose.undoCrouch(pose, look, player.isCrouching());
             SuitDraw.draw(player, getParentModel(), pose, buffers, packedLight, partialTick, view,
-                    look.pilotRaisePx());
+                    look.pilotRaisePx(), SuitOpening.Pose.REST);
             pose.popPose();
         }
     }
