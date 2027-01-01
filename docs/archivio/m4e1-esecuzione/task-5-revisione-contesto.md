@@ -1,0 +1,6 @@
+
+For this task the spec is design M4 §23.3 (the `Handouts` bullet) and the heavy design §12.14 and §13 ("chi riapre `PortalArrival`…", the `Handouts` entry); the task changes the texts of the heavy design to say what the code now does, and the changed texts are part of the review. Of the constraints below, the ones about packets, the announcement and the handler do not concern it.
+
+One requirement was added by the coordinator after the brief, and the design M4 §23.3 now has it (on the coordinator's branch): what falls to the ground while the hand is being spared cannot be picked up for ten seconds (200 ticks) instead of the two of a thrown item, because the game would put it back into the only free slot, the hand. From outside and at the station the 40 ticks stay. A one-line correction to the Javadoc of `compat/FrameAttributes.java` was also asked by the coordinator.
+
+What matters most: nothing is lost and nothing is doubled, in any mode of play; the rule holds for the stowed armour, the piece and the cell, and for nobody outside or at the station; the choice is made once, from the state read in the same click; the tests would fail if one of the three used the wrong room or the wrong delay; every sentence changed in the documents is true.

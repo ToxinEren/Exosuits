@@ -1,0 +1,2 @@
+
+What matters most in this task: the order of what is sent, for the wearer and for who looks, in the three cases, and that the tests would see it change; the recorder costs nothing and changes nothing for a real player; `sendArmor` sends copies and is called only where the design says, never for something refused; the newborn frame is straight for every frame that appears, on the four variants. The changes to `tools/client/measure_lib.sh` were asked by the coordinator while the task ran. The film of a second variant was not asked: it is extra evidence, not extra code.

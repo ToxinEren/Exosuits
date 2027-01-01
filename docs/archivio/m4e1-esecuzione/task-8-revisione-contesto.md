@@ -1,0 +1,12 @@
+This task writes documents only: a checklist for a person at a PC (docs/test-in-gioco/m4e-animazioni.md, new), and the lines of README.md, docs/compat.md, the designs, three older checklists and two comments under tools/ that this piece of work made false or left short. There is no code to judge, so read "code quality" as: is every sentence true, can a person who did not follow the work do every step, do the documents agree with each other.
+
+What to check, in this order:
+1. **Every sentence about what the game does, against the code** of this checkout (the graph first: `graphify def`, `callers`, `outline`; then only the lines that matter). The report has a table that gives the line of code behind every step: check it, do not trust it. Words on the screen against src/main/resources/assets/redstone_exoframes/lang/en_us.json; commands against command/ExoframeCommand.java.
+2. **Every number, against its evidence**: the logs of the final runs in <scratchpad>/m4e1/corse/ (diario.txt, *.log, the .csv next to each film), finale/ondata-report.md and task-*-report.md in the folder of the brief.
+3. **The checklist as a person would do it**: each step has what to type or press and what must be seen; the order works (what a step needs is there from the steps before); nothing asks for something the game does not do. Pay attention to what differs between 1.20.1 and 1.21.1 (commands, item data).
+4. **Agreement**: the same fact said in two documents is said the same way; no document still tells the behaviour of before as if it were today's; links and anchors exist.
+5. Names, personal data, third parties: none.
+
+Not findings: the sentences that say "on the four variants" for the six older sequences and the dedicated server (two of the four are still running; the coordinator merges only after seeing them pass); the three pictures of docs/test-in-gioco/m3b-screenshot/, which the coordinator replaces; the memory and the plans, which are not in this diff. Known and already accepted: `tools/client/README.md` and the head of `tools/client/m4b_shots.sh` still say "four to five minutes" for that sequence (measured 266-325 seconds): it will be corrected with your findings.
+
+The Global Constraints on code, tests and resources that follow are there for the other tasks of the plan; here the binding ones are the names, the language of the documents (Italian) and "the documents stay true".
