@@ -10,7 +10,7 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 
 ## La grafica che resta da fare
 
-Elenco dato alla sessione che fa i modelli il 2/1/2027, verso le 10:52 UTC, su sua domanda passata dal proprietario. L'unico incarico scritto è quello dei moduli (`docs/superpowers/specs/2027-01-01-m5-moduli-grafica-incarico.md`), chiuso dai due pacchetti dell'1/1. In ordine:
+Elenco dato alla sessione che fa i modelli il 2/1/2027, verso le 10:52 UTC, su sua domanda passata dal proprietario. Gli incarichi scritti sono due: quello dei moduli (`docs/superpowers/specs/2027-01-01-m5-moduli-grafica-incarico.md`), chiuso dai due pacchetti dell'1/1, e quello dei punti 1-3 qui sotto (`docs/superpowers/specs/2027-01-02-m5-livelli-grafica-incarico.md`), del 2/1. In ordine:
 
 1. **Livelli 2 e 3** (Industriale, Corazzata), per l'alpha: i sei pezzi nei quattro stati d'usura, per i due telai, con maschera delle luci; quattro icone per livello; anteprime. Oggi usano la grafica Rottame (`client/TierPalette`), e le ossa non portano il livello (`tools/art/README.md`, "Aggiungere un livello").
 2. **Icone definitive** al posto dei segnaposto di `tools/gen_placeholders.py`, prima della pubblicazione: l'icona della mod, la cella, i quattro pezzi Rottame, i due telai, i quattro oggetti negli slot dell'armatura, le cinque facce del caricatore.
@@ -19,7 +19,7 @@ Elenco dato alla sessione che fa i modelli il 2/1/2027, verso le 10:52 UTC, su s
 5. **Mondo** (M6): l'Illager nel telaio Industriale riusa i pezzi del livello 2.
 6. **1.0** (M7): livelli 4 e 5, gli altri cinque moduli (scanner, respiratore, rilevatore di Sculk, trivella, scudo), le torrette del laboratorio sepolto.
 
-**Da decidere con il proprietario**: se i livelli 2-5 hanno piastre di forma nuova o solo texture e colori (consigliato: stessa sagoma, piastre nuove, perché i moduli poggiano sulla forma del Rottame); se gli altri cinque moduli si vedono sulla tuta (consigliato: sì; "tutti e cinque visibili" dell'1/1 vale per quelli dell'alpha).
+**Deciso il 2/1**: i livelli 2-5 hanno piastre nuove, nella sagoma del Rottame. Ogni livello ha file suoi con dentro solo i pezzi, disegnati dalla base comune dei renderer come i moduli: il codice sceglie il file dal livello di ogni pezzo. **Da decidere con il proprietario**: se gli altri cinque moduli si vedono sulla tuta (consigliato: sì; "tutti e cinque visibili" dell'1/1 vale per quelli dell'alpha).
 
 ## Documenti nel repo
 
