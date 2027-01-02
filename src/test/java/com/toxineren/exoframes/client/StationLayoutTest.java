@@ -15,6 +15,8 @@ import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.StationView;
@@ -416,6 +418,24 @@ class StationLayoutTest {
         assertFalse(empty.lit(), "off at 0 RE");
         assertFalse(StationLayout.suitView(buildView(pieces, Optional.empty(), FrameBuild.HEAVY)).lit(),
                 "off without a cell");
+    }
+
+    /**
+     * L'anteprima porta i moduli montati sui pezzi, con se funzionano, come il telaio nel mondo; il visore resta spento
+     * anche quando funziona, perche' li' tutto e' a riposo (design moduli §15.4).
+     */
+    @Test
+    void previewCarriesTheModulesOfThePieces() {
+        List<MountedModule> leg = List.of(new MountedModule(ModuleType.SERVOS, true),
+                new MountedModule(ModuleType.SHOCKWAVE, false));
+        List<MountedModule> helmet = List.of(new MountedModule(ModuleType.NIGHT_VISION, true));
+        SuitView suit = StationLayout.suitView(buildView(Map.of(
+                PieceSlot.HELMET, new StationView.PieceInfo(Tier.SCRAP, 180, 180, 0, 0, 90, 1, helmet),
+                PieceSlot.LEFT_LEG, new StationView.PieceInfo(Tier.SCRAP, 180, 180, 0, 0, 90, 2, leg),
+                PieceSlot.RIGHT_LEG, scrap(180)), Optional.empty(), FrameBuild.HEAVY));
+
+        assertEquals(Map.of(PieceSlot.HELMET, helmet, PieceSlot.LEFT_LEG, leg), suit.modules());
+        assertFalse(suit.visorOn(), "everything is at rest in the preview");
     }
 
     @Test

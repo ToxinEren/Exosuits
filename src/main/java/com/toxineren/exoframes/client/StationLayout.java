@@ -5,6 +5,7 @@ import com.toxineren.exoframes.core.armor.Appearance;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.module.MountedModule;
 import com.toxineren.exoframes.core.station.DyePalette;
 import com.toxineren.exoframes.core.station.PaintRegion;
 import com.toxineren.exoframes.core.station.RepairRule;
@@ -607,8 +608,8 @@ final class StationLayout {
      * {@link Appearance#UNPAINTED} prende il colore predefinito del livello da {@link TierPalette}; gli slot senza
      * pezzo restano fuori, come in {@link SuitView#of}; la corporatura e' quella della vista (design exoframe pesante
      * §12.11). Le luci sono accese solo se la vista ha una cella con almeno 1 RE, la regola di {@code SuitSummary.of}
-     * (design exoframe pesante §12.8). Il visore e' spento, perche' nell'anteprima tutto e' a riposo (design moduli
-     * §15.4); nessun modulo, che la vista del telaio non porta.
+     * (design exoframe pesante §12.8). I moduli sono quelli montati sui pezzi, con se funzionano; il visore e' spento,
+     * perche' nell'anteprima tutto e' a riposo (design moduli §15.4).
      */
     static SuitView suitView(StationView view) {
         Map<PieceSlot, SuitView.PieceView> pieces = new EnumMap<>(PieceSlot.class);
@@ -616,8 +617,10 @@ final class StationLayout {
                 SuitView.visualState(PieceCondition.of(info.durability(), info.maxDurability())),
                 colour(info.primary(), info.tier(), TierPalette::primary),
                 colour(info.secondary(), info.tier(), TierPalette::secondary))));
+        Map<PieceSlot, List<MountedModule>> modules = new EnumMap<>(PieceSlot.class);
+        view.pieces().forEach((slot, info) -> modules.put(slot, info.modules()));
         boolean lit = view.cell().map(cell -> cell.stored() > 0).orElse(false);
-        return new SuitView(pieces, view.build(), lit, Map.of(), false);
+        return new SuitView(pieces, view.build(), lit, modules, false);
     }
 
     /**
