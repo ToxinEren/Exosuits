@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.entity;
 
+import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.CompatEntity;
 import com.toxineren.exoframes.compat.PlacedFrame;
@@ -86,10 +87,14 @@ public final class ExoframeEntity extends CompatEntity {
         return last.summary();
     }
 
-    /** Imposta il riassunto visivo, che il gioco manda ai client che vedono l'entita'. */
+    /**
+     * Imposta il riassunto visivo, che il gioco manda ai client che vedono l'entita', con il visore spento: su un
+     * telaio piazzato tutto e' a riposo, qualunque sia l'intenzione salvata di chi lo indossa (design moduli §15.4).
+     */
     public void setSummary(SuitSummary summary) {
         Objects.requireNonNull(summary, "summary must not be null");
-        getEntityData().set(SUMMARY, Compat.frameState().writeSummaryTag(summary));
+        SuitSummary atRest = new SuitSummary(summary.pieces(), summary.lit(), false);
+        getEntityData().set(SUMMARY, Compat.frameState().writeSummaryTag(atRest));
     }
 
     @Override
@@ -146,7 +151,7 @@ public final class ExoframeEntity extends CompatEntity {
         if (!position().equals(spot) || getYRot() != frame.yaw()) {
             moveTo(spot.x, spot.y, spot.z, frame.yaw(), 0f);
         }
-        setSummary(SuitSummary.of(frame.state()));
+        setSummary(SuitSummary.of(frame.state(), RedstoneExoframes.rules()));
         return true;
     }
 
@@ -235,7 +240,7 @@ public final class ExoframeEntity extends CompatEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (level() instanceof ServerLevel serverLevel && serverLevel.getServer().isSameThread()) {
             Compat.frameState().placed(serverLevel.getServer(), frameId())
-                    .ifPresent(frame -> setSummary(SuitSummary.of(frame.state())));
+                    .ifPresent(frame -> setSummary(SuitSummary.of(frame.state(), RedstoneExoframes.rules())));
         }
     }
 

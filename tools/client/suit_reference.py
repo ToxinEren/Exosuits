@@ -23,16 +23,21 @@ come arm_measure.sh.
       Disegna una tuta piccola, scritta in una cartella temporanea: colori noti in punti calcolati a mano, chiusa e
       aperta, i pezzi che mancano, un guasto alla volta, le tolleranze, le luci e gli errori.
 
-Una <tuta> si scrive <heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura>]: il
-pesante o il telaio di oggi, i piedi, dove guarda, senza pezzi o con tutti tranne quelli nominati, lo stato visivo dei
-pezzi, le luci accese o spente, quanto e' aperta. X,Y,Z sono i piedi, per la tuta e per chi guarda, come nel /tp delle
-sequenze; chi guarda sta in piedi e non nel pesante. Con --rect si contano i soli pixel del rettangolo; il riquadro
-resta nelle coordinate dello scatto intero, ed e' 0x0+0+0 se e' vuoto.
+Una <tuta> si scrive <heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura>
+[:<moduli>]]: il pesante o il telaio di oggi, i piedi, dove guarda, senza pezzi o con tutti tranne quelli nominati, lo
+stato visivo dei pezzi, le luci accese o spente, quanto e' aperta, i moduli montati. X,Y,Z sono i piedi, per la tuta e
+per chi guarda, come nel /tp delle sequenze; chi guarda sta in piedi e non nel pesante. Con --rect si contano i soli
+pixel del rettangolo; il riquadro resta nelle coordinate dello scatto intero, ed e' 0x0+0+0 se e' vuoto.
 
 Un pezzo nominato manca: armed-helmet e' un telaio senza elmo, armed-torso-left_arm senza torso ne' braccio sinistro. I
 nomi sono helmet, torso, right_arm, left_arm, right_leg e left_leg. L'apertura va da 0, chiusa come senza il campo, a
 100, tutta aperta attorno a chi entra (design M4 §23.4): di quanto si muovono l'elmo e le braccia lo dice
 tools/art/designs/suit_opening.json, letto a ogni avvio.
+
+I moduli (design moduli §15) si scrivono uno dopo l'altro con un + in mezzo: jetpack, night_vision, blade_right,
+blade_left, e servos e shockwave, che vanno sulle due gambe. Ognuno vuole montato il suo pezzo, e si disegna a riposo:
+lama dentro, nessuna fiamma. Da solo funziona, con le spie accese; con -off in fondo non funziona, e sono spente. Il
+visore sta dentro l'elmo e si vede solo acceso, che si scrive night_vision-lit: spento e' come se non ci fosse.
 
 Due colori sono uguali se nessun canale dista piu' del 4 % del fondo scala, la soglia di arm_measure.sh. Un pixel e'
 sbagliato se il suo colore nello scatto non e' quello di nessuno dei nove pixel li' attorno nel riferimento, o il
@@ -71,12 +76,16 @@ Uso: python3 -I tools/client/suit_reference.py compare <scatto> <sfondo> --camer
      python3 -I tools/client/suit_reference.py lights <scatto> --camera X,Y,Z,IMBARDATA,INCLINAZIONE
          --suit <tuta>... [--rect LxA+X+Y]
      python3 -I tools/client/suit_reference.py --selftest"""
-SUIT_FORM = ('<heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura 0-100>], con '
-             "<pezzo> helmet, torso, right_arm, left_arm, right_leg o left_leg, ognuno al piu' una volta")
+SUIT_FORM = ('<heavy|standard>:X,Y,Z:IMBARDATA:<bare|armed[-<pezzo>]...>:<stato 0-3>:<on|off>[:<apertura 0-100>'
+             '[:<modulo>[-off|-lit][+<modulo>...]]], con '
+             "<pezzo> helmet, torso, right_arm, left_arm, right_leg o left_leg, ognuno al piu' una volta, e <modulo> "
+             "jetpack, night_vision (il solo che puo' avere -lit), blade_right, blade_left, servos o shockwave, ognuno "
+             "al piu' una volta e con il suo pezzo montato")
 
 ASSETS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main',
                                        'resources', 'assets', 'redstone_exoframes'))
 FILES = {'heavy': 'exoframe_heavy', 'standard': 'exoframe'}
+MODULE_FILES = {'heavy': 'exoframe_heavy_modules', 'standard': 'exoframe_modules'}
 OPENING = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art', 'designs',
                                         'suit_opening.json'))
 
@@ -150,6 +159,18 @@ ALWAYS = -1
 PIECES = {'helmet': 'Helmet', 'torso': 'Torso', 'right_arm': 'RightArm', 'left_arm': 'LeftArm',
           'right_leg': 'RightLeg', 'left_leg': 'LeftLeg'}
 
+# I moduli, come li scrive chi descrive una tuta: come cominciano le loro ossa (compat/ModuleBones) e i pezzi che
+# vogliono montati.
+MODULES = {'jetpack': (('moduleJetpack',), ('Torso',)), 'night_vision': (('moduleNightVision',), ('Helmet',)),
+           'blade_right': (('moduleBladeRight',), ('RightArm',)), 'blade_left': (('moduleBladeLeft',), ('LeftArm',)),
+           'servos': (('moduleServos',), ('RightLeg', 'LeftLeg')),
+           'shockwave': (('moduleShockwave',), ('RightLeg', 'LeftLeg'))}
+MODULE_BONE = re.compile(r'module(?:Jetpack(?:_flame(?:Right|Left))?|NightVision(?:_visor)?|Blade(?:Right|Left)'
+                         r'(?:_edge2?)?|Shockwave(?:Right|Left)(?:_ram)?|Servos(?:Right|Left)(?:_wheel)?)')
+FLAME, VISOR = '_flame', '_visor'  # le parti che a riposo non si vedono, e quella che si vede solo a visore acceso
+# compat/client/ModuleBoneRules: quanto resta del colore di un modulo, per lo stato del suo pezzo
+WEAR = {'standard': (1.0, 0.77, 0.56, 0.31), 'heavy': (1.0, 0.8, 0.59, 0.45)}
+
 # Le facce di un cubo come le costruisce GeckoLib (tools/art/preview/geo.js, che ne ha la stessa matematica): la
 # normale, il vertice da cui partono le UV (0 il lato basso del cubo e 1 quello alto, asse per asse) e i versi dei due
 # lati. Lungo il primo u va da u + larghezza a u, lungo il secondo v va da v a v + altezza.
@@ -176,13 +197,17 @@ def rotation(axis, degrees):
 class Model:
     """Le facce di una corporatura in posa, una riga per faccia, con l'atlante e la maschera."""
 
+    FILES = FILES
+
     def __init__(self, assets, build):
-        path = os.path.join(assets, 'geo', f'{FILES[build]}.geo.json')
+        name = self.FILES[build]
+        path = os.path.join(assets, 'geo', f'{name}.geo.json')
         try:
             with open(path, encoding='utf-8') as source:
                 geometry = json.load(source)['minecraft:geometry'][0]
             size = geometry['description']['texture_width'], geometry['description']['texture_height']
-            faces = [face for bone in geometry['bones'] for face in bone_faces(bone, f"la geometria '{path}'")]
+            bones = {bone['name']: bone for bone in geometry['bones']}
+            faces = [face for bone in geometry['bones'] for face in self.faces(bone, bones, f"la geometria '{path}'")]
         except (OSError, ValueError, LookupError, TypeError, AttributeError) as error:
             raise Failure(f"la geometria '{path}' non si legge: {error}") from None
         if not faces:
@@ -191,39 +216,85 @@ class Model:
         # del primo, v a quelli del secondo), la tinta e lo stato in cui l'osso si vede
         (self.bone, self.hinge, self.corner, self.across, self.down, self.normal, self.uv, self.tint,
          self.state) = map(np.array, zip(*faces))
-        texture = os.path.join(assets, 'textures', 'entity', FILES[build])
+        texture = os.path.join(assets, 'textures', 'entity', name)
         self.atlas = read_image(f'{texture}.png', "l'atlante", size)
         self.mask = read_image(f'{texture}_glowmask.png', 'la maschera', size)
+
+    @staticmethod
+    def faces(bone, bones, where):
+        """Le facce di un osso della geometria; bones sono tutte le sue, per nome."""
+        return bone_faces(bone, where)
 
     def faces_of(self, bones):
         """Quali facce sono di un osso il cui nome comincia con uno di quelli di bones, una tupla anche vuota."""
         return np.array([name.startswith(bones) for name in self.bone])
 
+    def look(self, suit):
+        """Come si vede la tuta: le facce che si vedono, e per ogni faccia la tinta, quella delle sue luci, se sono
+        accese e se hanno il colore pieno, senza ombreggiatura."""
+        shown = (self.state == ALWAYS) | (self.faces_of(suit.pieces) & (self.state == suit.state))
+        everywhere = np.ones(len(self.bone), bool)
+        return shown, self.tint, self.tint, everywhere & suit.lit, everywhere & False
 
-def bone_faces(bone, where):
-    """Le facce che un osso disegna, nell'ordine dei campi di Model; nessuna per una decalcomania."""
+
+class Modules(Model):
+    """I moduli di una corporatura, a riposo (design moduli §15.5)."""
+
+    FILES = MODULE_FILES
+
+    @staticmethod
+    def faces(bone, bones, where):
+        """Le facce di un osso dei moduli, con il perno e lo spostamento di quello di primo livello che lo porta: quando
+        la tuta si apre si muove con il suo pezzo, che ha lo stesso perno."""
+        if not BONE.fullmatch(bone['name']) and not MODULE_BONE.fullmatch(bone['name']):
+            raise Failure(f"{where}: l'osso {bone['name']} non e' uno dei moduli")
+        top = bone
+        while 'parent' in top:
+            top = bones[top['parent']]
+        return bone_faces({**bone, 'name': 'frameBody'}, where, name=bone['name'], top=top)
+
+    def look(self, suit):
+        """I moduli montati, senza le fiamme, e il visore solo se e' acceso; il colore di un modulo si scurisce con il
+        suo pezzo, quello delle sue luci no."""
+        part = np.array([name.partition('_')[1] + name.partition('_')[2] for name in self.bone])
+        visor = part == VISOR
+        shown, lit = (np.zeros(len(self.bone), bool) for _ in range(2))
+        for module, state in suit.modules.items():
+            faces = self.faces_of(MODULES[module][0])
+            shown |= faces & (~visor | (state == 'lit'))
+            lit |= faces & (state != 'off')
+        level = round(WEAR[suit.build][suit.state] * 255) / 255
+        white = np.ones_like(self.tint)
+        return shown & ~np.char.startswith(part, FLAME), white * level, white, lit, visor
+
+
+def bone_faces(bone, where, name=None, top=None):
+    """Le facce che un osso disegna, nell'ordine dei campi di Model; nessuna per una decalcomania. Il nome e l'osso di
+    primo livello sono i suoi e quello del suo padre, se non si danno."""
     kind = BONE.fullmatch(bone['name'])
     if not kind:
         raise Failure(f"{where}: l'osso {bone['name']} non e' uno della mod")
-    known(bone, ('name', 'parent', 'pivot', 'cubes'), f"{where}: l'osso {bone['name']}")
+    name = name or bone['name']
+    known(bone, ('name', 'parent', 'pivot', 'cubes'), f"{where}: l'osso {name}")
     if kind['decal']:
         return
     tint = [(TINTS.get(kind['region'], WHITE) >> shift & 255) / 255 for shift in (16, 8, 0)]
     # nessun osso e' girato, quindi di padre in figlio passa solo lo spostamento
-    pose = (LEGS.get(bone.get('parent'), 0.0), LIFT, 0.0)
-    hinge = np.array(bone.get('pivot', (0, 0, 0)), float) * (-1, 1, 1) + pose
+    top = top or {'name': bone.get('parent'), 'pivot': bone.get('pivot', (0, 0, 0))}
+    pose = (LEGS.get(top['name'], 0.0), LIFT, 0.0)
+    hinge = np.array(top['pivot'], float) * (-1, 1, 1) + pose
     for cube in bone.get('cubes', ()):
-        known(cube, ('origin', 'size', 'uv', 'pivot', 'rotation'), f"{where}: un cubo di {bone['name']}")
+        known(cube, ('origin', 'size', 'uv', 'pivot', 'rotation'), f"{where}: un cubo di {name}")
         size = np.array(cube['size'], float)
         low = np.array(cube['origin'], float) * (-1, 1, 1) - (size[0], 0, 0)
         pivot = np.array(cube.get('pivot', (0, 0, 0)), float) * (-1, 1, 1)
         x, y, z = cube.get('rotation', (0, 0, 0))
         turn = rotation(2, z) @ rotation(1, -y) @ rotation(0, -x)
-        for name, patch in cube['uv'].items():
-            known(patch, ('uv', 'uv_size'), f"{where}: una faccia di {bone['name']}")
-            normal, start, across, down = FACES[name]
+        for face, patch in cube['uv'].items():
+            known(patch, ('uv', 'uv_size'), f"{where}: una faccia di {name}")
+            normal, start, across, down = FACES[face]
             (u, v), (width, height) = patch['uv'], patch['uv_size']
-            yield (bone['name'], hinge, turn @ (low + size * start - pivot) + pivot + pose, turn @ (size * across),
+            yield (name, hinge, turn @ (low + size * start - pivot) + pivot + pose, turn @ (size * across),
                    turn @ (size * down), turn @ normal, (u + width, u, v, v + height), tint,
                    int(kind['state'] or ALWAYS))
 
@@ -309,7 +380,8 @@ def stroke(channel, tick):
 
 def opened(model, numbers, suit):
     """Il modello con la tuta aperta di quanto dice suit: 0 e' chiusa, 100 il tick fully_open. Chiusa e' il modello
-    com'e'; aperta una copia, perche' il modello e' di tutte le tute di quella corporatura.
+    com'e'; aperta una copia, perche' il modello e' di tutte le tute di quella corporatura. Un modulo si muove con il
+    suo pezzo.
 
     Le facce che si muovono girano attorno al loro perno, normale compresa, e poi si spostano. LIFT, che e' della tuta
     intera e viene dopo, sta gia' nei vertici e nei perni, ed e' lo stesso.
@@ -318,13 +390,15 @@ def opened(model, numbers, suit):
         return model
     build, tick = numbers[suit.build], numbers['fully_open'] * suit.opening / 100
     up, back, out, turned = (stroke(build[name], tick) if name in build else 0.0 for name in CHANNELS)
-    helmet, hinge = model.faces_of(('pieceHelmet_',)), model.hinge.copy()
+    helmet, hinge = model.faces_of(('pieceHelmet_', 'moduleNightVision')), model.hinge.copy()
     if 'helmet_hinge' in build:
         y, z = build['helmet_hinge']
         hinge[helmet] = 0.0, y + LIFT, z
     moves = [(helmet, rotation(0, back), (0.0, up, 0.0))]
     for side, away in (('RightArm', 1), ('LeftArm', -1)):
-        arm = (f'piece{side}_', f'frame{side}') if build['whole_arms'] else (f'piece{side}_',)
+        arm = (f'piece{side}_', f'moduleBlade{side.removesuffix("Arm")}')
+        if build['whole_arms']:
+            arm += (f'frame{side}',)
         moves.append((model.faces_of(arm), rotation(2, away * turned), (away * out, 0.0, 0.0)))
     posed = copy.copy(model)
     posed.corner, posed.across, posed.down, posed.normal = (
@@ -347,7 +421,7 @@ AMBIENT, DIFFUSE = 0.4, 0.6
 SUNS = [np.array(sun) / np.linalg.norm(sun) for sun in ((0.2, 1.0, -0.7), (-0.2, 1.0, 0.7))]
 # gioco base, LightTexture: la luce del posto, di giorno all'aperto, e la luce piena della passata delle luci accese
 DAYLIGHT, FULL_BRIGHT = 251 / 255, 252 / 255
-UNLIT = 0x38 / 255  # compat/impl/client/SuitRendererImpl, GlowLayer.UNLIT_COLOR (design exoframe pesante §12.8)
+UNLIT = 0x38 / 255  # compat/impl/client/GeoSuitRenderer.UNLIT_RGB (design exoframe pesante §12.8)
 TIE = 1e-6  # due facce sullo stesso piano, in blocchi: la z del gioco e' molto meno fine
 BATCH = 1 << 18  # quanti raggi per volta, per la memoria
 
@@ -365,7 +439,8 @@ def draw(model, suit, camera):
     fra quelle che li' hanno un texel da disegnare. L'ordine in cui il gioco le disegna conta solo fra due sullo stesso
     piano, e qui non c'e': vince la prima del file, che almeno e' sempre la stessa.
     """
-    shown = (model.state == ALWAYS) | (model.faces_of(suit.pieces) & (model.state == suit.state))
+    shown, *painted = model.look(suit)
+    tint, glow, lit, full = (part[shown] for part in painted)
     turn = rotation(1, 180 - suit.yaw).T
     view = SCALES[suit.build] * PLAYER_SCALE / 16 * turn @ camera.axes.T
     corner = model.corner[shown] @ view + np.subtract(suit.feet, camera.eye) @ camera.axes.T
@@ -424,20 +499,25 @@ def draw(model, suit, camera):
     shade = np.minimum(1, AMBIENT + DIFFUSE * sum(np.maximum(0, facing @ sun) for sun in SUNS))
     glowing = model.mask[v, u, 3] >= CUTOUT
     texel = np.where(glowing[:, None], model.mask[v, u, :3], model.atlas[v, u, :3])
-    light = np.where(glowing, FULL_BRIGHT if suit.lit else UNLIT * DAYLIGHT, DAYLIGHT)
-    return seen, nearest[seen], np.rint(texel * model.tint[shown][face] * (shade[face] * light)[:, None]), glowing
+    light = np.where(glowing, np.where(lit[face], FULL_BRIGHT, UNLIT * DAYLIGHT), DAYLIGHT)
+    light = light * np.where(glowing & full[face], 1, shade[face])
+    colour = texel * np.where(glowing[:, None], glow[face], tint[face]) * light[:, None]
+    return seen, nearest[seen], np.rint(colour), glowing
 
 
 def draw_all(request, assets, opening):
-    """Tutte le tute: dove ce n'e' una, il colore e se il texel e' acceso. In ogni pixel vince la tuta piu' vicina."""
+    """Tutte le tute, con i loro moduli: dove ce n'e' una, il colore e se il texel e' acceso. In ogni pixel vince la
+    tuta, o il modulo, piu' vicina."""
     depth, colour, lamp = np.full(H * W, np.inf), np.zeros((H * W, 3), np.int16), np.zeros(H * W, bool)
     models = {build: Model(assets, build) for build in {suit.build for suit in request.suits}}
+    modules = {build: Modules(assets, build) for build in {suit.build for suit in request.suits if suit.modules}}
     numbers = read_opening(opening)
     for suit in request.suits:
-        pixel, *drawn = draw(opened(models[suit.build], numbers, suit), suit, request.camera)
-        nearer = drawn[0] < depth[pixel]
-        for whole, part in zip((depth, colour, lamp), drawn):
-            whole[pixel[nearer]] = part[nearer]
+        for model in (models[suit.build], *([modules[suit.build]] if suit.modules else [])):
+            pixel, *drawn = draw(opened(model, numbers, suit), suit, request.camera)
+            nearer = drawn[0] < depth[pixel]
+            for whole, part in zip((depth, colour, lamp), drawn):
+                whole[pixel[nearer]] = part[nearer]
     return np.isfinite(depth).reshape(H, W), colour.reshape(H, W, 3), lamp.reshape(H, W)
 
 
@@ -506,7 +586,7 @@ def lights(request, assets, opening):
 NUMBER = r'(-?[0-9]+(?:\.[0-9]+)?)'
 CAMERA = re.compile(','.join([NUMBER] * 5))
 SUIT = re.compile(rf'(heavy|standard):{NUMBER},{NUMBER},{NUMBER}:{NUMBER}:(bare|armed(?:-(?:{"|".join(PIECES)}))*)'
-                  r':([0-3]):(on|off)(?::(100|[1-9]?[0-9]))?')
+                  r':([0-3]):(on|off)(?::(100|[1-9]?[0-9])(?::([a-z_+-]+))?)?')
 RECT = re.compile(r'([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)')
 
 
@@ -543,6 +623,15 @@ class Suit:
         self.state = int(found[7])
         self.lit = found[8] == 'on'
         self.opening = int(found[9] or 0)
+        # i moduli, ognuno con quello che gli sta dopo il trattino: nulla, off o lit
+        self.modules = {}
+        for written in (found[10] or '').split('+') if found[10] else ():
+            module, _, state = written.partition('-')
+            if (module not in MODULES or module in self.modules or state not in ('', 'off', 'lit')
+                    or state == 'lit' and module != 'night_vision' or written.endswith('-')
+                    or not all(f'piece{piece}_' in self.pieces for piece in MODULES[module][1])):
+                raise Failure(f"tuta '{text}': si scrive {SUIT_FORM}")
+            self.modules[module] = state
 
 
 def read_rect(text):
@@ -670,6 +759,41 @@ def small_suit(folder, turn_x=30, turn_z=30, legs=0.0, zoom=1.0, regions=('p1', 
             json.dump(geometry, out)
         texture = os.path.join(folder, 'textures', 'entity', FILES[build])
         write_image(f'{texture}.png', np.roll(atlas, shift, axis=1) + (0, 0, blue, 0))
+        write_image(f'{texture}_glowmask.png', mask)
+    return folder
+
+
+LAMP, LENS, PLATE = (0, 0), (4, 0), (8, 0)  # i quadrati dell'atlante dei moduli piccoli, e i colori
+GREEN, GREY = (70, 226, 96), (100, 120, 140)
+
+
+def small_modules(folder, boxes):
+    """Aggiunge ai file di folder, quelli di small_suit, i moduli delle due corporature: ogni osso di boxes, per nome,
+    con il suo padre e una scatola, origine, misure e quadrato dell'atlante, o None per nessuna. Il quadrato LAMP ha una
+    spia nel primo texel, LENS e' una lente, PLATE una piastra. Le altre ossa dei moduli non ci sono."""
+    pivots = {'armorHead': (0, 24, 0), 'armorBody': (0, 24, 0), 'armorRightArm': (-5, 22, 0),
+              'armorLeftArm': (5, 22, 0), 'armorRightLeg': (-2, 12, 0), 'armorLeftLeg': (2, 12, 0)}
+    bones = [{'name': name, 'pivot': pivot} for name, pivot in pivots.items()]
+    for name, (parent, made) in boxes.items():
+        bone = {'name': name, 'parent': parent, 'pivot': (1, 2, 3)}
+        if made:
+            origin, (width, height, depth), (u, v) = made
+            spans = {'north': (width, height), 'south': (width, height), 'east': (depth, height),
+                     'west': (depth, height), 'up': (width, depth), 'down': (width, depth)}
+            bone['cubes'] = [{'origin': origin, 'size': (width, height, depth),
+                              'uv': {face: {'uv': [u, v], 'uv_size': list(span)} for face, span in spans.items()}}]
+        bones.append(bone)
+    geometry = {'minecraft:geometry': [{'description': {'texture_width': 16, 'texture_height': 16}, 'bones': bones}]}
+    atlas = np.zeros((16, 16, 4))
+    atlas[:, :] = (*GREY, 255)
+    atlas[LAMP[1], LAMP[0]] = (*RED, 255)
+    atlas[:, LENS[0]:PLATE[0]] = (*GREEN, 255)
+    mask = np.where((atlas[:, :, :3] == GREY).all(axis=2, keepdims=True), 0, atlas)
+    for name in MODULE_FILES.values():
+        with open(os.path.join(folder, 'geo', f'{name}.geo.json'), 'w', encoding='utf-8') as out:
+            json.dump(geometry, out)
+        texture = os.path.join(folder, 'textures', 'entity', name)
+        write_image(f'{texture}.png', atlas)
         write_image(f'{texture}_glowmask.png', mask)
     return folder
 
@@ -910,6 +1034,60 @@ def selftest():
             expect(name, f'piu\' di {REF_MAX} pixel sbagliati', f'piu\' di {REF_MAX} pixel sbagliati'
                    if count > REF_MAX else f'{count} pixel sbagliati')
 
+        # I moduli (design moduli §15.5) davanti all'elmo del pesante: a destra il jetpack, una piastra con una spia, e
+        # a sinistra il visore, una lente, tutti e due a z -3, dove un pixel del modello ne fa 17,06 dello schermo. La
+        # piastra e' un quadrato da (514,1; 256,4) a (548,2; 290,5), con la spia in alto a sinistra; la lente va da
+        # 411,8 a 445,9. Il davanti prende 0,7396 della luce, e la lente tutta: 252/255.
+        small_modules(small_suit(path('moduli')), {
+            'moduleJetpack': ('armorBody', ((2, 8, -3), (2, 2, 1), LAMP)),
+            'moduleJetpack_flameLeft': ('moduleJetpack', ((-4, 4, -3), (2, 2, 1), LENS)),
+            'moduleNightVision': ('armorHead', None),
+            'moduleNightVision_visor': ('moduleNightVision', ((-4, 8, -3), (2, 2, 1), LENS))})
+        spy, plate, lens = (520, 262), (540, 282), (430, 270)
+        both, dark = 'jetpack+night_vision-lit', armed.replace(':on', ':off')
+        for name, look, want in (
+                ('il jetpack e il visore acceso', f'{armed}:0:{both}', {spy: (156, 26, 18), plate: (73, 87, 102),
+                                                                       lens: (69, 223, 95)}),
+                # lo stesso a luci della tuta spente: i moduli hanno le loro
+                ('le loro luci, a quelle della tuta spente', f'{dark}:0:{both}', {spy: (156, 26, 18),
+                                                                                 lens: (69, 223, 95)}),
+                ('un jetpack che non funziona', f'{armed}:0:jetpack-off', {spy: (34, 6, 4), plate: (73, 87, 102)}),
+                # sul pezzo rotto si scurisce la piastra, a 115/255, e non le luci
+                ('su dei pezzi rotti', f"{armed.replace(':0:on', ':3:on')}:0:{both}",
+                 {spy: (156, 26, 18), plate: (33, 39, 46), lens: (69, 223, 95)})):
+            shoot('moduli.png', suits=[look], assets=path('moduli'))
+            image = read_shot(path('moduli.png'))
+            expect(f'i moduli, {name}', want, {at: tuple(image[at[::-1]].tolist()) for at in want})
+        for name, state in (('spento', ''), ('che non funziona', '-off')):
+            shoot('moduli.png', suits=[f'{armed}:0:night_vision{state}'], assets=path('moduli'))
+            expect(f'un visore {name}: pixel diversi da una tuta senza moduli', 0,
+                   differing('moduli.png', 'intera.png'))
+        shoot('moduli.png', suits=[f'{armed}:0:jetpack'], assets=path('moduli'))
+        flame = read_shot(path('moduli.png'))[330:345, 415:440], read_shot(path('intera.png'))[330:345, 415:440]
+        expect('le fiamme non si vedono', True, np.array_equal(*flame))
+        # Il modulo si apre con il suo pezzo, anche la parte che ne ha un altro perno: gli stessi vertici di prima. Le
+        # gambe stanno ferme, un decimo di pixel piu' in fuori.
+        small_modules(small_suit(path('moduli aperti')), {
+            'moduleNightVision': ('armorHead', None),
+            'moduleNightVision_visor': ('moduleNightVision', ((-0.5, 8.5, -2), (1, 1, 1), LENS)),
+            'moduleBladeRight': ('armorRightArm', ((-6, 14, -2), (2, 2, 1), PLATE)),
+            'moduleBladeRight_edge': ('moduleBladeRight', ((-6, 14, -2), (2, 2, 1), PLATE)),
+            'moduleServosLeft': ('armorLeftLeg', None),
+            'moduleServosLeft_wheel': ('moduleServosLeft', ((2, 1, -2), (1, 1, 1), PLATE))})
+        for build, corners in (
+                ('standard', {'moduleNightVision_visor': (-0.5, 11.516, -2),
+                              'moduleBladeRight': (7.7693, 15.9392, -2), 'moduleBladeRight_edge': (7.7693, 15.9392, -2),
+                              'moduleServosLeft_wheel': (-2.9, 2.016, -2)}),
+                ('heavy', {'moduleNightVision_visor': (-0.5, 12.3766, -8.9034),
+                           'moduleBladeRight': (6.587, 15.9616, -2), 'moduleBladeRight_edge': (6.587, 15.9616, -2),
+                           'moduleServosLeft_wheel': (-2.9, 2.016, -2)})):
+            suit = Suit(f'{build}:0,0,0:180:armed:0:on:100:night_vision+blade_right+servos')
+            modules = Modules(path('moduli aperti'), build)
+            opened_modules = opened(modules, read_opening(OPENING), suit)
+            expect(f'i vertici dei moduli di {build}, tutto aperto', corners,
+                   {bone: tuple(np.round(opened_modules.corner[modules.bone == bone][0], 4).tolist())
+                    for bone in corners})
+
         # Le tolleranze e il rettangolo, su scatti ritoccati a mano: una riga alta 20 pixel nel cielo, un blocco sul
         # busto, che nello schermo va da 449 a 511 e da 289 a 351.
         def paint(source, name, rect, colour):
@@ -992,7 +1170,12 @@ def selftest():
                                      ("un'apertura che non e' un numero", 'armed:0:on:aperta'),
                                      ("un pezzo che non c'e'", 'armed-hat:0:on'),
                                      ('un pezzo tolto due volte', 'armed-helmet-torso-helmet:0:on'),
-                                     ('un pezzo tolto a un telaio nudo', 'bare-helmet:0:on'))),
+                                     ('un pezzo tolto a un telaio nudo', 'bare-helmet:0:on'),
+                                     ("un modulo che non c'e'", 'armed:0:on:0:hook'),
+                                     ('un modulo montato due volte', 'armed:0:on:0:servos+servos'),
+                                     ('un modulo senza il suo pezzo', 'armed-left_leg:0:on:0:servos'),
+                                     ('una lama accesa come un visore', 'armed:0:on:0:blade_left-lit'),
+                                     ("un modulo con un trattino in piu'", 'armed:0:on:0:servos-'))),
                 ('un rettangolo fuori dallo scatto', "rettangolo '20x20+950+0' vuoto o fuori dallo scatto 960x540",
                  run('compare', 'nudo.png', 'sfondo.png', suits=[bare], more=('--rect', '20x20+950+0'))),
                 ('nessuna tuta', '--suit vuole almeno una tuta', run('compare', 'nudo.png', 'sfondo.png')),

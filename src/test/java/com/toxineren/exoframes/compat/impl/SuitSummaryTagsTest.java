@@ -1,7 +1,9 @@
 package com.toxineren.exoframes.compat.impl;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,10 +19,17 @@ import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.config.ExoframesConfig;
 import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.frame.FrameRules;
 import com.toxineren.exoframes.core.frame.FrameState;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -28,6 +37,7 @@ import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.StringTag;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +46,9 @@ class SuitSummaryTagsTest {
 
     private static final Appearance PAINTED = new Appearance(0x123456, 0xABCDEF,
             List.of(new Decal("minecraft:creeper", "red")));
+
+    /** Le regole del server, con i valori predefiniti. */
+    private static final FrameRules RULES = new FrameRules(ExoframesConfig.defaults());
 
     private static SuitSummary roundTrip(SuitSummary summary) {
         CompoundTag root = new CompoundTag();
@@ -166,20 +179,21 @@ class SuitSummaryTagsTest {
         state.mount(new Piece(PieceSlot.LEFT_LEG, Tier.PROTOTYPE, 200, 0));
         state.setAppearance(PieceSlot.TORSO, PAINTED);
 
-        SuitSummary summary = SuitSummary.of(state);
+        SuitSummary summary = SuitSummary.of(state, RULES);
         assertEquals(Map.of(
                 PieceSlot.HELMET, new PieceLook(Tier.ARMORED, PieceCondition.INTACT, Appearance.DEFAULT),
                 PieceSlot.TORSO, new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, PAINTED),
                 PieceSlot.LEFT_LEG, new PieceLook(Tier.PROTOTYPE, PieceCondition.BROKEN, Appearance.DEFAULT)),
                 summary.pieces());
         // uno stato vuoto non ha la cella: telaio nudo a luci spente, non BARE
-        assertEquals(new SuitSummary(Map.of(), false), SuitSummary.of(new FrameState(ExoframesConfig.defaults())));
+        assertEquals(new SuitSummary(Map.of(), false, false),
+                SuitSummary.of(new FrameState(ExoframesConfig.defaults()), RULES));
 
         // la mappa e' una copia non modificabile
         state.unmount(PieceSlot.HELMET);
         assertTrue(summary.pieces().containsKey(PieceSlot.HELMET));
         assertThrows(UnsupportedOperationException.class, () -> summary.pieces().remove(PieceSlot.TORSO));
-        assertFalse(SuitSummary.of(state).pieces().containsKey(PieceSlot.HELMET));
+        assertFalse(SuitSummary.of(state, RULES).pieces().containsKey(PieceSlot.HELMET));
     }
 
     /**
@@ -199,14 +213,15 @@ class SuitSummaryTagsTest {
             state.mount(new Piece(PieceSlot.TORSO, Tier.SCRAP, 100, 30));
             state.setAppearance(PieceSlot.TORSO, PAINTED);
             state.insertCell(EnergyCell.full(10_000));
-            assertEquals(new SuitSummary(pieces), SuitSummary.of(state), build + ": lit with a full cell");
+            assertEquals(new SuitSummary(pieces), SuitSummary.of(state, RULES), build + ": lit with a full cell");
             state.insertCell(new EnergyCell(10_000, 1));
-            assertEquals(new SuitSummary(pieces), SuitSummary.of(state), build + ": lit at 1 RE");
+            assertEquals(new SuitSummary(pieces), SuitSummary.of(state, RULES), build + ": lit at 1 RE");
 
             state.insertCell(EnergyCell.empty(10_000));
-            assertEquals(new SuitSummary(pieces, false), SuitSummary.of(state), build + ": off at 0 RE");
+            assertEquals(new SuitSummary(pieces, false, false), SuitSummary.of(state, RULES), build + ": off at 0 RE");
             state.removeCell();
-            assertEquals(new SuitSummary(pieces, false), SuitSummary.of(state), build + ": off without a cell");
+            assertEquals(new SuitSummary(pieces, false, false), SuitSummary.of(state, RULES),
+                    build + ": off without a cell");
         }
     }
 
@@ -220,7 +235,7 @@ class SuitSummaryTagsTest {
         Map<PieceSlot, PieceLook> pieces = Map.of(PieceSlot.TORSO,
                 new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, PAINTED));
         SuitSummary lit = new SuitSummary(pieces);
-        SuitSummary unlit = new SuitSummary(pieces, false);
+        SuitSummary unlit = new SuitSummary(pieces, false, false);
         CompoundTag root = new CompoundTag();
         SuitSummaryTags.write(root, lit);
         CompoundTag litVisual = root.getCompound(NbtKeys.VISUAL);
@@ -245,6 +260,163 @@ class SuitSummaryTagsTest {
         SuitSummaryTags.write(root, unlit);
         SuitSummaryTags.write(root, lit);
         assertEquals(Set.of(NbtKeys.PIECES), root.getCompound(NbtKeys.VISUAL).getAllKeys(), "keys once lit again");
+    }
+
+    /**
+     * Il riassunto di una tuta senza moduli resta quello di prima di loro, al byte (design moduli §15.3): i dati che il
+     * gioco manda a chi la vede non cambiano, e una tuta che li ha persi torna a scriversi cosi'.
+     */
+    @Test
+    void aSuitWithoutModulesWritesNothingNew() throws IOException {
+        for (FrameBuild build : FrameBuild.values()) {
+            FrameState state = sixPieces(build);
+            state.setAppearance(PieceSlot.TORSO, PAINTED);
+            CompoundTag pieces = new CompoundTag();
+            for (PieceSlot slot : PieceSlot.values()) {
+                CompoundTag piece = entry(Tier.SCRAP.id(), "intact");
+                if (slot == PieceSlot.TORSO) {
+                    piece.putInt("color_primary", 0x123456);
+                    piece.putInt("color_secondary", 0xABCDEF);
+                    CompoundTag decal = new CompoundTag();
+                    decal.putString("pattern", "minecraft:creeper");
+                    decal.putString("color", "red");
+                    ListTag decals = new ListTag();
+                    decals.add(decal);
+                    piece.put("decals", decals);
+                }
+                pieces.put(slot.name().toLowerCase(Locale.ROOT), piece);
+            }
+            CompoundTag visual = new CompoundTag();
+            visual.put("pieces", pieces);
+            CompoundTag before = new CompoundTag();
+            before.put("visual", visual);
+
+            assertWritten(before, SuitSummary.of(state, RULES), build + " with a charged cell");
+            state.installModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION);
+            state.activeToggles().add(ModuleType.NIGHT_VISION);
+            assertNotEquals(before, written(SuitSummary.of(state, RULES)), "premise: " + build + " with a module");
+            state.uninstallModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION);
+            assertWritten(before, SuitSummary.of(state, RULES), build + " after losing its module");
+
+            state.removeCell();
+            visual.putBoolean("unlit", true);
+            assertWritten(before, SuitSummary.of(state, RULES), build + " without a cell");
+        }
+    }
+
+    /**
+     * Il riassunto dice a chi vede la tuta i moduli di ogni pezzo nell'ordine di montaggio, quali funzionano per le
+     * regole del server, e se il visore e' acceso (design moduli §15.3, §15.5).
+     */
+    @Test
+    void summaryCarriesModulesAndWhichWork() {
+        FrameState state = sixPieces(FrameBuild.STANDARD);
+        state.setReinforced(true); // due posti per gamba
+        state.installModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION);
+        state.installModule(PieceSlot.LEFT_ARM, ModuleType.HYDRAULIC_BLADE);
+        state.installModule(PieceSlot.LEFT_LEG, ModuleType.SHOCKWAVE);
+        state.installModule(PieceSlot.LEFT_LEG, ModuleType.SERVOS);
+        state.installModule(PieceSlot.RIGHT_LEG, ModuleType.SERVOS);
+
+        SuitSummary off = assertRoundTrip(state, "visor off");
+        assertFalse(off.visorOn(), "visor switched off");
+        assertEquals(List.of(new MountedModule(ModuleType.NIGHT_VISION, true)), modulesOf(off, PieceSlot.HELMET));
+        // onda d'urto su una gamba sola: montata, ma non va
+        assertEquals(List.of(new MountedModule(ModuleType.SHOCKWAVE, false),
+                new MountedModule(ModuleType.SERVOS, true)), modulesOf(off, PieceSlot.LEFT_LEG));
+        assertEquals(List.of(), modulesOf(off, PieceSlot.TORSO));
+
+        state.activeToggles().add(ModuleType.NIGHT_VISION);
+        assertTrue(assertRoundTrip(state, "visor on").visorOn(), "visor switched on");
+
+        state.pieces().get(PieceSlot.LEFT_ARM).damage(Integer.MAX_VALUE);
+        SuitSummary broken = assertRoundTrip(state, "broken arm");
+        assertEquals(List.of(new MountedModule(ModuleType.HYDRAULIC_BLADE, false)),
+                modulesOf(broken, PieceSlot.LEFT_ARM));
+        assertTrue(broken.visorOn(), "the visor does not care about the arm");
+
+        state.insertCell(new EnergyCell(10_000, 999));
+        SuitSummary low = assertRoundTrip(state, "low energy");
+        assertFalse(low.visorOn(), "the visor goes off under ten percent");
+        for (PieceSlot slot : PieceSlot.values()) {
+            assertTrue(modulesOf(low, slot).stream().noneMatch(MountedModule::works), "nothing works at low energy");
+        }
+        assertTrue(low.lit(), "the lamps of the suit stay on at low energy");
+    }
+
+    /**
+     * Gli id che questo jar non conosce si saltano, e solo loro; una lista che non e' di testi, o una chiave di un
+     * altro tipo, vale nessun modulo (i dati degli item non sono fidati). Un modulo fuori dall'elenco di quelli fermi
+     * funziona.
+     */
+    @Test
+    void unknownModuleIdsAreSkipped() {
+        CompoundTag leg = entry(Tier.SCRAP.id(), "intact");
+        leg.put("modules", strings("gravity_gun", "servos", "", "shockwave", "servos"));
+        leg.put("idle", strings("shockwave", "gravity_gun", "jetpack"));
+        CompoundTag numbers = entry(Tier.SCRAP.id(), "intact");
+        ListTag ints = new ListTag();
+        ints.add(IntTag.valueOf(3));
+        numbers.put("modules", ints);
+        CompoundTag text = entry(Tier.SCRAP.id(), "intact");
+        text.putString("modules", "servos");
+        CompoundTag root = rootWith(Map.of("left_leg", leg, "right_leg", numbers, "torso", text));
+
+        SuitSummary read = SuitSummaryTags.read(root).orElseThrow();
+
+        assertEquals(List.of(new MountedModule(ModuleType.SERVOS, true),
+                new MountedModule(ModuleType.SHOCKWAVE, false)), modulesOf(read, PieceSlot.LEFT_LEG));
+        assertEquals(List.of(), modulesOf(read, PieceSlot.RIGHT_LEG), "a list of numbers");
+        assertEquals(List.of(), modulesOf(read, PieceSlot.TORSO), "a text in place of the list");
+        assertFalse(read.visorOn(), "no visor key");
+    }
+
+    /** I sei pezzi di Rottame integri, con una cella carica, senza moduli. */
+    private static FrameState sixPieces(FrameBuild build) {
+        FrameState state = new FrameState(ExoframesConfig.defaults(), build);
+        for (PieceSlot slot : PieceSlot.values()) {
+            state.mount(new Piece(slot, Tier.SCRAP, 100, 100));
+        }
+        state.insertCell(EnergyCell.full(10_000));
+        return state;
+    }
+
+    private static List<MountedModule> modulesOf(SuitSummary summary, PieceSlot slot) {
+        return summary.pieces().get(slot).modules();
+    }
+
+    /** Il riassunto dello stato, che letto dal suo tag torna uguale. */
+    private static SuitSummary assertRoundTrip(FrameState state, String what) {
+        SuitSummary summary = SuitSummary.of(state, RULES);
+        assertEquals(summary, roundTrip(summary), what);
+        return summary;
+    }
+
+    private static CompoundTag written(SuitSummary summary) {
+        CompoundTag root = new CompoundTag();
+        SuitSummaryTags.write(root, summary);
+        return root;
+    }
+
+    /** Il tag di quel riassunto e' quello dato, al byte. */
+    private static void assertWritten(CompoundTag expected, SuitSummary summary, String what) throws IOException {
+        CompoundTag root = written(summary);
+        assertEquals(expected, root, what);
+        assertArrayEquals(bytes(expected), bytes(root), "bytes " + what);
+    }
+
+    private static byte[] bytes(CompoundTag tag) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        NbtIo.write(tag, new DataOutputStream(out));
+        return out.toByteArray();
+    }
+
+    private static ListTag strings(String... values) {
+        ListTag list = new ListTag();
+        for (String value : values) {
+            list.add(StringTag.valueOf(value));
+        }
+        return list;
     }
 
     @Test

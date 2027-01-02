@@ -553,12 +553,16 @@ public final class ExoframeCommand {
 
         /**
          * Applica la modifica: con {@link FrameStateAccess#mutate} (e poi la sincronizzazione del giocatore) al telaio
-         * indossato, con {@link FrameStateAccess#updatePlaced} a quello piazzato. Vero se il registro l'ha applicata.
+         * indossato, con {@link FrameStateAccess#updatePlaced} a quello piazzato, e poi il riassunto della sua entita',
+         * che altrimenti resterebbe quello di prima: i moduli si vedono (design moduli §15.3). Vero se il registro l'ha
+         * applicata.
          */
         boolean change(ServerPlayer player, Consumer<FrameState> change) {
             FrameStateAccess frames = Compat.frameState();
             if (placedId.isPresent()) {
-                return frames.updatePlaced(player.getServer(), placedId.get(), change);
+                boolean updated = frames.updatePlaced(player.getServer(), placedId.get(), change);
+                FramePlacement.refreshView(player.serverLevel(), placedId.get());
+                return updated;
             }
             boolean changed = frames.mutate(player, change);
             if (changed) {

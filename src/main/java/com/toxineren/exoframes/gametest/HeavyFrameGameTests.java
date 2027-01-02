@@ -232,8 +232,8 @@ public final class HeavyFrameGameTests {
             assertSize(helper, player, "wearing the heavy", 0.8f, 4.95f, 4.455f, 3.4925f);
             assertPoseSize(helper, player, Pose.SWIMMING, 0.8f, 1.65f, 1.10f);
             AABB box = player.getBoundingBox();
-            helper.assertTrue(near(SuitSize.cullingBox(player, box), box.inflate(0.8, 0, 0.8)),
-                    "heavy culling box not widened by 0.8 on the sides: " + SuitSize.cullingBox(player, box) + ", box "
+            helper.assertTrue(near(SuitSize.cullingBox(player, box), box.inflate(1.6, 0, 1.6)),
+                    "heavy culling box not widened by 1.6 on the sides: " + SuitSize.cullingBox(player, box) + ", box "
                             + box);
             assertPlaceholdersWorn(helper, player, FrameBuild.HEAVY);
             helper.assertTrue(SuitSize.build(player).equals(Optional.of(FrameBuild.HEAVY)),
@@ -396,7 +396,8 @@ public final class HeavyFrameGameTests {
                     "the same build made a new record: " + frames.wornFrameId(player) + ", was " + bareId);
             PieceLook painted = new PieceLook(Tier.SCRAP, PieceCondition.CRITICAL,
                     new Appearance(0xFF00FF, 0x00FF00, List.of()));
-            Optional<SuitSummary> looks = frames.get(player).map(SuitSummary::of);
+            Optional<SuitSummary> looks = frames.get(player)
+                    .map(state -> SuitSummary.of(state, RedstoneExoframes.rules()));
             helper.assertTrue(looks.isPresent()
                     && looks.get().pieces().keySet().equals(EnumSet.allOf(PieceSlot.class))
                     && looks.get().pieces().values().stream().allMatch(painted::equals),
@@ -1918,8 +1919,9 @@ public final class HeavyFrameGameTests {
         FrameState state = Compat.frameState().get(player).orElse(null);
         helper.assertTrue(state != null && state.build() == build, when + ": record " + state);
         Optional<SuitSummary> summary = Compat.itemData().suitSummary(player.getItemBySlot(EquipmentSlot.CHEST));
-        helper.assertTrue(summary.equals(Optional.of(SuitSummary.of(state))),
-                when + ": summary on the torso " + summary + ", record " + SuitSummary.of(state));
+        helper.assertTrue(summary.equals(Optional.of(SuitSummary.of(state, RedstoneExoframes.rules()))),
+                when + ": summary on the torso " + summary + ", record "
+                        + SuitSummary.of(state, RedstoneExoframes.rules()));
         helper.assertTrue(countById(player, removed) == 0 && countById(player, kept) == 1,
                 when + ": " + countById(player, removed) + " of " + removed + " and " + countById(player, kept)
                         + " of " + kept + " on the player");

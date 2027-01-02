@@ -32,6 +32,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
@@ -49,7 +51,8 @@ import net.minecraft.util.FastColor;
  * GeckoLib guidato a mano con uno stack fittizio dell'item modello ({@link ModItems#SUIT_MODEL}) nello slot del torso,
  * come fa GeckoLib dentro il layer armatura vanilla (ricognizione M3, §3). Chi la estende le da' la corporatura, la
  * geometria con il suo atlante, la maschera luminosa e i nomi delle ossa che governa, e a ogni disegno risponde osso
- * per osso: se si vede ({@link #visible}), di che colore e' ({@link #rgb}) e se le sue luci sono accese ({@link #lit}).
+ * per osso: se si vede ({@link #visible}), di che colore e' ({@link #rgb}), se le sue luci sono accese ({@link #lit}) e
+ * se hanno il colore pieno da ogni lato ({@link #fullColour}).
  * <p>
  * Comportamento: due passate sullo stesso modello in posa. La prima disegna i cubi delle ossa visibili con l'atlante;
  * la seconda, {@link GlowLayer}, ridisegna con la maschera i soli cubi che hanno almeno un texel acceso: di una tuta
@@ -67,7 +70,8 @@ import net.minecraft.util.FastColor;
  * <p>
  * Differenze chiuse: {@code prepForRender} a 4 argomenti in GeckoLib 4.8 e a 10 in 4.9 (dove quella a 4 e' deprecata);
  * il colore di {@code reRender}, {@code renderCubesOfBone} e {@code renderCube}, quattro float in 4.8 e un intero in
- * 4.9. Il conto del colore di un osso e' quello di {@code DyeableGeoArmorRenderer} nelle due versioni.
+ * 4.9, come quello di {@code createVerticesOfQuad}. Il conto del colore di un osso e' quello di
+ * {@code DyeableGeoArmorRenderer} nelle due versioni.
  */
 abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
     /**
@@ -98,6 +102,11 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
 
     /** Vero mentre {@link GlowLayer} ridisegna il modello. */
     private boolean lightPass;
+
+    /** La normale di {@link #fullColour} nel disegno in corso ({@link #up(PoseStack)}). */
+    private Vector3f up;
+    /** La normale delle facce dell'osso in corso, al posto della loro; null: la loro. */
+    private Vector3f normal;
 
     /**
      * @param build la corporatura, da cui viene il limite della testa
@@ -134,11 +143,22 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
      */
     protected abstract boolean lit(String bone);
 
+    /**
+     * True se le luci accese dell'osso si disegnano a colore pieno da ogni lato (design moduli §15.5). Il gioco
+     * ombreggia anche la luce piena secondo dove guarda la faccia: 0,74 del colore a nord e a sud, 0,50 a est e a
+     * ovest, 0,40 in giu'; con la normale verso l'alto ogni faccia ne ha 1. Per la tuta no: le sue luci restano
+     * ombreggiate.
+     */
+    protected boolean fullColour(String bone) {
+        return false;
+    }
+
     /** Disegna le due passate nella posa di {@code base}; cio' che chi estende risponde vale per tutta la chiamata. */
     protected final void draw(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
             int packedLight, float partialTick) {
         Objects.requireNonNull(entity, "entity must not be null");
         Objects.requireNonNull(base, "base model must not be null");
+        up = up(pose);
         try {
             // Va ripreparato prima di ogni disegno: GeckoLib azzera questi campi dopo il disegno (non su Forge 4.8).
             //? if >=1.21 {
@@ -156,6 +176,15 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
             this.animatable = null;
             this.currentSlot = null;
         }
+    }
+
+    /**
+     * L'alto di chi indossa la tuta, come normale in quella posa: nello spazio del modello del giocatore, in cui
+     * {@link #draw} la riceve, la y cresce verso il basso. Vale nel mondo e nelle schermate, che hanno luci loro. Chi
+     * nuota e' steso, e il suo alto e' dove va: le luci a colore pieno tornano un po' ombreggiate, tutte uguali.
+     */
+    static Vector3f up(PoseStack pose) {
+        return pose.last().normal().transform(new Vector3f(0f, -1f, 0f)).normalize();
     }
 
     /**
@@ -195,10 +224,16 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
             }
         }
         if (!missing.isEmpty()) {
-            RedstoneExoframes.LOGGER.warn(
-                    "Suit geometry has no bones named {}: skipped (logged once per session and per build)", missing);
+            RedstoneExoframes.LOGGER.warn("Suit geometry has no bones named {} in {}: skipped (logged once per session "
+                    + "and per build)", missing, geometry());
         }
         return found;
+    }
+
+    /** Il file della geometria in uso, per i messaggi. */
+    @SuppressWarnings("deprecation") // deprecato in GeckoLib 4.9 a favore della forma con il renderer, ma resta
+    private ResourceLocation geometry() {
+        return getGeoModel().getModelResource(getAnimatable());
     }
 
     /** Di ogni osso, figli compresi, i cubi con almeno una faccia accesa. */
@@ -286,6 +321,15 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
         return lightPass && !lit(bone.getName());
     }
 
+    /**
+     * Le facce dell'osso che si sta per disegnare hanno la normale verso l'alto, o la loro: la prima solo nella passata
+     * delle luci, per quelle accese di {@link #fullColour}.
+     */
+    private void chooseNormal(GeoBone bone) {
+        String name = bone.getName();
+        normal = lightPass && lit(name) && fullColour(name) ? up : null;
+    }
+
     /** La luce dell'osso nella passata in corso: quella del posto, o piena per le luci accese. */
     private int light(GeoBone bone, int packedLight) {
         return lightPass && lit(bone.getName()) ? LightTexture.FULL_BRIGHT : packedLight;
@@ -300,6 +344,7 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
             return;
         }
         int light = light(bone, packedLight);
+        chooseNormal(bone);
         int tint = FastColor.ARGB32.multiply(unlit(bone) ? FastColor.ARGB32.opaque(UNLIT_RGB) : colour,
                 FastColor.ARGB32.opaque(rgb(bone.getName(), lightPass)));
         for (GeoCube cube : cubes) {
@@ -307,6 +352,13 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
             renderCube(pose, cube, buffer, light, packedOverlay, tint);
             pose.popPose();
         }
+    }
+
+    @Override
+    public void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer buffer,
+            int packedLight, int packedOverlay, int colour) {
+        super.createVerticesOfQuad(quad, poseState, this.normal == null ? normal : this.normal, buffer, packedLight,
+                packedOverlay, colour);
     }
     //?} else {
     /*@Override
@@ -317,6 +369,7 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
             return;
         }
         int light = light(bone, packedLight);
+        chooseNormal(bone);
         boolean unlit = unlit(bone);
         int rgb = rgb(bone.getName(), lightPass);
         float r = (unlit ? channel(UNLIT_RGB, 16) : red) * channel(rgb, 16);
@@ -327,6 +380,13 @@ abstract class GeoSuitRenderer extends GeoArmorRenderer<SuitModelItem> {
             renderCube(pose, cube, buffer, light, packedOverlay, r, g, b, alpha);
             pose.popPose();
         }
+    }
+
+    @Override
+    public void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer buffer,
+            int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+        super.createVerticesOfQuad(quad, poseState, this.normal == null ? normal : this.normal, buffer, packedLight,
+                packedOverlay, red, green, blue, alpha);
     }
 
     private static float channel(int argb, int shift) {

@@ -164,7 +164,7 @@ public final class FrameEntry {
             return false;
         }
         stowWornArmor(player, frames);
-        dress(player, build, SuitSummary.of(record.state()));
+        dress(player, build, SuitSummary.of(record.state(), RedstoneExoframes.rules()));
         player.stopRiding();
         SuitMotion.announce(player, spot, record.yaw(), frame); // prima della posizione che manda il teletrasporto
         player.teleportTo(level, spot.x, spot.y, spot.z, record.yaw(), player.getXRot());

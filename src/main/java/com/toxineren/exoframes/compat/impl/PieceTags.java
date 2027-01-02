@@ -125,7 +125,7 @@ final class PieceTags {
     }
 
     /** I moduli noti della lista, senza duplicati, nell'ordine di arrivo, al massimo uno per tipo di modulo. */
-    private static List<ModuleType> readModules(CompoundTag tag) {
+    static List<ModuleType> readModules(CompoundTag tag) {
         int limit = ModuleType.values().length;
         Set<ModuleType> modules = new LinkedHashSet<>();
         ListTag list = tag.getList(NbtKeys.MODULES, Tag.TAG_STRING);

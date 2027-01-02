@@ -30,7 +30,7 @@ class FrameBuildTest {
         assertEquals(SuitSize.HEIGHT_SCALE, standard.heightScale());
         assertEquals(SuitSize.WIDTH, standard.width());
         assertEquals(SuitSize.CULLING_MARGIN, standard.cullingMargin());
-        assertEquals(SuitSize.CULLING_MARGIN + 0.5, standard.placedCullingMargin());
+        assertEquals(1.0, standard.placedCullingMargin());
         assertEquals(1.8f * SuitSize.HEIGHT_SCALE, standard.standingHeight());
         assertEquals(1.62f * SuitSize.HEIGHT_SCALE, standard.standingEyeHeight());
         assertEquals(1.5f * SuitSize.HEIGHT_SCALE, standard.crouchingHeight());
@@ -50,7 +50,7 @@ class FrameBuildTest {
         assertEquals("heavy", heavy.id());
         assertEquals(2.75, heavy.heightScale(), FLOAT_DELTA);
         assertEquals(0.8, heavy.width(), FLOAT_DELTA);
-        assertEquals(0.8, heavy.cullingMargin(), FLOAT_DELTA);
+        assertEquals(1.6, heavy.cullingMargin(), FLOAT_DELTA);
         assertEquals(1.3, heavy.placedCullingMargin(), FLOAT_DELTA);
         assertEquals(4.95, heavy.standingHeight(), FLOAT_DELTA);
         assertEquals(4.455, heavy.standingEyeHeight(), FLOAT_DELTA);
@@ -69,21 +69,23 @@ class FrameBuildTest {
     }
 
     /**
-     * Di quanto si allarga ancora il riquadro di culling mentre la tuta si apre (design M4 §23.4): abbastanza perche'
-     * quella tutta aperta ci stia, 1,80 blocchi dal centro nel telaio di oggi e 2,20 nel pesante. Il gioco, prima di
-     * guardare se si vede, gonfia il riquadro di altri 0,5.
+     * Di quanto si allarga ancora il riquadro di culling mentre la tuta si apre (design M4 §23.4). Il gioco, prima di
+     * guardare se si vede, gonfia il riquadro di altri 0,5: cosi' ci sta la tuta tutta aperta con i moduli, indossata o
+     * piazzata, che arriva a 1,85 blocchi dal centro nel telaio di oggi e a 2,44 nel pesante (design moduli §15.6).
      */
     @Test
     void openingMargins() {
         assertEquals(0.4, FrameBuild.STANDARD.openingMargin(), FLOAT_DELTA);
         assertEquals(0.5, FrameBuild.HEAVY.openingMargin(), FLOAT_DELTA);
-        assertEquals(1.8, reach(FrameBuild.STANDARD), FLOAT_DELTA, "blocks covered from the middle, standard");
-        assertEquals(2.2, reach(FrameBuild.HEAVY), FLOAT_DELTA, "blocks covered from the middle, heavy");
+        assertEquals(2.3, reach(FrameBuild.STANDARD, FrameBuild.STANDARD.cullingMargin()), FLOAT_DELTA);
+        assertEquals(3.0, reach(FrameBuild.HEAVY, FrameBuild.HEAVY.cullingMargin()), FLOAT_DELTA);
+        assertEquals(2.3, reach(FrameBuild.STANDARD, FrameBuild.STANDARD.placedCullingMargin()), FLOAT_DELTA);
+        assertEquals(2.7, reach(FrameBuild.HEAVY, FrameBuild.HEAVY.placedCullingMargin()), FLOAT_DELTA);
     }
 
-    /** Fin dove arriva dal centro, di lato, il riquadro di chi indossa la tuta mentre si apre. */
-    private static double reach(FrameBuild build) {
-        return build.width() / 2 + build.cullingMargin() + build.openingMargin() + 0.5;
+    /** Fin dove arriva dal centro, di lato, il riquadro di una tuta tutta aperta con quel margine da ferma. */
+    private static double reach(FrameBuild build, double stillMargin) {
+        return build.width() / 2 + stillMargin + build.openingMargin() + 0.5;
     }
 
     @Test

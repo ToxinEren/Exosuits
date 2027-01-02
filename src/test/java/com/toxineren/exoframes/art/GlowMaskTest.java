@@ -24,22 +24,23 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Le maschere luminose della tuta contro i loro atlanti: quella del telaio di oggi, generata da tools/art/build.py, e
- * quella del pesante, generata da tools/art/heavy.py (design exoframe pesante §14.5). Il renderer della tuta ridisegna
- * il modello con la maschera della sua corporatura, a luce piena e con il tipo di disegno della tuta, quindi alla
- * stessa profondita': dove la maschera e' accesa ridisegna sopra la tuta i colori dell'atlante, altrove non disegna
- * nulla (design M4 §16). Regge solo se la maschera ha la grandezza dell'atlante, una trasparenza 0 o 255 e, nei texel
- * accesi, i colori dell'atlante: queste prove tengono ferme le tre proprieta' per le due coppie, ciascuna nominata nei
- * messaggi dal percorso della sua maschera. Altre due guardano i texel che la maschera lascia spenti: quelli delle zone
- * che si dipingono, che nel telaio di oggi devono esserlo tutti, e quelli dell'elmo, che non devono sembrare accesi.
- * Il percorso della maschera e' un contratto fra il generatore e il renderer, provato nel client vero.
+ * Le maschere luminose della tuta contro i loro atlanti: quella del telaio di oggi, generata da tools/art/build.py,
+ * quella del pesante, generata da tools/art/heavy.py (design exoframe pesante §14.5), e quelle dei moduli dell'uno e
+ * dell'altro (design moduli §15.5). Il renderer della tuta ridisegna il modello con la maschera della sua corporatura,
+ * a luce piena e con il tipo di disegno della tuta, quindi alla stessa profondita': dove la maschera e' accesa
+ * ridisegna sopra la tuta i colori dell'atlante, altrove non disegna nulla (design M4 §16); quello dei moduli fa lo
+ * stesso. Regge solo se la maschera ha la grandezza dell'atlante, una trasparenza 0 o 255 e, nei texel accesi, i colori
+ * dell'atlante: queste prove tengono ferme le tre proprieta' per le quattro coppie, ciascuna nominata nei messaggi dal
+ * percorso della sua maschera. Altre due guardano i texel che la maschera lascia spenti: quelli delle zone che si
+ * dipingono, che nel telaio di oggi devono esserlo tutti, e quelli dell'elmo, che non devono sembrare accesi. Il
+ * percorso della maschera e' un contratto fra il generatore e il renderer, provato nel client vero.
  */
 class GlowMaskTest {
 
     private static final String ENTITY_TEXTURES = "/assets/redstone_exoframes/textures/entity/";
     private static final String GEOMETRIES = "/assets/redstone_exoframes/geo/";
 
-    /** Le coppie lette: quella del telaio di oggi, poi quella del pesante. */
+    /** Le coppie lette: quella del telaio di oggi, quella del pesante, poi quelle dei moduli dell'uno e dell'altro. */
     private static final List<Pair> PAIRS = new ArrayList<>();
 
     @BeforeAll
@@ -47,6 +48,8 @@ class GlowMaskTest {
         PAIRS.add(pair("exoframe", "python3 tools/art/build.py"));
         PAIRS.add(pair("exoframe_heavy",
                 "python3 -I tools/art/heavy.py --out src/main/resources/assets/redstone_exoframes"));
+        PAIRS.add(modules("exoframe_modules"));
+        PAIRS.add(modules("exoframe_heavy_modules"));
     }
 
     @Test
@@ -174,6 +177,13 @@ class GlowMaskTest {
         String mask = ENTITY_TEXTURES + name + "_glowmask.png";
         return new Pair(mask, read(ENTITY_TEXTURES + name + ".png", regenerate), read(mask, regenerate),
                 patches(GEOMETRIES + name + ".geo.json", regenerate, bone -> bone.startsWith("pieceHelmet_")));
+    }
+
+    /** La stessa coppia per i moduli, che non hanno un elmo. */
+    private static Pair modules(String name) throws IOException {
+        String regenerate = "the generator of the module graphics";
+        String mask = ENTITY_TEXTURES + name + "_glowmask.png";
+        return new Pair(mask, read(ENTITY_TEXTURES + name + ".png", regenerate), read(mask, regenerate), List.of());
     }
 
     /** Le toppe delle facce delle ossa scelte per nome, ciascuna come {u0, v0, u1, v1} in texel. */

@@ -1,29 +1,34 @@
 package com.toxineren.exoframes.compat.impl.client;
 
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.PLACE_LIGHT;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.allocate;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.baseModel;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.corners;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.difference;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.forget;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.maskOf;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.name;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.put;
+import static com.toxineren.exoframes.compat.impl.client.RendererBench.set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.SuitBones;
 import com.toxineren.exoframes.compat.client.OpeningBones;
 import com.toxineren.exoframes.compat.client.SuitBoneRules;
 import com.toxineren.exoframes.compat.client.SuitView;
 import com.toxineren.exoframes.compat.client.SuitView.PieceView;
+import com.toxineren.exoframes.compat.impl.client.RendererBench.Drawing;
+import com.toxineren.exoframes.compat.impl.client.RendererBench.Face;
+import com.toxineren.exoframes.compat.impl.client.RendererBench.MaskFile;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.SuitOpening;
 import com.toxineren.exoframes.core.frame.SuitOpening.Pose;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -32,30 +37,18 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import javax.imageio.ImageIO;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.world.entity.LivingEntity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
-import software.bernie.geckolib.loading.FileLoader;
-import software.bernie.geckolib.loading.object.BakedModelFactory;
-import software.bernie.geckolib.loading.object.GeometryTree;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
-import software.bernie.geckolib.renderer.GeoRenderer;
 
 /**
  * La posa che il renderer da' alle ossa prima di disegnare, cioe' il limite della testa della tuta (design exoframe
@@ -75,17 +68,15 @@ import software.bernie.geckolib.renderer.GeoRenderer;
  * passata intera, e non solo le funzioni del limite e del movimento: un renderer che si dimentica di chiamarle lo fa
  * fallire (design exoframe pesante §10.3).
  * <p>
- * Gira senza il gioco. Il costruttore di {@code GeoArmorRenderer} chiama {@code Minecraft.getInstance()}, quindi il
- * renderer nasce da {@code Unsafe.allocateInstance}, senza costruttore, e cio' che il metodo legge si mette per
- * riflessione ({@link #renderer}): la corporatura, il modello con le ossa che il movimento scrive, sotto i loro padri,
- * e la posa. Gli altri campi restano vuoti, e GeckoLib copia solo le ossa che ci sono. Il modello di base e' un
+ * Gira senza il gioco ({@link RendererBench}). Il renderer nasce senza costruttore, e cio' che il metodo legge si mette
+ * per riflessione ({@link #renderer}): la corporatura, il modello con le ossa che il movimento scrive, sotto i loro
+ * padri, e la posa. Gli altri campi restano vuoti, e GeckoLib copia solo le ossa che ci sono. Il modello di base e' un
  * {@code HumanoidModel} fatto da una radice con le sette parti, vuote. Guardare in giu' e' una xRot positiva della
  * parte, che GeckoLib copia nell'osso con il segno cambiato: una rotX negativa. Il test sta nel package del renderer,
  * da cui il metodo protetto si chiama.
  * <p>
- * Per le passate intere ({@link #drawing}, {@link #draw}) la geometria e la maschera sono i file veri, letti come li
- * legge il gioco, e i vertici arrivano a un buffer che li annota. Quali cubi sono accesi lo conta il test,
- * sull'immagine della maschera.
+ * Per le passate intere ({@link #drawing}, {@link #draw}) la geometria e la maschera sono i file veri. Quali cubi sono
+ * accesi lo conta il test, sull'immagine della maschera.
  */
 class SuitRendererImplTest {
     /** Lo scarto ammesso sugli angoli calcolati, in radianti. */
@@ -101,16 +92,9 @@ class SuitRendererImplTest {
     private static final Map<String, String> PARENTS = Map.of(SuitBones.ARMOR_HEAD, "head",
             SuitBones.ARMOR_RIGHT_ARM, "rightArm", SuitBones.ARMOR_LEFT_ARM, "leftArm");
 
-    /** La luce del posto nei disegni di prova: 5 dai blocchi, 10 dal cielo. */
-    private static final int PLACE_LIGHT = LightTexture.pack(5, 10);
-
-    /** Le geometrie caricate: la cache di GeckoLib, che la prova riempie e alla fine lascia vuota. */
-    private static final Map<ResourceLocation, BakedGeoModel> LOADED = new HashMap<>();
-
     @AfterEach
     void forgetTheGeometries() throws ReflectiveOperationException {
-        LOADED.clear();
-        set(GeckoLibCache.class, "MODELS", null, Map.of());
+        forget();
     }
 
     @Test
@@ -240,6 +224,49 @@ class SuitRendererImplTest {
         }
     }
 
+    /**
+     * La prima passata disegna ogni faccia con la luce del posto, a luci accese o spente, e con il colore del suo osso:
+     * i due colori del pezzo del suo slot per le regioni che si dipingono, bianco per ogni altro. Ogni pezzo ha i suoi
+     * due, tutti diversi.
+     */
+    @Test
+    void firstPassGivesEveryBoneItsColour() throws ReflectiveOperationException, IOException {
+        for (FrameBuild build : FrameBuild.values()) {
+            MaskFile mask = new MaskFile(maskOf(build));
+            SuitRendererImpl renderer = drawing(build, mask);
+            BakedGeoModel model = load(build);
+            for (int state = 0; state < SuitBones.STATES; state++) {
+                Map<PieceSlot, PieceView> pieces = new EnumMap<>(PieceSlot.class);
+                Map<String, Integer> painted = new HashMap<>();
+                for (PieceSlot slot : PieceSlot.values()) {
+                    PieceView piece = new PieceView(state, 0x201000 * (slot.ordinal() + 1), 0x002010 + slot.ordinal());
+                    pieces.put(slot, piece);
+                    painted.put(SuitBones.piece(slot, state, SuitBones.PRIMARY), piece.primaryRgb());
+                    painted.put(SuitBones.piece(slot, state, SuitBones.SECONDARY), piece.secondaryRgb());
+                }
+                String what = build + " in state " + state;
+                SuitView view = new SuitView(pieces, build, state % 2 == 0, Map.of(), false);
+                Drawing drawing = draw(renderer, new Look(what, view, null, Pose.REST, baseModel(0, 0, 0)));
+
+                Set<String> drawn = new HashSet<>();
+                int at = 0;
+                for (Cube cube : cubes(model, drawing, mask)) {
+                    drawn.add(cube.bone());
+                    for (Face face : drawing.suit().subList(at, at + cube.faces().size())) {
+                        assertEquals(painted.getOrDefault(cube.bone(), 0xFFFFFF), face.rgb(),
+                                what + ": color of a face of " + cube.bone());
+                        assertEquals(PLACE_LIGHT, face.light(), what + ": light of a face of " + cube.bone());
+                    }
+                    at += cube.faces().size();
+                }
+                for (PieceSlot slot : PieceSlot.values()) {
+                    assertTrue(drawn.contains(SuitBones.piece(slot, state, SuitBones.PRIMARY)),
+                            "premise: the primary zone of the " + slot + " is drawn, " + what);
+                }
+            }
+        }
+    }
+
     /** Nessun cubo con un texel acceso manca dalla passata delle luci: quali sono lo dice la maschera, contata qui. */
     @Test
     void noLitCubeIsLeftOut() throws ReflectiveOperationException, IOException {
@@ -272,7 +299,7 @@ class SuitRendererImplTest {
         swinging.rightArm.setRotation(-1.2f, 0.3f, 0.1f);
         swinging.leftLeg.setPos(1f, 11f, 2f);
         for (FrameBuild build : FrameBuild.values()) {
-            SuitView broken = new SuitView(armed(3, 0x112233), build, false);
+            SuitView broken = new SuitView(armed(3, 0x112233), build, false, Map.of(), false);
             Look open = new Look("open, broken and unlit", broken, null, SuitOpening.still(build, 100), swinging);
             Look arm = new Look("left arm only", broken, PieceSlot.LEFT_ARM, Pose.REST, swinging);
             SuitRendererImpl used = drawing(build, new MaskFile(maskOf(build)));
@@ -280,7 +307,7 @@ class SuitRendererImplTest {
             for (Look look : looks(build)) {
                 load(build);
                 Drawing alone = draw(drawing(build, new MaskFile(maskOf(build))), look);
-                LOADED.put(geometry(build), worn);
+                put(geometry(build), worn);
                 for (Look before : List.of(open, arm)) {
                     assertNotEquals("", difference(alone.suit(), draw(used, before).suit()),
                             "premise: " + build + " " + before.name() + " against " + look.name());
@@ -334,19 +361,6 @@ class SuitRendererImplTest {
         }
     }
 
-    /** Il modello di base con la testa girata: in giu' (negativo: in su), imbardata e rollio, in gradi. */
-    private static HumanoidModel<LivingEntity> baseModel(double downDeg, double yawDeg, double rollDeg) {
-        Map<String, ModelPart> parts = new HashMap<>();
-        for (String name : List.of("head", "hat", "body", "right_arm", "left_arm", "right_leg", "left_leg")) {
-            parts.put(name, new ModelPart(List.of(), Map.of()));
-        }
-        HumanoidModel<LivingEntity> model = new HumanoidModel<>(new ModelPart(List.of(), parts));
-        model.head.xRot = (float) Math.toRadians(downDeg);
-        model.head.yRot = (float) Math.toRadians(yawDeg);
-        model.head.zRot = (float) Math.toRadians(rollDeg);
-        return model;
-    }
-
     /** L'osso della testa dopo il metodo vero del renderer della corporatura data, con quel modello di base. */
     private static GeoBone headAfter(FrameBuild build, HumanoidModel<?> base) throws ReflectiveOperationException {
         SuitRendererImpl renderer = renderer(build);
@@ -383,7 +397,7 @@ class SuitRendererImplTest {
      * i loro {@link #PARENTS}, le ossa di {@link OpeningBones#BONES}.
      */
     private static SuitRendererImpl renderer(FrameBuild build) throws ReflectiveOperationException {
-        SuitRendererImpl renderer = allocate();
+        SuitRendererImpl renderer = allocate(SuitRendererImpl.class);
         SuitModel model = new SuitModel(build);
         set(GeoSuitRenderer.class, "build", renderer, build);
         set(GeoArmorRenderer.class, "model", renderer, model);
@@ -401,37 +415,20 @@ class SuitRendererImplTest {
         return renderer;
     }
 
-    /** L'oggetto senza costruttore, da {@code sun.misc.Unsafe} letto per nome. */
-    private static SuitRendererImpl allocate() throws ReflectiveOperationException {
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-        theUnsafe.setAccessible(true);
-        Object unsafe = theUnsafe.get(null);
-        return SuitRendererImpl.class.cast(
-                unsafeClass.getMethod("allocateInstance", Class.class).invoke(unsafe, SuitRendererImpl.class));
-    }
-
-    private static void set(Class<?> owner, String name, Object target, Object value)
-            throws ReflectiveOperationException {
-        Field field = owner.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(target, value);
-    }
-
     /** Le tute di prova: nuda, con i sei pezzi in ogni stato, a luci spente, aperta a meta', e un braccio solo. */
     private static List<Look> looks(FrameBuild build) {
         HumanoidModel<?> base = baseModel(0, 0, 0);
         List<Look> looks = new ArrayList<>();
-        looks.add(new Look("bare", new SuitView(Map.of(), build, true), null, Pose.REST, base));
+        looks.add(new Look("bare", new SuitView(Map.of(), build, true, Map.of(), false), null, Pose.REST, base));
         for (int state = 0; state < SuitBones.STATES; state++) {
-            SuitView view = new SuitView(armed(state, 0xFF8040), build, true);
+            SuitView view = new SuitView(armed(state, 0xFF8040), build, true, Map.of(), false);
             looks.add(new Look("in state " + state, view, null, Pose.REST, base));
         }
-        SuitView unlit = new SuitView(armed(0, 0xFF8040), build, false);
+        SuitView unlit = new SuitView(armed(0, 0xFF8040), build, false, Map.of(), false);
         looks.add(new Look("unlit", unlit, null, Pose.REST, base));
         looks.add(new Look("unlit, half open", unlit, null, SuitOpening.still(build, 50), base));
-        looks.add(new Look("right arm only", new SuitView(armed(2, 0xFF8040), build, true), PieceSlot.RIGHT_ARM,
-                Pose.REST, base));
+        SuitView critical = new SuitView(armed(2, 0xFF8040), build, true, Map.of(), false);
+        looks.add(new Look("right arm only", critical, PieceSlot.RIGHT_ARM, Pose.REST, base));
         return looks;
     }
 
@@ -446,124 +443,24 @@ class SuitRendererImplTest {
 
     /** Un renderer senza costruttore che disegna la geometria vera della corporatura e legge la maschera data. */
     private static SuitRendererImpl drawing(FrameBuild build, MaskFile mask) throws ReflectiveOperationException {
-        SuitRendererImpl renderer = allocate();
-        for (Field part : HumanoidModel.class.getDeclaredFields()) {
-            if (part.getType() == ModelPart.class) {
-                set(HumanoidModel.class, part.getName(), renderer, new ModelPart(List.of(), Map.of()));
-            }
-        }
-        set(GeoArmorRenderer.class, "model", renderer, new SuitModel(build));
-        set(GeoSuitRenderer.class, "build", renderer, build);
-        set(GeoSuitRenderer.class, "mask", renderer, Ids.of("textures/entity/" + name(build) + "_glowmask.png"));
-        set(GeoSuitRenderer.class, "boneNames", renderer, SuitBoneRules.BONES);
-        set(GeoSuitRenderer.class, "resources", renderer, mask);
-        set(GeoSuitRenderer.class, "reportedMissing", renderer, new HashSet<String>());
-        return renderer;
-    }
-
-    /** Il nome dei file di una corporatura. */
-    private static String name(FrameBuild build) {
-        return build == FrameBuild.HEAVY ? "exoframe_heavy" : "exoframe";
+        return RendererBench.drawing(SuitRendererImpl.class, build, new SuitModel(build),
+                Ids.of("textures/entity/" + name(build) + "_glowmask.png"), SuitBoneRules.BONES, mask);
     }
 
     private static ResourceLocation geometry(FrameBuild build) {
         return Ids.of("geo/" + name(build) + ".geo.json");
     }
 
-    private static BufferedImage maskOf(FrameBuild build) throws IOException {
-        try (InputStream in = open("textures/entity/" + name(build) + "_glowmask.png")) {
-            return ImageIO.read(in);
-        }
-    }
-
-    private static InputStream open(String path) {
-        InputStream in = SuitRendererImplTest.class.getResourceAsStream("/assets/redstone_exoframes/" + path);
-        assertNotNull(in, "missing resource: " + path);
-        return in;
-    }
-
-    /** La geometria della corporatura, letta da capo come a ogni ricarica delle risorse: GeckoLib ne da' una nuova. */
     private static BakedGeoModel load(FrameBuild build) throws ReflectiveOperationException {
-        ResourceManager files = (ResourceManager) Proxy.newProxyInstance(SuitRendererImplTest.class.getClassLoader(),
-                new Class<?>[] {ResourceManager.class}, (self, method, args) ->
-                        new Resource(null, () -> open(((ResourceLocation) args[0]).getPath())));
-        BakedGeoModel model = BakedModelFactory.getForNamespace(geometry(build).getNamespace())
-                .constructGeoModel(GeometryTree.fromModel(FileLoader.loadModelFile(geometry(build), files)));
-        LOADED.put(geometry(build), model);
-        set(GeckoLibCache.class, "MODELS", null, LOADED);
-        try {
-            set(Class.forName("software.bernie.geckolib.GeckoLib"), "hasInitialized", null, true);
-        } catch (ClassNotFoundException | NoSuchFieldException e) {
-            // in GeckoLib 4.9 la cache non chiede se la libreria e' partita
-        }
-        return model;
+        return RendererBench.load(geometry(build));
     }
 
-    /** Le due passate di un disegno: la seconda con il segno che mette lo strato delle luci. */
+    /** Le due passate di un disegno ({@link RendererBench#draw}). */
     private static Drawing draw(SuitRendererImpl renderer, Look look) throws ReflectiveOperationException {
         set(SuitRendererImpl.class, "view", renderer, look.view());
         set(SuitRendererImpl.class, "arm", renderer, look.arm());
         set(SuitRendererImpl.class, "opening", renderer, look.opening());
-        set(GeoArmorRenderer.class, "baseModel", renderer, look.base());
-        BakedGeoModel model = renderer.getGeoModel().getBakedModel(geometry(look.view().build()));
-        List<Face> suit = pass(renderer, model);
-        set(GeoSuitRenderer.class, "lightPass", renderer, true);
-        List<Face> lights = pass(renderer, model);
-        set(GeoSuitRenderer.class, "lightPass", renderer, false);
-        return new Drawing(suit, lights);
-    }
-
-    /**
-     * Una passata con il metodo di GeckoLib che rifa' posa, visibilita' e cubi, {@code reRender}, e le facce che ne
-     * escono. Il colore e' di quattro float in GeckoLib 4.8 e di un intero in 4.9, negli argomenti e nei vertici.
-     */
-    private static List<Face> pass(SuitRendererImpl renderer, BakedGeoModel model)
-            throws ReflectiveOperationException {
-        List<Object[]> vertices = new ArrayList<>();
-        VertexConsumer buffer = (VertexConsumer) Proxy.newProxyInstance(SuitRendererImplTest.class.getClassLoader(),
-                new Class<?>[] {VertexConsumer.class}, (self, method, args) -> {
-                    vertices.add(args);
-                    return null;
-                });
-        Method reRender = Arrays.stream(GeoRenderer.class.getMethods())
-                .filter(method -> method.getName().equals("reRender")).findFirst().orElseThrow();
-        List<Object> args = new ArrayList<>(Arrays.asList(model, new PoseStack(), null, null, null, buffer, 0f,
-                PLACE_LIGHT, OverlayTexture.NO_OVERLAY));
-        args.addAll(reRender.getParameterCount() == args.size() + 1 ? List.of(-1) : List.of(1f, 1f, 1f, 1f));
-        reRender.invoke(renderer, args.toArray());
-
-        List<Face> faces = new ArrayList<>();
-        for (int at = 0; at < vertices.size(); at += 4) {
-            List<Float> corners = new ArrayList<>();
-            for (Object[] vertex : vertices.subList(at, at + 4)) {
-                // in fondo ci sono sempre u, v, overlay, luce e i tre numeri della normale
-                corners.addAll(List.of((Float) vertex[0], (Float) vertex[1], (Float) vertex[2],
-                        (Float) vertex[vertex.length - 7], (Float) vertex[vertex.length - 6]));
-            }
-            Object[] first = vertices.get(at);
-            int rgb = first[3] instanceof Integer argb ? argb & 0xFFFFFF
-                    : channel(first[3]) << 16 | channel(first[4]) << 8 | channel(first[5]);
-            faces.add(new Face(corners, rgb, (Integer) first[first.length - 4]));
-        }
-        return faces;
-    }
-
-    private static int channel(Object value) {
-        return Math.round((Float) value * 255);
-    }
-
-    private static List<List<Float>> corners(List<Face> faces) {
-        return faces.stream().map(Face::corners).toList();
-    }
-
-    /** La prima faccia diversa fra due passate, o una stringa vuota se sono uguali. */
-    private static String difference(List<?> wanted, List<?> drawn) {
-        for (int i = 0; i < Math.min(wanted.size(), drawn.size()); i++) {
-            if (!wanted.get(i).equals(drawn.get(i))) {
-                return "face " + i + ": " + drawn.get(i) + " instead of " + wanted.get(i);
-            }
-        }
-        return wanted.size() == drawn.size() ? "" : drawn.size() + " faces instead of " + wanted.size();
+        return RendererBench.draw(renderer, look.base(), geometry(look.view().build()));
     }
 
     /**
@@ -643,37 +540,7 @@ class SuitRendererImplTest {
     private record Look(String name, SuitView view, PieceSlot arm, Pose opening, HumanoidModel<?> base) {
     }
 
-    /** Una faccia disegnata: x, y, z, u e v dei suoi quattro vertici, il colore e la luce. */
-    private record Face(List<Float> corners, int rgb, int light) {
-    }
-
-    /** Le facce delle due passate di un disegno, nell'ordine in cui arrivano al buffer. */
-    private record Drawing(List<Face> suit, List<Face> lights) {
-    }
-
     /** Un cubo disegnato: il suo osso, le sue facce e quanti texel accesi coprono. */
     private record Cube(String bone, List<List<Float>> faces, int litTexels) {
-    }
-
-    /** Le risorse del gioco ridotte alla maschera, che si cambia come fa una ricarica; conta quante volte si legge. */
-    private static final class MaskFile implements ResourceProvider {
-        private BufferedImage image; // null: il file non c'e'
-        private int reads;
-
-        MaskFile(BufferedImage image) {
-            this.image = image;
-        }
-
-        @Override
-        public Optional<Resource> getResource(ResourceLocation location) {
-            reads++;
-            return image == null ? Optional.empty() : Optional.of(new Resource(null, this::png));
-        }
-
-        private InputStream png() throws IOException {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ImageIO.write(image, "png", out);
-            return new ByteArrayInputStream(out.toByteArray());
-        }
     }
 }

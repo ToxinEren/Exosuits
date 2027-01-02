@@ -131,8 +131,8 @@ final class StationPaintRules {
 
     /**
      * La tuta con il colore in prova (design M4 §21.4, punto 7): una copia di quella dell'anteprima, {@code suit}, con
-     * la sua corporatura e le sue luci, in cui cambiano solo i colori dei pezzi che cambia il piano. {@code view} e' la
-     * vista da cui viene la tuta: da' il livello di un pezzo che torna al suo colore.
+     * la sua corporatura, le sue luci e i suoi moduli, in cui cambiano solo i colori dei pezzi che cambia il piano.
+     * {@code view} e' la vista da cui viene la tuta: da' il livello di un pezzo che torna al suo colore.
      */
     static SuitView trial(SuitView suit, StationView view, PaintPlan plan) {
         Map<PieceSlot, SuitView.PieceView> pieces = new EnumMap<>(PieceSlot.class);
@@ -143,7 +143,7 @@ final class StationPaintRules {
                     StationLayout.colour(colours.primary(), tier, TierPalette::primary),
                     StationLayout.colour(colours.secondary(), tier, TierPalette::secondary)));
         });
-        return new SuitView(pieces, suit.build(), suit.lit());
+        return new SuitView(pieces, suit.build(), suit.lit(), suit.modules(), suit.visorOn());
     }
 
     /**

@@ -28,6 +28,9 @@ public interface SuitRenderer {
      * di {@code base}, e vale anche per le luci: un osso nascosto non si accende. Eventuali scale o spostamenti della
      * tuta rispetto al giocatore li applica il chiamante su {@code pose}.
      * <p>
+     * I moduli montati sui pezzi si disegnano sopra la tuta, a riposo, con le loro spie ({@link ModuleBoneRules}); un
+     * modulo di cui la grafica non c'e' ancora non si vede (design moduli §15.7).
+     * <p>
      * L'elmo e le braccia si aprono di {@code opening} (design M4 §23.4), che si somma alla posa di {@code base} e vale
      * anche per le luci. E' un argomento, e non un campo della vista, perche' la vista si tiene in cache e si copia:
      * chi disegna una tuta ferma lo dice, con {@link SuitOpening.Pose#REST}.
@@ -35,7 +38,7 @@ public interface SuitRenderer {
      * @param entity l'entita' che porta la tuta (il giocatore o il telaio piazzato), non un animabile di GeckoLib;
      *     GeckoLib la usa solo come {@code Entity} (identita', bagliore), senza conversioni
      * @param base il modello umanoide gia' in posa per questo fotogramma; non si disegna
-     * @param view pezzi, stati, colori e luci da disegnare; senza pezzi per il telaio nudo
+     * @param view pezzi, stati, colori, luci e moduli da disegnare; senza pezzi per il telaio nudo
      * @param opening quanto e' aperta la tuta in questo fotogramma, mai null; chi chiama la legge una volta per disegno
      */
     void render(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers, int packedLight,
@@ -45,8 +48,9 @@ public interface SuitRenderer {
      * Disegna un braccio solo della tuta (la prima persona, design §13). Come {@link #render}: stessa posa (l'osso
      * del braccio segue perno e rotazione del braccio di {@code base}), stesso spazio, stessa entita' non animabile
      * di GeckoLib; ma si vedono le sole ossa che {@link SuitBoneRules#visibleForArm} mostra per {@code arm}, con i
-     * colori di {@code view}, e il braccio e' sempre chiuso, anche mentre la tuta di chi guarda si apre (design M4
-     * §23.4). Dopo la chiamata non resta nulla di impostato: il {@link #render} successivo disegna la tuta intera.
+     * colori di {@code view}, e i moduli di quel braccio (design moduli §15.6); e il braccio e' sempre chiuso, anche
+     * mentre la tuta di chi guarda si apre (design M4 §23.4). Dopo la chiamata non resta nulla di impostato: il
+     * {@link #render} successivo disegna la tuta intera.
      *
      * @param arm {@link PieceSlot#RIGHT_ARM} o {@link PieceSlot#LEFT_ARM}
      * @throws IllegalArgumentException se {@code arm} non e' uno dei due bracci, prima di toccare qualunque cosa

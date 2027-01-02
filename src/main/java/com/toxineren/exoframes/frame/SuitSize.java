@@ -39,10 +39,10 @@ public final class SuitSize {
     public static final float WIDTH = 0.8f;
 
     /**
-     * Allargamento orizzontale, per lato, del riquadro di culling di chi indossa la tuta: le braccia della tuta con i
-     * pezzi escono di circa 0,41 dal riquadro dell'ingombro gonfiato da {@code EntityRenderer.shouldRender}.
+     * Allargamento orizzontale, per lato, del riquadro di culling di chi indossa la tuta, con i pezzi e i moduli:
+     * {@code EntityRenderer.shouldRender} ne aggiunge altri 0,5 ({@link FrameBuild#cullingMargin()}).
      */
-    public static final float CULLING_MARGIN = 0.5f;
+    public static final float CULLING_MARGIN = 1.0f;
 
     /** Larghezza vanilla del giocatore, in ogni posa che non ha dimensioni fisse. */
     private static final float VANILLA_WIDTH = 0.6f;

@@ -582,7 +582,8 @@ public final class CellGameTests {
             helper.assertTrue(!torsoLit(player), "lights on at 0 RE again");
             ItemStack older = placeholderFor(EquipmentSlot.CHEST);
             Compat.itemData().setSuitSummary(older, new SuitSummary(
-                    SuitSummary.of(Compat.frameState().get(player).orElseThrow()).pieces()));
+                    SuitSummary.of(Compat.frameState().get(player).orElseThrow(), RedstoneExoframes.rules())
+                            .pieces()));
             player.getInventory().armor.set(EquipmentSlot.CHEST.getIndex(), older);
             helper.assertTrue(torsoLit(player), "premise: a torso without the unlit key does not read as lit");
             tickSuit(player, t0 + 4);

@@ -73,6 +73,30 @@ public final class OpeningBones {
     }
 
     /**
+     * Di quanto si muove un osso di un modulo montato sul pezzo di uno slot, nella corporatura e nella posa date: con
+     * il suo pezzo, quindi con l'elmo o con le piastre di un braccio; zeri esatti a riposo, e sempre per torso e gambe,
+     * che stanno fermi (design moduli §15.1). I tre numeri sono il perno dell'osso rispetto a quello delle ossa del
+     * pezzo, nelle unita' e con i segni di {@code GeoBone}: le ossa dei moduli hanno quello del loro padre, che e' lo
+     * stesso, ma con un altro il modulo resterebbe lo stesso attaccato al pezzo.
+     */
+    public static Move ofModule(PieceSlot slot, FrameBuild build, SuitOpening.Pose pose, float x, float y, float z) {
+        Move piece = switch (slot) {
+            case HELMET -> helmet(pose);
+            case RIGHT_ARM -> rightArm(pose);
+            case LEFT_ARM -> leftArm(pose);
+            case TORSO, LEFT_LEG, RIGHT_LEG -> STILL;
+        };
+        // Il pezzo gira attorno al suo perno, l'osso del modulo attorno al proprio: per restare con il pezzo si sposta
+        // anche di quanto il suo perno girerebbe attorno a quello del pezzo (prima rotX, poi rotZ, come GeckoLib).
+        double turnedY = y * Math.cos(piece.rotX()) - z * Math.sin(piece.rotX());
+        double turnedZ = y * Math.sin(piece.rotX()) + z * Math.cos(piece.rotX());
+        double turnedX = x * Math.cos(piece.rotZ()) - turnedY * Math.sin(piece.rotZ());
+        turnedY = x * Math.sin(piece.rotZ()) + turnedY * Math.cos(piece.rotZ());
+        return new Move((float) (piece.posX() - (turnedX - x)), (float) (piece.posY() + (turnedY - y)),
+                (float) (piece.posZ() + (turnedZ - z)), piece.rotX(), piece.rotZ());
+    }
+
+    /**
      * L'elmo sale, e va indietro attorno all'asse di {@link SuitOpening#HINGE_Y} e {@link SuitOpening#HINGE_Z}. Un osso
      * gira solo attorno al suo perno: lo spostamento in piu' rimette l'asse dov'era prima di girare.
      */

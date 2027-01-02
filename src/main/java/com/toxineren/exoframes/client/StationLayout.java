@@ -607,7 +607,8 @@ final class StationLayout {
      * {@link Appearance#UNPAINTED} prende il colore predefinito del livello da {@link TierPalette}; gli slot senza
      * pezzo restano fuori, come in {@link SuitView#of}; la corporatura e' quella della vista (design exoframe pesante
      * §12.11). Le luci sono accese solo se la vista ha una cella con almeno 1 RE, la regola di {@code SuitSummary.of}
-     * (design exoframe pesante §12.8).
+     * (design exoframe pesante §12.8). Il visore e' spento, perche' nell'anteprima tutto e' a riposo (design moduli
+     * §15.4); nessun modulo, che la vista del telaio non porta.
      */
     static SuitView suitView(StationView view) {
         Map<PieceSlot, SuitView.PieceView> pieces = new EnumMap<>(PieceSlot.class);
@@ -616,7 +617,7 @@ final class StationLayout {
                 colour(info.primary(), info.tier(), TierPalette::primary),
                 colour(info.secondary(), info.tier(), TierPalette::secondary))));
         boolean lit = view.cell().map(cell -> cell.stored() > 0).orElse(false);
-        return new SuitView(pieces, view.build(), lit);
+        return new SuitView(pieces, view.build(), lit, Map.of(), false);
     }
 
     /**

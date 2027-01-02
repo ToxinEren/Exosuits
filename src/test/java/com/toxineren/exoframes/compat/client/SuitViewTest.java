@@ -14,13 +14,17 @@ import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
 import com.toxineren.exoframes.core.frame.FrameBuild;
+import com.toxineren.exoframes.core.module.ModuleType;
+import com.toxineren.exoframes.core.module.MountedModule;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
-/** Vista del renderer ricavata dal riassunto visivo: stati per posizione, colori risolti, corporatura e luci. */
+/**
+ * Vista del renderer ricavata dal riassunto visivo: stati per posizione, colori risolti, corporatura, luci e moduli.
+ */
 class SuitViewTest {
 
     /** Colori predefiniti finti, diversi per livello e per regione. */
@@ -119,6 +123,37 @@ class SuitViewTest {
     }
 
     /**
+     * I moduli di ogni pezzo, nel loro ordine e con il segno di quelli che funzionano, e il visore acceso arrivano al
+     * disegno com'erano nel riassunto, sul telaio di oggi e sul pesante (design moduli §15.3); uno slot senza pezzo, o
+     * con un pezzo senza moduli, non ne ha.
+     */
+    @Test
+    void modulesAndVisorSurviveEveryCopy() {
+        List<MountedModule> onTheLeg = List.of(new MountedModule(ModuleType.SHOCKWAVE, false),
+                new MountedModule(ModuleType.SERVOS, true));
+        Map<PieceSlot, PieceLook> pieces = Map.of(
+                PieceSlot.LEFT_LEG, new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, Appearance.DEFAULT, onTheLeg),
+                PieceSlot.TORSO, new PieceLook(Tier.SCRAP, PieceCondition.INTACT, Appearance.DEFAULT));
+        SuitView on = SuitView.of(new SuitSummary(pieces, true, true), PRIMARY, SECONDARY);
+        SuitView off = SuitView.of(new SuitSummary(pieces), PRIMARY, SECONDARY);
+
+        assertTrue(on.visorOn(), "view of a summary with the visor on");
+        assertFalse(off.visorOn(), "view of a summary with the visor off");
+        for (FrameBuild build : FrameBuild.values()) {
+            SuitView copy = on.withBuild(build);
+            assertTrue(copy.visorOn(), "visor on " + build);
+            assertFalse(off.withBuild(build).visorOn(), "visor off on " + build);
+            assertEquals(onTheLeg, copy.modules(PieceSlot.LEFT_LEG), "modules on " + build);
+            assertEquals(List.of(), copy.modules(PieceSlot.TORSO), "a piece without modules on " + build);
+            assertEquals(List.of(), copy.modules(PieceSlot.HELMET), "a slot without a piece on " + build);
+            assertEquals(Map.of(PieceSlot.LEFT_LEG, onTheLeg), copy.modules(), "slots with modules on " + build);
+        }
+        assertEquals(List.of(), new SuitView(Map.of()).modules(PieceSlot.LEFT_LEG), "a view made of pieces only");
+        assertFalse(new SuitView(Map.of()).visorOn(), "a view made of pieces only");
+        assertThrows(UnsupportedOperationException.class, () -> on.modules().remove(PieceSlot.LEFT_LEG));
+    }
+
+    /**
      * Ogni tuta nel mondo passa da {@code of} e poi da {@code withBuild}: una copia che rimettesse le luci accese le
      * lascerebbe sempre accese, e lo si vedrebbe solo nel client (design exoframe pesante §12.8).
      */
@@ -127,7 +162,7 @@ class SuitViewTest {
         Map<PieceSlot, PieceLook> pieces = Map.of(PieceSlot.TORSO,
                 new PieceLook(Tier.SCRAP, PieceCondition.DAMAGED, Appearance.DEFAULT));
         SuitView lit = SuitView.of(new SuitSummary(pieces), PRIMARY, SECONDARY);
-        SuitView unlit = SuitView.of(new SuitSummary(pieces, false), PRIMARY, SECONDARY);
+        SuitView unlit = SuitView.of(new SuitSummary(pieces, false, false), PRIMARY, SECONDARY);
 
         assertTrue(new SuitView(Map.of()).lit(), "a view made of pieces only is lit");
         assertTrue(lit.lit(), "view of a lit summary");

@@ -1,5 +1,6 @@
 package com.toxineren.exoframes.frame;
 
+import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.PlacedFrame;
 import com.toxineren.exoframes.compat.SuitSummary;
@@ -142,7 +143,7 @@ public final class FramePlacement {
         entity.setUUID(frame.frameId());
         Vec3 spot = frame.position();
         entity.moveTo(spot.x, spot.y, spot.z, frame.yaw(), 0f);
-        entity.setSummary(SuitSummary.of(frame.state()));
+        entity.setSummary(SuitSummary.of(frame.state(), RedstoneExoframes.rules()));
         level.addFreshEntity(entity);
         return entity;
     }
@@ -159,7 +160,7 @@ public final class FramePlacement {
         Objects.requireNonNull(frameId, "frameId must not be null");
         Optional<PlacedFrame> frame = Compat.frameState().placed(level.getServer(), frameId);
         if (frame.isPresent() && level.getEntity(frameId) instanceof ExoframeEntity entity) {
-            entity.setSummary(SuitSummary.of(frame.get().state()));
+            entity.setSummary(SuitSummary.of(frame.get().state(), RedstoneExoframes.rules()));
         }
     }
 

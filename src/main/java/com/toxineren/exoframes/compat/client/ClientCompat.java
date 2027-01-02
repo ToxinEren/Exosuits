@@ -3,6 +3,7 @@ package com.toxineren.exoframes.compat.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.toxineren.exoframes.compat.impl.client.ClientRenderHooksImpl;
 import com.toxineren.exoframes.compat.impl.client.GuiEntityScaleImpl;
+import com.toxineren.exoframes.compat.impl.client.ModuleRendererImpl;
 import com.toxineren.exoframes.compat.impl.client.SuitRendererImpl;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
@@ -28,9 +29,9 @@ public final class ClientCompat {
     /**
      * Il renderer della tuta. A ogni chiamata di {@code render} e {@code renderArm} sceglie dalla corporatura della
      * vista ({@link SuitView#build}) il renderer GeckoLib di quella corporatura, uno per corporatura con il suo modello
-     * e la sua maschera (design exoframe pesante §2.3). Ciascuno nasce al primo disegno della sua corporatura e prende
-     * i modelli delle entita' da Minecraft: i disegni vanno fatti sul thread di rendering, dopo il caricamento delle
-     * risorse.
+     * e la sua maschera (design exoframe pesante §2.3), e dopo di lui, se la vista ha moduli da disegnare, quello dei
+     * moduli di quella corporatura (design moduli §15.1). Ciascuno nasce al suo primo disegno e prende i modelli delle
+     * entita' da Minecraft: i disegni vanno fatti sul thread di rendering, dopo il caricamento delle risorse.
      */
     public static SuitRenderer suitRenderer() {
         return SuitRendererHolder.INSTANCE;
@@ -59,17 +60,21 @@ public final class ClientCompat {
     }
 
     /**
-     * Il renderer della tuta che passa ogni disegno al {@link SuitRendererImpl} della corporatura della vista, creato
-     * al suo primo uso. Lo chiama solo il thread di rendering, quindi la mappa non ha bisogno di sincronizzazione.
-     * Rifiuta una vista null e uno slot che non e' un braccio prima di scegliere, come chiede {@link SuitRenderer}.
+     * Il renderer della tuta che passa ogni disegno al {@link SuitRendererImpl} della corporatura della vista, e poi,
+     * se la vista ha moduli e la loro grafica c'e', al {@link ModuleRendererImpl}: una tuta senza moduli non lo crea
+     * nemmeno, e costa quanto prima dei moduli. Ciascuno nasce al suo primo uso. Li chiama solo il thread di
+     * rendering, quindi le mappe non hanno bisogno di sincronizzazione. Rifiuta una vista null e uno slot che non e' un
+     * braccio prima di scegliere, come chiede {@link SuitRenderer}.
      */
     private static final class ByBuild implements SuitRenderer {
         private final Map<FrameBuild, SuitRenderer> renderers = new EnumMap<>(FrameBuild.class);
+        private final Map<FrameBuild, ModuleRendererImpl> moduleRenderers = new EnumMap<>(FrameBuild.class);
 
         @Override
         public void render(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
                 int packedLight, float partialTick, SuitView view, SuitOpening.Pose opening) {
             rendererOf(view).render(entity, base, pose, buffers, packedLight, partialTick, view, opening);
+            drawModules(entity, base, pose, buffers, packedLight, partialTick, view, null, opening);
         }
 
         @Override
@@ -79,6 +84,19 @@ public final class ClientCompat {
                 throw new IllegalArgumentException("not an arm slot: " + arm);
             }
             rendererOf(view).renderArm(entity, base, pose, buffers, packedLight, partialTick, view, arm);
+            drawModules(entity, base, pose, buffers, packedLight, partialTick, view, arm, SuitOpening.Pose.REST);
+        }
+
+        /** I moduli sopra la tuta appena disegnata, o sopra il solo braccio {@code arm} se non e' null. */
+        private void drawModules(Entity entity, HumanoidModel<?> base, PoseStack pose, MultiBufferSource buffers,
+                int packedLight, float partialTick, SuitView view, PieceSlot arm, SuitOpening.Pose opening) {
+            if (view.modules().isEmpty()) {
+                return;
+            }
+            ModuleRendererImpl modules = moduleRenderers.computeIfAbsent(view.build(), ModuleRendererImpl::new);
+            if (modules.draws(view, arm)) {
+                modules.render(entity, base, pose, buffers, packedLight, partialTick, view, arm, opening);
+            }
         }
 
         private SuitRenderer rendererOf(SuitView view) {

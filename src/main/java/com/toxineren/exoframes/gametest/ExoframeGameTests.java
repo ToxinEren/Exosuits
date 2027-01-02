@@ -332,7 +332,7 @@ public final class ExoframeGameTests {
         DebugWear.wear(player, summary);
 
         FrameState state = Compat.frameState().get(player).orElse(null);
-        helper.assertTrue(state != null && SuitSummary.of(state).equals(summary)
+        helper.assertTrue(state != null && SuitSummary.of(state, RedstoneExoframes.rules()).equals(summary)
                 && player.getUUID().equals(state.owner()) && state.cell() != null && !state.cell().isEmpty(),
                 "worn record missing or not matching the summary: " + state);
         assertPlaceholdersWorn(helper, player);
@@ -366,7 +366,8 @@ public final class ExoframeGameTests {
         helper.assertTrue(countPlaceholders(player) == 4,
                 "wearing twice left " + countPlaceholders(player) + " placeholders, expected 4");
         helper.assertTrue(frameId != null && Optional.of(frameId).equals(frames.wornFrameId(player))
-                && SuitSummary.of(frames.get(player).orElseThrow()).equals(new SuitSummary(helmet)),
+                && SuitSummary.of(frames.get(player).orElseThrow(), RedstoneExoframes.rules())
+                        .equals(new SuitSummary(helmet)),
                 "second wear did not replace the pieces of the same record: " + frames.get(player));
         player.getInventory().items.set(5, new ItemStack(ModItems.EXOFRAME_LEGS.get()));
         player.getInventory().offhand.set(0, new ItemStack(ModItems.EXOFRAME_TORSO.get()));
@@ -417,7 +418,8 @@ public final class ExoframeGameTests {
                 "wrong look for " + slot + ": " + look));
         helper.assertTrue(countInMainInventory(player, Items.IRON_CHESTPLATE) == 1,
                 "iron chestplate not moved to the inventory");
-        Optional<SuitSummary> recorded = Compat.frameState().get(player).map(SuitSummary::of);
+        Optional<SuitSummary> recorded = Compat.frameState().get(player)
+                .map(state -> SuitSummary.of(state, RedstoneExoframes.rules()));
         helper.assertTrue(recorded.equals(written), "record state gives " + recorded + ", torso " + written);
         runCommand(dispatcher, source, "exoframe debug wear off");
         helper.assertTrue(Compat.frameState().wornFrameId(player).isEmpty() && countPlaceholders(player) == 0,
@@ -477,7 +479,8 @@ public final class ExoframeGameTests {
                 countPlaceholders(player) + " placeholders after wear bare, expected the 4 worn ones");
         Optional<SuitSummary> written = Compat.itemData().suitSummary(player.getItemBySlot(EquipmentSlot.CHEST));
         helper.assertTrue(Optional.of(SuitSummary.BARE).equals(written), "wrong summary after wear bare: " + written);
-        helper.assertTrue(Compat.frameState().get(player).map(SuitSummary::of).equals(Optional.of(SuitSummary.BARE)),
+        helper.assertTrue(Compat.frameState().get(player)
+                .map(state -> SuitSummary.of(state, RedstoneExoframes.rules())).equals(Optional.of(SuitSummary.BARE)),
                 "no bare worn record after wear bare");
         runCommand(dispatcher, source, "exoframe debug wear off");
         helper.assertTrue(Compat.frameState().wornFrameId(player).isEmpty() && countPlaceholders(player) == 0,
@@ -532,8 +535,8 @@ public final class ExoframeGameTests {
         AABB box = player.getBoundingBox();
         AABB standing = SuitSize.standingBox(player.position());
         helper.assertTrue(near(box, standing), "bounding box not rebuilt after wear: " + box + ", expected " + standing);
-        helper.assertTrue(near(SuitSize.cullingBox(player, box), box.inflate(0.5, 0, 0.5)),
-                "culling box not widened by 0.5 on the sides: " + SuitSize.cullingBox(player, box));
+        helper.assertTrue(near(SuitSize.cullingBox(player, box), box.inflate(1.0, 0, 1.0)),
+                "culling box not widened by 1 on the sides: " + SuitSize.cullingBox(player, box));
         SuitSize.tick(player);
         assertSize(helper, player, "after wear and a tick", 0.8f, 1.8f * 1.65f, 1.62f * 1.65f, 1.27f * 1.65f);
         assertPoseSize(helper, player, Pose.CROUCHING, 0.8f, 1.5f * 1.65f, 1.27f * 1.65f);
@@ -909,7 +912,7 @@ public final class ExoframeGameTests {
         helper.assertTrue(frame.position().distanceTo(spot) < 1e-6 && frame.getYRot() == 45f,
                 "entity not moved to the record's spot: " + frame.position() + " yaw " + frame.getYRot()
                         + ", expected " + spot + " yaw 45");
-        helper.assertTrue(frame.summary().equals(SuitSummary.of(state)),
+        helper.assertTrue(frame.summary().equals(SuitSummary.of(state, RedstoneExoframes.rules())),
                 "summary is not the record's: " + frame.summary());
 
         Appearance painted = new Appearance(0x123456, 0xABCDEF, List.of());
@@ -1020,7 +1023,7 @@ public final class ExoframeGameTests {
         helper.assertTrue(level.getEntity(frameId) == frame, "entity not in the level under the frame id");
         helper.assertTrue(frame.position().equals(feet) && frame.getYRot() == 30f,
                 "entity not at the record's spot: " + frame.position() + " yaw " + frame.getYRot());
-        helper.assertTrue(frame.summary().equals(SuitSummary.of(state)),
+        helper.assertTrue(frame.summary().equals(SuitSummary.of(state, RedstoneExoframes.rules())),
                 "summary is not the state's: " + frame.summary());
 
         helper.runAfterDelay(2, () -> {
@@ -1125,7 +1128,7 @@ public final class ExoframeGameTests {
             ExoframeEntity frame = placeFrame(helper,
                     withPieces(player, PieceSlot.HELMET, PieceSlot.TORSO, PieceSlot.LEFT_LEG), new Vec3(3.5, 1.0, 3.5),
                     0f);
-            SuitSummary recorded = SuitSummary.of(recordState(helper, frame));
+            SuitSummary recorded = SuitSummary.of(recordState(helper, frame), RedstoneExoframes.rules());
             helper.assertTrue(!recorded.pieces().equals(SuitSummary.BARE.pieces())
                     && recorded.lit() != SuitSummary.BARE.lit(),
                     "premise: the record looks like a bare frame in its pieces or its lights: " + recorded);
@@ -1460,7 +1463,7 @@ public final class ExoframeGameTests {
                 && Compat.itemData().cellEnergy(findInMainInventory(player, ModItems.REDSTONE_CELL.get())) == 4_000,
                 "old cell not handed back");
 
-        helper.assertTrue(frame.summary().equals(SuitSummary.of(state))
+        helper.assertTrue(frame.summary().equals(SuitSummary.of(state, RedstoneExoframes.rules()))
                 && frame.summary().pieces().keySet().equals(EnumSet.of(PieceSlot.HELMET, PieceSlot.RIGHT_ARM)),
                 "entity summary not updated: " + frame.summary());
         removeFrame(server, frame);
@@ -1498,7 +1501,8 @@ public final class ExoframeGameTests {
         click(frame, player, 0.0, 0.5, -0.2);
         helper.assertTrue(state.pieces().containsKey(PieceSlot.RIGHT_LEG)
                 && !state.pieces().containsKey(PieceSlot.LEFT_LEG), "leg clicked at -Z not on the right");
-        helper.assertTrue(frame.summary().equals(SuitSummary.of(state)), "entity summary not updated");
+        helper.assertTrue(frame.summary().equals(SuitSummary.of(state, RedstoneExoframes.rules())),
+                "entity summary not updated");
         removeFrame(server, frame);
         helper.succeed();
     }
@@ -1537,7 +1541,8 @@ public final class ExoframeGameTests {
         click(frame, player, 0.0, 2.5, 0.0);
         helper.assertTrue(countInMainInventory(player, ModItems.SCRAP_HELMET.get()) == 1
                 && !state.pieces().containsKey(PieceSlot.HELMET), "helmet not unmounted from the head band");
-        helper.assertTrue(frame.summary().equals(SuitSummary.of(state)), "summary not updated after the helmet");
+        helper.assertTrue(frame.summary().equals(SuitSummary.of(state, RedstoneExoframes.rules())),
+                "summary not updated after the helmet");
 
         click(frame, player, -0.2, 0.5, 0.0);
         helper.assertTrue(countInMainInventory(player, ModItems.SCRAP_LEG.get()) == 1 && state.pieces().isEmpty(),
@@ -1819,7 +1824,8 @@ public final class ExoframeGameTests {
         helper.assertTrue(frames.get(player).orElse(null) == state, "worn state is not the placed state");
         assertPlaceholdersWorn(helper, player);
         Optional<SuitSummary> written = Compat.itemData().suitSummary(player.getItemBySlot(EquipmentSlot.CHEST));
-        helper.assertTrue(Optional.of(SuitSummary.of(state)).equals(written), "wrong summary on the torso: " + written);
+        helper.assertTrue(Optional.of(SuitSummary.of(state, RedstoneExoframes.rules())).equals(written),
+                "wrong summary on the torso: " + written);
         helper.assertTrue(countInMainInventory(player, Items.IRON_HELMET) == 0, "helmet left in the inventory");
         helper.assertTrue(frame.isRemoved() && level.getEntity(frameId) == null, "frame entity still in the level");
         helper.assertTrue(player.position().distanceTo(spot) < 1e-6 && player.getYRot() == 30f
@@ -2053,8 +2059,8 @@ public final class ExoframeGameTests {
                 "frame not placed at the player's feet: " + record + ", feet " + feet);
         helper.assertTrue(level.getEntity(frameId) instanceof ExoframeEntity view && !view.isRemoved()
                 && view.position().equals(feet) && view.getYRot() == -160f
-                && view.summary().equals(SuitSummary.of(state)), "frame entity missing or wrong: "
-                + level.getEntity(frameId));
+                && view.summary().equals(SuitSummary.of(state, RedstoneExoframes.rules())),
+                "frame entity missing or wrong: " + level.getEntity(frameId));
         // yaw 200 guarda a nord-est: davanti, a sinistra e a destra non c'e' pavimento, dietro (verso sud) si'
         double yaw = Math.toRadians(200.0);
         Vec3 behind = feet.add(Math.sin(yaw), 0.0, -Math.cos(yaw));
@@ -2087,7 +2093,7 @@ public final class ExoframeGameTests {
         ItemStack stowed = new ItemStack(Items.IRON_HELMET);
         stowed.setDamageValue(5);
         frames.stow(player, List.of(new StowedStack(EquipmentSlot.HEAD, stowed.copy())));
-        FrameEntry.dress(player, SuitSummary.of(state));
+        FrameEntry.dress(player, SuitSummary.of(state, RedstoneExoframes.rules()));
         player.getInventory().armor.set(EquipmentSlot.HEAD.getIndex(), new ItemStack(Items.GOLDEN_HELMET));
         List<ItemStack> items = player.getInventory().items;
         for (int i = 0; i < items.size(); i++) {
@@ -2129,7 +2135,7 @@ public final class ExoframeGameTests {
         FrameState state = charged(ownedBy(player));
         UUID frameId = frames.place(level, state, ground, 0f);
         helper.assertTrue(frameId != null && frames.enter(player, frameId), "place or enter refused");
-        FrameEntry.dress(player, SuitSummary.of(state));
+        FrameEntry.dress(player, SuitSummary.of(state, RedstoneExoframes.rules()));
         player.moveTo(air.x, air.y, air.z, 45f, 0f);
 
         helper.assertTrue(FrameEntry.exit(player), "exit refused");
@@ -2506,7 +2512,7 @@ public final class ExoframeGameTests {
             state.mount(scrapPiece(PieceSlot.LEFT_ARM));
             state.setAppearance(PieceSlot.TORSO, new Appearance(0x112233, Appearance.UNPAINTED, List.of()));
         });
-        SuitSummary expected = SuitSummary.of(frames.get(player).orElseThrow());
+        SuitSummary expected = SuitSummary.of(frames.get(player).orElseThrow(), RedstoneExoframes.rules());
 
         TickEvent.PLAYER_POST.invoker().tick(player);
 

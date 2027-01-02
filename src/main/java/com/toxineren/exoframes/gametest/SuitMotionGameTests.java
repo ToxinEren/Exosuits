@@ -441,25 +441,25 @@ public final class SuitMotionGameTests {
         ServerPlayer player = arrive(helper, LOOKOUT);
         try {
             for (FrameBuild build : FrameBuild.values()) {
-                double still = build == FrameBuild.STANDARD ? 0.5 : 0.8;
-                double open = build == FrameBuild.STANDARD ? 0.9 : 1.3;
+                double still = build == FrameBuild.STANDARD ? 1.0 : 1.6;
+                double placed = build == FrameBuild.STANDARD ? 1.0 : 1.3;
+                double opening = build == FrameBuild.STANDARD ? 0.4 : 0.5;
                 DebugWear.wear(player, build, SuitSummary.BARE);
                 assertCulling(helper, player, still, build + " before the announcement");
                 helper.assertTrue(SuitMotion.accept(announcement(player, player.position(), STRAIGHT),
                         helper.getLevel(), null), "not accepted");
-                assertCulling(helper, player, open, build + " at the announcement");
+                assertCulling(helper, player, still + opening, build + " at the announcement");
                 player.tickCount += 12;
-                assertCulling(helper, player, open, build + " twelve ticks later");
+                assertCulling(helper, player, still + opening, build + " twelve ticks later");
                 player.tickCount += 1;
                 assertCulling(helper, player, still, build + " thirteen ticks later");
 
                 ExoframeEntity frame = placeFrame(helper, ownedBy(player, build), SPOT, 0f);
-                assertCulling(helper, frame, still + 0.5, "placed " + build);
+                assertCulling(helper, frame, placed, "placed " + build);
                 for (Entity suit : List.of(player, frame)) {
-                    double margin = suit == frame ? still + 0.5 : still;
-                    double opening = suit == frame ? open + 0.5 : open;
+                    double margin = suit == frame ? placed : still;
                     hold(helper, suit, 50);
-                    assertCulling(helper, suit, opening, build + " held at 50, " + suit);
+                    assertCulling(helper, suit, margin + opening, build + " held at 50, " + suit);
                     hold(helper, suit, DebugOpeningPacket.OFF);
                     assertCulling(helper, suit, margin, build + " no longer held, " + suit);
                 }

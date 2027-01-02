@@ -129,8 +129,9 @@ public final class NbtKeys {
 
     /**
      * Riassunto visivo del telaio indossato (compound con {@link #PIECES}: una voce per id di PieceSlot in minuscolo
-     * con {@link #TIER}, {@link #CONDITION} e le chiavi dell'aspetto; e, solo a luci spente, {@link #UNLIT}), nel tag
-     * radice del segnaposto del torso; vedi SuitSummary. Assente = nessun riassunto.
+     * con {@link #TIER}, {@link #CONDITION}, le chiavi dell'aspetto e, solo con moduli, {@link #MODULES} ed
+     * {@link #IDLE}; e, solo a luci spente, {@link #UNLIT} e, solo a visore acceso, {@link #VISOR}), nel tag radice del
+     * segnaposto del torso; vedi SuitSummary. Assente = nessun riassunto.
      */
     public static final String VISUAL = "visual";
     /**
@@ -140,11 +141,21 @@ public final class NbtKeys {
      */
     public static final String UNLIT = "unlit";
     /**
+     * Visore notturno acceso (boolean), nel riassunto {@link #VISUAL}, scritta solo quando e' vera. Assente = spento,
+     * cosi' un telaio senza moduli resta scritto com'era prima di questa chiave (design moduli §15.3).
+     */
+    public static final String VISOR = "visor";
+    /**
      * Stato visivo di un pezzo (string: il nome di PieceCondition in minuscolo, {@code intact}, {@code damaged},
      * {@code critical} o {@code broken}), dentro una voce del riassunto {@link #VISUAL}; assente o sconosciuto =
      * {@code intact}.
      */
     public static final String CONDITION = "condition";
+    /**
+     * Quali dei {@link #MODULES} di un pezzo adesso non funzionano (lista di string, vedi ModuleType#id), dentro una
+     * voce del riassunto {@link #VISUAL}, scritta solo se ce ne sono; assente = funzionano tutti (design moduli §15.3).
+     */
+    public static final String IDLE = "idle";
 
     /**
      * Versione dello schema di un dato salvato (int); assente vale 1. Il registro dei telai e il file dei preset hanno

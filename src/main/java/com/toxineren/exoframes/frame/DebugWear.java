@@ -64,7 +64,7 @@ public final class DebugWear {
                 () -> new IllegalStateException("no worn frame for " + player.getUUID() + " after update"));
         UUID frameId = frames.wornFrameId(player).orElseThrow(
                 () -> new IllegalStateException("no worn frame id for " + player.getUUID() + " after update"));
-        FrameEntry.dress(player, state.build(), SuitSummary.of(state));
+        FrameEntry.dress(player, state.build(), SuitSummary.of(state, RedstoneExoframes.rules()));
         // grandezza reale nello stesso tick, senza aspettare SuitSize.tick
         WornState.changed(player, "worn by debug command", frameId, player.serverLevel(), player.position());
     }

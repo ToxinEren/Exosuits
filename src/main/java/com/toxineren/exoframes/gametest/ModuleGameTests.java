@@ -9,11 +9,13 @@ import com.toxineren.exoframes.compat.CompatItem;
 import com.toxineren.exoframes.compat.GameTests;
 import com.toxineren.exoframes.compat.Ids;
 import com.toxineren.exoframes.compat.NbtKeys;
+import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.content.ModCreativeTabs;
 import com.toxineren.exoframes.content.ModItems;
 import com.toxineren.exoframes.content.ModuleItem;
 import com.toxineren.exoframes.core.armor.Piece;
 import com.toxineren.exoframes.core.armor.PieceSlot;
+import com.toxineren.exoframes.core.energy.EnergyCell;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.FrameEffects;
 import com.toxineren.exoframes.core.frame.FrameState;
@@ -22,6 +24,7 @@ import com.toxineren.exoframes.core.module.ModuleType;
 import com.toxineren.exoframes.core.module.MountedModule;
 import com.toxineren.exoframes.entity.ExoframeEntity;
 import com.toxineren.exoframes.frame.FrameInteractions;
+import com.toxineren.exoframes.frame.FramePlacement;
 import com.toxineren.exoframes.frame.FrameSounds;
 import com.toxineren.exoframes.frame.SuitTick;
 import java.nio.file.Path;
@@ -234,7 +237,8 @@ public final class ModuleGameTests {
      * §16). Senza il pezzo {@code add} prende il primo su cui quel modulo va e che non lo ha ancora, {@code remove} il
      * primo che lo ha. {@code add} vuole solo il pezzo, e che il modulo non ci sia gia': ne mette anche oltre i posti e
      * su un pezzo di un'altra famiglia, e non spegne quelli accesi. Ogni cambio sincronizza una volta chi indossa il
-     * telaio, anche la prima gamba dei servomotori, che non accende nulla; un rifiuto non cambia nulla.
+     * telaio, anche la prima gamba dei servomotori, che non accende nulla; un rifiuto non cambia nulla. Su un telaio
+     * piazzato chi lo guarda vede subito il modulo: il riassunto della sua entita' lo porta (§15.3).
      */
     private static void debugModuleAddsAndRemoves(GameTestHelper helper) {
         ServerPlayer p = wearer(helper, FEET, FrameBuild.STANDARD, now(helper));
@@ -278,11 +282,29 @@ public final class ModuleGameTests {
 
             assertCommand(helper, a, "add hydraulic_blade right_arm", 1,
                     "debug.module.added[hydraulic_blade right_arm]");
+            List<MountedModule> blade = List.of(new MountedModule(ModuleType.HYDRAULIC_BLADE, false));
+            helper.assertTrue(frame.summary().pieces().get(PieceSlot.RIGHT_ARM).modules().equals(blade),
+                    "the summary of the frame in sight does not show the blade: " + frame.summary());
             assertCommand(helper, a, "add hydraulic_blade", 1, "debug.module.added[hydraulic_blade left_arm]");
             assertCommand(helper, a, "remove hydraulic_blade right_arm", 1,
                     "debug.module.removed[hydraulic_blade right_arm]");
             assertMounted(helper, recordState(helper, frame), Map.of(PieceSlot.LEFT_ARM,
                     List.of(ModuleType.HYDRAULIC_BLADE)), "on the frame in sight");
+            helper.assertTrue(frame.summary().pieces().get(PieceSlot.RIGHT_ARM).modules().isEmpty(),
+                    "the summary of the frame in sight still shows the blade taken off: " + frame.summary());
+
+            // acceso da chi lo indossava, su un telaio piazzato il visore si disegna a riposo (§15.4)
+            Compat.frameState().updatePlaced(helper.getLevel().getServer(), frame.frameId(), s -> {
+                s.mount(scrapPiece(PieceSlot.HELMET));
+                s.installModule(PieceSlot.HELMET, ModuleType.NIGHT_VISION);
+                s.activeToggles().add(ModuleType.NIGHT_VISION);
+                s.insertCell(EnergyCell.full(10_000));
+            });
+            FramePlacement.refreshView(helper.getLevel(), frame.frameId());
+            SuitSummary recorded = SuitSummary.of(recordState(helper, frame), RedstoneExoframes.rules());
+            helper.assertTrue(recorded.visorOn() && !frame.summary().visorOn()
+                    && frame.summary().pieces().equals(recorded.pieces()), "the record gives " + recorded
+                    + ", the frame shows " + frame.summary() + ", expected the same with the visor off");
             removeFrame(helper.getLevel().getServer(), frame);
             assertCommand(helper, a, "add hydraulic_blade", 0, "no_frame");
         } finally {

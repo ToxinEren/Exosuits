@@ -9,6 +9,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.toxineren.exoframes.compat.client.OpeningBones.Move;
+import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.frame.FrameBuild;
 import com.toxineren.exoframes.core.frame.SuitOpening;
 import com.toxineren.exoframes.core.frame.SuitOpening.Pose;
@@ -52,6 +53,44 @@ class OpeningBonesTest {
             expected.removeIf(bone -> !bone.matches("piece(Helmet|RightArm|LeftArm)_.*|frame(Right|Left)Arm"));
             assertEquals(expected, new TreeSet<>(OpeningBones.BONES), build + " model");
         });
+    }
+
+    /**
+     * Un modulo sull'elmo o su un braccio si muove con il suo pezzo (design moduli §15.1): con lo stesso perno come le
+     * sue ossa, e con un altro ogni punto finisce dove lo porta il pezzo. Su torso e gambe sta fermo.
+     */
+    @Test
+    void aModuleOpensWithItsPiece() {
+        Map<PieceSlot, String> pieces = Map.of(PieceSlot.HELMET, "pieceHelmet_s0_p1", PieceSlot.RIGHT_ARM,
+                "pieceRightArm_s0_p1", PieceSlot.LEFT_ARM, "pieceLeftArm_s0_p1");
+        for (FrameBuild build : FrameBuild.values()) {
+            for (int percent : new int[] {0, 50, 100}) {
+                Pose pose = SuitOpening.still(build, percent);
+                for (PieceSlot slot : PieceSlot.values()) {
+                    String what = build + " " + slot + " open at " + percent;
+                    Move piece = pieces.containsKey(slot) ? OpeningBones.of(pieces.get(slot), build, pose) : STILL;
+                    assertEquals(piece, OpeningBones.ofModule(slot, build, pose, 0f, 0f, 0f), what);
+                    // un perno spostato, e un punto del modulo, in pixel dal perno del pezzo
+                    Move moved = OpeningBones.ofModule(slot, build, pose, 4f, -6f, 2f);
+                    double[] point = {3, -9, -5};
+                    double[] withThePiece = turned(piece, point);
+                    double[] withItsOwnPivot = turned(moved, new double[] {point[0] - 4, point[1] + 6, point[2] - 2});
+                    assertArrayEquals(withThePiece, new double[] {withItsOwnPivot[0] + 4, withItsOwnPivot[1] - 6,
+                        withItsOwnPivot[2] + 2}, 1e-5, what + ", with another pivot");
+                }
+            }
+        }
+    }
+
+    /**
+     * Dove va un punto dell'osso, dal suo perno, come lo porta GeckoLib: gira su x e poi su z, e si sposta, con la x
+     * dello spostamento cambiata di segno.
+     */
+    private static double[] turned(Move move, double[] point) {
+        double y = point[1] * Math.cos(move.rotX()) - point[2] * Math.sin(move.rotX());
+        double z = point[1] * Math.sin(move.rotX()) + point[2] * Math.cos(move.rotX());
+        return new double[] {point[0] * Math.cos(move.rotZ()) - y * Math.sin(move.rotZ()) - move.posX(),
+            point[0] * Math.sin(move.rotZ()) + y * Math.cos(move.rotZ()) + move.posY(), z + move.posZ()};
     }
 
     /**

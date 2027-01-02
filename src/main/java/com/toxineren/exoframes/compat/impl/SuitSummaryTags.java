@@ -6,26 +6,34 @@ import com.toxineren.exoframes.compat.SuitSummary.PieceLook;
 import com.toxineren.exoframes.core.armor.PieceCondition;
 import com.toxineren.exoframes.core.armor.PieceSlot;
 import com.toxineren.exoframes.core.armor.Tier;
+import com.toxineren.exoframes.core.module.MountedModule;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
 /**
  * Lettura e scrittura del riassunto visivo ({@link SuitSummary}) sotto la chiave {@link NbtKeys#VISUAL} del tag
  * radice di uno stack: {@code visual: {pieces: {<slot>: {tier, condition, color_primary?, color_secondary?,
- * decals?}}, unlit?}}. Gli id di slot e livello passano da {@link SchemaIds}, l'aspetto da {@link PieceTags}. Nessuna
- * condizione di versione.
+ * decals?, modules?, idle?}}, unlit?, visor?}}. Gli id di slot, livello e moduli passano da {@link SchemaIds},
+ * l'aspetto e i moduli da {@link PieceTags}. Nessuna condizione di versione.
  * <p>
  * {@link NbtKeys#UNLIT} si scrive solo a luci spente: il riassunto di un telaio acceso resta quello di prima della
- * chiave (design exoframe pesante §12.8).
+ * chiave (design exoframe pesante §12.8). Allo stesso modo {@link NbtKeys#MODULES}, {@link NbtKeys#IDLE} e
+ * {@link NbtKeys#VISOR} si scrivono solo se servono: un telaio senza moduli resta quello di prima di loro (design
+ * moduli §15.3).
  * <p>
  * La lettura non lancia mai (i dati degli item non sono fidati): si guardano solo le voci dei sei slot noti, quindi
  * le chiavi sconosciute o in eccesso non costano nulla; una voce non compound, senza livello di tipo string o con un
  * livello sconosciuto si salta; una condizione assente, non string o sconosciuta vale {@link PieceCondition#INTACT};
- * le luci sono accese se {@link NbtKeys#UNLIT} manca, e' falsa o non e' un numero.
+ * un modulo sconosciuto si salta; le luci sono accese se {@link NbtKeys#UNLIT} manca, e' falsa o non e' un numero, e
+ * il visore e' spento se {@link NbtKeys#VISOR} manca o non e' vera.
  */
 final class SuitSummaryTags {
     private SuitSummaryTags() {
@@ -53,10 +61,20 @@ final class SuitSummaryTags {
             }
             Tier tier = SchemaIds.tierById(entry.getString(NbtKeys.TIER));
             if (tier != null) {
-                looks.put(slot, new PieceLook(tier, readCondition(entry), PieceTags.readAppearance(entry)));
+                looks.put(slot, new PieceLook(tier, readCondition(entry), PieceTags.readAppearance(entry),
+                        readModules(entry)));
             }
         }
-        return Optional.of(new SuitSummary(looks, !visual.getBoolean(NbtKeys.UNLIT)));
+        return Optional.of(new SuitSummary(looks, !visual.getBoolean(NbtKeys.UNLIT),
+                visual.getBoolean(NbtKeys.VISOR)));
+    }
+
+    /** I moduli noti del pezzo, nell'ordine della lista; quelli nominati da {@link NbtKeys#IDLE} non funzionano. */
+    private static List<MountedModule> readModules(CompoundTag entry) {
+        ListTag idle = entry.getList(NbtKeys.IDLE, Tag.TAG_STRING);
+        return PieceTags.readModules(entry).stream()
+                .map(module -> new MountedModule(module, !idle.contains(StringTag.valueOf(module.id()))))
+                .toList();
     }
 
     /** Scrive il riassunto nel tag radice, sostituendo quello presente; le altre chiavi della radice restano. */
@@ -68,6 +86,8 @@ final class SuitSummaryTags {
             tag.putString(NbtKeys.TIER, look.tier().id());
             tag.putString(NbtKeys.CONDITION, conditionId(look.condition()));
             PieceTags.writeAppearance(tag, look.appearance());
+            writeModules(tag, NbtKeys.MODULES, look.modules().stream());
+            writeModules(tag, NbtKeys.IDLE, look.modules().stream().filter(module -> !module.works()));
             pieces.put(SchemaIds.slotId(entry.getKey()), tag);
         }
         CompoundTag visual = new CompoundTag();
@@ -75,7 +95,19 @@ final class SuitSummaryTags {
         if (!summary.lit()) {
             visual.putBoolean(NbtKeys.UNLIT, true);
         }
+        if (summary.visorOn()) {
+            visual.putBoolean(NbtKeys.VISOR, true);
+        }
         root.put(NbtKeys.VISUAL, visual);
+    }
+
+    /** La lista degli id di quei moduli sotto la chiave, se ce n'e' almeno uno. */
+    private static void writeModules(CompoundTag tag, String key, Stream<MountedModule> modules) {
+        ListTag ids = new ListTag();
+        modules.forEach(module -> ids.add(StringTag.valueOf(module.type().id())));
+        if (!ids.isEmpty()) {
+            tag.put(key, ids);
+        }
     }
 
     /** L'id di una condizione nello schema: il nome dell'enum in minuscolo. */

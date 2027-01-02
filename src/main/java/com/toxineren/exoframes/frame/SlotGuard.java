@@ -1,6 +1,7 @@
 package com.toxineren.exoframes.frame;
 
 import com.google.common.collect.MapMaker;
+import com.toxineren.exoframes.RedstoneExoframes;
 import com.toxineren.exoframes.compat.Compat;
 import com.toxineren.exoframes.compat.SuitSummary;
 import com.toxineren.exoframes.core.frame.FrameBuild;
@@ -102,7 +103,7 @@ public final class SlotGuard {
             return;
         }
         FrameBuild build = state.get().build();
-        SuitSummary summary = SuitSummary.of(state.get());
+        SuitSummary summary = SuitSummary.of(state.get(), RedstoneExoframes.rules());
         Dressed last = DRESSED.get(player);
         ItemStack[] seen = new ItemStack[Placeholders.ARMOR_SLOTS.size()];
         List<ItemStack> displaced = new ArrayList<>();
