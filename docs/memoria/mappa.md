@@ -19,7 +19,7 @@ Elenco dato alla sessione che fa i modelli il 2/1/2027, verso le 10:52 UTC, su s
 5. **Mondo** (M6): l'Illager nel telaio Industriale riusa i pezzi del livello 2.
 6. **1.0** (M7): livelli 4 e 5, gli altri cinque moduli (scanner, respiratore, rilevatore di Sculk, trivella, scudo), le torrette del laboratorio sepolto.
 
-**Deciso il 2/1**: i livelli 2-5 hanno piastre nuove, nella sagoma del Rottame. Ogni livello ha file suoi con dentro solo i pezzi, disegnati dalla base comune dei renderer come i moduli: il codice sceglie il file dal livello di ogni pezzo. **Gli altri cinque moduli non si vedono tutti** (2/1, `regole.md`): proposti visibili trivella e scudo, da confermare.
+**Deciso il 2/1**: i livelli 2-5 hanno piastre nuove, nella sagoma del Rottame. Ogni livello ha file suoi con dentro solo i pezzi, disegnati dalla base comune dei renderer come i moduli: il codice sceglie il file dal livello di ogni pezzo. **Degli altri cinque moduli si vedono solo trivella e scudo energetico** (2/1, `regole.md`): quattro modelli, due per telaio, e cinque icone.
 
 ## Documenti nel repo
 
