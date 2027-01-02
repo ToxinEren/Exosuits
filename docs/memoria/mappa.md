@@ -8,6 +8,19 @@ Dove stanno le cose, la storia delle parti e che cosa aspetta il proprietario. I
 - Quattro varianti: 1.20.1-forge, 1.20.1-fabric, 1.21.1-fabric, 1.21.1-neoforge.
 - Le milestone e il loro "fatto quando": design generale §8 (4 stazione e HUD, 5 alpha pubblica, 6 mondo, 7 release 1.0).
 
+## La grafica che resta da fare
+
+Elenco dato alla sessione che fa i modelli il 2/1/2027, verso le 10:52 UTC, su sua domanda passata dal proprietario. L'unico incarico scritto è quello dei moduli (`docs/superpowers/specs/2027-01-01-m5-moduli-grafica-incarico.md`), chiuso dai due pacchetti dell'1/1. In ordine:
+
+1. **Livelli 2 e 3** (Industriale, Corazzata), per l'alpha: i sei pezzi nei quattro stati d'usura, per i due telai, con maschera delle luci; quattro icone per livello; anteprime. Oggi usano la grafica Rottame (`client/TierPalette`), e le ossa non portano il livello (`tools/art/README.md`, "Aggiungere un livello").
+2. **Icone definitive** al posto dei segnaposto di `tools/gen_placeholders.py`, prima della pubblicazione: l'icona della mod, la cella, i quattro pezzi Rottame, i due telai, i quattro oggetti negli slot dell'armatura, le cinque facce del caricatore.
+3. **Decalcomanie**: il disegno è lo stendardo del giocatore; serve solo un'anteprima di posto e grandezza (un riquadro sul petto e uno sul braccio sinistro, già nelle due geometrie).
+4. **Torretta e cannone sonico**, dopo il loro progetto (`regole.md`): l'attacco sulla spalla del pesante, il cannone in due versioni, le icone. Le armi di altre mod non si disegnano.
+5. **Mondo** (M6): l'Illager nel telaio Industriale riusa i pezzi del livello 2.
+6. **1.0** (M7): livelli 4 e 5, gli altri cinque moduli (scanner, respiratore, rilevatore di Sculk, trivella, scudo), le torrette del laboratorio sepolto.
+
+**Da decidere con il proprietario**: se i livelli 2-5 hanno piastre di forma nuova o solo texture e colori (consigliato: stessa sagoma, piastre nuove, perché i moduli poggiano sulla forma del Rottame); se gli altri cinque moduli si vedono sulla tuta (consigliato: sì; "tutti e cinque visibili" dell'1/1 vale per quelli dell'alpha).
+
 ## Documenti nel repo
 
 - `README.md` (le parti, i comandi del proprietario e degli operatori, gli strumenti) e `LICENSE` (tutti i diritti riservati).
