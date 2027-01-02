@@ -149,9 +149,11 @@ LEGS = {'armorRightLeg': -0.1, 'armorLeftLeg': 0.1}  # gioco base, HumanoidModel
 TINTS = {'p1': 0x8A6F52, 'p2': 0x4A4F55}  # client/TierPalette: SCRAP_PRIMARY e SCRAP_SECONDARY
 WHITE = 0xFFFFFF  # compat/client/SuitBoneRules.WHITE: un osso senza tinta
 
-# I nomi delle ossa di compat/SuitBones. Quelle del telaio si vedono sempre, quelle di un pezzo solo nel suo stato, le
-# decalcomanie mai (compat/client/SuitBoneRules).
+# I nomi delle ossa di compat/SuitBones, e le dita e il pollice del pesante, figli del telaio del loro braccio (design
+# exoframe pesante §16). Quelle del telaio si vedono sempre, quelle di un pezzo solo nel suo stato, le decalcomanie mai
+# (compat/client/SuitBoneRules).
 BONE = re.compile(r'(?:armor|frame)(?:Head|Body|RightArm|LeftArm|RightLeg|LeftLeg)'
+                  r'|frame(?:Right|Left)Arm_(?:fingers|thumb)'
                   r'|piece(?:Helmet|Torso|RightArm|LeftArm|RightLeg|LeftLeg)_'
                   r'(?:s(?P<state>[0-3])_(?P<region>p1|p2|n)|(?P<decal>decal))')
 ALWAYS = -1
@@ -222,8 +224,10 @@ class Model:
 
     @staticmethod
     def faces(bone, bones, where):
-        """Le facce di un osso della geometria; bones sono tutte le sue, per nome."""
-        return bone_faces(bone, where)
+        """Le facce di un osso della geometria; bones sono tutte le sue, per nome. Un figlio del telaio ha il perno di
+        suo padre: quando la tuta si apre gira con lui."""
+        inside = bone.get('parent', '').startswith('frame')
+        return bone_faces(bone, where, top=bones[bone['parent']] if inside else None)
 
     def faces_of(self, bones):
         """Quali facce sono di un osso il cui nome comincia con uno di quelli di bones, una tupla anche vuota."""
@@ -1144,6 +1148,22 @@ def selftest():
             expect(name, want, run('lights', shot, suits=[suit], more=more))
         expect("un occhio rosso che la maschera non accende", 'attesi=0 luci=256 fuori=256 mancanti=0',
                run('lights', 'acceso.png', suits=[armed], assets=small_suit(path('spenta'), glow=False)))
+
+        # Un osso a parte del telaio, le dita del pesante, con un perno suo: con la tuta chiusa e con quella aperta il
+        # braccio si vede come quando e' un osso solo, perche' le dita vanno con lui, attorno alla spalla.
+        small_suit(path('mano'))
+        with open(path('mano/geo/exoframe_heavy.geo.json'), encoding='utf-8') as source:
+            geometry = json.load(source)
+        bones = geometry['minecraft:geometry'][0]['bones']
+        arm = next(bone for bone in bones if bone['name'] == 'frameRightArm')
+        bones.append({'name': 'frameRightArm_fingers', 'parent': 'frameRightArm', 'pivot': (-7, 13, 0),
+                      'cubes': arm.pop('cubes')})
+        with open(path('mano/geo/exoframe_heavy.geo.json'), 'w', encoding='utf-8') as out:
+            json.dump(geometry, out)
+        for name, suit in (('chiusa', bare), ('aperta', bare + ':100')):
+            shoot('braccio.png', suits=[suit])
+            shoot('dita.png', suits=[suit], assets=path('mano'))
+            expect(f'le dita in un osso a parte, tuta {name}: pixel diversi', 0, differing('dita.png', 'braccio.png'))
 
         # Gli errori: uscita 2 e che cosa non va.
         write_image(path('piccolo.png'), np.zeros((54, 96, 3)))

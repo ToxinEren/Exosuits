@@ -322,7 +322,7 @@ EYES_FRONT=(42x23+575+196 42x23+343+196)
 EYES_ABOVE=(52x25+621+278 52x25+287+278)
 EYES_MIN=10
 # Il braccio in prima persona, con le due corporature: il riquadro di m3d_shots.sh, 286x205+674+335, e quello di
-# m4p1_shots.sh, 231x170+670+370, fino al bordo destro. E il ritaglio dell'anteprima della stazione, di m4a_shots.sh.
+# m4p1_shots.sh, 231x166+670+374, fino al bordo destro. E il ritaglio dell'anteprima della stazione, di m4a_shots.sh.
 ARM_RECT=290x205+670+335
 CLIP_RECT=184x232+596+74
 # Che cosa dev'esserci perche' uno zero li' dentro dica qualcosa, per il telaio di oggi e per il pesante. Ogni soglia e'

@@ -490,9 +490,10 @@ SAME_FACTOR=20
 # destra, in 262x119+637+421). Un braccio solo ne lascerebbe una a zero.
 MAP_MIN_HALF=4230
 # Il braccio del pesante in prima persona: il riquadro di "sagoma braccio-pesante tuta-senza destra", misurato su
-# 1.21.1-neoforge (23893 pixel, copertura 4,61 %). La colonna 670, la prima fuori dalla barra, e' la punta del pugno, la
-# stessa del telaio nudo (190x170+670+370, design exoframe pesante §10.4); i pezzi dell'avambraccio cominciano alla 678.
-ARM_RECT=231x170+670+370
+# 1.21.1-neoforge (23186 pixel, copertura 4,47 %) con la mano aperta (design exoframe pesante §16). La colonna 670, la
+# prima fuori dalla barra, e' la punta delle dita, la stessa del telaio nudo (190x166+670+374); i pezzi dell'avambraccio
+# cominciano alla 678.
+ARM_RECT=231x166+670+374
 # Il braccio del mancino e' lo specchio del destro: il magenta fra l'80 % e il 120 % di quello del destro e il riquadro
 # specchiato (X' = 960 - X - L) entro 12 pixel per lato da ARM_RECT, come in m3d_shots.sh.
 MIRROR_MIN_PCT=80

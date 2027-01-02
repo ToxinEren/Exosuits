@@ -77,11 +77,11 @@ class HudLayoutTest {
     private static final double ARM_EDGE_PX = 97;
     private static final double ARM_TOP_PX = 102.5;
     /**
-     * Il braccio del pesante in prima persona, a K 1,3 senza spostamento (design exoframe pesante §10.4): il riquadro
-     * 231x170+670+370 della geometria vera, cioe' dal bordo w/2 + 95 e alto 85.
+     * Il braccio del pesante in prima persona, a K 1,3 senza spostamento, con la mano aperta (design exoframe pesante
+     * §10.4 e §16): il riquadro 231x166+670+374 della geometria vera, cioe' dal bordo w/2 + 95 e alto 83.
      */
     private static final double HEAVY_ARM_EDGE_PX = 95;
-    private static final double HEAVY_ARM_TOP_PX = 85;
+    private static final double HEAVY_ARM_TOP_PX = 83;
     /** Dove finiscono le due file di icone degli effetti del gioco base, in alto a destra: 1 + 26 + 24. */
     private static final int EFFECTS_BOTTOM = 51;
 
@@ -134,7 +134,7 @@ class HudLayoutTest {
 
     /**
      * Lo stesso con il braccio del pesante in prima persona (design exoframe pesante §10.4), a K 1,3 senza
-     * spostamento: piu' piccolo e piu' basso di quello di oggi, dal bordo {@code w/2 + 95 k}, alto {@code 85 k}.
+     * spostamento: piu' piccolo e piu' basso di quello di oggi, dal bordo {@code w/2 + 95 k}, alto {@code 83 k}.
      */
     @Test
     void groupAvoidsTheHeavyArm() {
