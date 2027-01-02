@@ -311,14 +311,14 @@ class PilotPoseTest {
     }
 
     /**
-     * L'oggetto nel pugno del pesante (design exoframe pesante §16): con l'impugnatura della sua tabella (1,125 in
-     * fuori, -0,875 lungo il braccio, cioe' in su, +1,875 in z) il punto d'impugnatura del gioco base va in (-7,125;
-     * 12,875; -0,125) per il braccio destro (x = -5 - 1 - 1,125, y = 22 - (10 - 0,875), z = -2 + 1,875), al centro del
-     * cavo che la mano lascia quando si chiude; il sinistro e' lo specchio. Un manico grosso quanto il cavo ci sta
-     * senza toccare la mano, ne' aperta, com'e' nel file, ne' chiusa. Chiusa lo tiene da quattro lati: il dorso, le
-     * punte delle dita, il tetto e le dita. Aperta solo dai due che non si muovono, il dorso e il tetto. Con
-     * l'impugnatura della mano di prima (0,75; 0; 0,75) il punto e' (-6,75; 12; -1,25), e chiudendosi le dita
-     * entrerebbero nel manico.
+     * L'impugnatura del pesante (design exoframe pesante §16): con quella della sua tabella (1,125 in fuori, -0,875
+     * lungo il braccio, cioe' in su, +1,875 in z) il punto d'impugnatura del gioco base va in (-7,125; 12,875; -0,125)
+     * per il braccio destro (x = -5 - 1 - 1,125, y = 22 - (10 - 0,875), z = -2 + 1,875), al centro del cavo che la mano
+     * lascia quando si chiude; il sinistro e' lo specchio. Un manico grosso quanto il cavo, con il centro li', non
+     * tocca la mano, ne' aperta, com'e' nel file, ne' chiusa. Chiusa lo tiene da quattro lati: il dorso, le punte delle
+     * dita, il tetto e le dita. Aperta solo dai due che non si muovono, il dorso e il tetto. Con l'impugnatura della
+     * mano di prima (0,75; 0; 0,75) il punto e' (-6,75; 12; -1,25), e chiudendosi le dita ci entrerebbero. Prova dov'e'
+     * il punto, non dove passa il manico di un oggetto vero, che il gioco disegna piu' in su.
      */
     @Test
     void heavyGripFallsInsideTheHeavyHand() throws IOException {
