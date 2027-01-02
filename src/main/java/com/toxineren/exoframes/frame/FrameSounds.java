@@ -17,8 +17,9 @@ import net.minecraft.world.phys.Vec3;
  * quelli vicini, il giocatore che agisce compreso; {@code player.playSound(...)} sul server escluderebbe proprio lui,
  * e un suono suonato da un client non lo sentirebbe nessun altro. Solo costanti di {@code SoundEvents} che sono un
  * {@link SoundEvent} semplice sulle due versioni (non quelle che su 1.21.1 sono un {@code Holder}, come
- * {@code ARMOR_EQUIP_*}): nessuna cucitura. Un suono solo della mod non passa di qui: il colpo della tuta che si
- * richiude addosso a chi e' entrato, che ogni client suona da se' ({@code client/SuitClosing}, design M4 §23.4).
+ * {@code ARMOR_EQUIP_*}): nessuna cucitura. Due suoni della mod non passano di qui, e li fa il client: il colpo della
+ * tuta che si richiude addosso a chi e' entrato, ogni client da se' ({@code client/SuitClosing}, design M4 §23.4), e il
+ * cannocchiale del visore notturno, che sente solo chi lo porta ({@code client/NightVisor}, design moduli §8).
  * <p>
  * La tabella: piazzare {@code METAL_PLACE} ({@code BLOCKS}); montare un pezzo o la cella {@code IRON_TRAPDOOR_CLOSE};
  * smontarli {@code IRON_TRAPDOOR_OPEN}; entrare {@code PISTON_CONTRACT}; uscire {@code PISTON_EXTEND}; cambio cella
