@@ -17,7 +17,7 @@ import java.util.Objects;
  * @param palmDownPx il centro del palmo lungo il braccio, dal perno
  * @param palmZPx il centro del palmo in profondita', dal perno
  * @param gripOutPx l'oggetto impugnato verso l'esterno, dal punto d'impugnatura del gioco base
- * @param gripDownPx l'oggetto impugnato lungo il braccio, verso la mano; negativo, verso la spalla
+ * @param gripDownPx l'oggetto impugnato lungo il braccio, verso la mano
  * @param gripZPx l'oggetto impugnato in profondita', verso la schiena
  * @param armScale la grandezza K del braccio della tuta in prima persona
  * @param armShiftPx lo spostamento del palmo in prima persona lungo la direzione laterale
@@ -47,14 +47,14 @@ public record BuildLook(float scale, float pilotRaisePx, float palmOutPx, float 
     /**
      * Il pesante: scala 3 e il pilota sollevato di 12 volte la scala, 36 px (design exoframe pesante §3.1); il palmo
      * nel cavo della mano, appena sotto il suo tetto, (-7,125; 13,125; -0,125) con il perno in (-5, 22, 0) (§3.5, §16);
-     * l'impugnatura che porta il punto del gioco base al centro di quel cavo, (-7,125; 12,875; -0,125), attorno a cui
-     * la mano si chiude (§16); il braccio in prima persona a K 1,3 senza spostamento (§3.5); la testa al piu' 20 gradi
-     * in giu' (§3.2); l'anteprima a 22 pixel per blocco, il numero intero piu' alto con cui il pesante armato sta tutto
-     * nel ritaglio della stazione (§3.7, §12.11); la sua lentezza non stringe la visuale (§12.7); la telecamera in
-     * terza persona una volta e mezza piu' lontana, 6 blocchi invece di 4 (§14.8); il pilota accovacciato 4,931 px piu'
-     * in basso e 5,753 verso la schiena, dove lo vuole il busto della tuta (§14.13, {@link PilotPose#crouchShiftPx}).
+     * l'impugnatura che fa passare per quel cavo il manico degli attrezzi del gioco base, attorno a cui la mano si
+     * chiude (§16); il braccio in prima persona a K 1,3 senza spostamento (§3.5); la testa al piu' 20 gradi in giu'
+     * (§3.2); l'anteprima a 22 pixel per blocco, il numero intero piu' alto con cui il pesante armato sta tutto nel
+     * ritaglio della stazione (§3.7, §12.11); la sua lentezza non stringe la visuale (§12.7); la telecamera in terza
+     * persona una volta e mezza piu' lontana, 6 blocchi invece di 4 (§14.8); il pilota accovacciato 4,931 px piu' in
+     * basso e 5,753 verso la schiena, dove lo vuole il busto della tuta (§14.13, {@link PilotPose#crouchShiftPx}).
      */
-    public static final BuildLook HEAVY = new BuildLook(3f, 36f, 2.125f, 8.875f, -0.125f, 1.125f, -0.875f, 1.875f,
+    public static final BuildLook HEAVY = new BuildLook(3f, 36f, 2.125f, 8.875f, -0.125f, 1.125f, 1f, -0.125f,
             1.3f, 0f, 20f, 22f, false, 1.5, 4.931f, 5.753f);
 
     /** La riga della corporatura. */

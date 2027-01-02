@@ -340,7 +340,7 @@ Verso le 22:20 UTC il proprietario ha passato due pacchetti della sessione di de
 - Test: `HeavyGeometryTest`, `PilotPoseTest`, `FirstPersonArmTest`, e ciò che la build rossa dice in più
 
 - [ ] **Step 1 (prima metà): la mano aperta.** I file, gli attrezzi, `check_art.sh` verde con le impronte nuove; i JUnit aggiornati con i numeri del LEGGIMI, visti rossi prima.
-- [ ] **Step 2 (prima metà): l'impugnatura.** La terna (1,125; −0,875; 1,875) porta l'oggetto nel cavo; `heavyGripFallsInsideTheHeavyHand` diventa la prova che cade nel cavo.
+- [ ] **Step 2 (prima metà): l'impugnatura.** La terna (1,125; 1; −0,125) porta il manico nel cavo; `heavyGripFallsInsideTheHeavyHand` diventa la prova che il manico ci passa. Quella del pacchetto, (1,125; −0,875; 1,875), ci portava il punto d'impugnatura del gioco, ma la posa con cui il gioco disegna un oggetto impugnato ne sposta il manico 4 pixel in avanti e mezzo in su.
 - [ ] **Step 3 (seconda metà): si chiude.** Ogni mano è chiusa quando tiene un oggetto, aperta quando è vuota: 3 tick a chiudersi, 4 ad aprirsi, per chi la indossa e per chi guarda; i telai piazzati, l'anteprima e la prima persona a mano vuota hanno la mano aperta. Le ossa si scrivono a ogni disegno, zeri compresi. JUnit: `handClosesInThreeTicks`, `emptyHandIsOpen`, `openHandIsExactZeros`, `theOtherSuitKeepsItsHand`.
 - [ ] **Step 4 (seconda metà): guardarla**, nel client vero: mano vuota, spada, arco, blocco, scudo nell'altra mano, davanti e dietro, prima persona; il verso delle rotazioni; 1.20.1 e 1.21.1.
 - [ ] **Step 5: Fine task e commit** `pesante: la mano che si chiude su ciò che tiene`.

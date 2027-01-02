@@ -311,38 +311,50 @@ class PilotPoseTest {
     }
 
     /**
-     * L'impugnatura del pesante (design exoframe pesante §16): con quella della sua tabella (1,125 in fuori, -0,875
-     * lungo il braccio, cioe' in su, +1,875 in z) il punto d'impugnatura del gioco base va in (-7,125; 12,875; -0,125)
-     * per il braccio destro (x = -5 - 1 - 1,125, y = 22 - (10 - 0,875), z = -2 + 1,875), al centro del cavo che la mano
-     * lascia quando si chiude; il sinistro e' lo specchio. Un manico grosso quanto il cavo, con il centro li', non
-     * tocca la mano, ne' aperta, com'e' nel file, ne' chiusa. Chiusa lo tiene da quattro lati: il dorso, le punte delle
-     * dita, il tetto e le dita. Aperta solo dai due che non si muovono, il dorso e il tetto. Con l'impugnatura della
-     * mano di prima (0,75; 0; 0,75) il punto e' (-6,75; 12; -1,25), e chiudendosi le dita ci entrerebbero. Prova dov'e'
-     * il punto, non dove passa il manico di un oggetto vero, che il gioco disegna piu' in su.
+     * L'oggetto nel pugno del pesante (design exoframe pesante §16). La mano si chiude attorno a un cavo: un manico
+     * grosso quanto lui, con il centro in (-7,125; 12,875; -0,125) per il braccio destro, non la tocca ne' aperta,
+     * com'e' nel file, ne' chiusa; chiusa lo tiene da quattro lati, il dorso, le punte delle dita, il tetto e le dita,
+     * e aperta dai due che non si muovono, il dorso e il tetto. Il gioco non disegna il manico nel suo punto
+     * d'impugnatura ma piu' in su ({@link #toolHandleDownPx}): con l'impugnatura della tabella (1,125 in fuori, 1 lungo
+     * il braccio, -0,125 in z), a meta' della mano, il manico della spada e quello degli altri attrezzi passano tutti
+     * e due nel cavo; con il punto d'impugnatura al centro del cavo passerebbero sopra la mano, nel polso e
+     * nell'avambraccio (y 14,08 e 14,69). Il sinistro e' lo specchio.
      */
     @Test
     void heavyGripFallsInsideTheHeavyHand() throws IOException {
-        BuildLook h = BuildLook.HEAVY;
-        BuildLook oldGrip = new BuildLook(h.scale(), h.pilotRaisePx(), h.palmOutPx(), h.palmDownPx(), h.palmZPx(),
-                0.75f, 0f, 0.75f, h.armScale(), h.armShiftPx(), h.headDownLimitDeg(), h.previewPxPerBlock(),
-                h.slownessNarrowsView(), h.cameraFactor(), h.crouchDownPx(), h.crouchBackPx());
         for (boolean left : new boolean[] {false, true}) {
-            double side = left ? 1 : -1;
             String hand = left ? "left hand" : "right hand";
-            List<double[]> open = heavyHand(left, false);
-            List<double[]> closed = heavyHand(left, true);
-
-            double[] grip = gripPoint(left, PilotPose.handOffsetPx(h, left));
-            assertPoint(side * 7.125, 12.875, -0.125, grip);
-            assertEquals(List.of("outward", "up"), stops(open, grip, left), "what stops the handle, open " + hand);
-            assertEquals(List.of("outward", "inward", "up", "down"), stops(closed, grip, left),
+            double[] hollow = {left ? 7.125 : -7.125, 12.875, -0.125};
+            assertEquals(List.of("outward", "up"), stops(heavyHand(left, false), hollow, left),
+                    "what stops the handle, open " + hand);
+            assertEquals(List.of("outward", "inward", "up", "down"), stops(heavyHand(left, true), hollow, left),
                     "what stops the handle, closed " + hand);
 
-            double[] before = gripPoint(left, PilotPose.handOffsetPx(oldGrip, left));
-            assertPoint(side * 6.75, 12, -1.25, before);
-            assertTrue(stops(closed, before, left).contains("still"),
-                    "the grip of the old hand puts the handle in the fingers, closed " + hand);
+            PilotPose.Shift grip = PilotPose.handOffsetPx(BuildLook.HEAVY, left);
+            assertEquals(hollow[0], gripPoint(left, grip)[0], 1e-9, "x of the handle, " + hand);
+            for (boolean sword : new boolean[] {true, false}) {
+                String tool = (sword ? "sword in the " : "pickaxe in the ") + hand;
+                double y = 22 - (toolHandleDownPx(sword, hollow[2] - grip.z()) + grip.y());
+                assertEquals(hollow[1], y, HEAVY_HOLLOW_PX / 2, "height of the handle, " + tool);
+                double centred = 22 - (toolHandleDownPx(sword, VANILLA_GRIP_Z_PX) + 22 - hollow[1] - VANILLA_GRIP_Y_PX);
+                assertEquals(sword ? 14.08 : 14.69, centred, 0.01, "with the game's point in the hollow, " + tool);
+            }
         }
+    }
+
+    /**
+     * Dove passa il manico di un attrezzo del gioco base: quanti pixel sotto la spalla, a quella z del braccio, prima
+     * dell'impugnatura della tuta. E' la posa in terza persona di {@code models/item/handheld.json}, la stessa su
+     * 1.20.1 e 1.21.1 (55 gradi nel piano del disegno, scala 0,85, 4 pixel in avanti e 0,5 in su), portata dal gioco
+     * nel punto d'impugnatura: il centro del disegno sta a 9,5 pixel sotto la spalla e a z -6. Il manico della spada e'
+     * sulla diagonale del disegno, quello di bastone, piccone, ascia, pala e zappa un pixel accanto.
+     */
+    private static double toolHandleDownPx(boolean sword, double zPx) {
+        double sin = Math.sin(Math.toRadians(55));
+        double cos = Math.cos(Math.toRadians(55));
+        int beside = sword ? 0 : 1;
+        double u = ((-6 - zPx) / 0.85 + beside * cos) / (sin + cos);
+        return 9.5 - 0.85 * (u * (cos - sin) + beside * sin);
     }
 
     /**

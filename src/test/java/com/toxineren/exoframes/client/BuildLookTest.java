@@ -49,8 +49,8 @@ class BuildLookTest {
         assertEquals(8.875f, look.palmDownPx(), "palm down");
         assertEquals(-0.125f, look.palmZPx(), "palm z");
         assertEquals(1.125f, look.gripOutPx(), "grip out");
-        assertEquals(-0.875f, look.gripDownPx(), "grip down");
-        assertEquals(1.875f, look.gripZPx(), "grip z");
+        assertEquals(1f, look.gripDownPx(), "grip down");
+        assertEquals(-0.125f, look.gripZPx(), "grip z");
         assertEquals(1.3f, look.armScale(), "first person arm scale");
         assertEquals(0f, look.armShiftPx(), "first person arm shift");
         assertEquals(20f, look.headDownLimitDeg(), "head down limit");
